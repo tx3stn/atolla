@@ -61,6 +61,7 @@ cli:media)
 	;;
 cli:network)
 	zig test "$ATOLLA_HEADLESS" -target "$TARGET" -lc \
+		--test-filter "admission.test." \
 		--test-filter "socket_reader.test." \
 		--test-filter "dscp.test." \
 		--test-filter "local_address.test."

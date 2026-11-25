@@ -1,5 +1,6 @@
 const std = @import("std");
 const net = std.Io.net;
+const admission = @import("admission.zig");
 const api_version = @import("api_version.zig");
 const bridge = @import("bridge.zig");
 const cache_window = @import("cache_window.zig");
@@ -294,7 +295,7 @@ pub const Server = struct {
 
         var http: std.http.Server = .init(&reader.interface, &writer.interface);
         var head_wait_ms = self.options.head_timeout_ms;
-        const key = limiterKey(stream.socket.address);
+        const key = admission.peerOf(stream.socket.address);
 
         while (self.running.load(.acquire)) {
             if (!socket_reader.waitReadable(stream.socket.handle, head_wait_ms)) return;
@@ -499,16 +500,6 @@ pub const Server = struct {
         return answer.status < 400;
     }
 };
-
-fn limiterKey(address: net.IpAddress) rate_limit.Key {
-    return switch (address) {
-        .ip4 => |ip4| std.mem.readInt(u32, &ip4.bytes, .big),
-        .ip6 => |ip6| if (net.Ip4Address.fromIp6(ip6)) |ip4|
-            std.mem.readInt(u32, &ip4.bytes, .big)
-        else
-            std.mem.readInt(u128, &ip6.bytes, .big),
-    };
-}
 
 fn nowMs(io: std.Io) i64 {
     return @intCast(@divTrunc(std.Io.Clock.boot.now(io).nanoseconds, std.time.ns_per_ms));
@@ -2183,31 +2174,6 @@ test "http_server: answers 503 for a cache window when no cache was set up" {
     ));
 
     try testing.expectEqual(503, try connection.status());
-}
-
-const peer: net.Ip4Address = .{ .bytes = .{ 10, 0, 0, 1 }, .port = 51_000 };
-
-test "http_server: keys a connection on the peer it came from" {
-    try testing.expectEqual(0x0a00_0001, limiterKey(.{ .ip4 = peer }));
-}
-
-test "http_server: keys the same peer whatever port it dialled from" {
-    const redialled: net.Ip4Address = .{ .bytes = peer.bytes, .port = 62_000 };
-
-    try testing.expectEqual(limiterKey(.{ .ip4 = peer }), limiterKey(.{ .ip4 = redialled }));
-}
-
-test "http_server: keys a v4-mapped address the same as the bare one" {
-    try testing.expectEqual(
-        limiterKey(.{ .ip4 = peer }),
-        limiterKey(.{ .ip6 = .fromIp4(peer) }),
-    );
-}
-
-test "http_server: keys two peers separately" {
-    const neighbour: net.Ip4Address = .{ .bytes = .{ 10, 0, 0, 2 }, .port = peer.port };
-
-    try testing.expect(limiterKey(.{ .ip4 = peer }) != limiterKey(.{ .ip4 = neighbour }));
 }
 
 test "http_server: refuses a host it cannot parse rather than binding something else" {

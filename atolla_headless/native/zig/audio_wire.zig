@@ -105,6 +105,25 @@ pub fn writeKey(writer: *std.Io.Writer, key: Key) std.Io.Writer.Error!void {
     try writer.writeAll(&key);
 }
 
+pub const key_frame_bytes = header_bytes + key_bytes;
+
+pub const KeyFrame = enum { waiting, refused, complete };
+
+const key_header: [header_bytes]u8 = header: {
+    var header: [header_bytes]u8 = undefined;
+    header[0] = @intFromEnum(Kind.key);
+    std.mem.writeInt(u32, header[1..5], key_bytes, .big);
+
+    break :header header;
+};
+
+pub fn keyFrameSoFar(received: []const u8) KeyFrame {
+    const checked = @min(received.len, header_bytes);
+    if (!std.mem.eql(u8, received[0..checked], key_header[0..checked])) return .refused;
+
+    return if (received.len == key_frame_bytes) .complete else .waiting;
+}
+
 pub fn read(reader: *std.Io.Reader, buffer: []u8) ReadError!Frame {
     const kind = std.enums.fromInt(Kind, try reader.takeByte()) orelse return error.Malformed;
     const length = try reader.takeInt(u32, .big);
@@ -320,6 +339,37 @@ test "audio_wire: refuses a key whose length is not a key's" {
     var buffer: [16]u8 = undefined;
 
     try testing.expectError(error.Malformed, read(&reader, &buffer));
+}
+
+test "audio_wire: a key frame as writeKey wrote it is complete" {
+    const key: Key = ("0123456789abcdef" ** 4).*;
+
+    var bytes: [128]u8 = undefined;
+    var writer = std.Io.Writer.fixed(&bytes);
+
+    try writeKey(&writer, key);
+
+    try testing.expectEqual(KeyFrame.complete, keyFrameSoFar(writer.buffered()));
+}
+
+test "audio_wire: a key frame not yet whole is waiting" {
+    const key: Key = ("0123456789abcdef" ** 4).*;
+
+    var bytes: [128]u8 = undefined;
+    var writer = std.Io.Writer.fixed(&bytes);
+
+    try writeKey(&writer, key);
+
+    try testing.expectEqual(KeyFrame.waiting, keyFrameSoFar(writer.buffered()[0 .. key_frame_bytes - 1]));
+}
+
+test "audio_wire: a hello where a key frame should be is refused at its first byte" {
+    try testing.expectEqual(KeyFrame.refused, keyFrameSoFar(&.{@intFromEnum(Kind.hello)}));
+}
+
+test "audio_wire: a key frame claiming another length is refused at its length" {
+    try testing.expectEqual(KeyFrame.refused, keyFrameSoFar(&.{ @intFromEnum(Kind.key), 0xff }));
+    try testing.expectEqual(KeyFrame.refused, keyFrameSoFar(&.{ @intFromEnum(Kind.key), 0, 0, 0, key_bytes - 1 }));
 }
 
 test "audio_wire: refuses a chunk too short to carry its time and format" {

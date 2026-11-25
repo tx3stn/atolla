@@ -10,6 +10,7 @@ package(default_visibility = ["//visibility:public"])
 zig_binary(
     name = "dev_serve",
     srcs = [
+        "admission.zig",
         "api_version.zig",
         "bridge.zig",
         "cache_window.zig",
@@ -39,6 +40,7 @@ zig_binary(
 zig_static_library(
     name = "atolla_headless_zig",
     srcs = [
+        "admission.zig",
         "api_version.zig",
         "audio_player.zig",
         "audio_stream.zig",

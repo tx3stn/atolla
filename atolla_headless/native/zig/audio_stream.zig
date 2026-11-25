@@ -1,4 +1,5 @@
 const std = @import("std");
+const admission = @import("admission.zig");
 const audio_wire = @import("audio_wire.zig");
 const Clock = @import("clock.zig").Clock;
 const dscp = @import("dscp.zig");
@@ -24,6 +25,8 @@ const no_lead = std.math.maxInt(u64);
 const tally_interval_ms = 60 * std.time.ms_per_s;
 
 pub const key_timeout_ms = 5_000;
+
+const max_waiting = 32;
 
 const member_head = "appsrc name=source format=time ! audioconvert ! audioresample name=resample";
 
@@ -597,6 +600,14 @@ fn onNewSample(sink: *gst.Object, user_data: ?*anyopaque) callconv(.c) c_int {
     return gst.flow_ok;
 }
 
+const Waiting = struct {
+    stream: net.Stream,
+    peer: admission.Peer,
+    received: [audio_wire.key_frame_bytes]u8 = undefined,
+    received_len: usize = 0,
+    deadline_ms: i64,
+};
+
 pub const Listener = struct {
     io: std.Io,
     server: net.Server,
@@ -609,6 +620,8 @@ pub const Listener = struct {
     mutex: std.Io.Mutex = .init,
     members: std.ArrayList(net.Stream) = .empty,
     thread: ?std.Thread = null,
+    waiting: [max_waiting]Waiting = undefined,
+    waiting_len: usize = 0,
 
     pub fn init(
         self: *Listener,
@@ -672,29 +685,15 @@ pub const Listener = struct {
     }
 
     fn admit(self: *Listener, stream: net.Stream) !void {
-        const no_delay: c_int = 1;
-
-        try posix.setsockopt(stream.socket.handle, posix.IPPROTO.TCP, posix.TCP.NODELAY, std.mem.asBytes(&no_delay));
-
-        dscp.mark(stream, .af41) catch |err| {
-            log.warn("audio", "could not mark a member's audio as high priority {f}", .{log.fields(.{ .err = @errorName(err) })});
-        };
-
-        var buffer: [64]u8 = undefined;
-        var writer = stream.writer(self.io, &buffer);
-
-        try audio_wire.writeHello(&writer.interface, self.hello);
-        try writer.interface.flush();
-
-        if (!self.presentsKey(stream)) return error.Refused;
-
-        try nonBlocking(stream.socket.handle);
-
         self.mutex.lockUncancelable(self.io);
         defer self.mutex.unlock(self.io);
 
         if (self.format) |format| try self.sizeSendBuffer(stream, format);
         try self.members.append(std.heap.c_allocator, stream);
+    }
+
+    fn awakeMs(self: *const Listener) i64 {
+        return std.Io.Timestamp.now(self.io, .awake).toMilliseconds();
     }
 
     fn broadcast(self: *Listener, header: []const u8, bytes: []const u8) void {
@@ -727,47 +726,126 @@ pub const Listener = struct {
         }
     }
 
-    fn presentsKey(self: *const Listener, stream: net.Stream) bool {
-        var read_buffer: [audio_wire.header_bytes + audio_wire.key_bytes]u8 = undefined;
-        var reader: socket_reader.Reader = .init(stream.socket.handle, &read_buffer, self.key_timeout_ms);
-        var no_chunk: [0]u8 = undefined;
+    fn greet(self: *const Listener, stream: net.Stream) !void {
+        const no_delay: c_int = 1;
 
-        return switch (audio_wire.read(&reader.interface, &no_chunk) catch return false) {
-            .key => |given| std.crypto.timing_safe.eql(audio_wire.Key, given, self.key),
-            .hello, .chunk, .flush => false,
+        try posix.setsockopt(stream.socket.handle, posix.IPPROTO.TCP, posix.TCP.NODELAY, std.mem.asBytes(&no_delay));
+
+        dscp.mark(stream, .af41) catch |err| {
+            log.warn("audio", "could not mark a member's audio as high priority {f}", .{log.fields(.{ .err = @errorName(err) })});
         };
+
+        var buffer: [64]u8 = undefined;
+        var writer = stream.writer(self.io, &buffer);
+
+        try audio_wire.writeHello(&writer.interface, self.hello);
+        try writer.interface.flush();
+
+        try nonBlocking(stream.socket.handle);
+    }
+
+    fn pollTimeoutMs(self: *const Listener, now_ms: i64) i32 {
+        if (self.waiting_len == 0) return -1;
+
+        return @intCast(std.math.clamp(self.waiting[0].deadline_ms - now_ms, 0, std.math.maxInt(i32)));
+    }
+
+    fn progress(self: *Listener, polled: []const posix.pollfd, now_ms: i64) void {
+        var kept: usize = 0;
+
+        for (polled, 0..) |fd, index| {
+            var waiting = self.waiting[index];
+
+            if (self.settle(&waiting, fd.revents != 0, now_ms)) continue;
+
+            self.waiting[kept] = waiting;
+            kept += 1;
+        }
+
+        self.waiting_len = kept;
+    }
+
+    fn refuse(self: *const Listener, stream: net.Stream) void {
+        var host_buffer: [64]u8 = undefined;
+        const host = hostOf(&host_buffer, stream.socket.address) catch "an unknown address";
+
+        log.warn("audio", "refused a member without the stream key {f}", .{log.fields(.{ .host = host })});
+        stream.close(self.io);
     }
 
     fn run(self: *Listener) void {
+        defer for (self.waiting[0..self.waiting_len]) |waiting| waiting.stream.close(self.io);
+
         while (true) {
+            var fds: [1 + max_waiting]posix.pollfd = undefined;
+            const polled = fds[0 .. 1 + self.waiting_len];
+
+            polled[0] = .{ .fd = self.server.socket.handle, .events = posix.POLL.IN, .revents = 0 };
+            for (self.waiting[0..self.waiting_len], polled[1..]) |waiting, *fd| {
+                fd.* = .{ .fd = waiting.stream.socket.handle, .events = posix.POLL.IN, .revents = 0 };
+            }
+
+            _ = posix.poll(polled, self.pollTimeoutMs(self.awakeMs())) catch return;
+
+            if (!self.running.load(.acquire)) return;
+
+            const now_ms = self.awakeMs();
+            self.progress(polled[1..], now_ms);
+
+            if (polled[0].revents == 0) continue;
+
             const stream = self.server.accept(self.io) catch |err| switch (err) {
                 error.ConnectionAborted, error.ProtocolFailure, error.BlockedByFirewall => continue,
                 else => return,
             };
 
-            if (!self.running.load(.acquire)) {
-                stream.close(self.io);
-                return;
-            }
+            self.wait(stream, now_ms);
+        }
+    }
 
-            self.admit(stream) catch |err| {
-                var host_buffer: [64]u8 = undefined;
-                const host = hostOf(&host_buffer, stream.socket.address) catch "an unknown address";
+    fn settle(self: *Listener, waiting: *Waiting, readable: bool, now_ms: i64) bool {
+        if (readable and !receive(waiting)) {
+            self.refuse(waiting.stream);
+            return true;
+        }
 
-                switch (err) {
-                    error.Refused => log.warn("audio", "refused a member at {s} without the stream key", .{host}),
-                    else => log.warn("audio", "could not admit a member at {s}", .{host}),
+        switch (audio_wire.keyFrameSoFar(waiting.received[0..waiting.received_len])) {
+            .refused => {
+                self.refuse(waiting.stream);
+                return true;
+            },
+            .complete => {
+                const given = waiting.received[audio_wire.header_bytes..].*;
+
+                if (!std.crypto.timing_safe.eql(audio_wire.Key, given, self.key)) {
+                    self.refuse(waiting.stream);
+                    return true;
                 }
 
-                stream.close(self.io);
-            };
+                self.admit(waiting.stream) catch |err| self.unadmitted(waiting.stream, err);
+                return true;
+            },
+            .waiting => {},
         }
+
+        if (now_ms < waiting.deadline_ms) return false;
+
+        self.refuse(waiting.stream);
+        return true;
     }
 
     fn sizeSendBuffer(self: *const Listener, stream: net.Stream, format: Format) !void {
         const bytes = sendBufferBytes(format, self.latency_ns);
 
         try posix.setsockopt(stream.socket.handle, posix.SOL.SOCKET, posix.SO.SNDBUF, std.mem.asBytes(&bytes));
+    }
+
+    fn unadmitted(self: *const Listener, stream: net.Stream, err: anyerror) void {
+        var host_buffer: [64]u8 = undefined;
+        const host = hostOf(&host_buffer, stream.socket.address) catch "an unknown address";
+
+        log.warn("audio", "could not admit a member {f}", .{log.fields(.{ .host = host, .err = @errorName(err) })});
+        stream.close(self.io);
     }
 
     fn useFormat(self: *Listener, format: Format) void {
@@ -783,6 +861,37 @@ pub const Listener = struct {
         for (self.members.items) |member| {
             self.sizeSendBuffer(member, format) catch log.warn("audio", "could not size a member's send buffer", .{});
         }
+    }
+
+    fn wait(self: *Listener, stream: net.Stream, now_ms: i64) void {
+        self.greet(stream) catch |err| {
+            self.unadmitted(stream, err);
+            return;
+        };
+
+        if (self.waiting_len == max_waiting) {
+            var peers: [max_waiting]admission.Peer = undefined;
+            for (self.waiting, &peers) |waiting, *peer| peer.* = waiting.peer;
+
+            const index = admission.victim(&peers);
+            const dropped = self.waiting[index].stream;
+
+            var host_buffer: [64]u8 = undefined;
+            const host = hostOf(&host_buffer, dropped.socket.address) catch "an unknown address";
+
+            log.warn("audio", "dropped a waiting connection to make room {f}", .{log.fields(.{ .host = host })});
+            dropped.close(self.io);
+
+            std.mem.copyForwards(Waiting, self.waiting[index .. max_waiting - 1], self.waiting[index + 1 ..]);
+            self.waiting_len -= 1;
+        }
+
+        self.waiting[self.waiting_len] = .{
+            .stream = stream,
+            .peer = admission.peerOf(stream.socket.address),
+            .deadline_ms = now_ms + self.key_timeout_ms,
+        };
+        self.waiting_len += 1;
     }
 };
 
@@ -800,6 +909,26 @@ fn nonBlocking(handle: posix.socket_t) !void {
 
     const non_blocking = @as(c_int, 1) << @bitOffsetOf(posix.O, "NONBLOCK");
     if (posix.system.fcntl(handle, posix.F.SETFL, flags | non_blocking) < 0) return error.Unexpected;
+}
+
+fn receive(waiting: *Waiting) bool {
+    const space = waiting.received[waiting.received_len..];
+
+    while (true) {
+        const result = posix.system.read(waiting.stream.socket.handle, space.ptr, space.len);
+
+        switch (posix.errno(result)) {
+            .SUCCESS => {
+                if (result == 0) return false;
+
+                waiting.received_len += @intCast(result);
+                return true;
+            },
+            .INTR => continue,
+            .AGAIN => return true,
+            else => return false,
+        }
+    }
 }
 
 const Sent = enum { behind, disconnected, whole };
@@ -2136,4 +2265,135 @@ test "audio_stream: a source refuses a member that presents no key in time, then
     }
 
     try testing.expectEqual(1, listener.memberCount());
+}
+
+fn connectSilently(port: u16) !net.Stream {
+    const address: net.IpAddress = .{ .ip4 = .loopback(port) };
+
+    return net.IpAddress.connect(&address, io_context(), .{ .mode = .stream });
+}
+
+fn expectHello(stream: net.Stream) !void {
+    var read_buffer: [64]u8 = undefined;
+    var reader: socket_reader.Reader = .init(stream.socket.handle, &read_buffer, 1_000);
+    var chunk_buffer: [16]u8 = undefined;
+
+    try testing.expectEqual(audio_wire.Kind.hello, std.meta.activeTag(try audio_wire.read(&reader.interface, &chunk_buffer)));
+}
+
+fn expectClosedWithinASecond(stream: net.Stream) !void {
+    var read_buffer: [64]u8 = undefined;
+    var reader: socket_reader.Reader = .init(stream.socket.handle, &read_buffer, 1_000);
+
+    _ = reader.interface.takeByte() catch |err| switch (err) {
+        error.EndOfStream => return,
+        error.ReadFailed => {
+            try testing.expectEqual(socket_reader.Error.ConnectionResetByPeer, reader.err.?);
+            return;
+        },
+    };
+
+    return error.TestExpectedClosed;
+}
+
+fn untilMembersWithinASecond(listener: *Listener, count: usize) !void {
+    for (0..20) |_| {
+        if (listener.memberCount() == count) return;
+
+        sleep(50);
+    }
+
+    try testing.expectEqual(count, listener.memberCount());
+}
+
+fn writeRaw(stream: net.Stream, bytes: []const u8) void {
+    var buffer: [128]u8 = undefined;
+    var writer = stream.writer(io_context(), &buffer);
+
+    writer.interface.writeAll(bytes) catch return;
+    writer.interface.flush() catch return;
+}
+
+test "audio_stream: a source admits a member while a stranger holds a connection open without a key" {
+    const loopback: net.IpAddress = .{ .ip4 = .loopback(0) };
+    var listener: Listener = undefined;
+
+    try listener.init(&loopback, 45890, 100 * std.time.ns_per_ms, test_key, key_timeout_ms);
+    defer listener.deinit();
+
+    const stranger = try connectSilently(listener.port());
+    defer stranger.close(io_context());
+    try expectHello(stranger);
+
+    const member = try connectWithKey(listener.port(), test_key);
+    defer member.close(io_context());
+
+    try untilMembersWithinASecond(&listener, 1);
+}
+
+test "audio_stream: a source closes a would-be member that sends a hello claiming a huge length" {
+    const loopback: net.IpAddress = .{ .ip4 = .loopback(0) };
+    var listener: Listener = undefined;
+
+    try listener.init(&loopback, 45890, 100 * std.time.ns_per_ms, test_key, key_timeout_ms);
+    defer listener.deinit();
+
+    const stranger = try connectSilently(listener.port());
+    defer stranger.close(io_context());
+    try expectHello(stranger);
+
+    const other_version = audio_wire.version - 1;
+    writeRaw(stranger, &.{ @intFromEnum(audio_wire.Kind.hello), 0xff, 0xff, 0xff, 0xff, other_version >> 8, other_version & 0xff });
+
+    try expectClosedWithinASecond(stranger);
+}
+
+test "audio_stream: a source refuses a key trickled in past its deadline" {
+    const loopback: net.IpAddress = .{ .ip4 = .loopback(0) };
+    var listener: Listener = undefined;
+
+    try listener.init(&loopback, 45890, 100 * std.time.ns_per_ms, test_key, 200);
+    defer listener.deinit();
+
+    const stranger = try connectSilently(listener.port());
+    defer stranger.close(io_context());
+    try expectHello(stranger);
+
+    var frame_buffer: [audio_wire.key_frame_bytes]u8 = undefined;
+    var frame_writer = std.Io.Writer.fixed(&frame_buffer);
+    try audio_wire.writeKey(&frame_writer, test_key);
+    const frame = frame_writer.buffered();
+
+    for (frame[0..audio_wire.header_bytes]) |byte| {
+        writeRaw(stranger, &.{byte});
+        sleep(150);
+    }
+    writeRaw(stranger, frame[audio_wire.header_bytes..]);
+
+    try expectClosedWithinASecond(stranger);
+    try testing.expectEqual(0, listener.memberCount());
+}
+
+test "audio_stream: a source with every waiting slot taken makes room for a member" {
+    const loopback: net.IpAddress = .{ .ip4 = .loopback(0) };
+    var listener: Listener = undefined;
+
+    try listener.init(&loopback, 45890, 100 * std.time.ns_per_ms, test_key, key_timeout_ms);
+    defer listener.deinit();
+
+    var strangers: [max_waiting]net.Stream = undefined;
+    var opened: usize = 0;
+    defer for (strangers[0..opened]) |stranger| stranger.close(io_context());
+
+    for (&strangers) |*stranger| {
+        stranger.* = try connectSilently(listener.port());
+        opened += 1;
+        try expectHello(stranger.*);
+    }
+
+    const member = try connectWithKey(listener.port(), test_key);
+    defer member.close(io_context());
+
+    try untilMembersWithinASecond(&listener, 1);
+    try expectClosedWithinASecond(strangers[0]);
 }
