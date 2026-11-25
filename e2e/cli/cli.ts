@@ -30,6 +30,7 @@ export interface PlayerConfigFile {
 
 export interface Daemon {
 	output: () => string;
+	pid: number;
 	port: number;
 	stop: () => Promise<void>;
 }
@@ -76,6 +77,9 @@ export class Cli {
 		}
 
 		const child = spawn(this.binary, this.argv(['run', ...args]));
+		if (child.pid === undefined) {
+			throw new Error(`run did not start ${this.binary}`);
+		}
 
 		let output = '';
 		child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
@@ -85,7 +89,7 @@ export class Cli {
 			output += chunk;
 		});
 
-		const daemon: Daemon = { output: () => output, port, stop: () => stop(child) };
+		const daemon: Daemon = { output: () => output, pid: child.pid, port, stop: () => stop(child) };
 		const deadline = Date.now() + READY_TIMEOUT_MS;
 
 		while (Date.now() < deadline) {

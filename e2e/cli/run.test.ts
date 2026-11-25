@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -48,6 +49,16 @@ describe('atolla run', () => {
 		const response = await fetch(`http://127.0.0.1:${PORT}/`);
 
 		expect(response.status).toBe(404);
+	});
+
+	it('listens on its control, audio and clock ports and nothing else', async () => {
+		daemon = await cli.run();
+
+		expect(listening(daemon.pid)).toEqual([
+			`tcp 127.0.0.1:${AUDIO_PORT}`,
+			`tcp 127.0.0.1:${PORT}`,
+			`udp 127.0.0.1:${CLOCK_PORT}`,
+		]);
 	});
 
 	it('keeps serving after a request', async () => {
@@ -119,3 +130,24 @@ describe('atolla run', () => {
 		expect(fetch(`http://127.0.0.1:${PORT}/`)).rejects.toThrow();
 	});
 });
+
+function listening(pid: number): Array<string> {
+	return [
+		...sockets(pid, 'tcp', ['-iTCP', '-sTCP:LISTEN']),
+		...sockets(pid, 'udp', ['-iUDP']),
+	].sort();
+}
+
+function sockets(pid: number, protocol: string, selection: Array<string>): Array<string> {
+	const result = spawnSync('lsof', ['-nP', '-a', '-p', String(pid), ...selection, '-F', 'n'], {
+		encoding: 'utf8',
+	});
+	if (result.error !== undefined) {
+		throw result.error;
+	}
+
+	return result.stdout
+		.split('\n')
+		.filter((line) => line.startsWith('n'))
+		.map((line) => `${protocol} ${line.slice(1)}`);
+}

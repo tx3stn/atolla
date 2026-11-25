@@ -24,11 +24,11 @@ ARCH="${1:-host}"
 
 case "$ARCH" in
 host)
-	config=()
+	config=(--config=prod)
 	output="${ATOLLA_HEADLESS_OUTPUT:-build/atolla}"
 	;;
 arm64)
-	config=(--config=linux-arm64)
+	config=(--config=prod --config=linux-arm64)
 	output="${ATOLLA_HEADLESS_OUTPUT:-build/atolla_arm64}"
 	;;
 *)
@@ -40,12 +40,12 @@ esac
 source "$SCRIPT_DIR/stamp-dev-version.sh"
 stamp_dev_version "$SCRIPT_DIR/.."
 
-bazel build ${config[@]+"${config[@]}"} "$TARGET"
+bazel build "${config[@]}" "$TARGET"
 
 # cquery prints a path relative to the execution root, and --symlink_prefix builds have no
 # bazel-out symlink in the workspace to resolve it against.
-root="$(bazel info ${config[@]+"${config[@]}"} execution_root)"
-binary="$(bazel cquery ${config[@]+"${config[@]}"} --output=files "$TARGET" 2>/dev/null | head -1)"
+root="$(bazel info "${config[@]}" execution_root)"
+binary="$(bazel cquery "${config[@]}" --output=files "$TARGET" 2>/dev/null | head -1)"
 
 mkdir -p build
 cp -f "$root/$binary" "$output"
