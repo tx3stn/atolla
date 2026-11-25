@@ -47,7 +47,7 @@ env -u MACOSX_DEPLOYMENT_TARGET -u IPHONEOS_DEPLOYMENT_TARGET SDKROOT="$MACOS_SD
 	bazel build //:atolla_hotreload ${HOTRELOAD_BAZEL_ARGS}
 
 EXECUTION_ROOT="$(bazel info execution_root)"
-HOTRELOADER_CMD="$(tail -n 1 bazel-bin/run_hotreloader.sh)"
+HOTRELOADER_CMD="$(grep -v '^export ' bazel-bin/run_hotreloader.sh)"
 
 if [[ "$HOTRELOADER_CMD" != *"--no-debugging-proxy"* ]]; then
 	HOTRELOADER_CMD="$HOTRELOADER_CMD --no-debugging-proxy"

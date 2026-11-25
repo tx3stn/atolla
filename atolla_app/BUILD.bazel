@@ -62,7 +62,6 @@ valdi_module(
         "//atolla_player",
         "//atolla_sync",
         "@valdi//src/valdi_modules/src/valdi/coreutils",
-        "@valdi//src/valdi_modules/src/valdi/file_system",
         "@valdi//src/valdi_modules/src/valdi/foundation",
         "@valdi//src/valdi_modules/src/valdi/persistence",
         "@valdi//src/valdi_modules/src/valdi/valdi_core",

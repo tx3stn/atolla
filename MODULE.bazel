@@ -4,7 +4,7 @@ module(
 )
 
 # -- Valdi framework (https://github.com/Snapchat/Valdi) ---------------------
-VALDI_REV = "4aa98f01a46e65ead03a8fc8cc1c21e04f2a465d"
+VALDI_REV = "f5bc2dcfcb880109c908e0675968cb532231ca71"
 
 VALDI_URL = "https://github.com/Snapchat/Valdi/archive/" + VALDI_REV + ".tar.gz"
 
@@ -12,13 +12,12 @@ VALDI_PREFIX = "Valdi-" + VALDI_REV
 
 # Every Valdi module below is a slice of the same release tarball, so they all
 # share one integrity hash. Pinning it makes the download reproducible.
-VALDI_INTEGRITY = "sha256-A71uE5IikiOd8/9NGFv4jW3GkI8H5e9cx7HqY2Ua74E="
+VALDI_INTEGRITY = "sha256-Uzbl7YHXY0ypohdgz8GU+QluVyr3RKHJqldaJ2IWljA="
 
 bazel_dep(name = "valdi", version = "0.1")
 archive_override(
     module_name = "valdi",
     integrity = VALDI_INTEGRITY,
-    patches = ["//patches/valdi:attach_thread_on_first_jni_use.patch"],
     strip_prefix = VALDI_PREFIX,
     urls = [VALDI_URL],
 )
@@ -204,6 +203,7 @@ override_repo(
 )
 
 hermetic_ndk_extension = use_extension("@valdi//bzl:hermetic_ndk.bzl", "hermetic_ndk_extension")
+hermetic_ndk_extension.configure(api_level = 29)
 use_repo(hermetic_ndk_extension, "androidndk")
 
 android_ndk_repository_extension = use_extension("@rules_android_ndk//:extension.bzl", "android_ndk_repository_extension")
