@@ -82,10 +82,13 @@ test_linux_arm64() {
 
 echo "=== building ==="
 
+source "$SCRIPT_DIR/stamp-dev-version.sh"
+stamp_dev_version "$REPO_ROOT"
+
 # The mac build uses the host's bazel and the linux builds the container's, so they share nothing
 # and overlap for free. Its output is held back rather than interleaved, and printed if it fails.
-mac_log="$(mktemp)"
-trap 'rm -f "$mac_log"' EXIT
+mkdir -p build
+mac_log=build/headless-mac.log
 
 mac_pid=""
 mac_status=0
