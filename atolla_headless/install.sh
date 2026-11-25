@@ -90,7 +90,8 @@ create_user() {
 	fi
 	usermod --append --groups audio "$SERVICE_USER"
 
-	install -d -o "$SERVICE_USER" -g "$SERVICE_USER" -m 0755 "$CONFIG_DIR" "$DATA_DIR"
+	install -d -o "$SERVICE_USER" -g "$SERVICE_USER" -m 0755 "$CONFIG_DIR"
+	install -d -o "$SERVICE_USER" -g "$SERVICE_USER" -m 0700 "$DATA_DIR"
 	log "atolla user configured"
 }
 
@@ -177,7 +178,7 @@ $pairing
 
 status:         systemctl status atolla
 logs:           journalctl -u atolla -f
-pairing code:   atolla pair
+pairing code:   sudo -u $SERVICE_USER atolla pair
 reset pairing:  sudo -u $SERVICE_USER atolla pair --reset
 audio output:   "default" (list the available options with: atolla outputs)
 player name:    "$name"

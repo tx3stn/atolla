@@ -34,7 +34,7 @@ hello() {
 }
 
 pairing_code() {
-	atolla --no-color pair | sed -n 's/^code: //p'
+	sudo -u atolla atolla --no-color pair | sed -n 's/^code: //p'
 }
 
 stub_machine() {
@@ -184,10 +184,39 @@ teardown() {
 atolla:atolla"
 }
 
-@test "shows the pairing code to a user without sudo" {
+@test "keeps the pairing code from other accounts" {
+	install_atolla --name kitchen
+
+	run cat /var/lib/atolla/secrets/pairing
+
+	assert_failure
+	assert_output --partial "Permission denied"
+}
+
+@test "reinstalling keeps an older install's pairing code from other accounts" {
+	install_atolla --name kitchen
+	sudo chmod 0755 /var/lib/atolla
+
+	install_atolla --name kitchen
+
+	run cat /var/lib/atolla/secrets/pairing
+	assert_failure
+	assert_output --partial "Permission denied"
+}
+
+@test "tells another account it can't read the pairing code" {
 	install_atolla --name kitchen
 
 	run atolla --no-color pair
+
+	assert_failure
+	assert_output --partial "unable to read pairing code"
+}
+
+@test "shows the pairing code to the atolla user" {
+	install_atolla --name kitchen
+
+	run sudo -u atolla atolla --no-color pair
 
 	assert_success
 	assert_output --regexp 'code: [0-9]{4} [0-9]{4}'

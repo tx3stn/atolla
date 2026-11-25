@@ -34,6 +34,9 @@
 		"defaultMessage": "{name%s} needs a value",
 		"example": "--config needs a value"
 	},
+	"error_pairing_unreadable": {
+		"defaultMessage": "unable to read pairing code\nmake sure you are running with the correct user e.g.: sudo -u atolla atolla pair"
+	},
 	"error_repeated_argument": {
 		"defaultMessage": "{name%s} given more than once",
 		"example": "--config given more than once"

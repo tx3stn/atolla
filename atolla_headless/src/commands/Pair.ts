@@ -28,9 +28,12 @@ export const CmdPair = {
 
 		const secrets = makeFileKeyValueStore(files, secretsDir(current));
 		const reset = args.flag(FLAG_RESET);
-		const pairing = reset
-			? await resetPairing(secrets, randomBytes)
-			: await loadPairing(secrets, randomBytes);
+		const pairing = await (reset
+			? resetPairing(secrets, randomBytes)
+			: loadPairing(secrets, randomBytes)
+		).catch(() => {
+			throw CLI_ERROR.withDetail(Strings.errorPairingUnreadable());
+		});
 
 		if (reset) {
 			terminal.write(terminal.warning(Strings.pairingReset()));

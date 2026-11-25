@@ -34,6 +34,9 @@
 		"defaultMessage": "{name%s} attend une valeur",
 		"example": "--config attend une valeur"
 	},
+	"error_pairing_unreadable": {
+		"defaultMessage": "impossible de lire le code d'association\nvérifiez que vous utilisez le bon utilisateur, par ex. : sudo -u atolla atolla pair"
+	},
 	"error_repeated_argument": {
 		"defaultMessage": "{name%s} indiqué plusieurs fois",
 		"example": "--config indiqué plusieurs fois"

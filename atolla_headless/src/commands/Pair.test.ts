@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { isErrorConst } from 'atolla_core/src/utils/Errors';
+import Strings from 'atolla_headless/src/Strings';
 import type { MakeHttpClient } from '../MediaServerTransports';
 import {
 	type ConfigStore,
@@ -39,6 +40,7 @@ const CONFIG: PlayerConfig = {
 function harness(
 	read: ConfigStore['read'] = () => CONFIG,
 	localAddress: () => string = () => '192.168.1.42',
+	writable = true,
 ) {
 	const stored = new Map<string, string>();
 	let next = 0;
@@ -77,6 +79,9 @@ function harness(
 						return value;
 					},
 					writeFileSync: (path: string, data: string) => {
+						if (!writable) {
+							throw new Error(`Could not store the file at path: '${path}'`);
+						}
 						stored.set(path, data);
 					},
 				},
@@ -121,6 +126,18 @@ describe('CmdPair', () => {
 		} catch (error) {
 			expect(isErrorConst(error) && error.err === CLI_ERROR.err).toBe(true);
 			expect(isErrorConst(error) && error.detail).toContain(PATH);
+			return;
+		}
+
+		throw new Error('expected a cli error');
+	});
+
+	it('reports an unreadable pairing code when it cannot store one', async () => {
+		try {
+			await harness(undefined, undefined, false).run();
+		} catch (error) {
+			expect(isErrorConst(error) && error.err === CLI_ERROR.err).toBe(true);
+			expect(isErrorConst(error) && error.detail).toBe(Strings.errorPairingUnreadable());
 			return;
 		}
 
