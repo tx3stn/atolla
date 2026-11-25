@@ -57,16 +57,13 @@ build_linux() {
 	ATOLLA_LINUX_PLATFORM=linux/amd64 "$SCRIPT_DIR/run-headless.sh" sh -c "${script}true"
 }
 
-# Runs the suite against a binary already in build/. node_modules is masked with an empty volume
-# because the bind-mounted host copy is darwin-native; the suite only imports node builtins and
-# bun:test, so it needs nothing from it.
+# Runs the suite against a binary already in build/.
 run_suite_in_container() {
 	local docker_platform="$1" binary="$2"
 
 	docker run --rm "${tty_flags[@]+"${tty_flags[@]}"}" \
 		--platform "$docker_platform" \
 		--volume "$REPO_ROOT:/workspace" \
-		--volume /workspace/node_modules \
 		--env "ATOLLA_CLI=/workspace/build/$binary" \
 		"atolla-linux-test:${docker_platform##*/}" bun run test:e2e:cli
 }
