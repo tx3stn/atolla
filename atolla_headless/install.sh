@@ -164,6 +164,7 @@ else
 fi
 
 pairing="$(as_service_user pair)"
+player_config="$(as_service_user config)"
 
 write_service
 systemctl daemon-reload
@@ -174,15 +175,15 @@ cat <<EOF
 
 atolla $version is running
 
+check status:        systemctl status atolla
+view logs:           sudo journalctl -u $SERVICE_USER -f
+view pairing code:   sudo -u $SERVICE_USER atolla pair
+reset pairing:       sudo -u $SERVICE_USER atolla pair --reset
+list audio outputs:  atolla outputs
+
 $pairing
 
-status:         systemctl status atolla
-logs:           journalctl -u atolla -f
-pairing code:   sudo -u $SERVICE_USER atolla pair
-reset pairing:  sudo -u $SERVICE_USER atolla pair --reset
-audio output:   "default" (list the available options with: atolla outputs)
-player name:    "$name"
-config:         $CONFIG
+$player_config
 
 restart after making changes to your config with: sudo systemctl restart atolla
 EOF

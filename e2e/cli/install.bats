@@ -251,6 +251,8 @@ atolla:atolla"
 	install_atolla --name lounge
 
 	assert_output --partial "keeping the existing config"
+	assert_output --partial '"name": "kitchen"'
+	refute_output --partial "lounge"
 	run cat "$CONFIG"
 	assert_output --partial '"name": "kitchen"'
 	run pairing_code
