@@ -14,6 +14,9 @@ const hello_payload_bytes = 2 + 2;
 
 pub const key_bytes = 64;
 
+// Opus (RFC 7845 §5.1) and Vorbis (Vorbis I spec §4.2.2) store the channel count in 8 bits
+const max_channels = 255;
+
 pub const Key = [key_bytes]u8;
 
 pub const Kind = enum(u8) {
@@ -134,11 +137,7 @@ pub fn read(reader: *std.Io.Reader, buffer: []u8) ReadError!Frame {
 
             const given = try reader.takeInt(u16, .big);
 
-            if (given != version) {
-                try reader.discardAll(length - 2);
-
-                return .{ .hello = .{ .version = given, .clock_port = 0 } };
-            }
+            if (given != version) return .{ .hello = .{ .version = given, .clock_port = 0 } };
 
             if (length != hello_payload_bytes) return error.Malformed;
 
@@ -177,7 +176,7 @@ fn readFormat(reader: *std.Io.Reader) ReadError!Format {
     const sample = std.enums.fromInt(Sample, try reader.takeByte()) orelse return error.Malformed;
     const channel_mask = try reader.takeInt(u64, .big);
 
-    if (rate == 0 or channels == 0) return error.Malformed;
+    if (rate == 0 or channels == 0 or channels > max_channels) return error.Malformed;
 
     return .{ .rate = rate, .channels = channels, .sample = sample, .channel_mask = channel_mask };
 }
@@ -204,6 +203,13 @@ test "audio_wire: a hello reads back as it was written" {
 
 test "audio_wire: a hello from another version reads back as that version" {
     var reader = std.Io.Reader.fixed(&.{ 1, 0, 0, 0, 12, 0, 2, 0xb3, 0x92, 0, 0, 0xbb, 0x80, 0, 2, 0, 16 });
+    var buffer: [16]u8 = undefined;
+
+    try testing.expectEqual(2, (try read(&reader, &buffer)).hello.version);
+}
+
+test "audio_wire: a hello from another version reads back its version without reading what it claims to carry" {
+    var reader = std.Io.Reader.fixed(&.{ 1, 0xff, 0xff, 0xff, 0xff, 0, 2 });
     var buffer: [16]u8 = undefined;
 
     try testing.expectEqual(2, (try read(&reader, &buffer)).hello.version);
@@ -370,6 +376,19 @@ test "audio_wire: a hello where a key frame should be is refused at its first by
 test "audio_wire: a key frame claiming another length is refused at its length" {
     try testing.expectEqual(KeyFrame.refused, keyFrameSoFar(&.{ @intFromEnum(Kind.key), 0xff }));
     try testing.expectEqual(KeyFrame.refused, keyFrameSoFar(&.{ @intFromEnum(Kind.key), 0, 0, 0, key_bytes - 1 }));
+}
+
+test "audio_wire: reads a chunk with as many channels as a decoder produces, and refuses one with more" {
+    var header: [chunk_header_bytes]u8 = undefined;
+    var buffer: [16]u8 = undefined;
+
+    const widest: Format = .{ .rate = 48000, .channels = 255, .sample = .s16, .channel_mask = 0 };
+    var widest_reader = std.Io.Reader.fixed(chunkHeader(&header, 1, widest, 0));
+    try testing.expectEqual(widest, (try read(&widest_reader, &buffer)).chunk.format);
+
+    const wider: Format = .{ .rate = 48000, .channels = 256, .sample = .s16, .channel_mask = 0 };
+    var wider_reader = std.Io.Reader.fixed(chunkHeader(&header, 1, wider, 0));
+    try testing.expectError(error.Malformed, read(&wider_reader, &buffer));
 }
 
 test "audio_wire: refuses a chunk too short to carry its time and format" {

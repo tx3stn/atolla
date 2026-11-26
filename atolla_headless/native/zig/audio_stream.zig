@@ -91,7 +91,7 @@ fn onReached(_: *gst.Object, info: *gst.PadProbeInfo, user_data: ?*anyopaque) ca
     const buffer: *gst.Buffer = @ptrCast(@alignCast(info.data orelse return gst.pad_probe_ok));
 
     if (buffer.pts != gst.clock_time_none and buffer.duration != gst.clock_time_none) {
-        progress.reached_until_ns.store(buffer.pts + buffer.duration, .release);
+        progress.reached_until_ns.store(buffer.pts +| buffer.duration, .release);
     }
 
     return gst.pad_probe_ok;
@@ -356,7 +356,7 @@ pub const Member = struct {
         buffer.duration = duration;
 
         const flow = runtime.app.gst_app_src_push_buffer(self.source, buffer);
-        const first_since_flush = self.progress.pushed(play_at_ns, play_at_ns + duration);
+        const first_since_flush = self.progress.pushed(play_at_ns, play_at_ns +| duration);
 
         if (first_since_flush) self.announce(play_at_ns);
 
@@ -1031,7 +1031,7 @@ pub const Receiver = struct {
 
         _ = self.smallest_lead_ns.fetchMin(piece.play_at_ns - now_ns, .acq_rel);
         _ = self.member.play(piece.play_at_ns, piece.format, piece.bytes);
-        self.play_until_ns.store(piece.play_at_ns + durationNs(piece.format, piece.bytes.len), .release);
+        self.play_until_ns.store(piece.play_at_ns +| durationNs(piece.format, piece.bytes.len), .release);
     }
 
     fn report(self: *Receiver) void {
@@ -1299,6 +1299,26 @@ fn untilRenderedAtLeast(rendered: *const Rendered, count: u32) !void {
     return error.TestExpectedRender;
 }
 
+fn untilRenderedAt(rendered: *const Rendered, pts: u64) !void {
+    for (0..100) |_| {
+        if (rendered.last_pts.load(.acquire) == pts) return;
+
+        sleep(50);
+    }
+
+    return error.TestExpectedRender;
+}
+
+fn untilReceived(receiver: *const Receiver, count: u32) !void {
+    for (0..100) |_| {
+        if (receiver.received.load(.acquire) >= count) return;
+
+        sleep(10);
+    }
+
+    return error.TestExpectedChunk;
+}
+
 const TestSource = struct {
     clock: Clock,
     member: Member,
@@ -1395,9 +1415,13 @@ const TestWireSource = struct {
     }
 
     fn writeChunk(self: *TestWireSource, play_at_ns: u64, bytes: []const u8) !void {
+        try self.writeChunkIn(play_at_ns, test_format, bytes);
+    }
+
+    fn writeChunkIn(self: *TestWireSource, play_at_ns: u64, format: Format, bytes: []const u8) !void {
         var header: [audio_wire.chunk_header_bytes]u8 = undefined;
 
-        try self.write(audio_wire.chunkHeader(&header, play_at_ns, test_format, bytes.len));
+        try self.write(audio_wire.chunkHeader(&header, play_at_ns, format, bytes.len));
         try self.write(bytes);
     }
 };
@@ -1827,6 +1851,90 @@ test "audio_stream: a member drops what it holds when its source flushes" {
     try untilRendered(&rendered);
 
     try testing.expectEqual(at, rendered.pts.load(.acquire));
+}
+
+test "audio_stream: a member survives a chunk stamped at the end of time" {
+    var runtime = try loaded();
+
+    var source: TestWireSource = undefined;
+    try source.open(&runtime);
+    defer source.close();
+
+    var member = try Member.init(&runtime, watched_output, source.clock.system);
+    defer member.deinit();
+
+    var rendered: Rendered = .{ .clock = &source.clock };
+    try watch(&member, &rendered);
+
+    var receiver: Receiver = .{ .io = io_context(), .sync = source.clock.net, .member = &member };
+    try receiver.start("127.0.0.1", source.port(), test_key);
+    defer receiver.stop();
+
+    try source.accept();
+    try untilSynced(&receiver);
+
+    const silence: [test_format.bytesPerSecond() / 10]u8 = @splat(0);
+    var header: [audio_wire.header_bytes]u8 = undefined;
+
+    try source.writeChunk(source.clock.net.now(source.clock.system) + 300 * std.time.ns_per_ms, &silence);
+    try untilRendered(&rendered);
+
+    try source.writeChunk(std.math.maxInt(u64) - 1, &silence);
+    try untilReceived(&receiver, 2);
+    try source.write(audio_wire.flushHeader(&header));
+
+    const at = source.clock.net.now(source.clock.system) + 300 * std.time.ns_per_ms;
+
+    try source.writeChunk(at, &silence);
+    try untilRenderedAt(&rendered, at);
+}
+
+fn expectPlaysOnAfter(format: Format, bytes: []const u8) !void {
+    var runtime = try loaded();
+
+    var source: TestWireSource = undefined;
+    try source.open(&runtime);
+    defer source.close();
+
+    var member = try Member.init(&runtime, watched_output, source.clock.system);
+    defer member.deinit();
+
+    var rendered: Rendered = .{ .clock = &source.clock };
+    try watch(&member, &rendered);
+
+    var receiver: Receiver = .{ .io = io_context(), .sync = source.clock.net, .member = &member };
+    try receiver.start("127.0.0.1", source.port(), test_key);
+    defer receiver.stop();
+
+    try source.accept();
+    try untilSynced(&receiver);
+
+    const silence: [test_format.bytesPerSecond() / 10]u8 = @splat(0);
+    var header: [audio_wire.header_bytes]u8 = undefined;
+
+    try source.writeChunkIn(source.clock.net.now(source.clock.system) + 300 * std.time.ns_per_ms, format, bytes);
+    try untilReceived(&receiver, 1);
+    try source.write(audio_wire.flushHeader(&header));
+
+    const at = source.clock.net.now(source.clock.system) + 300 * std.time.ns_per_ms;
+
+    try source.writeChunk(at, &silence);
+    try untilRenderedAt(&rendered, at);
+}
+
+test "audio_stream: a member plays on after a chunk at a rate no file has" {
+    const absurd: Format = .{ .rate = 4_000_000_000, .channels = 2, .sample = .s16, .channel_mask = 0 };
+    const frames: [4 * 4]u8 = @splat(0);
+
+    try expectPlaysOnAfter(absurd, &frames);
+}
+
+test "audio_stream: a member plays on after a chunk with no audio in it" {
+    try expectPlaysOnAfter(test_format, &.{});
+}
+
+test "audio_stream: a member plays on after a chunk that ends part-way through a frame" {
+    try expectPlaysOnAfter(test_format, &.{ 0, 0, 0 });
 }
 
 test "audio_stream: a source's flush reaches its members" {
