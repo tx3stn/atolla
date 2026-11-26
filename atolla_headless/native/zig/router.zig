@@ -77,6 +77,34 @@ fn pathOf(target: []const u8) []const u8 {
 }
 
 const testing = std.testing;
+const fuzz_corpus = @import("fuzz_corpus.zig");
+
+test "router: fuzz any target against every method" {
+    try testing.fuzz({}, resolvesAnyTarget, .{ .corpus = &.{
+        fuzz_corpus.seed("/hello"),
+        fuzz_corpus.seed("/pair"),
+        fuzz_corpus.seed("/command"),
+        fuzz_corpus.seed("/state?since=3"),
+        fuzz_corpus.seed("/media-server"),
+        fuzz_corpus.seed("/stream-key"),
+        fuzz_corpus.seed("/media/track-1?x=1"),
+        fuzz_corpus.seed("/media"),
+    } });
+}
+
+fn resolvesAnyTarget(_: void, smith: *testing.Smith) !void {
+    var buffer: [8 * 1024]u8 = undefined;
+    const target = buffer[0..smith.slice(&buffer)];
+
+    for (std.enums.values(std.http.Method)) |method| {
+        switch (resolve(method, target)) {
+            .route => |route| if (route == .media) {
+                _ = mediaTrackId(target);
+            },
+            .not_found, .method_not_allowed => {},
+        }
+    }
+}
 
 test "router: resolves the hello route" {
     try testing.expectEqual(Outcome{ .route = .hello }, resolve(.GET, "/hello"));

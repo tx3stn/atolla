@@ -189,6 +189,20 @@ const hi_res: Format = .{ .rate = 96000, .channels = 2, .sample = .s24, .channel
 
 const surround: Format = .{ .rate = 48000, .channels = 6, .sample = .s16, .channel_mask = 0x3f };
 
+const fuzz_corpus = @import("fuzz_corpus.zig");
+
+const hello_frame = [_]u8{ @intFromEnum(Kind.hello), 0, 0, 0, hello_payload_bytes, 0, version, 0xb3, 0x92 };
+
+const chunk_frame = chunk: {
+    var header: [chunk_header_bytes]u8 = undefined;
+
+    break :chunk chunkHeader(&header, 81_236_567_890_123, hi_res, 6)[0..chunk_header_bytes].* ++ [_]u8{0} ** 6;
+};
+
+const flush_frame = [_]u8{ @intFromEnum(Kind.flush), 0, 0, 0, 0 };
+
+const key_frame = key_header ++ ("0123456789abcdef" ** 4).*;
+
 test "audio_wire: a hello reads back as it was written" {
     var bytes: [64]u8 = undefined;
     var writer = std.Io.Writer.fixed(&bytes);
@@ -402,4 +416,33 @@ test "audio_wire: a format knows how many bytes a frame and a second of it take"
     try testing.expectEqual(6, hi_res.bytesPerFrame());
     try testing.expectEqual(576_000, hi_res.bytesPerSecond());
     try testing.expectEqual(12, surround.bytesPerFrame());
+}
+
+test "audio_wire: fuzz any bytes where a key frame should be" {
+    try testing.fuzz({}, checksAnyKeyFrame, .{ .corpus = &.{
+        fuzz_corpus.seed(&key_frame),
+        fuzz_corpus.seed(&hello_frame),
+    } });
+}
+
+fn checksAnyKeyFrame(_: void, smith: *testing.Smith) !void {
+    var buffer: [key_frame_bytes]u8 = undefined;
+    const received = buffer[0..smith.slice(&buffer)];
+
+    for (0..received.len + 1) |len| _ = keyFrameSoFar(received[0..len]);
+}
+
+test "audio_wire: fuzz any stream a source sends" {
+    try testing.fuzz({}, readsAnyStream, .{ .corpus = &.{
+        fuzz_corpus.seed(&(hello_frame ++ chunk_frame ++ flush_frame)),
+        fuzz_corpus.seed(&(hello_frame ++ key_frame)),
+    } });
+}
+
+fn readsAnyStream(_: void, smith: *testing.Smith) !void {
+    var input: [16 * 1024]u8 = undefined;
+    var reader = std.Io.Reader.fixed(input[0..smith.slice(&input)]);
+    var chunk_buffer: [4 * 1024]u8 = undefined;
+
+    while (true) _ = read(&reader, &chunk_buffer) catch return;
 }

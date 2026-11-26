@@ -37,6 +37,7 @@ cli:server)
 	zig test "$ATOLLA_HEADLESS" -target "$TARGET" -lc \
 		--test-filter "http_server.test." \
 		--test-filter "router.test." \
+		--test-filter "fuzz_corpus.test." \
 		--test-filter "bridge.test." \
 		--test-filter "problem.test." \
 		--test-filter "api_version.test." \

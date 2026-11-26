@@ -13,6 +13,7 @@ comptime {
     _ = @import("command.zig");
     _ = @import("credentials.zig");
     _ = @import("dscp.zig");
+    _ = @import("fuzz_corpus.zig");
     _ = @import("gst.zig");
     _ = @import("gst_net.zig");
     _ = @import("hello.zig");

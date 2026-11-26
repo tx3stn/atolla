@@ -114,6 +114,7 @@ pub fn parse(scratch: []u8, body: []const u8) ParseError!Body {
 }
 
 const testing = std.testing;
+const fuzz_corpus = @import("fuzz_corpus.zig");
 
 const minimal =
     \\{"code":"19524002","controllerId":"phone-1","controllerName":"phone"}
@@ -136,6 +137,24 @@ const provisioned =
     \\ "mediaServer":{"baseUrl":"http://jellyfin.local:8096","userId":"u1",
     \\ "accessToken":"tok","deviceId":"d1","serverId":"s1"}}
 ;
+
+test "pair: fuzz any pairing body" {
+    try testing.fuzz({}, readsAnyPairBody, .{ .corpus = &.{
+        fuzz_corpus.seed(minimal),
+        fuzz_corpus.seed(escaped_code),
+        fuzz_corpus.seed(letters_code),
+        fuzz_corpus.seed(provisioned),
+    } });
+}
+
+fn readsAnyPairBody(_: void, smith: *testing.Smith) !void {
+    var buffer: [max_body_bytes]u8 = undefined;
+    const body = buffer[0..smith.slice(&buffer)];
+    var scratch: [max_body_bytes]u8 = undefined;
+
+    const parsed = parse(&scratch, body) catch return;
+    _ = credentials.matches(parsed.code, "19524002".*);
+}
 
 fn pointsInto(slice: []const u8, buffer: []const u8) bool {
     const start = @intFromPtr(buffer.ptr);

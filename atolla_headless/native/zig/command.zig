@@ -157,11 +157,50 @@ pub fn parse(scratch: []u8, body: []const u8) ParseError!Body {
 }
 
 const testing = std.testing;
+const fuzz_corpus = @import("fuzz_corpus.zig");
 
 fn decoded(body: []const u8) ParseError!Body {
     var scratch: [parse_bytes]u8 = undefined;
 
     return parse(&scratch, body);
+}
+
+test "command: fuzz any command body" {
+    try testing.fuzz({}, readsAnyCommand, .{ .corpus = &.{
+        fuzz_corpus.seed(
+            \\{"command":"pause"}
+        ),
+        fuzz_corpus.seed(
+            \\{"command":"seek","positionMs":91234}
+        ),
+        fuzz_corpus.seed(
+            \\{"command":"removeAt","trackIndex":3,"trackId":"3c4d5e6f708192a3"}
+        ),
+        fuzz_corpus.seed(
+            \\{"command":"move","fromIndex":1,"toIndex":4}
+        ),
+        fuzz_corpus.seed(
+            \\{"command":"setLoopMode","loopMode":"queue"}
+        ),
+        fuzz_corpus.seed(
+            \\{"command":"setQueue","trackIndex":0,"userId":"8b1f2c3d4e5f6071","tracks":[{"id":"a"}]}
+        ),
+        fuzz_corpus.seed(
+            \\{"command":"joinSource","host":"kitchen.local","port":45891,"key":"
+        ++ test_key ++
+            \\"}
+        ),
+        fuzz_corpus.seed(
+            \\{"command":"joinSource"}
+        ),
+    } });
+}
+
+fn readsAnyCommand(_: void, smith: *testing.Smith) !void {
+    var body: [max_body_bytes]u8 = undefined;
+    var scratch: [parse_bytes]u8 = undefined;
+
+    _ = parse(&scratch, body[0..smith.slice(&body)]) catch return;
 }
 
 test "command: reads a command carrying nothing but its name" {

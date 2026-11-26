@@ -33,6 +33,22 @@ pub fn since(target: []const u8) ParseError!?u32 {
 }
 
 const testing = std.testing;
+const fuzz_corpus = @import("fuzz_corpus.zig");
+
+test "state: fuzz any state target" {
+    try testing.fuzz({}, readsAnySince, .{ .corpus = &.{
+        fuzz_corpus.seed("/state"),
+        fuzz_corpus.seed("/state?since=0"),
+        fuzz_corpus.seed("/state?since=4294967295"),
+        fuzz_corpus.seed("/state?other=1&since=3"),
+    } });
+}
+
+fn readsAnySince(_: void, smith: *testing.Smith) !void {
+    var buffer: [8 * 1024]u8 = undefined;
+
+    _ = since(buffer[0..smith.slice(&buffer)]) catch return;
+}
 
 test "state: a target with no query asks for the current snapshot" {
     try testing.expectEqual(null, try since("/state"));

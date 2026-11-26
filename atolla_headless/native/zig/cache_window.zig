@@ -31,6 +31,25 @@ pub fn parse(scratch: []u8, body: []const u8) ParseError![]const []const u8 {
 }
 
 const testing = std.testing;
+const fuzz_corpus = @import("fuzz_corpus.zig");
+
+test "cache_window: fuzz any cache window body" {
+    try testing.fuzz({}, readsAnyCacheWindow, .{ .corpus = &.{
+        fuzz_corpus.seed(
+            \\{"trackIds":["c","a","b"]}
+        ),
+        fuzz_corpus.seed(
+            \\{"trackIds":[]}
+        ),
+    } });
+}
+
+fn readsAnyCacheWindow(_: void, smith: *testing.Smith) !void {
+    var body: [max_body_bytes]u8 = undefined;
+    var scratch: [max_body_bytes]u8 = undefined;
+
+    _ = parse(&scratch, body[0..smith.slice(&body)]) catch return;
+}
 
 test "cache_window: reads the track ids in the order given" {
     var scratch: [max_body_bytes]u8 = undefined;

@@ -59,6 +59,7 @@
 		"compile": "bazel build //:valdi_editor_anchor && bunx tsc -b tsconfig.check.json --noEmit",
 		"format": "biome format --write .",
 		"format:zig": "zig fmt ./atolla_app/native/zig/ ./atolla_headless/native/zig/",
+		"fuzz:zig": "./.scripts/fuzz-zig.sh",
 		"icons:generate": "bun ./.scripts/generate-icons.ts",
 		"icons:palette": "bun ./.scripts/generate-palette.ts",
 		"ios": "./.scripts/build-and-run-ios.sh",

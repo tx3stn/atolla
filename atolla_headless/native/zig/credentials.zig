@@ -151,12 +151,31 @@ fn normalized(text: []const u8) ?Code {
 }
 
 const testing = std.testing;
+const fuzz_corpus = @import("fuzz_corpus.zig");
 
 const provisioned: Code = "19524002".*;
 
 const minted_text = "7c1e5a9b3d8f204617ca0be9352d8f7461a0c3d95e28b7f4016cad3928bf5e7d";
 
 const minted: Token = minted_text.*;
+
+test "credentials: fuzz any authorization header and pairing code" {
+    try testing.fuzz({}, readsAnyCredential, .{ .corpus = &.{
+        fuzz_corpus.seed("Bearer " ++ minted_text),
+        fuzz_corpus.seed("bearer \t" ++ minted_text ++ " "),
+        fuzz_corpus.seed("Bearer short"),
+        fuzz_corpus.seed(minted_text),
+        fuzz_corpus.seed("1952 4002"),
+    } });
+}
+
+fn readsAnyCredential(_: void, smith: *testing.Smith) !void {
+    var buffer: [8 * 1024]u8 = undefined;
+    const text = buffer[0..smith.slice(&buffer)];
+
+    _ = bearer(text);
+    _ = matches(text, provisioned);
+}
 
 const unknown: Token = "0000000000000000000000000000000000000000000000000000000000000000".*;
 

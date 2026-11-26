@@ -268,7 +268,7 @@ pub const Server = struct {
                     // Every check here runs before the body is read, so a rejection goes out ahead
                     // of the `100 Continue` that would invite the upload it is meant to prevent.
                     if (!api_version.accepted(request)) {
-                        return problem.response(request, api_version.unsupported, .{});
+                        return problem.response(request, api_version.unsupported, .{ .keep_alive = false });
                     }
 
                     if (router.requiresToken(route) and !credentials.authorized(self.io, request)) {
@@ -305,8 +305,8 @@ pub const Server = struct {
                     return self.crossBridge(request, route, target, body);
                 },
             },
-            .method_not_allowed => return problem.response(request, problem.method_not_allowed, .{}),
-            .not_found => return problem.response(request, problem.not_found, .{}),
+            .method_not_allowed => return problem.response(request, problem.method_not_allowed, .{ .keep_alive = false }),
+            .not_found => return problem.response(request, problem.not_found, .{ .keep_alive = false }),
         }
     }
 
@@ -367,7 +367,7 @@ pub const Server = struct {
 
             log.info(log_name, "{s} {s} {f}", .{ method, target, log.fields(.{ .status = status }) });
 
-            if (!request.head.keep_alive) return;
+            if (!request.head.keep_alive or http.reader.state == .closing) return;
 
             head_wait_ms = self.options.idle_timeout_ms;
         }
@@ -758,6 +758,7 @@ fn setTimeout(stream: net.Stream, comptime direction: enum { receive, send }, mi
 }
 
 const testing = std.testing;
+const fuzz_corpus = @import("fuzz_corpus.zig");
 
 const test_options: Options = .{
     .idle_timeout_ms = 1_000,
@@ -838,6 +839,16 @@ const Connection = struct {
         testing.allocator.destroy(self);
     }
 
+    fn closeWithoutTimeWait(self: *Connection) void {
+        const linger: extern struct { onoff: c_int, seconds: c_int } = .{ .onoff = 1, .seconds = 0 };
+        _ = std.posix.system.setsockopt(self.stream.socket.handle, std.posix.SOL.SOCKET, std.posix.SO.LINGER, std.mem.asBytes(&linger), @sizeOf(@TypeOf(linger)));
+
+        self.stream.shutdown(self.io, .send) catch {};
+        _ = self.reader.interface.discardRemaining() catch {};
+
+        self.close();
+    }
+
     fn send(self: *Connection, raw: []const u8) !void {
         var writer = self.stream.writer(self.io, &self.write_buffer);
 
@@ -916,6 +927,8 @@ const unrouted = "/no-such-route";
 
 const unrouted_request = "GET " ++ unrouted ++ " HTTP/1.1\r\nHost: t\r\n\r\n";
 
+const hello_get = "GET /hello HTTP/1.1\r\nHost: t\r\n\r\n";
+
 fn get(port: u16) !u16 {
     const connection = try Connection.open(port);
     defer connection.close();
@@ -923,6 +936,122 @@ fn get(port: u16) !u16 {
     try connection.send(unrouted_request);
 
     return connection.status();
+}
+
+test "http_server: fuzz any bytes a client sends, and still answer the next request" {
+    log.setLevel(.@"error");
+    defer log.setLevel(.info);
+
+    var stub: StubHandler = .{ .status = 400, .body = "" };
+
+    var server: Server = undefined;
+    try testServer(&server, .{
+        .handler = stub.handler(),
+        .idle_timeout_ms = 1_000,
+        .head_timeout_ms = 1_000,
+        .write_timeout_ms = 1_000,
+        .max_connections_per_peer = connections_total,
+    });
+    defer server.deinit();
+
+    var harness = try Harness.start(&server);
+    defer harness.stop();
+
+    try testing.fuzz(server.port(), sendsAnyBytes, .{ .corpus = &.{
+        fuzz_corpus.seed("GET /hello HTTP/1.1\r\nHost: t\r\n\r\n"),
+        fuzz_corpus.seed("POST /pair HTTP/1.1\r\nHost: t\r\nContent-Length: 2\r\n\r\n{}"),
+        fuzz_corpus.seed("POST /pair HTTP/1.1\r\nHost: t\r\nExpect: 100-continue\r\nContent-Length: 2\r\n\r\n{}"),
+        fuzz_corpus.seed("POST /command HTTP/1.1\r\nHost: t\r\nTransfer-Encoding: chunked\r\n\r\n2\r\n{}\r\n0\r\n\r\n"),
+        fuzz_corpus.seed("GET /hello HTTP/1.1\r\nHost: t\r\nX-Long: " ++ "a" ** (9 * 1024) ++ "\r\n\r\n"),
+        fuzz_corpus.seed("POST /pa5A=ir HTTP/1.1\r\nHost: t\r\nExpect: 100-continue\r\nContent-Length: 2\r\n\r\n\x80"),
+    } });
+}
+
+fn sendsAnyBytes(port: u16, smith: *testing.Smith) !void {
+    var buffer: [16 * 1024]u8 = undefined;
+    const bytes = buffer[0..smith.slice(&buffer)];
+
+    const sent = try Connection.open(port);
+    sent.send(bytes) catch {};
+    sent.closeWithoutTimeWait();
+
+    const check = try Connection.open(port);
+    defer check.closeWithoutTimeWait();
+
+    try check.send(unrouted_request);
+    try testing.expectEqual(404, try check.status());
+}
+
+test "http_server: survives a client that closes part-way through a body it is refused for" {
+    var server: Server = undefined;
+    try testServer(&server, test_options);
+    defer server.deinit();
+
+    var harness = try Harness.start(&server);
+    defer harness.stop();
+
+    const truncated = [_][]const u8{
+        "POST /pa5A=ir HTTP/1.1\r\nHost: t\r\nExpect: 100-continue\r\nContent-Length: 2\r\n\r\n\x80",
+        "POST /hello HTTP/1.1\r\nHost: t\r\nContent-Length: 2\r\n\r\n{",
+        "POST /command HTTP/1.1\r\nHost: t\r\natolla-api-version: 99\r\nContent-Length: 2\r\n\r\n{",
+    };
+
+    for (truncated) |request| {
+        const connection = try Connection.open(server.port());
+        try connection.send(request);
+        connection.closeWithoutTimeWait();
+
+        try testing.expectEqual(404, try get(server.port()));
+    }
+}
+
+test "http_server: survives a head whose lines end in a bare line feed" {
+    var server: Server = undefined;
+    try testServer(&server, test_options);
+    defer server.deinit();
+
+    var harness = try Harness.start(&server);
+    defer harness.stop();
+
+    const bare = [_][]const u8{
+        "POST /command HTTP/1.1\r\nHost: t\n\n",
+        "GET /state HTTP/1.1\nHost: t\n\n",
+        "POST /command HTTP/1.1\r\nHost: t\r\n\n",
+        "POST /command HTTP/1.1\r\nHost: t\n\r\n",
+        "POST /command HTTP/1.1\r\nHos1.1\r\nH\r\nHost: t: t\r\nTmand HTTransfer-Enc",
+    };
+
+    for (bare) |request| {
+        const connection = try Connection.open(server.port());
+        try connection.send(request);
+        connection.closeWithoutTimeWait();
+
+        try testing.expectEqual(404, try get(server.port()));
+    }
+}
+
+test "http_server: answers nothing more on a connection it has said it will close" {
+    var server: Server = undefined;
+    try testServer(&server, test_options);
+    defer server.deinit();
+
+    var harness = try Harness.start(&server);
+    defer harness.stop();
+
+    const hidden = "GET /no-such-route HTTP/1.1\r\nHost: t\r\n\r\n";
+
+    const connection = try Connection.open(server.port());
+    defer connection.close();
+
+    try connection.send(std.fmt.comptimePrint("POST /command HTTP/1.1\r\nHost: t\r\nContent-Length: {d}\r\n\r\n", .{hidden.len}));
+    try testing.expectEqual(401, try connection.status());
+
+    connection.send(hidden) catch {};
+
+    var rest: [4 * 1024]u8 = undefined;
+    const rest_len = connection.reader.interface.readSliceShort(&rest) catch 0;
+
+    try testing.expect(std.mem.indexOf(u8, rest[0..rest_len], "HTTP/1.1 404") == null);
 }
 
 test "http_server: serves several requests on one connection" {
@@ -937,8 +1066,8 @@ test "http_server: serves several requests on one connection" {
     defer connection.close();
 
     for (0..3) |_| {
-        try connection.send(unrouted_request);
-        try testing.expectEqual(404, try connection.status());
+        try connection.send(hello_get);
+        try testing.expectEqual(200, try connection.status());
     }
 }
 
@@ -1042,8 +1171,8 @@ test "http_server: answers 503 once the connection cap is reached" {
     var held: [2]*Connection = undefined;
     for (&held) |*connection| {
         connection.* = try Connection.open(server.port());
-        try connection.*.send(unrouted_request);
-        try testing.expectEqual(404, try connection.*.status());
+        try connection.*.send(hello_get);
+        try testing.expectEqual(200, try connection.*.status());
     }
     defer for (held) |connection| connection.close();
 
@@ -1064,13 +1193,13 @@ test "http_server: refuses a connection beyond its address's share, and takes it
     defer harness.stop();
 
     const first = try Connection.open(server.port());
-    try first.send(unrouted_request);
-    try testing.expectEqual(404, try first.status());
+    try first.send(hello_get);
+    try testing.expectEqual(200, try first.status());
 
     const second = try Connection.open(server.port());
     defer second.close();
-    try second.send(unrouted_request);
-    try testing.expectEqual(404, try second.status());
+    try second.send(hello_get);
+    try testing.expectEqual(200, try second.status());
 
     try testing.expectEqual(503, try get(server.port()));
 

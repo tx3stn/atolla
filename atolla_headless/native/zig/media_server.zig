@@ -48,11 +48,28 @@ pub fn parse(scratch: []u8, body: []const u8) ParseError!MediaServer {
 }
 
 const testing = std.testing;
+const fuzz_corpus = @import("fuzz_corpus.zig");
 
 const complete =
     \\{"accessToken":"tok","baseUrl":"http://jellyfin.local:8096",
     \\ "deviceId":"atolla-4f3c9a1de8b27065-u1","serverId":"s1","userId":"u1"}
 ;
+
+test "media_server: fuzz any media server body" {
+    try testing.fuzz({}, readsAnyMediaServer, .{ .corpus = &.{
+        fuzz_corpus.seed(complete),
+        fuzz_corpus.seed(
+            \\{"accessToken":"to\u006b","baseUrl":"http://x","deviceId":"d","serverId":"s","userId":"u"}
+        ),
+    } });
+}
+
+fn readsAnyMediaServer(_: void, smith: *testing.Smith) !void {
+    var body: [max_body_bytes]u8 = undefined;
+    var scratch: [max_body_bytes]u8 = undefined;
+
+    _ = parse(&scratch, body[0..smith.slice(&body)]) catch return;
+}
 
 fn pointsInto(slice: []const u8, buffer: []const u8) bool {
     const start = @intFromPtr(buffer.ptr);
