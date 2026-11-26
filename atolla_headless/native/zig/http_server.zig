@@ -42,8 +42,17 @@ const max_logged_target_bytes = 128;
 
 const log_name = "server";
 
+// MAX_CONCURRENT_REQUESTS_PER_HOST (4) in Valdi's DefaultHTTPRequestManager.kt, which matches
+// NSURLSession on iOS, plus the one connection the app's media uploader holds
+const phone_connections = 4 + 1;
+
+const connections_per_peer = 8;
+
+const connections_total = credentials.max_controllers * phone_connections + connections_per_peer;
+
 pub const Options = struct {
-    max_connections: usize = 32,
+    max_connections: usize = connections_total,
+    max_connections_per_peer: usize = connections_per_peer,
     max_body_bytes: u64 = 1024 * 1024,
     idle_timeout_ms: i32 = 30_000,
     head_timeout_ms: i32 = 5_000,
@@ -56,7 +65,8 @@ pub const Options = struct {
 pub const ListenError = net.IpAddress.ListenError;
 
 pub const Server = struct {
-    active: std.atomic.Value(usize),
+    connections: admission.Connections(connections_total),
+    connections_mutex: std.Io.Mutex,
     io: std.Io,
     listener: net.Server,
     options: Options,
@@ -65,7 +75,8 @@ pub const Server = struct {
 
     pub fn listen(io: std.Io, address: *const net.IpAddress, options: Options) ListenError!Server {
         return .{
-            .active = .init(0),
+            .connections = .{},
+            .connections_mutex = .init,
             .io = io,
             // Without reuse_address the previous run's sockets hold the port through TIME_WAIT,
             // so a restarted daemon cannot rebind for about a minute.
@@ -79,10 +90,10 @@ pub const Server = struct {
         };
     }
 
-    /// Connection threads are detached and hold `self` until they decrement `active`, so
+    /// Connection threads are detached and hold `self` until they release their connection, so
     /// without this wait a teardown frees the listener under one still using it.
     pub fn deinit(self: *Server) void {
-        while (self.active.load(.acquire) != 0) std.Thread.yield() catch {};
+        while (self.openConnections() != 0) std.Thread.yield() catch {};
 
         self.listener.deinit(self.io);
     }
@@ -103,14 +114,26 @@ pub const Server = struct {
                 return;
             }
 
-            if (self.active.fetchAdd(1, .acq_rel) >= self.options.max_connections) {
-                _ = self.active.fetchSub(1, .acq_rel);
-                self.reject(stream);
-                continue;
+            const peer = admission.peerOf(stream.socket.address);
+
+            switch (self.takeConnection(peer)) {
+                .taken => {},
+                .full => {
+                    self.reject(stream);
+                    continue;
+                },
+                .peer_full => {
+                    var address_buffer: [64]u8 = undefined;
+                    const address = std.fmt.bufPrint(&address_buffer, "{f}", .{stream.socket.address}) catch "unknown";
+
+                    log.warn(log_name, "refused a connection beyond its address's share {f}", .{log.fields(.{ .address = address })});
+                    self.reject(stream);
+                    continue;
+                },
             }
 
             const thread = std.Thread.spawn(.{}, serve, .{ self, stream }) catch {
-                _ = self.active.fetchSub(1, .acq_rel);
+                self.releaseConnection(peer);
                 stream.close(self.io);
                 continue;
             };
@@ -192,6 +215,13 @@ pub const Server = struct {
         return answer.status;
     }
 
+    fn openConnections(self: *Server) usize {
+        self.connections_mutex.lockUncancelable(self.io);
+        defer self.connections_mutex.unlock(self.io);
+
+        return self.connections.len;
+    }
+
     fn reject(self: *Server, stream: net.Stream) void {
         defer stream.close(self.io);
 
@@ -201,6 +231,13 @@ pub const Server = struct {
         var writer = stream.writer(self.io, &out_buffer);
 
         writeProblem(&writer.interface, problem.busy);
+    }
+
+    fn releaseConnection(self: *Server, peer: admission.Peer) void {
+        self.connections_mutex.lockUncancelable(self.io);
+        defer self.connections_mutex.unlock(self.io);
+
+        self.connections.release(peer);
     }
 
     fn respond(
@@ -274,10 +311,12 @@ pub const Server = struct {
     }
 
     fn serve(self: *Server, stream: net.Stream) void {
+        const peer = admission.peerOf(stream.socket.address);
+
         defer {
             discardPending(stream);
             stream.close(self.io);
-            _ = self.active.fetchSub(1, .acq_rel);
+            self.releaseConnection(peer);
         }
 
         // Only the send side takes a socket timeout. The read deadline is `socket_reader`'s poll,
@@ -295,7 +334,6 @@ pub const Server = struct {
 
         var http: std.http.Server = .init(&reader.interface, &writer.interface);
         var head_wait_ms = self.options.head_timeout_ms;
-        const key = admission.peerOf(stream.socket.address);
 
         while (self.running.load(.acquire)) {
             if (!socket_reader.waitReadable(stream.socket.handle, head_wait_ms)) return;
@@ -315,7 +353,7 @@ pub const Server = struct {
             // answer go out the normal way: `respondUnflushed` tries to meet the expectation
             // again otherwise, and `readerExpectNone` documents null as how a caller says it has
             // handled one itself.
-            const status = self.respond(&request, &reader, key, target) catch |err| {
+            const status = self.respond(&request, &reader, peer, target) catch |err| {
                 if (err != error.HttpExpectationFailed) return;
 
                 request.head.expect = null;
@@ -486,6 +524,13 @@ pub const Server = struct {
             .problem => |value| problem.response(request, value, .{}),
             .cross => self.crossBridge(request, .pair, target, body),
         };
+    }
+
+    fn takeConnection(self: *Server, peer: admission.Peer) admission.Taken {
+        self.connections_mutex.lockUncancelable(self.io);
+        defer self.connections_mutex.unlock(self.io);
+
+        return self.connections.take(peer, self.options.max_connections, self.options.max_connections_per_peer);
     }
 
     fn tellBridge(self: *Server, route: router.Route, target: []const u8, body: []const u8) bool {
@@ -1003,6 +1048,46 @@ test "http_server: answers 503 once the connection cap is reached" {
     defer for (held) |connection| connection.close();
 
     try testing.expectEqual(503, try get(server.port()));
+}
+
+test "http_server: refuses a connection beyond its address's share, and takes it once one closes" {
+    var server: Server = undefined;
+    try testServer(&server, .{
+        .max_connections = 4,
+        .max_connections_per_peer = 2,
+        .idle_timeout_ms = 1_000,
+        .head_timeout_ms = 1_000,
+    });
+    defer server.deinit();
+
+    var harness = try Harness.start(&server);
+    defer harness.stop();
+
+    const first = try Connection.open(server.port());
+    try first.send(unrouted_request);
+    try testing.expectEqual(404, try first.status());
+
+    const second = try Connection.open(server.port());
+    defer second.close();
+    try second.send(unrouted_request);
+    try testing.expectEqual(404, try second.status());
+
+    try testing.expectEqual(503, try get(server.port()));
+
+    first.close();
+
+    try testing.expectEqual(404, try getOnceServed(server.port()));
+}
+
+fn getOnceServed(port: u16) !u16 {
+    for (0..20) |_| {
+        const status = try get(port);
+        if (status != 503) return status;
+
+        testIo().sleep(.fromMilliseconds(50), .awake) catch {};
+    }
+
+    return 503;
 }
 
 test "http_server: serves the hello body it was given" {

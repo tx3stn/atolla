@@ -13,6 +13,34 @@ pub fn peerOf(address: net.IpAddress) Peer {
     };
 }
 
+pub const Taken = enum { taken, full, peer_full };
+
+pub fn Connections(comptime capacity: usize) type {
+    return struct {
+        const Self = @This();
+
+        peers: [capacity]Peer = undefined,
+        len: usize = 0,
+
+        pub fn release(self: *Self, peer: Peer) void {
+            const index = std.mem.indexOfScalar(Peer, self.peers[0..self.len], peer) orelse return;
+
+            self.len -= 1;
+            self.peers[index] = self.peers[self.len];
+        }
+
+        pub fn take(self: *Self, peer: Peer, total: usize, per_peer: usize) Taken {
+            if (self.len >= @min(total, capacity)) return .full;
+            if (std.mem.countScalar(Peer, self.peers[0..self.len], peer) >= per_peer) return .peer_full;
+
+            self.peers[self.len] = peer;
+            self.len += 1;
+
+            return .taken;
+        }
+    };
+}
+
 pub fn victim(waiting: []const Peer) usize {
     var chosen: usize = 0;
     var chosen_count: usize = 0;
@@ -58,6 +86,45 @@ test "admission: tells two peers apart" {
     const neighbour: net.Ip4Address = .{ .bytes = .{ 10, 0, 0, 2 }, .port = speaker.port };
 
     try testing.expect(peerOf(.{ .ip4 = speaker }) != peerOf(.{ .ip4 = neighbour }));
+}
+
+test "admission: connections take one address up to its share and no further" {
+    var connections: Connections(4) = .{};
+
+    try testing.expectEqual(Taken.taken, connections.take(kitchen, 4, 2));
+    try testing.expectEqual(Taken.taken, connections.take(kitchen, 4, 2));
+    try testing.expectEqual(Taken.peer_full, connections.take(kitchen, 4, 2));
+}
+
+test "admission: connections take another address while one holds its share" {
+    var connections: Connections(4) = .{};
+
+    _ = connections.take(kitchen, 4, 2);
+    _ = connections.take(kitchen, 4, 2);
+
+    try testing.expectEqual(Taken.taken, connections.take(lounge, 4, 2));
+}
+
+test "admission: connections are full once the total is reached" {
+    var connections: Connections(4) = .{};
+
+    _ = connections.take(kitchen, 3, 2);
+    _ = connections.take(lounge, 3, 2);
+    _ = connections.take(study, 3, 2);
+
+    try testing.expectEqual(Taken.full, connections.take(lounge, 3, 2));
+}
+
+test "admission: releasing a connection frees its address's share" {
+    var connections: Connections(4) = .{};
+
+    _ = connections.take(kitchen, 4, 2);
+    _ = connections.take(kitchen, 4, 2);
+    try testing.expectEqual(Taken.peer_full, connections.take(kitchen, 4, 2));
+
+    connections.release(kitchen);
+
+    try testing.expectEqual(Taken.taken, connections.take(kitchen, 4, 2));
 }
 
 test "admission: the victim comes from the peer holding the most waiting connections" {
