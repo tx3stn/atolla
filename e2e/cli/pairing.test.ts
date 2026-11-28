@@ -132,6 +132,14 @@ describe('POST /pair', () => {
 		expect(existsSync(join(dataDir, 'secrets', 'controllers'))).toBe(false);
 	});
 
+	it('refuses a controller name carrying a control character', async () => {
+		const answer = await client.pair(request({ controllerName: '\u001b[2Kkitchen' }));
+
+		expect(answer.status).toBe(400);
+		expect(answer.json).toMatchObject({ code: 'malformed_body', status: 400 });
+		expect(existsSync(join(dataDir, 'secrets', 'controllers'))).toBe(false);
+	});
+
 	// The curve only advances when an attempt actually reaches the credential, so a throttled
 	// caller cannot extend its own block by hammering — nor can a legitimate client retrying.
 	it('throttles after three refusals and holds the block without extending it', async () => {

@@ -106,11 +106,27 @@ pub fn parse(scratch: []u8, body: []const u8) ParseError!Body {
     if (parsed.controllerId.len == 0 or parsed.controllerId.len > max_id_bytes) return error.Malformed;
     if (parsed.controllerName.len > max_name_bytes) return error.Malformed;
 
+    for (parsed.controllerId) |byte| {
+        if (!std.ascii.isPrint(byte)) return error.Malformed;
+    }
+
+    if (hasControlCharacter(parsed.controllerName)) return error.Malformed;
+
     if (parsed.mediaServer) |provisioning| {
         media_server.validate(provisioning) catch return error.Malformed;
     }
 
     return parsed;
+}
+
+fn hasControlCharacter(text: []const u8) bool {
+    var codepoints = (std.unicode.Utf8View.init(text) catch return true).iterator();
+
+    while (codepoints.nextCodepoint()) |codepoint| {
+        if (codepoint < 0x20 or (codepoint >= 0x7f and codepoint <= 0x9f)) return true;
+    }
+
+    return false;
 }
 
 const testing = std.testing;
@@ -261,6 +277,43 @@ test "pair: refuses a field longer than its cap" {
     );
 
     try testing.expectError(error.Malformed, parse(&scratch, long));
+}
+
+test "pair: refuses a controller id that is not printable ascii" {
+    var scratch: [max_body_bytes]u8 = undefined;
+
+    try testing.expectError(error.Malformed, parse(&scratch,
+        \\{"code":"19524002","controllerId":"phone\u001b","controllerName":"P"}
+    ));
+    try testing.expectError(error.Malformed, parse(&scratch,
+        \\{"code":"19524002","controllerId":"caf\u00e9","controllerName":"P"}
+    ));
+}
+
+test "pair: refuses a controller name carrying a control character" {
+    var scratch: [max_body_bytes]u8 = undefined;
+
+    try testing.expectError(error.Malformed, parse(&scratch,
+        \\{"code":"19524002","controllerId":"p","controllerName":"\u001b[2Kkitchen"}
+    ));
+    try testing.expectError(error.Malformed, parse(&scratch,
+        \\{"code":"19524002","controllerId":"p","controllerName":"tab\there"}
+    ));
+    try testing.expectError(error.Malformed, parse(&scratch,
+        \\{"code":"19524002","controllerId":"p","controllerName":"delete\u007f"}
+    ));
+    try testing.expectError(error.Malformed, parse(&scratch,
+        \\{"code":"19524002","controllerId":"p","controllerName":"csi\u009b2K"}
+    ));
+}
+
+test "pair: accepts a controller name with letters beyond ascii" {
+    var scratch: [max_body_bytes]u8 = undefined;
+    const body = try parse(&scratch,
+        \\{"code":"19524002","controllerId":"p","controllerName":"caf\u00e9 phone"}
+    );
+
+    try testing.expectEqualStrings("café phone", body.controllerName);
 }
 
 test "pair: refuses a provisioning payload with a field missing" {

@@ -895,7 +895,7 @@ components:
         controllerName:
           type: string
           maxLength: 128
-          pattern: '^[^\r\n]*$'
+          pattern: '^[^\u0000-\u001F\u007F-\u009F]*$'
           description: |
             Shown to the user when they review what's paired. It may be empty, but a body without
             it is refused.
