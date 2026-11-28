@@ -18,7 +18,7 @@ export fn atolla_local_address(out: [*]u8, len: usize) usize {
         else => return 0,
     };
 
-    const written = std.fmt.bufPrint(out[0..len], "{d}.{d}.{d}.{d}", .{
+    const written = std.mem.print(out[0..len], "{d}.{d}.{d}.{d}", .{
         ip4.bytes[0],
         ip4.bytes[1],
         ip4.bytes[2],

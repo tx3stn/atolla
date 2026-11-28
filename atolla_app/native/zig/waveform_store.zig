@@ -147,7 +147,7 @@ fn write(dir_path: []const u8, track_id: []const u8, amps: []const u8) bool {
     const key = safeKey(&key_buffer, track_id) orelse return false;
 
     var temp_buffer: [std.Io.Dir.max_name_bytes]u8 = undefined;
-    const temp = std.fmt.bufPrint(
+    const temp = std.mem.print(
         &temp_buffer,
         "{s}.{d}" ++ temp_suffix,
         .{ key, next_temp_id.fetchAdd(1, .monotonic) },
@@ -177,7 +177,7 @@ const TestDir = struct {
 
     fn create(self: *TestDir) !void {
         self.tmp = testing.tmpDir(.{ .iterate = true });
-        self.path = try std.fmt.bufPrint(&self.path_buffer, ".zig-cache/tmp/{s}", .{self.tmp.sub_path});
+        self.path = try std.mem.print(&self.path_buffer, ".zig-cache/tmp/{s}", .{self.tmp.sub_path});
     }
 
     fn cleanup(self: *TestDir) void {
@@ -328,7 +328,7 @@ test "waveform_store: a write to a missing folder fails and creates nothing" {
     defer dir.cleanup();
 
     var missing_buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
-    const missing = try std.fmt.bufPrint(&missing_buffer, "{s}/missing", .{dir.path});
+    const missing = try std.mem.print(&missing_buffer, "{s}/missing", .{dir.path});
 
     try testing.expect(!write(missing, "track-1", &test_amps));
 

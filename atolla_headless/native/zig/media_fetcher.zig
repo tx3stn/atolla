@@ -12,7 +12,7 @@ const keepalive_interval_seconds = 5;
 const keepalive_probes = 3;
 
 // macOS calls the idle time TCP_KEEPALIVE (MacOSX.sdk/usr/include/netinet/tcp.h).
-const keepalive_idle_option = switch (builtin.os.tag) {
+const keepalive_idle_option = switch (builtin.target.os.tag) {
     .macos => std.posix.TCP.KEEPALIVE,
     else => std.posix.TCP.KEEPIDLE,
 };
@@ -176,8 +176,8 @@ pub const Fetcher = struct {
             return .skipped;
         };
 
-        // Zig 0.16 never sends `privileged_headers` (sendHead in std/http/Client.zig), and the
-        // `authorization` slot it does send is kept on a redirect to any host, so redirects aren't followed.
+        // std's http.Client never sends `privileged_headers` (sendHead in std/http/Client.zig). The
+        // `authorization` header it does send survives a redirect to any host, so this doesn't follow redirects.
         var request = self.client.request(.GET, uri, .{
             .headers = .{
                 .accept_encoding = .omit,
@@ -512,7 +512,7 @@ const Bench = struct {
         errdefer self.tmp.cleanup();
 
         var buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
-        const path = try std.fmt.bufPrint(&buffer, ".zig-cache/tmp/{s}", .{self.tmp.sub_path});
+        const path = try std.mem.print(&buffer, ".zig-cache/tmp/{s}", .{self.tmp.sub_path});
 
         self.store = try .open(testIo(), path, 1024);
         errdefer self.store.close();
@@ -545,7 +545,7 @@ const Bench = struct {
             entries[index] = .{
                 .auth_header = test_auth_header,
                 .id = id,
-                .url = try std.fmt.bufPrint(&urls[index], "http://127.0.0.1:{d}/{s}", .{ self.server.port(), id }),
+                .url = try std.mem.print(&urls[index], "http://127.0.0.1:{d}/{s}", .{ self.server.port(), id }),
             };
         }
 
@@ -637,7 +637,7 @@ test "media_fetcher: takes its list as the JSON the daemon sends" {
     defer bench.stop();
 
     var buffer: [256]u8 = undefined;
-    const json = try std.fmt.bufPrint(
+    const json = try std.mem.print(
         &buffer,
         "[{{\"authHeader\":\"\",\"id\":\"a\",\"url\":\"http://127.0.0.1:{d}/a\"}}]",
         .{bench.server.port()},

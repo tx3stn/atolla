@@ -170,7 +170,7 @@ test "media_server: refuses a token longer than its cap" {
     var scratch: [max_body_bytes]u8 = undefined;
     var buffer: [max_body_bytes]u8 = undefined;
     const oversized: [max_token_bytes + 1]u8 = @splat('t');
-    const long = try std.fmt.bufPrint(
+    const long = try std.mem.print(
         &buffer,
         "{{\"accessToken\":\"{s}\",\"baseUrl\":\"http://x\",\"deviceId\":\"d\",\"serverId\":\"s\",\"userId\":\"u\"}}",
         .{&oversized},
@@ -183,7 +183,7 @@ test "media_server: refuses a url longer than its cap" {
     var scratch: [max_body_bytes]u8 = undefined;
     var buffer: [max_body_bytes]u8 = undefined;
     const oversized: [max_url_bytes + 1]u8 = @splat('u');
-    const long = try std.fmt.bufPrint(
+    const long = try std.mem.print(
         &buffer,
         "{{\"accessToken\":\"t\",\"baseUrl\":\"{s}\",\"deviceId\":\"d\",\"serverId\":\"s\",\"userId\":\"u\"}}",
         .{&oversized},
@@ -196,7 +196,7 @@ test "media_server: refuses an identifier longer than its cap" {
     var scratch: [max_body_bytes]u8 = undefined;
     var buffer: [max_body_bytes]u8 = undefined;
     const oversized: [max_id_bytes + 1]u8 = @splat('u');
-    const long = try std.fmt.bufPrint(
+    const long = try std.mem.print(
         &buffer,
         "{{\"accessToken\":\"t\",\"baseUrl\":\"http://x\",\"deviceId\":\"d\",\"serverId\":\"s\",\"userId\":\"{s}\"}}",
         .{&oversized},

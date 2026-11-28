@@ -882,7 +882,7 @@ pub const Listener = struct {
             log.warn("audio", "dropped a waiting connection to make room {f}", .{log.fields(.{ .host = host })});
             dropped.close(self.io);
 
-            std.mem.copyForwards(Waiting, self.waiting[index .. max_waiting - 1], self.waiting[index + 1 ..]);
+            @memmove(self.waiting[index .. max_waiting - 1], self.waiting[index + 1 ..]);
             self.waiting_len -= 1;
         }
 

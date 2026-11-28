@@ -254,7 +254,7 @@ test "pair: refuses a field longer than its cap" {
     var scratch: [max_body_bytes]u8 = undefined;
     var buffer: [max_body_bytes]u8 = undefined;
     const oversized: [max_name_bytes + 1]u8 = @splat('n');
-    const long = try std.fmt.bufPrint(
+    const long = try std.mem.print(
         &buffer,
         "{{\"code\":\"19524002\",\"controllerId\":\"p\",\"controllerName\":\"{s}\"}}",
         .{&oversized},
@@ -302,7 +302,7 @@ const caller: rate_limit.Key = 0x0a00_0001;
 fn provision(tmp: *testing.TmpDir, buffer: []u8, code: []const u8) !void {
     try tmp.dir.writeFile(testing.io, .{ .sub_path = "pairing", .data = code });
 
-    try setCodePath(try std.fmt.bufPrint(buffer, ".zig-cache/tmp/{s}/pairing", .{tmp.sub_path}));
+    try setCodePath(try std.mem.print(buffer, ".zig-cache/tmp/{s}/pairing", .{tmp.sub_path}));
 }
 
 test "pair: hands a body carrying the provisioned code on to be answered elsewhere" {

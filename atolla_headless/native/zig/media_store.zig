@@ -94,7 +94,7 @@ pub const Store = struct {
             .temp_len = 0,
         };
 
-        const temp = std.fmt.bufPrint(&upload.temp, temp_prefix ++ "{s}.{d}", .{ id, self.next_temp }) catch unreachable;
+        const temp = std.mem.print(&upload.temp, temp_prefix ++ "{s}.{d}", .{ id, self.next_temp }) catch unreachable;
         upload.temp_len = temp.len;
         self.next_temp += 1;
 
@@ -256,7 +256,7 @@ const testing = std.testing;
 
 fn openIn(tmp: *testing.TmpDir, capacity: u64) !Store {
     var buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
-    const path = try std.fmt.bufPrint(&buffer, ".zig-cache/tmp/{s}", .{tmp.sub_path});
+    const path = try std.mem.print(&buffer, ".zig-cache/tmp/{s}", .{tmp.sub_path});
 
     return Store.open(testing.io, path, capacity);
 }

@@ -67,7 +67,7 @@ fn writeRetryAfter(
 
     headers[1] = .{
         .name = "retry-after",
-        .value = std.fmt.bufPrint(buffer, "{d}", .{seconds}) catch return 1,
+        .value = std.mem.print(buffer, "{d}", .{seconds}) catch return 1,
     };
 
     return 2;
@@ -78,7 +78,7 @@ const retry_after_bytes = 16;
 /// The returned slice points into `buffer`. A problem too big to render is a bug rather than a
 /// runtime condition, so this falls back to the one body that always fits.
 pub fn render(buffer: []u8, problem: Problem) []const u8 {
-    return std.fmt.bufPrint(buffer, "{f}", .{
+    return std.mem.print(buffer, "{f}", .{
         std.json.fmt(problem, .{ .emit_null_optional_fields = false }),
     }) catch unrenderable;
 }

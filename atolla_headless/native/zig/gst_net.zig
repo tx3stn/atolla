@@ -34,7 +34,7 @@ const Properties = struct {
     g_value_unset: *const fn (*gst.Value) callconv(.c) void,
 };
 
-const net_candidates = switch (builtin.os.tag) {
+const net_candidates = switch (builtin.target.os.tag) {
     .macos => &[_][]const u8{
         "/Library/Frameworks/GStreamer.framework/Versions/1.0/lib/libgstnet-1.0.0.dylib",
         "libgstnet-1.0.0.dylib",

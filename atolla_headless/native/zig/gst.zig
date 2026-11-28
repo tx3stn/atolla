@@ -227,7 +227,7 @@ const GObject = struct {
     g_value_unset: *const fn (*Value) callconv(.c) void,
 };
 
-const gstreamer_candidates = switch (builtin.os.tag) {
+const gstreamer_candidates = switch (builtin.target.os.tag) {
     .macos => &[_][]const u8{
         "/Library/Frameworks/GStreamer.framework/Versions/1.0/lib/libgstreamer-1.0.0.dylib",
         "libgstreamer-1.0.0.dylib",
@@ -238,7 +238,7 @@ const gstreamer_candidates = switch (builtin.os.tag) {
     },
 };
 
-const gobject_candidates = switch (builtin.os.tag) {
+const gobject_candidates = switch (builtin.target.os.tag) {
     .macos => &[_][]const u8{
         "/Library/Frameworks/GStreamer.framework/Versions/1.0/lib/libgobject-2.0.0.dylib",
         "libgobject-2.0.0.dylib",
@@ -249,7 +249,7 @@ const gobject_candidates = switch (builtin.os.tag) {
     },
 };
 
-const app_candidates = switch (builtin.os.tag) {
+const app_candidates = switch (builtin.target.os.tag) {
     .macos => &[_][]const u8{
         "/Library/Frameworks/GStreamer.framework/Versions/1.0/lib/libgstapp-1.0.0.dylib",
         "libgstapp-1.0.0.dylib",
@@ -260,7 +260,7 @@ const app_candidates = switch (builtin.os.tag) {
     },
 };
 
-const glib_candidates = switch (builtin.os.tag) {
+const glib_candidates = switch (builtin.target.os.tag) {
     .macos => &[_][]const u8{
         "/Library/Frameworks/GStreamer.framework/Versions/1.0/lib/libglib-2.0.0.dylib",
         "libglib-2.0.0.dylib",
@@ -368,7 +368,7 @@ pub const Gst = struct {
 
         // A print that ran out of room may have written part of a name, so keep whole lines only.
         const written = writer.buffered();
-        const last = std.mem.lastIndexOfScalar(u8, written, '\n') orelse return "";
+        const last = std.mem.findScalarLast(u8, written, '\n') orelse return "";
 
         return written[0 .. last + 1];
     }
@@ -925,7 +925,7 @@ test "gst: lists the audio outputs the machine offers" {
     // A runner or a container has none, so the list may be empty; what it may never be is garbage.
     if (sinks.len != 0) {
         try testing.expectEqual('\n', sinks[sinks.len - 1]);
-        try testing.expect(std.mem.indexOfScalar(u8, sinks, 0) == null);
+        try testing.expect(std.mem.findScalar(u8, sinks, 0) == null);
     }
 }
 

@@ -124,7 +124,7 @@ pub const Server = struct {
                 },
                 .peer_full => {
                     var address_buffer: [64]u8 = undefined;
-                    const address = std.fmt.bufPrint(&address_buffer, "{f}", .{stream.socket.address}) catch "unknown";
+                    const address = std.mem.print(&address_buffer, "{f}", .{stream.socket.address}) catch "unknown";
 
                     log.warn(log_name, "refused a connection beyond its address's share {f}", .{log.fields(.{ .address = address })});
                     self.reject(stream);
@@ -404,7 +404,7 @@ pub const Server = struct {
         }
 
         var answer_buffer: [cache_window.max_body_bytes]u8 = undefined;
-        const answer = std.fmt.bufPrint(&answer_buffer, "{f}", .{std.json.fmt(.{ .held = held }, .{})}) catch {
+        const answer = std.mem.print(&answer_buffer, "{f}", .{std.json.fmt(.{ .held = held }, .{})}) catch {
             return problem.response(request, problem.internal, .{});
         };
 
@@ -725,7 +725,7 @@ fn writeProblem(out: *std.Io.Writer, value: problem.Problem) void {
 
     var retry_buffer: [32]u8 = undefined;
     const retry = if (value.retryAfterSeconds) |seconds|
-        std.fmt.bufPrint(&retry_buffer, "retry-after: {d}\r\n", .{seconds}) catch ""
+        std.mem.print(&retry_buffer, "retry-after: {d}\r\n", .{seconds}) catch ""
     else
         "";
 
@@ -787,7 +787,7 @@ const Harness = struct {
         });
 
         var buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
-        try credentials.setControllersPath(try std.fmt.bufPrint(
+        try credentials.setControllersPath(try std.mem.print(
             &buffer,
             ".zig-cache/tmp/{s}/controllers",
             .{controllers.sub_path},
@@ -895,7 +895,7 @@ const Connection = struct {
             self.response_len = try reader.interface.readVec(&data);
         }
 
-        return std.mem.indexOf(u8, self.response[0..self.response_len], text) != null;
+        return std.mem.find(u8, self.response[0..self.response_len], text) != null;
     }
 };
 
@@ -1049,7 +1049,7 @@ test "http_server: answers nothing more on a connection it has said it will clos
     var rest: [4 * 1024]u8 = undefined;
     const rest_len = connection.reader.interface.readSliceShort(&rest) catch 0;
 
-    try testing.expect(std.mem.indexOf(u8, rest[0..rest_len], "HTTP/1.1 404") == null);
+    try testing.expect(std.mem.find(u8, rest[0..rest_len], "HTTP/1.1 404") == null);
 }
 
 test "http_server: serves several requests on one connection" {
@@ -1799,7 +1799,7 @@ test "http_server: crosses a pair request carrying the provisioned code" {
     try tmp.dir.writeFile(testing.io, .{ .sub_path = "pairing", .data = "19524002" });
 
     var path_buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
-    const path = try std.fmt.bufPrint(&path_buffer, ".zig-cache/tmp/{s}/pairing", .{tmp.sub_path});
+    const path = try std.mem.print(&path_buffer, ".zig-cache/tmp/{s}/pairing", .{tmp.sub_path});
 
     try testing.expect(atolla_http_set_pairing_code_path(path.ptr, path.len));
     defer pair.setCodePath("/nonexistent/atolla/pairing") catch unreachable;
@@ -1858,7 +1858,7 @@ test "http_server: answers /hello whatever version was asked for" {
         defer connection.close();
 
         var request_buffer: [128]u8 = undefined;
-        const request = try std.fmt.bufPrint(
+        const request = try std.mem.print(
             &request_buffer,
             "GET /hello HTTP/1.1\r\nHost: t\r\nAtolla-API-Version: {s}\r\n\r\n",
             .{version},
@@ -2064,7 +2064,7 @@ const MediaCache = struct {
         self.tmp = testing.tmpDir(.{ .iterate = true });
 
         var buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
-        const path = try std.fmt.bufPrint(&buffer, ".zig-cache/tmp/{s}", .{self.tmp.sub_path});
+        const path = try std.mem.print(&buffer, ".zig-cache/tmp/{s}", .{self.tmp.sub_path});
 
         self.store = try .open(testIo(), path, capacity);
 

@@ -14,11 +14,11 @@ const parameter = "since";
 /// `since` is asking a question nobody can answer, and silently handing it the current snapshot
 /// would look like a successful poll that never blocks.
 pub fn since(target: []const u8) ParseError!?u32 {
-    const query = target[(std.mem.indexOfScalar(u8, target, '?') orelse return null) + 1 ..];
+    const query = target[(std.mem.findScalar(u8, target, '?') orelse return null) + 1 ..];
     var pairs = std.mem.splitScalar(u8, query, '&');
 
     while (pairs.next()) |pair| {
-        const name = pair[0 .. std.mem.indexOfScalar(u8, pair, '=') orelse pair.len];
+        const name = pair[0 .. std.mem.findScalar(u8, pair, '=') orelse pair.len];
 
         // A parameter this route does not know is ignored, as an unknown member of a body is.
         if (!std.mem.eql(u8, name, parameter)) continue;

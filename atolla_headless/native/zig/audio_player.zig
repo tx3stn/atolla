@@ -24,7 +24,7 @@ const poll_interval_ns = gst.second / 10;
 const Kind = enum { network, unknown };
 
 fn isRemote(source: []const u8) bool {
-    const scheme_end = std.mem.indexOf(u8, source, "://") orelse return false;
+    const scheme_end = std.mem.find(u8, source, "://") orelse return false;
     const scheme = source[0..scheme_end];
 
     return std.ascii.eqlIgnoreCase(scheme, "http") or std.ascii.eqlIgnoreCase(scheme, "https");
@@ -245,7 +245,7 @@ pub const Player = struct {
         const remote = isRemote(source);
 
         var uri_buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
-        const uri = if (std.mem.indexOf(u8, source, "://") != null)
+        const uri = if (std.mem.find(u8, source, "://") != null)
             source
         else
             try self.gst.fileUri(&uri_buffer, source);
@@ -290,7 +290,7 @@ pub const Player = struct {
         const header = if (next.remote) auth_header else "";
         if (header.len > next.header.len) return error.HeaderTooLong;
 
-        if (std.mem.indexOf(u8, source, "://") != null) {
+        if (std.mem.find(u8, source, "://") != null) {
             if (source.len + 1 > next.uri.len) return error.UriTooLong;
 
             @memcpy(next.uri[0..source.len], source);
@@ -803,7 +803,7 @@ test "audio_player: starts on an output the machine does list" {
     // A runner or a container has no outputs at all, and nothing here can be asserted without one.
     if (sinks.len == 0) return error.SkipZigTest;
 
-    const first = sinks[0..std.mem.indexOfScalar(u8, sinks, '\n').?];
+    const first = sinks[0..std.mem.findScalar(u8, sinks, '\n').?];
 
     const clock = try startedClock(&runtime);
     var player: Player = undefined;

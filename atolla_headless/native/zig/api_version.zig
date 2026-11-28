@@ -32,7 +32,7 @@ pub fn supported(value: ?[]const u8) bool {
     const trimmed = std.mem.trim(u8, given, " \t");
     const requested = std.fmt.parseInt(u16, trimmed, 10) catch return false;
 
-    return std.mem.indexOfScalar(u16, &supported_versions, requested) != null;
+    return std.mem.findScalar(u16, &supported_versions, requested) != null;
 }
 
 const testing = std.testing;

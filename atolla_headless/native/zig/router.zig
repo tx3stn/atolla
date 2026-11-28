@@ -73,7 +73,7 @@ fn matches(entry: Entry, path: []const u8) bool {
 }
 
 fn pathOf(target: []const u8) []const u8 {
-    return target[0 .. std.mem.indexOfScalar(u8, target, '?') orelse target.len];
+    return target[0 .. std.mem.findScalar(u8, target, '?') orelse target.len];
 }
 
 const testing = std.testing;

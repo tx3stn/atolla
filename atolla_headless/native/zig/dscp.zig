@@ -2,12 +2,12 @@ const std = @import("std");
 const builtin = @import("builtin");
 
 // std's macOS values are private (lib/std/c/darwin.zig), so these are copied from Apple's macOS SDK headers.
-pub const ip_tos = switch (builtin.os.tag) {
+pub const ip_tos = switch (builtin.target.os.tag) {
     .macos => 3, // IP_TOS in MacOSX.sdk/usr/include/netinet/in.h
     else => std.posix.IP.TOS,
 };
 
-const ipv6_tclass = switch (builtin.os.tag) {
+const ipv6_tclass = switch (builtin.target.os.tag) {
     .macos => 36, // IPV6_TCLASS in MacOSX.sdk/usr/include/netinet6/in6.h
     else => std.posix.IPV6.TCLASS,
 };

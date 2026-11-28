@@ -182,7 +182,7 @@ const unknown: Token = "00000000000000000000000000000000000000000000000000000000
 fn fixture(tmp: *testing.TmpDir, buffer: []u8, name: []const u8, contents: []const u8) ![]const u8 {
     try tmp.dir.writeFile(testing.io, .{ .sub_path = name, .data = contents });
 
-    return std.fmt.bufPrint(buffer, ".zig-cache/tmp/{s}/{s}", .{ tmp.sub_path, name });
+    return std.mem.print(buffer, ".zig-cache/tmp/{s}/{s}", .{ tmp.sub_path, name });
 }
 
 fn readFixture(contents: []const u8) !?Code {
@@ -215,7 +215,7 @@ fn controllers(buffer: []u8, count: usize, last: Token) ![]const u8 {
         if (index != 0) try writer.writeByte(',');
 
         var filler: Token = undefined;
-        _ = try std.fmt.bufPrint(&filler, "{d:0>64}", .{index + 1});
+        _ = try std.mem.print(&filler, "{d:0>64}", .{index + 1});
 
         const token = if (index + 1 == count) last else filler;
 
@@ -279,7 +279,7 @@ test "credentials: a directory where the file should be is not an error" {
     defer tmp.cleanup();
 
     var buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
-    const path = try std.fmt.bufPrint(&buffer, ".zig-cache/tmp/{s}", .{tmp.sub_path});
+    const path = try std.mem.print(&buffer, ".zig-cache/tmp/{s}", .{tmp.sub_path});
 
     try testing.expectEqual(null, read(testing.io, path));
 }
@@ -339,7 +339,7 @@ test "credentials: refuses a token when a directory is where the file should be"
     defer tmp.cleanup();
 
     var buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
-    const path = try std.fmt.bufPrint(&buffer, ".zig-cache/tmp/{s}", .{tmp.sub_path});
+    const path = try std.mem.print(&buffer, ".zig-cache/tmp/{s}", .{tmp.sub_path});
 
     try testing.expect(!authorizes(testing.io, path, minted));
 }

@@ -23,7 +23,7 @@ pub fn Connections(comptime capacity: usize) type {
         len: usize = 0,
 
         pub fn release(self: *Self, peer: Peer) void {
-            const index = std.mem.indexOfScalar(Peer, self.peers[0..self.len], peer) orelse return;
+            const index = std.mem.findScalar(Peer, self.peers[0..self.len], peer) orelse return;
 
             self.len -= 1;
             self.peers[index] = self.peers[self.len];

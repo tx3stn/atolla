@@ -7,7 +7,7 @@ const keepalive_interval_seconds = 5;
 const keepalive_probes = 3;
 
 // macOS and iOS call the idle time TCP_KEEPALIVE (usr/include/netinet/tcp.h in MacOSX.sdk and iPhoneOS.sdk).
-const keepalive_idle_option = switch (builtin.os.tag) {
+const keepalive_idle_option = switch (builtin.target.os.tag) {
     .ios, .macos => std.posix.TCP.KEEPALIVE,
     else => std.posix.TCP.KEEPIDLE,
 };
@@ -456,7 +456,7 @@ fn copy(arena: std.mem.Allocator, target: Target, tracks: []const Track, send_fi
     }
 
     return .{
-        .authorization = try std.fmt.allocPrint(arena, "Bearer {s}", .{target.token}),
+        .authorization = try arena.print("Bearer {s}", .{target.token}),
         .host = try arena.dupe(u8, target.host),
         .port = target.port,
         .send_files = send_files,
@@ -489,9 +489,9 @@ fn listed(ids: []const []const u8, id: []const u8) bool {
 
 fn mediaUri(arena: std.mem.Allocator, snapshot: Snapshot, track_id: ?[]const u8) !std.Uri {
     const text = if (track_id) |id|
-        try std.fmt.allocPrint(arena, "http://{s}:{d}/media/{s}", .{ snapshot.host, snapshot.port, id })
+        try arena.print("http://{s}:{d}/media/{s}", .{ snapshot.host, snapshot.port, id })
     else
-        try std.fmt.allocPrint(arena, "http://{s}:{d}/media", .{ snapshot.host, snapshot.port });
+        try arena.print("http://{s}:{d}/media", .{ snapshot.host, snapshot.port });
 
     return std.Uri.parse(text);
 }
@@ -575,10 +575,10 @@ const Source = struct {
 
         var buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
 
-        const controllers = try std.fmt.bufPrint(&buffer, ".zig-cache/tmp/{s}/controllers", .{self.controllers.sub_path});
+        const controllers = try std.mem.print(&buffer, ".zig-cache/tmp/{s}/controllers", .{self.controllers.sub_path});
         if (!atolla_http_set_controllers_path(controllers.ptr, controllers.len)) return error.TestUnexpectedResult;
 
-        const media = try std.fmt.bufPrint(&buffer, ".zig-cache/tmp/{s}", .{self.media.sub_path});
+        const media = try std.mem.print(&buffer, ".zig-cache/tmp/{s}", .{self.media.sub_path});
         if (!atolla_http_set_media(media.ptr, media.len, capacity)) return error.TestUnexpectedResult;
 
         const host = "127.0.0.1";
@@ -779,7 +779,7 @@ const Phone = struct {
     fn file(self: *Phone, name: []const u8, data: []const u8, buffer: []u8) ![]const u8 {
         try self.files.dir.writeFile(testing.io, .{ .sub_path = name, .data = data });
 
-        return std.fmt.bufPrint(buffer, ".zig-cache/tmp/{s}/{s}", .{ self.files.sub_path, name });
+        return std.mem.print(buffer, ".zig-cache/tmp/{s}/{s}", .{ self.files.sub_path, name });
     }
 };
 
@@ -966,7 +966,7 @@ test "media_uploader: skips a track whose file the phone no longer has" {
     defer phone.stop();
 
     var paths: [2][256]u8 = undefined;
-    const gone = try std.fmt.bufPrint(&paths[0], ".zig-cache/tmp/{s}/gone", .{phone.files.sub_path});
+    const gone = try std.mem.print(&paths[0], ".zig-cache/tmp/{s}/gone", .{phone.files.sub_path});
 
     try phone.uploader.setTarget("127.0.0.1", source.port(), test_token);
     try phone.uploader.setWindow(&.{
@@ -989,7 +989,7 @@ test "media_uploader: takes its window as the JSON the app sends" {
 
     var path: [256]u8 = undefined;
     var json: [512]u8 = undefined;
-    const window = try std.fmt.bufPrint(
+    const window = try std.mem.print(
         &json,
         "{{\"sendFiles\":true,\"tracks\":[{{\"id\":\"a\",\"path\":\"{s}\"}},{{\"id\":\"b\",\"path\":null}}]}}",
         .{try phone.file("a", "aaa", &path)},
@@ -1039,7 +1039,7 @@ test "media_uploader: the app drives it through its C API" {
     try testing.expect(atolla_media_uploader_set_target(host, host.len, source.port(), test_token, test_token.len));
 
     var json: [512]u8 = undefined;
-    const window = try std.fmt.bufPrint(
+    const window = try std.mem.print(
         &json,
         "{{\"sendFiles\":true,\"tracks\":[{{\"id\":\"a\",\"path\":\".zig-cache/tmp/{s}/a\"}}]}}",
         .{files.sub_path},
