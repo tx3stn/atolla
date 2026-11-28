@@ -151,6 +151,17 @@ describe('PlayersStore pair', () => {
 		expect(store.sections()[0].players[1].name).toBe('Kitchen Speaker');
 	});
 
+	it('pairs a player again that had stopped knowing this phone', async () => {
+		const { store } = pairing(accepted());
+		await store.pair(KITCHEN, '12345678');
+		store.markNotPaired(KITCHEN.id);
+
+		const player = await store.pair(KITCHEN, '12345678');
+
+		expect(player.paired).toBe(true);
+		expect(store.sections()[0].players[1].paired).toBe(true);
+	});
+
 	it('drops the token when a player is forgotten', async () => {
 		const { store } = pairing(accepted());
 		await store.pair(KITCHEN, '12345678');
@@ -784,6 +795,16 @@ describe('PlayersStore provision', () => {
 		await expect(store.provision(KITCHEN.id)).rejects.toHaveProperty('err', 'invalid_token');
 	});
 
+	it('marks a player that no longer honours its token not paired', async () => {
+		const { store } = await paired({
+			state: () => Promise.resolve(answer({ code: 'invalid_token', status: 401, title: 'x' }, 401)),
+		});
+
+		await store.provision(KITCHEN.id).catch(() => {});
+
+		expect(store.sections()[0].players[1].paired).toBe(false);
+	});
+
 	it('reports a player that never answers as unreachable', async () => {
 		const { store } = await paired({ state: () => Promise.reject(new Error('no route')) });
 
@@ -1035,12 +1056,34 @@ describe('PlayersStore status', () => {
 	});
 
 	it('stops asking a speaker that refuses, leaving its status as it was', async () => {
-		const problem: Problem = { code: 'invalid_token', status: 401, title: 'Invalid token' };
-		const { asked, speaker } = await watching([answered(401, problem)]);
+		const problem: Problem = { code: 'unsupported_api_version', status: 400, title: 'Unsupported' };
+		const { asked, speaker } = await watching([answered(400, problem)]);
 
 		expect(asked.length).toBe(1);
 		expect(speaker().reachable).toBe(true);
 		expect(speaker().assigned).toBeNull();
+		expect(speaker().paired).toBe(true);
+	});
+
+	it('marks a speaker that refuses this phone not paired, and stops asking it', async () => {
+		const problem: Problem = { code: 'invalid_token', status: 401, title: 'Invalid token' };
+		const { asked, speaker } = await watching([answered(401, problem)]);
+
+		expect(asked.length).toBe(1);
+		expect(speaker().paired).toBe(false);
+	});
+
+	it('marks a speaker paired again once it answers this phone', async () => {
+		const problem: Problem = { code: 'invalid_token', status: 401, title: 'Invalid token' };
+		const answers = [answered(401, problem)];
+		const { speaker, stop, watchAgain } = await watching(answers);
+
+		stop();
+		answers.push(answered(200, snapshot({})));
+		watchAgain();
+		await settle();
+
+		expect(speaker().paired).toBe(true);
 	});
 
 	it('shows the source a member is joined to', async () => {
@@ -1193,6 +1236,7 @@ function makePlayer(id: string, overrides: Partial<Player> = {}): Player {
 		id,
 		isThisDevice: false,
 		name: `Player ${id}`,
+		paired: true,
 		reachable: true,
 		source: null,
 		state: PlayerStates.idle,

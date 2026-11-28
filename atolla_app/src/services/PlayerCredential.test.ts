@@ -14,6 +14,7 @@ const kitchen: Player = {
 	id: '0123456789abcdef',
 	isThisDevice: false,
 	name: 'Kitchen',
+	paired: true,
 	reachable: true,
 	source: null,
 	state: PlayerStates.idle,

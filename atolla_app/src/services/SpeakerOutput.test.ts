@@ -93,10 +93,12 @@ interface Options {
 	keyRequestFails?: boolean;
 	keys?: Record<string, string>;
 	keysHeld?: Promise<void>;
+	notPaired?: Array<typeof KITCHEN>;
 	offline?: boolean;
 	refusing?: boolean;
 	silent?: boolean;
 	speakers?: Array<typeof KITCHEN>;
+	streamKeyRefused?: boolean;
 	streamsAudio?: boolean;
 	userId?: string;
 }
@@ -152,6 +154,17 @@ function keyAnswer(
 	return Object.assign(answered, { cancel: () => {} });
 }
 
+function isNotPaired(options: Options, baseUrl: string): boolean {
+	return options.notPaired?.some((speaker) => speaker.baseUrl === baseUrl) === true;
+}
+
+function tokenRefused<T>(): PendingRequest<PlayerAnswer<T | Problem>> {
+	const problem: Problem = { code: 'invalid_token', status: 401, title: 'Invalid token' };
+	return Object.assign(Promise.resolve({ headers: {}, json: problem, status: 401 }), {
+		cancel: () => {},
+	});
+}
+
 async function harness(options: Options = {}) {
 	const keyValueStore = new InMemoryKeyValueStore();
 	await keyValueStore.storeString(
@@ -176,16 +189,18 @@ async function harness(options: Options = {}) {
 		createClient: (baseUrl) => ({
 			command: (token, body) => {
 				sent.push({ baseUrl, body, token });
-				return answer(options.refusing === true);
+				return isNotPaired(options, baseUrl) ? tokenRefused() : answer(options.refusing === true);
 			},
 			hello: () => greeting(options),
 			media: (token, body) => {
 				sentWindows.push({ baseUrl, token, trackIds: body.trackIds });
-				return heldNothing();
+				return isNotPaired(options, baseUrl) ? tokenRefused() : heldNothing();
 			},
 			streamKey: (token) => {
 				keyRequests.push({ baseUrl, token });
-				return keyAnswer(baseUrl, options);
+				return isNotPaired(options, baseUrl) || options.streamKeyRefused === true
+					? tokenRefused()
+					: keyAnswer(baseUrl, options);
 			},
 		}),
 		isOffline: () => mode.offline,
@@ -955,6 +970,49 @@ describe('SpeakerOutput', () => {
 				},
 			]);
 			expect(commandsTo(KITCHEN)).toEqual([]);
+		});
+	});
+
+	describe('a speaker that is not paired with this phone', () => {
+		it('marks it not paired and leads with the next speaker', async () => {
+			const { commandsTo, playbackStore, playersStore } = await harness({
+				notPaired: [KITCHEN],
+				speakers: [KITCHEN, LOUNGE],
+			});
+			playbackStore.play([track1, track2], album, 0);
+
+			playersStore.setEnabled(KITCHEN.id, true);
+			playersStore.setEnabled(LOUNGE.id, true);
+			await settle();
+
+			expect(
+				playersStore.enabledSpeakers().find((player) => player.id === KITCHEN.id)?.paired,
+			).toBe(false);
+			expect(commandsTo(LOUNGE)).toContainEqual({
+				album,
+				command: 'setQueue',
+				trackIndex: 0,
+				tracks: [track1, track2],
+				userId: 'user-1',
+			});
+		});
+
+		it('does not ask a source that refused its stream key again', async () => {
+			const { elapse, keyRequests, playbackStore, playersStore } = await harness({
+				speakers: [KITCHEN, LOUNGE],
+				streamKeyRefused: true,
+			});
+			playbackStore.play([track1, track2], album, 0);
+			playersStore.setEnabled(KITCHEN.id, true);
+			playersStore.setEnabled(LOUNGE.id, true);
+			await settle();
+
+			await elapse();
+
+			expect(
+				playersStore.enabledSpeakers().find((player) => player.id === KITCHEN.id)?.paired,
+			).toBe(false);
+			expect(keyRequests).toHaveLength(1);
 		});
 	});
 });

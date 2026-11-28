@@ -410,6 +410,9 @@
 		"defaultMessage": "suit {name%s}",
 		"example": "suit cuisine"
 	},
+	"players_status_not_paired": {
+		"defaultMessage": "non associé"
+	},
 	"players_status_paused": {
 		"defaultMessage": "en pause"
 	},

@@ -22,6 +22,7 @@ export interface Player {
 	id: string;
 	isThisDevice: boolean;
 	name: string;
+	paired: boolean;
 	reachable: boolean;
 	source: MemberSource | null;
 	state: PlayerState;

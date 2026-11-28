@@ -57,7 +57,7 @@ export type CreatePlayerClient = (baseUrl: string) => PlayerClientPort;
 
 export type CreateStatusClient = (baseUrl: string) => Pick<PlayerClient, 'state'>;
 
-type PlayerStatus = Pick<Player, 'assigned' | 'reachable' | 'source' | 'state'>;
+type PlayerStatus = Pick<Player, 'assigned' | 'paired' | 'reachable' | 'source' | 'state'>;
 
 interface StatusWatch {
 	requests: Set<{ cancel?: () => void }>;
@@ -172,6 +172,10 @@ export class PlayersStore {
 
 	isThisDeviceEnabled(): boolean {
 		return this.thisDeviceEnabled;
+	}
+
+	markNotPaired(id: string): void {
+		this.updateStatus(id, { paired: false });
 	}
 
 	nameAtHost(host: string): string | null {
@@ -349,6 +353,7 @@ export class PlayersStore {
 
 		this.updateStatus(id, {
 			assigned,
+			paired: true,
 			reachable: true,
 			source: sameSource(held, reported) ? held : reported,
 			state: member?.state ?? PlayerStates.idle,
@@ -396,6 +401,10 @@ export class PlayersStore {
 				const snapshot = answer.json as StateSnapshot;
 				since = snapshot.version;
 				this.applyStatus(id, snapshot);
+			} else if (answer.status === 401) {
+				log.warn('player does not know this phone', { id });
+				this.markNotPaired(id);
+				return;
 			} else if (answer.status !== 304) {
 				log.warn('player refused a status read', { id, status: answer.status });
 				return;
@@ -508,6 +517,9 @@ export class PlayersStore {
 		const snapshot = await Promise.resolve(client.state(token)).catch(() => {
 			throw PlayerErrors.PLAYER_UNREACHABLE;
 		});
+		if (snapshot.status === 401) {
+			this.markNotPaired(id);
+		}
 		if (snapshot.status !== 200) {
 			throw refusal(snapshot.json as Partial<Problem>);
 		}
@@ -521,6 +533,9 @@ export class PlayersStore {
 		const pushed = await Promise.resolve(client.mediaServer(token, credential)).catch(() => {
 			throw PlayerErrors.PLAYER_UNREACHABLE;
 		});
+		if (pushed.status === 401) {
+			this.markNotPaired(id);
+		}
 		if (pushed.status !== 200) {
 			throw refusal(pushed.json as Partial<Problem>);
 		}
@@ -554,6 +569,7 @@ export class PlayersStore {
 			id: probed.id,
 			isThisDevice: false,
 			name: probed.name,
+			paired: true,
 			reachable: true,
 			source: null,
 			state: PlayerStates.idle,
@@ -578,6 +594,7 @@ export class PlayersStore {
 			id: stored.id,
 			isThisDevice: false,
 			name: stored.name,
+			paired: true,
 			reachable: true,
 			source: null,
 			state: PlayerStates.idle,
@@ -595,6 +612,7 @@ export class PlayersStore {
 			id: THIS_DEVICE_ID,
 			isThisDevice: true,
 			name: this.deviceName(),
+			paired: true,
 			reachable: true,
 			source: null,
 			state: PlayerStates.idle,

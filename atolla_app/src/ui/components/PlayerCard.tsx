@@ -14,6 +14,7 @@ import { TouchEventState } from './TouchEventState';
 export interface PlayerCardViewModel {
 	dragHandle?: ReorderableRowHandle;
 	onLongPress?: () => void;
+	onPairAgain?: () => void;
 	onToggle: (enabled: boolean) => void;
 	player: Player;
 	sourceName?: string;
@@ -40,10 +41,12 @@ export class PlayerCard extends Component<PlayerCardViewModel> {
 
 	onRender(): void {
 		const { dragHandle, onToggle, player } = this.viewModel;
+		const showsStatus = player.enabled || !player.paired;
 
 		<view
 			accessibilityId={`player-card-${player.id}`}
 			accessibilityLabel={`player-card-${player.id}`}
+			onTap={player.paired ? undefined : this.viewModel.onPairAgain}
 			onTouch={this.viewModel.onLongPress ? this.handleCardTouch : undefined}
 			style={styles.card}
 		>
@@ -53,14 +56,14 @@ export class PlayerCard extends Component<PlayerCardViewModel> {
 			<layout style={styles.details}>
 				<label numberOfLines={1} style={styles.name} value={player.name} />
 				<layout style={styles.statusRow}>
-					{player.enabled && (
+					{showsStatus && (
 						<view
 							accessibilityId={`player-card-${player.id}-status-dot`}
 							accessibilityLabel={`player-card-${player.id}-status-dot`}
 							style={dotFor(player)}
 						/>
 					)}
-					{player.enabled && (
+					{showsStatus && (
 						<label
 							numberOfLines={2}
 							style={statusStyleFor(player)}
@@ -163,7 +166,7 @@ function iconFor(player: Player): typeof res.players {
 }
 
 function isUnhealthy(player: Player): boolean {
-	return !player.reachable;
+	return !player.paired || !player.reachable;
 }
 
 function metaText(player: Player): string {
@@ -187,6 +190,9 @@ function statusStyleFor(player: Player): Style<Label> {
 }
 
 function statusText(player: Player, sourceName: string | undefined): string {
+	if (!player.paired) {
+		return Strings.playersStatusNotPaired();
+	}
 	if (!player.reachable) {
 		return Strings.playersStatusUnreachable();
 	}

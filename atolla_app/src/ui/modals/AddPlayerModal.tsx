@@ -18,6 +18,7 @@ export interface AddPlayerModalViewModel {
 	onCancel: () => void;
 	onPair: (player: ProbedPlayer, code: string) => Promise<unknown>;
 	onProbe: (address: string) => Promise<ProbedPlayer>;
+	player?: ProbedPlayer;
 }
 
 interface AddPlayerModalState {
@@ -37,7 +38,7 @@ export class AddPlayerModal extends StatefulComponent<
 		busy: false,
 		code: '',
 		error: null,
-		player: null,
+		player: this.viewModel.player ?? null,
 	};
 
 	handleAddressChange = (value: unknown): void => {

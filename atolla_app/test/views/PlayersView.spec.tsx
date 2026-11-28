@@ -411,6 +411,21 @@ describe('PlayersView', () => {
 		expect(accessibilityIds(component)).toContain('player-card-a-status-dot');
 	});
 
+	valdiIt(
+		'opens pairing for a speaker that is not paired when its card is tapped',
+		async (driver) => {
+			const component = renderWithModals(
+				driver,
+				new PlayersStore({ seed: [makePlayer('a', { paired: false })] }),
+			);
+
+			elementById(component, 'player-card-a')?.getAttribute('onTap')?.(touchEvent);
+			await settle(component);
+
+			expect(labelValues(component)).toContain(Strings.playersAddPairWith('Player a'));
+		},
+	);
+
 	valdiIt('opens the forget modal from a long press', async (driver) => {
 		jasmine.clock().install();
 		try {
@@ -577,6 +592,7 @@ function makePlayer(id: string, overrides: Partial<Player> = {}): Player {
 		id,
 		isThisDevice: false,
 		name: `Player ${id}`,
+		paired: true,
 		reachable: true,
 		source: null,
 		state: PlayerStates.idle,

@@ -89,6 +89,9 @@ export class SpeakerOutput {
 		speaker.sending = speaker.sending
 			.then(() => speaker.client.media(speaker.token, { trackIds: [] }))
 			.then((answer) => {
+				if (answer.status === 401) {
+					this.options.playersStore.markNotPaired(speaker.id);
+				}
 				if (answer.status >= 300) {
 					log.warn('speaker refused an empty window', {
 						host: speaker.host,
@@ -212,6 +215,11 @@ export class SpeakerOutput {
 			return;
 		}
 
+		if (keyed?.status === 401) {
+			this.options.playersStore.markNotPaired(source.id);
+			return;
+		}
+
 		if (keyed === null || keyed.status !== 200) {
 			log.warn('could not get the stream key from the source, so the speaker cannot join it', {
 				host: source.host,
@@ -313,6 +321,9 @@ export class SpeakerOutput {
 		speaker.sending = speaker.sending
 			.then(() => speaker.client.command(speaker.token, command))
 			.then((answer) => {
+				if (answer.status === 401) {
+					this.options.playersStore.markNotPaired(speaker.id);
+				}
 				if (answer.status >= 300) {
 					log.warn('speaker refused a command', {
 						command: command.command,
@@ -365,7 +376,7 @@ export class SpeakerOutput {
 
 	private sync = (): void => {
 		const playersStore = this.options.playersStore;
-		const enabled = playersStore.enabledSpeakers();
+		const enabled = playersStore.enabledSpeakers().filter((player) => player.paired);
 		const enabledIds = new Set(enabled.map((player) => player.id));
 
 		for (const [id, speaker] of this.speakers) {

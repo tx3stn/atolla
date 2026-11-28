@@ -107,6 +107,13 @@ describe('AddPlayerModal address step', () => {
 });
 
 describe('AddPlayerModal', () => {
+	valdiIt('asks for the code straight away for a player it is given', async (driver) => {
+		const component = render(driver, { player: KITCHEN });
+
+		expect(labelValues(component)).toContain(Strings.playersAddPairWith(KITCHEN.name));
+		expect(codeInput(component)).toBeDefined();
+	});
+
 	valdiIt('keeps connect disabled until the code is eight digits', async (driver) => {
 		const component = await atCodeStep(driver, {});
 

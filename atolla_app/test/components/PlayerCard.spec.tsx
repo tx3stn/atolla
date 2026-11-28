@@ -181,6 +181,59 @@ describe('PlayerCard', () => {
 		expect(dotColor(component)).toBe(theme.colors.destructive);
 	});
 
+	valdiIt(
+		'shows not paired with the destructive dot once the speaker refuses this phone',
+		async (driver) => {
+			const component = driver.renderComponent(
+				PlayerCard,
+				{ onToggle: () => {}, player: makePlayer({ paired: false }) },
+				undefined,
+			);
+
+			expect(labelValues(component)).toContain(Strings.playersStatusNotPaired());
+			expect(dotColor(component)).toBe(theme.colors.destructive);
+		},
+	);
+
+	valdiIt('shows not paired even while the speaker is switched off', async (driver) => {
+		const component = driver.renderComponent(
+			PlayerCard,
+			{ onToggle: () => {}, player: makePlayer({ enabled: false, paired: false }) },
+			undefined,
+		);
+
+		expect(labelValues(component)).toContain(Strings.playersStatusNotPaired());
+	});
+
+	valdiIt('offers pairing again when a speaker that is not paired is tapped', async (driver) => {
+		let offered = 0;
+		const component = driver.renderComponent(
+			PlayerCard,
+			{
+				onPairAgain: () => {
+					offered += 1;
+				},
+				onToggle: () => {},
+				player: makePlayer({ paired: false }),
+			},
+			undefined,
+		);
+
+		card(component)?.getAttribute('onTap')?.(touchEvent);
+
+		expect(offered).toBe(1);
+	});
+
+	valdiIt('does nothing on a tap while the speaker is paired', async (driver) => {
+		const component = driver.renderComponent(
+			PlayerCard,
+			{ onPairAgain: () => {}, onToggle: () => {}, player: makePlayer() },
+			undefined,
+		);
+
+		expect(card(component)?.getAttribute('onTap')).toBe(undefined);
+	});
+
 	valdiIt('says nothing about state while the player is switched off', async (driver) => {
 		const component = driver.renderComponent(
 			PlayerCard,
@@ -396,6 +449,7 @@ function makePlayer(overrides: Partial<Player> = {}): Player {
 		id: 'kitchen',
 		isThisDevice: false,
 		name: 'Kitchen',
+		paired: true,
 		reachable: true,
 		source: null,
 		state: PlayerStates.idle,

@@ -410,6 +410,9 @@
 		"defaultMessage": "following {name%s}",
 		"example": "following kitchen"
 	},
+	"players_status_not_paired": {
+		"defaultMessage": "not paired"
+	},
 	"players_status_paused": {
 		"defaultMessage": "paused"
 	},

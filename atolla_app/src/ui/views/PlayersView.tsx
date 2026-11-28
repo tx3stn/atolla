@@ -130,6 +130,9 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 													onLongPress={createReusableCallback(() => {
 														this.handleForgetTap(player);
 													})}
+													onPairAgain={createReusableCallback(() => {
+														this.handlePairAgainTap(player);
+													})}
 													onToggle={createReusableCallback((enabled: boolean) => {
 														this.viewModel.playersStore.setEnabled(player.id, enabled);
 													})}
@@ -234,6 +237,14 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 			return paired;
 		});
 
+	private handlePairAgainTap = (player: Player): void => {
+		if (player.baseUrl === null) {
+			return;
+		}
+
+		this.openAddModal({ baseUrl: player.baseUrl, id: player.id, name: player.name });
+	};
+
 	private handleProbe = (address: string): Promise<ProbedPlayer> =>
 		this.viewModel.playersStore.probe(address);
 
@@ -273,15 +284,20 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 	}
 
 	private handleAddTap = (): void => {
+		this.openAddModal();
+	};
+
+	private openAddModal(player?: ProbedPlayer): void {
 		openSlot(this.viewModel.modalSlot, () => {
 			<AddPlayerModal
 				animationsEnabled={this.viewModel.preferences.animationsEnabled}
 				onCancel={this.handleAddCancel}
 				onPair={this.handlePair}
 				onProbe={this.handleProbe}
+				player={player}
 			/>;
 		});
-	};
+	}
 }
 
 function provisionMessage(error: unknown, name: string): string | null {
