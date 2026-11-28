@@ -382,8 +382,8 @@
     "https://bcr.bazel.build/modules/rules_swift/3.1.1/MODULE.bazel": "4f5a74a7b3204136abf986fd90330f95b78269cea9daa443e5f803e6d37b3771",
     "https://bcr.bazel.build/modules/rules_xcodeproj/3.2.0/MODULE.bazel": "31131a1cfd6d2facc4f03b41a18741cbfc19fe1f7de400a9df42c609625d2ab6",
     "https://bcr.bazel.build/modules/rules_xcodeproj/3.2.0/source.json": "bfd07f866d9d5cba7181d37f5397fe8549dc4a249d4619a1cee769eab5672452",
-    "https://bcr.bazel.build/modules/rules_zig/0.16.0/MODULE.bazel": "38b7547893292794874d9e30a1f18aac82d8a4a8c83e766c1b07178ced6b3650",
-    "https://bcr.bazel.build/modules/rules_zig/0.16.0/source.json": "6f2eaccdbdee823c53b803fa28b73f435808644ab2818da11e3ce26617804493",
+    "https://bcr.bazel.build/modules/rules_zig/0.17.0/MODULE.bazel": "2c1c08adc986cfdb5fee97e21982cac846f8a20a6a8054ae9cab8b02721c2011",
+    "https://bcr.bazel.build/modules/rules_zig/0.17.0/source.json": "488f71f57c596ed9b7635ebeb28066b23c6fc1802c30749d06bdad261d7b04a2",
     "https://bcr.bazel.build/modules/stardoc/0.5.0/MODULE.bazel": "f9f1f46ba8d9c3362648eea571c6f9100680efc44913618811b58cc9c02cd678",
     "https://bcr.bazel.build/modules/stardoc/0.5.3/MODULE.bazel": "c7f6948dae6999bf0db32c1858ae345f112cacf98f174c7a8bb707e41b974f1c",
     "https://bcr.bazel.build/modules/stardoc/0.5.4/MODULE.bazel": "6569966df04610b8520957cb8e97cf2e9faac2c0309657c537ab51c16c18a2a4",
@@ -699,7 +699,7 @@
     "https://raw.githubusercontent.com/Snapchat/Valdi/f5bc2dcfcb880109c908e0675968cb532231ca71/registry/modules/rules_swift/3.1.2/MODULE.bazel": "72c8f5cf9d26427cee6c76c8e3853eb46ce6b0412a081b2b6db6e8ad56267400",
     "https://raw.githubusercontent.com/Snapchat/Valdi/f5bc2dcfcb880109c908e0675968cb532231ca71/registry/modules/rules_swift/3.1.2/source.json": "ce05f4a93cf84d20061bce86774aee4223814ccfe4120529b4eaa8116f04ec54",
     "https://raw.githubusercontent.com/Snapchat/Valdi/f5bc2dcfcb880109c908e0675968cb532231ca71/registry/modules/rules_xcodeproj/3.2.0/MODULE.bazel": "not found",
-    "https://raw.githubusercontent.com/Snapchat/Valdi/f5bc2dcfcb880109c908e0675968cb532231ca71/registry/modules/rules_zig/0.16.0/MODULE.bazel": "not found",
+    "https://raw.githubusercontent.com/Snapchat/Valdi/f5bc2dcfcb880109c908e0675968cb532231ca71/registry/modules/rules_zig/0.17.0/MODULE.bazel": "not found",
     "https://raw.githubusercontent.com/Snapchat/Valdi/f5bc2dcfcb880109c908e0675968cb532231ca71/registry/modules/stardoc/0.5.0/MODULE.bazel": "not found",
     "https://raw.githubusercontent.com/Snapchat/Valdi/f5bc2dcfcb880109c908e0675968cb532231ca71/registry/modules/stardoc/0.5.3/MODULE.bazel": "not found",
     "https://raw.githubusercontent.com/Snapchat/Valdi/f5bc2dcfcb880109c908e0675968cb532231ca71/registry/modules/stardoc/0.5.4/MODULE.bazel": "not found",
@@ -1214,7 +1214,7 @@
           "@@valdi~~_repo_rules~resvg//Cargo.lock": "22116883b7ad6692de7febea4181d78faee4f6b5df267edb05f3e518ee63cfe1",
           "@@rules_rust~~rust_host_tools~rust_host_tools_nightly//rust_host_tools_nightly": "ENOENT",
           "@@valdi~//third-party/resvg/cargo-bazel-lock.json": "954b60ffc5158ff5451bdcbad7a7970525c94c8fe8a1cb8b48b942a4a90f229a",
-          "@@//MODULE.bazel": "5b89ebd724bdd633fe1225c5a0b8d663b32e0b4a8b71cea9bc27a6fa0d23a460",
+          "@@//MODULE.bazel": "2b000352048d04f0f2cf19818e4bdafc92833215db81d4d73cbbd12357366320",
           "@@rules_rust~~rust_host_tools~rust_host_tools//rust_host_tools": "ENOENT"
         },
         "recordedDirentsInputs": {},
@@ -2864,18 +2864,19 @@
     "@@rules_zig~//zig:extensions.bzl%zig": {
       "general": {
         "bzlTransitiveDigest": "LdvQ9JjAK/rWymkQWrHBjA68XPnH7GXo/GE1nHjLtvE=",
-        "usagesDigest": "j5l3ffP8E5C4QXTEevTYM3n9gL4IeJnW4oeM89hcgkM=",
+        "usagesDigest": "87MtS7mNemtFbKsCjvPGSnjtfQs29RayqrsY3MKpUM0=",
         "recordedFileInputs": {
-          "@@rules_zig~//zig/private/versions.json": "5d4313a411f05e581e74a08ff333a229289434dc15c6f4f1de1db09076d4aa81"
+          "@@//zig_index.json": "0100353462cd3a2b324c4676b45a8d9cbf840b4ea1458e7ba6afef07a675d920",
+          "@@rules_zig~//zig/private/versions.json": "868467564510b7a7f1bae1d36ac90bf8bc6632f22243ab13bf2040e5cce026d2"
         },
         "recordedDirentsInputs": {},
         "envVariables": {},
         "generatedRepoSpecs": {
-          "zig_0.16.0_aarch64-linux": {
+          "zig_0.17.1_aarch64-linux": {
             "bzlFile": "@@rules_zig~//zig/private/repo:zig_repository.bzl",
             "ruleClassName": "zig_repository",
             "attributes": {
-              "url": "https://ziglang.org/download/0.16.0/zig-aarch64-linux-0.16.0.tar.xz",
+              "url": "https://ziglang.org/download/0.17.1/zig-aarch64-linux-0.17.1.tar.xz",
               "mirrors": [
                 "https://pkg.machengine.org/zig",
                 "https://zigmirror.hryx.net/zig",
@@ -2891,16 +2892,16 @@
                 "https://pkg.earth/zig",
                 "https://fs.liujiacai.net/zigbuilds"
               ],
-              "sha256": "ea4b09bfb22ec6f6c6ceac57ab63efb6b46e17ab08d21f69f3a48b38e1534f17",
-              "zig_version": "0.16.0",
+              "sha256": "a1546d5646eb184437918d6635ca6b762a0e889eac09cef720ee7a1ed3fe7795",
+              "zig_version": "0.17.1",
               "platform": "aarch64-linux"
             }
           },
-          "zig_0.16.0_aarch64-macos": {
+          "zig_0.17.1_aarch64-macos": {
             "bzlFile": "@@rules_zig~//zig/private/repo:zig_repository.bzl",
             "ruleClassName": "zig_repository",
             "attributes": {
-              "url": "https://ziglang.org/download/0.16.0/zig-aarch64-macos-0.16.0.tar.xz",
+              "url": "https://ziglang.org/download/0.17.1/zig-aarch64-macos-0.17.1.tar.xz",
               "mirrors": [
                 "https://pkg.machengine.org/zig",
                 "https://zigmirror.hryx.net/zig",
@@ -2916,16 +2917,16 @@
                 "https://pkg.earth/zig",
                 "https://fs.liujiacai.net/zigbuilds"
               ],
-              "sha256": "b23d70deaa879b5c2d486ed3316f7eaa53e84acf6fc9cc747de152450d401489",
-              "zig_version": "0.16.0",
+              "sha256": "75f1bc7a1e9852f17ec9a0c1895f767c4ec56d46bc8a834920eece1d0359dd8d",
+              "zig_version": "0.17.1",
               "platform": "aarch64-macos"
             }
           },
-          "zig_0.16.0_aarch64-windows": {
+          "zig_0.17.1_aarch64-windows": {
             "bzlFile": "@@rules_zig~//zig/private/repo:zig_repository.bzl",
             "ruleClassName": "zig_repository",
             "attributes": {
-              "url": "https://ziglang.org/download/0.16.0/zig-aarch64-windows-0.16.0.zip",
+              "url": "https://ziglang.org/download/0.17.1/zig-aarch64-windows-0.17.1.zip",
               "mirrors": [
                 "https://pkg.machengine.org/zig",
                 "https://zigmirror.hryx.net/zig",
@@ -2941,16 +2942,16 @@
                 "https://pkg.earth/zig",
                 "https://fs.liujiacai.net/zigbuilds"
               ],
-              "sha256": "aee38316ee4111717900f45dd3130145c39289e105541d737eb8c5ed653c78ef",
-              "zig_version": "0.16.0",
+              "sha256": "4789895bdb1e312a2ea73b2a7c0a0cc8d2ab62ba6976e834a7c54cf443377c15",
+              "zig_version": "0.17.1",
               "platform": "aarch64-windows"
             }
           },
-          "zig_0.16.0_x86_64-linux": {
+          "zig_0.17.1_x86_64-linux": {
             "bzlFile": "@@rules_zig~//zig/private/repo:zig_repository.bzl",
             "ruleClassName": "zig_repository",
             "attributes": {
-              "url": "https://ziglang.org/download/0.16.0/zig-x86_64-linux-0.16.0.tar.xz",
+              "url": "https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz",
               "mirrors": [
                 "https://pkg.machengine.org/zig",
                 "https://zigmirror.hryx.net/zig",
@@ -2966,16 +2967,16 @@
                 "https://pkg.earth/zig",
                 "https://fs.liujiacai.net/zigbuilds"
               ],
-              "sha256": "70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00",
-              "zig_version": "0.16.0",
+              "sha256": "3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a",
+              "zig_version": "0.17.1",
               "platform": "x86_64-linux"
             }
           },
-          "zig_0.16.0_x86_64-macos": {
+          "zig_0.17.1_x86_64-macos": {
             "bzlFile": "@@rules_zig~//zig/private/repo:zig_repository.bzl",
             "ruleClassName": "zig_repository",
             "attributes": {
-              "url": "https://ziglang.org/download/0.16.0/zig-x86_64-macos-0.16.0.tar.xz",
+              "url": "https://ziglang.org/download/0.17.1/zig-x86_64-macos-0.17.1.tar.xz",
               "mirrors": [
                 "https://pkg.machengine.org/zig",
                 "https://zigmirror.hryx.net/zig",
@@ -2991,16 +2992,16 @@
                 "https://pkg.earth/zig",
                 "https://fs.liujiacai.net/zigbuilds"
               ],
-              "sha256": "0387557ed1877bc6a2e1802c8391953baddba76081876301c522f52977b52ba7",
-              "zig_version": "0.16.0",
+              "sha256": "9af07b20319fbd0c92ee46ad23e81d6a782b1aaea2cfb8dcbff35f1d2c7ddbb7",
+              "zig_version": "0.17.1",
               "platform": "x86_64-macos"
             }
           },
-          "zig_0.16.0_x86_64-windows": {
+          "zig_0.17.1_x86_64-windows": {
             "bzlFile": "@@rules_zig~//zig/private/repo:zig_repository.bzl",
             "ruleClassName": "zig_repository",
             "attributes": {
-              "url": "https://ziglang.org/download/0.16.0/zig-x86_64-windows-0.16.0.zip",
+              "url": "https://ziglang.org/download/0.17.1/zig-x86_64-windows-0.17.1.zip",
               "mirrors": [
                 "https://pkg.machengine.org/zig",
                 "https://zigmirror.hryx.net/zig",
@@ -3016,8 +3017,8 @@
                 "https://pkg.earth/zig",
                 "https://fs.liujiacai.net/zigbuilds"
               ],
-              "sha256": "68659eb5f1e4eb1437a722f1dd889c5a322c9954607f5edcf337bc3684a75a7e",
-              "zig_version": "0.16.0",
+              "sha256": "b03f477a1943673e02aca0f570e8030dffd536ce1f45cbc4d3326ec31159562e",
+              "zig_version": "0.17.1",
               "platform": "x86_64-windows"
             }
           },
@@ -3026,28 +3027,28 @@
             "ruleClassName": "toolchains_repo",
             "attributes": {
               "names": [
-                "zig_0.16.0_aarch64-linux",
-                "zig_0.16.0_aarch64-macos",
-                "zig_0.16.0_aarch64-windows",
-                "zig_0.16.0_x86_64-linux",
-                "zig_0.16.0_x86_64-macos",
-                "zig_0.16.0_x86_64-windows"
+                "zig_0.17.1_aarch64-linux",
+                "zig_0.17.1_aarch64-macos",
+                "zig_0.17.1_aarch64-windows",
+                "zig_0.17.1_x86_64-linux",
+                "zig_0.17.1_x86_64-macos",
+                "zig_0.17.1_x86_64-windows"
               ],
               "labels": [
-                "@zig_0.16.0_aarch64-linux//:zig_toolchain",
-                "@zig_0.16.0_aarch64-macos//:zig_toolchain",
-                "@zig_0.16.0_aarch64-windows//:zig_toolchain",
-                "@zig_0.16.0_x86_64-linux//:zig_toolchain",
-                "@zig_0.16.0_x86_64-macos//:zig_toolchain",
-                "@zig_0.16.0_x86_64-windows//:zig_toolchain"
+                "@zig_0.17.1_aarch64-linux//:zig_toolchain",
+                "@zig_0.17.1_aarch64-macos//:zig_toolchain",
+                "@zig_0.17.1_aarch64-windows//:zig_toolchain",
+                "@zig_0.17.1_x86_64-linux//:zig_toolchain",
+                "@zig_0.17.1_x86_64-macos//:zig_toolchain",
+                "@zig_0.17.1_x86_64-windows//:zig_toolchain"
               ],
               "zig_versions": [
-                "0.16.0",
-                "0.16.0",
-                "0.16.0",
-                "0.16.0",
-                "0.16.0",
-                "0.16.0"
+                "0.17.1",
+                "0.17.1",
+                "0.17.1",
+                "0.17.1",
+                "0.17.1",
+                "0.17.1"
               ],
               "exec_lengths": [
                 2,
@@ -3109,7 +3110,7 @@
     "@@rules_zig~//zig/zls:extensions.bzl%zls": {
       "general": {
         "bzlTransitiveDigest": "LL12/jb6pxCQI+XV6Co3eMKIF2FrUtsTIwNYbCsffIs=",
-        "usagesDigest": "xnZ7LYSZ2uv+Ki5uEGSsgneUnai5CoftWyjZn7rCNfY=",
+        "usagesDigest": "7ShpRgkFVu/sN9PTZVp8dh9wtgt9G6Byv8tarUt4DMU=",
         "recordedFileInputs": {
           "@@rules_zig~//zig/zls/private/versions.json": "48e3b0b5a31f2a77350dd6c872984850011577de3d77dc7de9ae05565aa8451f"
         },

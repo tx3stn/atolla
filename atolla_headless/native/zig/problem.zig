@@ -48,7 +48,7 @@ pub fn response(
 
     request.head.expect = null;
     try request.respond(render(&buffer, problem), .{
-        .status = @enumFromInt(problem.status),
+        .status = @fromBackingInt(@intCast(problem.status)),
         .keep_alive = options.keep_alive,
         .extra_headers = headers[0..count],
     });

@@ -127,7 +127,7 @@ pub const Member = struct {
     pub fn init(runtime: *const gst.Gst, output: Output, clock: *gst.Object) Error!Member {
         var description: [512]u8 = undefined;
         const text = switch (output) {
-            .described => |sink| std.fmt.bufPrintZ(&description, member_head ++ " ! {s}", .{sink}) catch {
+            .described => |sink| std.mem.printSentinel(&description, member_head ++ " ! {s}", .{sink}, 0) catch {
                 return error.LaunchFailed;
             },
             .named => member_head,
@@ -445,15 +445,15 @@ fn capsOf(buffer: *[160]u8, format: Format) [:0]const u8 {
     const name = sampleName(format.sample);
 
     if (format.channel_mask == 0 and format.channels <= 2) {
-        return std.fmt.bufPrintZ(buffer, head, .{ name, format.rate, format.channels }) catch unreachable;
+        return std.mem.printSentinel(buffer, head, .{ name, format.rate, format.channels }, 0) catch unreachable;
     }
 
-    return std.fmt.bufPrintZ(buffer, head ++ ",channel-mask=(bitmask)0x{x}", .{
+    return std.mem.printSentinel(buffer, head ++ ",channel-mask=(bitmask)0x{x}", .{
         name,
         format.rate,
         format.channels,
         format.channel_mask,
-    }) catch unreachable;
+    }, 0) catch unreachable;
 }
 
 fn durationNs(format: Format, bytes_len: usize) u64 {
@@ -1181,15 +1181,17 @@ fn connect(io: std.Io, host: []const u8, port: u16) !Connected {
 
 fn hostOf(buffer: []u8, address: net.IpAddress) ![:0]const u8 {
     return switch (address) {
-        .ip4 => |ip4| std.fmt.bufPrintZ(
+        .ip4 => |ip4| std.mem.printSentinel(
             buffer,
             "{d}.{d}.{d}.{d}",
             .{ ip4.bytes[0], ip4.bytes[1], ip4.bytes[2], ip4.bytes[3] },
+            0,
         ),
-        .ip6 => |ip6| std.fmt.bufPrintZ(
+        .ip6 => |ip6| std.mem.printSentinel(
             buffer,
             "{f}",
             .{net.Ip6Address.Unresolved{ .bytes = ip6.bytes, .interface_name = null }},
+            0,
         ),
     };
 }
@@ -1206,9 +1208,9 @@ const test_caps = "audio/x-raw,rate=48000,channels=2";
 
 const watched_output: Output = .{ .described = "fakesink name=output sync=true signal-handoffs=true" };
 
-const test_key: audio_wire.Key = ("0123456789abcdef" ** 4).*;
+const test_key: audio_wire.Key = @splat('a');
 
-const other_key: audio_wire.Key = ("fedcba9876543210" ** 4).*;
+const other_key: audio_wire.Key = @splat('b');
 
 const test_tolerance_ns = 100 * std.time.ns_per_ms;
 
@@ -1333,10 +1335,11 @@ const TestSource = struct {
         self.member = try Member.init(runtime, watched_output, self.clock.system);
 
         var description: [256]u8 = undefined;
-        self.pipeline = try gst.Pipeline.launch(runtime, try std.fmt.bufPrintZ(
+        self.pipeline = try gst.Pipeline.launch(runtime, try std.mem.printSentinel(
             &description,
             "audiotestsrc name=tone num-buffers={d} ! {s} ! appsink name=decoded",
             .{ buffers, caps },
+            0,
         ));
 
         const loopback: net.IpAddress = .{ .ip4 = .loopback(0) };
@@ -2086,8 +2089,8 @@ test "audio_stream: a send to a member that stops reading says it fell behind" {
     defer accepted.close(io_context());
     try nonBlocking(accepted.socket.handle);
 
-    const header = [_]u8{0} ** audio_wire.chunk_header_bytes;
-    const bytes = [_]u8{0} ** (64 * 1024);
+    const header: [audio_wire.chunk_header_bytes]u8 = @splat(0);
+    const bytes: [64 * 1024]u8 = @splat(0);
 
     try testing.expectEqual(.behind, untilNotWhole(accepted.socket.handle, &header, &bytes));
 }
@@ -2106,8 +2109,8 @@ test "audio_stream: a send to a member that has disconnected says it disconnecte
 
     client.close(io_context());
 
-    const header = [_]u8{0} ** audio_wire.chunk_header_bytes;
-    const bytes = [_]u8{0} ** 1024;
+    const header: [audio_wire.chunk_header_bytes]u8 = @splat(0);
+    const bytes: [1024]u8 = @splat(0);
 
     try testing.expectEqual(.disconnected, untilNotWhole(accepted.socket.handle, &header, &bytes));
 }
@@ -2451,7 +2454,7 @@ test "audio_stream: a source closes a would-be member that sends a hello claimin
     try expectHello(stranger);
 
     const other_version = audio_wire.version - 1;
-    writeRaw(stranger, &.{ @intFromEnum(audio_wire.Kind.hello), 0xff, 0xff, 0xff, 0xff, other_version >> 8, other_version & 0xff });
+    writeRaw(stranger, &.{ @backingInt(audio_wire.Kind.hello), 0xff, 0xff, 0xff, 0xff, other_version >> 8, other_version & 0xff });
 
     try expectClosedWithinASecond(stranger);
 }

@@ -35,7 +35,7 @@ fn lookup(buffer: []u8) []const u8 {
 }
 
 test "local_address: answers a parseable ipv4 address or nothing at all" {
-    var buffer = [_]u8{0} ** 16;
+    var buffer: [16]u8 = @splat(0);
     const address = lookup(&buffer);
 
     if (address.len == 0) return;
@@ -44,7 +44,7 @@ test "local_address: answers a parseable ipv4 address or nothing at all" {
 }
 
 test "local_address: never reports the unspecified address" {
-    var buffer = [_]u8{0} ** 16;
+    var buffer: [16]u8 = @splat(0);
     const address = lookup(&buffer);
 
     if (address.len == 0) return;
@@ -53,14 +53,14 @@ test "local_address: never reports the unspecified address" {
 }
 
 test "local_address: a buffer too small for an address answers nothing" {
-    var buffer = [_]u8{0} ** 3;
+    var buffer: [3]u8 = @splat(0);
 
     try testing.expectEqual(@as(usize, 0), atolla_local_address(&buffer, buffer.len));
 }
 
 test "local_address: two lookups agree" {
-    var first_buffer = [_]u8{0} ** 16;
-    var second_buffer = [_]u8{0} ** 16;
+    var first_buffer: [16]u8 = @splat(0);
+    var second_buffer: [16]u8 = @splat(0);
 
     try testing.expectEqualStrings(lookup(&first_buffer), lookup(&second_buffer));
 }

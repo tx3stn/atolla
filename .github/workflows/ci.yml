@@ -115,7 +115,7 @@ jobs:
         if: steps.projectsync-cache.outputs.cache-hit != 'true'
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
         with:
-          version: 0.16.0
+          version: 0.17.1
       # On the projectsync cache-hit (fast) path the heavy bazel setup above is skipped,
       # but check:static still runs `bazel build //:valdi_editor_anchor`, which fetches the
       # Valdi archive/registry from GitHub. Warm a small dedicated repo cache (just this
@@ -198,7 +198,7 @@ jobs:
         uses: ./.github/actions/free-disk-space
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
         with:
-          version: 0.16.0
+          version: 0.17.1
       # Launched here and joined below so apt runs during the cache-restore steps. The detached
       # deletes above make the same trade.
       - name: install gstreamer
@@ -235,7 +235,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
         with:
-          version: 0.16.0
+          version: 0.17.1
       - run: bun run fuzz:zig 200K
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()

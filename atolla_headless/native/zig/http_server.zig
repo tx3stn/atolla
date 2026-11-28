@@ -178,7 +178,7 @@ pub const Server = struct {
         dispatch(
             self.options.handler.context,
             id,
-            @intFromEnum(route),
+            @backingInt(route),
             target.ptr,
             target.len,
             body.ptr,
@@ -208,7 +208,7 @@ pub const Server = struct {
         }
 
         try request.respond(answer.body, .{
-            .status = @enumFromInt(answer.status),
+            .status = @fromBackingInt(@intCast(answer.status)),
             .extra_headers = &.{json_content_type},
         });
 
@@ -543,7 +543,7 @@ pub const Server = struct {
         const id = bridge.pending.claim(self.io) orelse return false;
         defer bridge.pending.release(self.io, id);
 
-        dispatch(self.options.handler.context, id, @intFromEnum(route), target.ptr, target.len, body.ptr, body.len);
+        dispatch(self.options.handler.context, id, @backingInt(route), target.ptr, target.len, body.ptr, body.len);
 
         const answer = bridge.pending.awaitResponse(self.io, id, self.options.handler_timeout_ms) orelse return false;
 
@@ -718,7 +718,7 @@ fn clamped(buffer: []u8, text: []const u8) []const u8 {
 /// these two have no parsed request to respond through: the head never arrived intact, or the
 /// connection was refused before one was read at all.
 fn writeProblem(out: *std.Io.Writer, value: problem.Problem) void {
-    const status: std.http.Status = @enumFromInt(value.status);
+    const status: std.http.Status = @fromBackingInt(@intCast(value.status));
 
     var body_buffer: [problem.max_bytes]u8 = undefined;
     const body = problem.render(&body_buffer, value);
@@ -962,12 +962,14 @@ test "http_server: fuzz any bytes a client sends, and still answer the next requ
     var harness = try Harness.start(&server);
     defer harness.stop();
 
+    const long_header: [9 * 1024]u8 = @splat('a');
+
     try testing.fuzz(server.port(), sendsAnyBytes, .{ .corpus = &.{
         fuzz_corpus.seed("GET /hello HTTP/1.1\r\nHost: t\r\n\r\n"),
         fuzz_corpus.seed("POST /pair HTTP/1.1\r\nHost: t\r\nContent-Length: 2\r\n\r\n{}"),
         fuzz_corpus.seed("POST /pair HTTP/1.1\r\nHost: t\r\nExpect: 100-continue\r\nContent-Length: 2\r\n\r\n{}"),
         fuzz_corpus.seed("POST /command HTTP/1.1\r\nHost: t\r\nTransfer-Encoding: chunked\r\n\r\n2\r\n{}\r\n0\r\n\r\n"),
-        fuzz_corpus.seed("GET /hello HTTP/1.1\r\nHost: t\r\nX-Long: " ++ "a" ** (9 * 1024) ++ "\r\n\r\n"),
+        fuzz_corpus.seed("GET /hello HTTP/1.1\r\nHost: t\r\nX-Long: " ++ long_header ++ "\r\n\r\n"),
         fuzz_corpus.seed("POST /pa5A=ir HTTP/1.1\r\nHost: t\r\nExpect: 100-continue\r\nContent-Length: 2\r\n\r\n\x80"),
         fuzz_corpus.seed("POST /command HTTP/1.1\r\nHos1.1\r\nH\r\nHost: t: t\r\nTmand HTTransfer-Enc"),
     } });
@@ -1081,9 +1083,11 @@ test "http_server: rejects a head larger than the cap" {
     var head: std.ArrayList(u8) = .empty;
     defer head.deinit(testing.allocator);
 
+    const padding: [200]u8 = @splat('p');
+
     try head.appendSlice(testing.allocator, "GET / HTTP/1.1\r\nHost: t\r\n");
     while (head.items.len <= head_buffer_bytes) {
-        try head.appendSlice(testing.allocator, "x-pad: " ++ "p" ** 200 ++ "\r\n");
+        try head.appendSlice(testing.allocator, "x-pad: " ++ padding ++ "\r\n");
     }
     try head.appendSlice(testing.allocator, "\r\n");
 
@@ -1616,8 +1620,10 @@ test "http_server: refuses a command presenting a token it never minted" {
     const connection = try Connection.open(server.port());
     defer connection.close();
 
+    const never_minted: [credentials.token_digits]u8 = @splat('0');
+
     try connection.send("POST /command HTTP/1.1\r\nHost: t\r\nauthorization: Bearer " ++
-        ("0" ** credentials.token_digits) ++ "\r\ncontent-length: 19\r\n\r\n" ++ valid_command_body);
+        never_minted ++ "\r\ncontent-length: 19\r\n\r\n" ++ valid_command_body);
 
     try testing.expectEqual(401, try connection.status());
 }

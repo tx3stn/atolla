@@ -275,12 +275,15 @@ fn exists(tmp: *testing.TmpDir, name: []const u8) bool {
 }
 
 test "media_store: a track id is letters, digits, dashes and underscores, up to 128 bytes" {
+    const longest: [max_track_id_bytes]u8 = @splat('x');
+    const too_long: [max_track_id_bytes + 1]u8 = @splat('x');
+
     try testing.expect(isTrackId("a1b2c3d4e5f60718293a4b5c6d7e8f90"));
     try testing.expect(isTrackId("track_1-a"));
-    try testing.expect(isTrackId("x" ** max_track_id_bytes));
+    try testing.expect(isTrackId(&longest));
 
     try testing.expect(!isTrackId(""));
-    try testing.expect(!isTrackId("x" ** (max_track_id_bytes + 1)));
+    try testing.expect(!isTrackId(&too_long));
     try testing.expect(!isTrackId("../secrets"));
     try testing.expect(!isTrackId(".hidden"));
     try testing.expect(!isTrackId("a/b"));

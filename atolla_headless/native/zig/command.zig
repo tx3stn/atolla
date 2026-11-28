@@ -399,7 +399,7 @@ test "command: refuses an account that cannot be a user id" {
     ));
 }
 
-const test_key = "0123456789abcdef" ** 4;
+const test_key: [64]u8 = @splat('a');
 
 test "command: reads the source a speaker is told to join, or none to leave it" {
     const joined = try decoded(
@@ -411,7 +411,7 @@ test "command: reads the source a speaker is told to join, or none to leave it" 
     try testing.expectEqual(Name.joinSource, joined.command);
     try testing.expectEqualStrings("kitchen.local", joined.host.?);
     try testing.expectEqual(45891, joined.port);
-    try testing.expectEqualStrings(test_key, joined.key.?);
+    try testing.expectEqualStrings(&test_key, joined.key.?);
 
     const left = try decoded(
         \\{"command":"joinSource"}
@@ -458,6 +458,8 @@ test "command: refuses a source port TCP does not have" {
 }
 
 test "command: refuses a source host that cannot be an address" {
+    const long_host: [254]u8 = @splat('h');
+
     try testing.expectError(error.Malformed, decoded(
         \\{"command":"joinSource","host":"","port":45891,"key":"
     ++ test_key ++
@@ -469,16 +471,18 @@ test "command: refuses a source host that cannot be an address" {
         \\"}
     ));
     try testing.expectError(error.Malformed, decoded("{\"command\":\"joinSource\",\"host\":\"" ++
-        "h" ** 254 ++ "\",\"port\":45891,\"key\":\"" ++ test_key ++ "\"}"));
+        long_host ++ "\",\"port\":45891,\"key\":\"" ++ test_key ++ "\"}"));
 }
 
 test "command: refuses a stream key that is not 64 lowercase hex" {
+    const uppercase_key: [64]u8 = @splat('A');
+
     try testing.expectError(error.Malformed, decoded(
         \\{"command":"joinSource","host":"kitchen.local","port":45891,"key":"0123abcd"}
     ));
     try testing.expectError(error.Malformed, decoded(
         \\{"command":"joinSource","host":"kitchen.local","port":45891,"key":"
-    ++ "0123456789ABCDEF" ** 4 ++
+    ++ uppercase_key ++
         \\"}
     ));
 }

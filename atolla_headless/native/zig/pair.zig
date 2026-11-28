@@ -253,10 +253,11 @@ test "pair: refuses an empty code or identifier" {
 test "pair: refuses a field longer than its cap" {
     var scratch: [max_body_bytes]u8 = undefined;
     var buffer: [max_body_bytes]u8 = undefined;
+    const oversized: [max_name_bytes + 1]u8 = @splat('n');
     const long = try std.fmt.bufPrint(
         &buffer,
         "{{\"code\":\"19524002\",\"controllerId\":\"p\",\"controllerName\":\"{s}\"}}",
-        .{"n" ** (max_name_bytes + 1)},
+        .{&oversized},
     );
 
     try testing.expectError(error.Malformed, parse(&scratch, long));
@@ -454,5 +455,7 @@ test "pair: a successful pair clears the failures behind it" {
 }
 
 test "pair: refuses a path too long to hold" {
-    try testing.expectError(error.PathTooLong, setCodePath(&[_]u8{'x'} ** (std.Io.Dir.max_path_bytes + 1)));
+    const oversized: [std.Io.Dir.max_path_bytes + 1]u8 = @splat('x');
+
+    try testing.expectError(error.PathTooLong, setCodePath(&oversized));
 }

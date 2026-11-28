@@ -14,9 +14,9 @@ common --repository_cache=~/.cache/bazel-repo
 build --tool_java_language_version=17
 build --java_language_version=11
 build --javacopt=-XepDisableAllChecks
-build --macos_minimum_os=12.0
+build --macos_minimum_os=15.0
 build --host_macos_minimum_os=12.0
-build --ios_minimum_os=12.0
+build --ios_minimum_os=18.0
 build --define=enable_web=true
 build --java_runtime_version=remotejdk_21
 build --tool_java_runtime_version=remotejdk_21

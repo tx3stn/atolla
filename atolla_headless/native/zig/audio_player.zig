@@ -703,7 +703,7 @@ const test_latency_ns = 100 * std.time.ns_per_ms;
 
 const long_latency_ns = gst.second;
 
-const test_stream_key: audio_wire.Key = ("0123456789abcdef" ** 4).*;
+const test_stream_key: audio_wire.Key = @splat('a');
 
 fn silentPlayer(runtime: *gst.Gst, player: *Player) !void {
     const clock = try startedClock(runtime);
@@ -739,7 +739,7 @@ fn writeTone(tmp: *const testing.TmpDir, path_buffer: []u8) ![:0]const u8 {
     var audio: [wav.tone_bytes]u8 = undefined;
     try tmp.dir.writeFile(testing.io, .{ .sub_path = "tone.wav", .data = wav.tone(&audio) });
 
-    return std.fmt.bufPrintZ(path_buffer, ".zig-cache/tmp/{s}/tone.wav", .{tmp.sub_path});
+    return std.mem.printSentinel(path_buffer, ".zig-cache/tmp/{s}/tone.wav", .{tmp.sub_path}, 0);
 }
 
 fn startedClock(runtime: *gst.Gst) !Clock {
@@ -845,7 +845,9 @@ test "audio_player: an event longer than the buffer keeps its start" {
     var events: Events = .{};
     var buffer: [max_event_bytes]u8 = undefined;
 
-    events.push("error:unknown:track:{s}", .{"m" ** (max_event_bytes * 2)});
+    const long: [max_event_bytes * 2]u8 = @splat('m');
+
+    events.push("error:unknown:track:{s}", .{&long});
 
     const event = events.pop(&buffer);
 
@@ -885,7 +887,7 @@ test "audio_player: announces the track it finished" {
     try tmp.dir.writeFile(testing.io, .{ .sub_path = "tone.wav", .data = wav.tone(&audio) });
 
     var path_buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
-    const path = try std.fmt.bufPrintZ(&path_buffer, ".zig-cache/tmp/{s}/tone.wav", .{tmp.sub_path});
+    const path = try std.mem.printSentinel(&path_buffer, ".zig-cache/tmp/{s}/tone.wav", .{tmp.sub_path}, 0);
 
     var player: Player = undefined;
     try silentPlayer(&runtime, &player);
@@ -947,7 +949,7 @@ test "audio_player: seeking moves the position it reports" {
     try tmp.dir.writeFile(testing.io, .{ .sub_path = "tone.wav", .data = wav.tone(&audio) });
 
     var path_buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
-    const path = try std.fmt.bufPrintZ(&path_buffer, ".zig-cache/tmp/{s}/tone.wav", .{tmp.sub_path});
+    const path = try std.mem.printSentinel(&path_buffer, ".zig-cache/tmp/{s}/tone.wav", .{tmp.sub_path}, 0);
 
     var uri_buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
     const uri = try runtime.fileUri(&uri_buffer, path);
@@ -987,7 +989,7 @@ test "audio_player: refuses a seek until the source it was given is ready" {
     try tmp.dir.writeFile(testing.io, .{ .sub_path = "tone.wav", .data = wav.tone(&audio) });
 
     var path_buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
-    const path = try std.fmt.bufPrintZ(&path_buffer, ".zig-cache/tmp/{s}/tone.wav", .{tmp.sub_path});
+    const path = try std.mem.printSentinel(&path_buffer, ".zig-cache/tmp/{s}/tone.wav", .{tmp.sub_path}, 0);
 
     var uri_buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
     const uri = try runtime.fileUri(&uri_buffer, path);
@@ -1287,15 +1289,16 @@ fn writeNoise(tmp: *const testing.TmpDir, name: []const u8, pcm: wav.Pcm, path_b
 
     try tmp.dir.writeFile(testing.io, .{ .sub_path = name, .data = wav.noise(bytes, pcm) });
 
-    return std.fmt.bufPrintZ(path_buffer, ".zig-cache/tmp/{s}/{s}", .{ tmp.sub_path, name });
+    return std.mem.printSentinel(path_buffer, ".zig-cache/tmp/{s}/{s}", .{ tmp.sub_path, name }, 0);
 }
 
 fn transcodeToFlac(runtime: *gst.Gst, from: [:0]const u8, to: [:0]const u8) !void {
     var description: [2 * std.Io.Dir.max_path_bytes]u8 = undefined;
-    var pipeline = try gst.Pipeline.launch(runtime, try std.fmt.bufPrintZ(
+    var pipeline = try gst.Pipeline.launch(runtime, try std.mem.printSentinel(
         &description,
         "filesrc location={s} ! wavparse ! flacenc ! filesink location={s}",
         .{ from, to },
+        0,
     ));
     defer pipeline.deinit();
 
@@ -1420,7 +1423,7 @@ test "audio_player: a 96k/24 FLAC reaches the wire as the samples it was made fr
     const wav_path = try writeNoise(&tmp, "hi-res.wav", pcm, &wav_path_buffer);
 
     var flac_path_buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
-    const flac_path = try std.fmt.bufPrintZ(&flac_path_buffer, ".zig-cache/tmp/{s}/hi-res.flac", .{tmp.sub_path});
+    const flac_path = try std.mem.printSentinel(&flac_path_buffer, ".zig-cache/tmp/{s}/hi-res.flac", .{tmp.sub_path}, 0);
 
     try transcodeToFlac(&runtime, wav_path, flac_path);
 
@@ -1748,10 +1751,10 @@ test "audio_player: refuses a track id it cannot hold" {
     try silentPlayer(&runtime, &player);
     defer player.deinit();
 
-    const oversized = "x" ** (max_track_id_bytes + 1);
+    const oversized: [max_track_id_bytes + 1]u8 = @splat('x');
 
     try testing.expectError(
         error.TrackIdTooLong,
-        player.configure("file:///a.wav", oversized, ""),
+        player.configure("file:///a.wav", &oversized, ""),
     );
 }

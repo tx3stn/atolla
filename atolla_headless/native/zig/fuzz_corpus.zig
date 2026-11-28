@@ -3,7 +3,7 @@ const std = @import("std");
 /// `std.testing.Smith.slice` reads a starting input as a little-endian length, then the bytes.
 pub fn seed(comptime bytes: []const u8) []const u8 {
     const encoded = comptime encoded: {
-        const length: [4]u8 = @bitCast(std.mem.nativeToLittle(u32, bytes.len));
+        const length: [4]u8 = @bitCast(@as(u32, bytes.len));
 
         break :encoded length ++ bytes[0..bytes.len].*;
     };

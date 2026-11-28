@@ -525,9 +525,9 @@ pub const Pipeline = struct {
     }
 
     pub fn notice(self: *const Pipeline, buffer: []u8) Notice {
-        const mask = @intFromEnum(MessageType.@"error") |
-            @intFromEnum(MessageType.warning) |
-            @intFromEnum(MessageType.state_changed);
+        const mask = @backingInt(MessageType.@"error") |
+            @backingInt(MessageType.warning) |
+            @backingInt(MessageType.state_changed);
 
         while (self.gst.gstreamer.gst_bus_timed_pop_filtered(self.bus, 0, mask)) |message| {
             defer self.gst.gstreamer.gst_mini_object_unref(message);
@@ -621,9 +621,9 @@ pub const Pipeline = struct {
     /// `failed` borrows `buffer`, so it stays valid only until the next call. A state change that
     /// fails outright still posts its reason here, so this is the only place an error is read from.
     pub fn wait(self: *const Pipeline, timeout_ns: u64, buffer: []u8) Outcome {
-        const mask = @intFromEnum(MessageType.eos) |
-            @intFromEnum(MessageType.@"error") |
-            @intFromEnum(MessageType.stream_start);
+        const mask = @backingInt(MessageType.eos) |
+            @backingInt(MessageType.@"error") |
+            @backingInt(MessageType.stream_start);
         const message = self.gst.gstreamer.gst_bus_timed_pop_filtered(self.bus, timeout_ns, mask) orelse {
             return .timeout;
         };
@@ -703,8 +703,9 @@ pub fn load() Error!Gst {
 pub fn resolve(comptime Symbols: type, library: *std.DynLib) Error!Symbols {
     var symbols: Symbols = undefined;
 
-    inline for (@typeInfo(Symbols).@"struct".fields) |field| {
-        @field(symbols, field.name) = try lookup(library, field.type, field.name);
+    const info = @typeInfo(Symbols).@"struct";
+    inline for (info.field_names, info.field_types) |name, T| {
+        @field(symbols, name) = try lookup(library, T, name);
     }
 
     return symbols;
@@ -808,7 +809,7 @@ test "gst: plays a file to the end" {
     try tmp.dir.writeFile(testing.io, .{ .sub_path = "tone.wav", .data = wav.tone(&audio) });
 
     var path_buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
-    const path = try std.fmt.bufPrintZ(&path_buffer, ".zig-cache/tmp/{s}/tone.wav", .{tmp.sub_path});
+    const path = try std.mem.printSentinel(&path_buffer, ".zig-cache/tmp/{s}/tone.wav", .{tmp.sub_path}, 0);
 
     var uri_buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
     const uri = try gst.fileUri(&uri_buffer, path);
@@ -844,7 +845,7 @@ test "gst: says a stream has started before it says it ended" {
     try tmp.dir.writeFile(testing.io, .{ .sub_path = "tone.wav", .data = wav.tone(&audio) });
 
     var path_buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
-    const path = try std.fmt.bufPrintZ(&path_buffer, ".zig-cache/tmp/{s}/tone.wav", .{tmp.sub_path});
+    const path = try std.mem.printSentinel(&path_buffer, ".zig-cache/tmp/{s}/tone.wav", .{tmp.sub_path}, 0);
 
     var uri_buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
     const uri = try gst.fileUri(&uri_buffer, path);
@@ -1061,10 +1062,11 @@ test "gst: sends the authorization header it was given to an http source" {
     const thread = try std.Thread.spawn(.{}, AuthCapture.run, .{&upstream});
 
     var uri_buffer: [256]u8 = undefined;
-    const uri = try std.fmt.bufPrintZ(
+    const uri = try std.mem.printSentinel(
         &uri_buffer,
         "http://127.0.0.1:{d}/tone.wav",
         .{upstream.port()},
+        0,
     );
 
     var setup: SourceSetup = .{ .gst = &gst };

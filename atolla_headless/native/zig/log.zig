@@ -43,7 +43,7 @@ pub fn setLevel(level: Level) void {
 }
 
 pub fn enabled(level: Level) bool {
-    return @intFromEnum(level) >= @intFromEnum(minimum);
+    return @backingInt(level) >= @backingInt(minimum);
 }
 
 pub fn debug(scope: []const u8, comptime format: []const u8, args: anytype) void {
@@ -167,7 +167,8 @@ test "log: keeps the milliseconds padded" {
 }
 
 test "log: truncates a line too long to hold, keeping the newline" {
-    const line = composed(0, .info, "{s}", .{"y" ** (max_line_bytes * 2)});
+    const long: [max_line_bytes * 2]u8 = @splat('y');
+    const line = composed(0, .info, "{s}", .{&long});
 
     try testing.expectEqual(max_line_bytes, line.len);
     try testing.expectEqual('\n', line[line.len - 1]);

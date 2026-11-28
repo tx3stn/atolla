@@ -21,7 +21,7 @@ pub const Class = enum(u6) {
 };
 
 pub fn mark(stream: std.Io.net.Stream, class: Class) std.posix.SetSockOptError!void {
-    const traffic_class: c_int = @as(c_int, @intFromEnum(class)) << 2;
+    const traffic_class: c_int = @as(c_int, @backingInt(class)) << 2;
     const bytes = std.mem.asBytes(&traffic_class);
 
     switch (stream.socket.address) {

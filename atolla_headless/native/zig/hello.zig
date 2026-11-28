@@ -40,5 +40,7 @@ test "hello: replacing a longer body leaves none of it behind" {
 }
 
 test "hello: refuses a body it cannot store" {
-    try testing.expectError(error.BodyTooLarge, set(&[_]u8{'x'} ** (max_body_bytes + 1)));
+    const oversized: [max_body_bytes + 1]u8 = @splat('x');
+
+    try testing.expectError(error.BodyTooLarge, set(&oversized));
 }

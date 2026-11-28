@@ -12,7 +12,7 @@ objc_library(
 macos_unit_test(
     name = "AtollaImageFallbackTest",
     size = "small",
-    minimum_os_version = "12.0",
+    minimum_os_version = "15.0",
     deps = [":AtollaImageFallbackTestLib"],
 )
 
@@ -27,7 +27,7 @@ objc_library(
 macos_unit_test(
     name = "AtollaDownloadGuardsTest",
     size = "small",
-    minimum_os_version = "12.0",
+    minimum_os_version = "15.0",
     deps = [":AtollaDownloadGuardsTestLib"],
 )
 
@@ -42,7 +42,7 @@ objc_library(
 macos_unit_test(
     name = "AtollaPlaybackGuardsTest",
     size = "small",
-    minimum_os_version = "12.0",
+    minimum_os_version = "15.0",
     deps = [":AtollaPlaybackGuardsTestLib"],
 )
 
@@ -57,7 +57,7 @@ objc_library(
 macos_unit_test(
     name = "AtollaTrackCacheRetentionTest",
     size = "small",
-    minimum_os_version = "12.0",
+    minimum_os_version = "15.0",
     deps = [":AtollaTrackCacheRetentionTestLib"],
 )
 
@@ -72,7 +72,7 @@ objc_library(
 macos_unit_test(
     name = "AtollaDiskCacheStatsTest",
     size = "small",
-    minimum_os_version = "12.0",
+    minimum_os_version = "15.0",
     deps = [":AtollaDiskCacheStatsTestLib"],
 )
 
@@ -87,7 +87,7 @@ objc_library(
 macos_unit_test(
     name = "AtollaAuthRedirectGuardTest",
     size = "small",
-    minimum_os_version = "12.0",
+    minimum_os_version = "15.0",
     deps = [":AtollaAuthRedirectGuardTestLib"],
 )
 
@@ -103,7 +103,7 @@ objc_library(
 macos_unit_test(
     name = "AtollaBoundedImageDecodeTest",
     size = "small",
-    minimum_os_version = "12.0",
+    minimum_os_version = "15.0",
     deps = [":AtollaBoundedImageDecodeTestLib"],
 )
 
@@ -118,7 +118,7 @@ objc_library(
 macos_unit_test(
     name = "AtollaMediaUploadWindowTest",
     size = "small",
-    minimum_os_version = "12.0",
+    minimum_os_version = "15.0",
     deps = [":AtollaMediaUploadWindowTestLib"],
 )
 
@@ -133,6 +133,6 @@ objc_library(
 macos_unit_test(
     name = "AtollaDownloadsFolderTest",
     size = "small",
-    minimum_os_version = "12.0",
+    minimum_os_version = "15.0",
     deps = [":AtollaDownloadsFolderTestLib"],
 )

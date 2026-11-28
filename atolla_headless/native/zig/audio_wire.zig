@@ -77,33 +77,33 @@ pub const Frame = union(Kind) {
 pub const ReadError = std.Io.Reader.Error || error{Malformed};
 
 pub fn chunkHeader(buffer: *[chunk_header_bytes]u8, play_at_ns: u64, format: Format, bytes_len: usize) []const u8 {
-    buffer[0] = @intFromEnum(Kind.chunk);
+    buffer[0] = @backingInt(Kind.chunk);
     std.mem.writeInt(u32, buffer[1..5], @intCast(chunk_fields_bytes + bytes_len), .big);
     std.mem.writeInt(u64, buffer[5..13], play_at_ns, .big);
     std.mem.writeInt(u32, buffer[13..17], format.rate, .big);
     std.mem.writeInt(u16, buffer[17..19], format.channels, .big);
-    buffer[19] = @intFromEnum(format.sample);
+    buffer[19] = @backingInt(format.sample);
     std.mem.writeInt(u64, buffer[20..28], format.channel_mask, .big);
 
     return buffer;
 }
 
 pub fn flushHeader(buffer: *[header_bytes]u8) []const u8 {
-    buffer[0] = @intFromEnum(Kind.flush);
+    buffer[0] = @backingInt(Kind.flush);
     std.mem.writeInt(u32, buffer[1..5], 0, .big);
 
     return buffer;
 }
 
 pub fn writeHello(writer: *std.Io.Writer, hello: Hello) std.Io.Writer.Error!void {
-    try writer.writeByte(@intFromEnum(Kind.hello));
+    try writer.writeByte(@backingInt(Kind.hello));
     try writer.writeInt(u32, hello_payload_bytes, .big);
     try writer.writeInt(u16, hello.version, .big);
     try writer.writeInt(u16, hello.clock_port, .big);
 }
 
 pub fn writeKey(writer: *std.Io.Writer, key: Key) std.Io.Writer.Error!void {
-    try writer.writeByte(@intFromEnum(Kind.key));
+    try writer.writeByte(@backingInt(Kind.key));
     try writer.writeInt(u32, key_bytes, .big);
     try writer.writeAll(&key);
 }
@@ -114,7 +114,7 @@ pub const KeyFrame = enum { waiting, refused, complete };
 
 const key_header: [header_bytes]u8 = header: {
     var header: [header_bytes]u8 = undefined;
-    header[0] = @intFromEnum(Kind.key);
+    header[0] = @backingInt(Kind.key);
     std.mem.writeInt(u32, header[1..5], key_bytes, .big);
 
     break :header header;
@@ -191,17 +191,20 @@ const surround: Format = .{ .rate = 48000, .channels = 6, .sample = .s16, .chann
 
 const fuzz_corpus = @import("fuzz_corpus.zig");
 
-const hello_frame = [_]u8{ @intFromEnum(Kind.hello), 0, 0, 0, hello_payload_bytes, 0, version, 0xb3, 0x92 };
+const hello_frame = [_]u8{ @backingInt(Kind.hello), 0, 0, 0, hello_payload_bytes, 0, version, 0xb3, 0x92 };
 
 const chunk_frame = chunk: {
     var header: [chunk_header_bytes]u8 = undefined;
+    const silence: [6]u8 = @splat(0);
 
-    break :chunk chunkHeader(&header, 81_236_567_890_123, hi_res, 6)[0..chunk_header_bytes].* ++ [_]u8{0} ** 6;
+    break :chunk chunkHeader(&header, 81_236_567_890_123, hi_res, 6)[0..chunk_header_bytes].* ++ silence;
 };
 
-const flush_frame = [_]u8{ @intFromEnum(Kind.flush), 0, 0, 0, 0 };
+const flush_frame = [_]u8{ @backingInt(Kind.flush), 0, 0, 0, 0 };
 
-const key_frame = key_header ++ ("0123456789abcdef" ** 4).*;
+const test_key: Key = @splat('a');
+
+const key_frame = key_header ++ test_key;
 
 test "audio_wire: a hello reads back as it was written" {
     var bytes: [64]u8 = undefined;
@@ -341,7 +344,7 @@ test "audio_wire: refuses a hello whose length is not a hello's" {
 }
 
 test "audio_wire: a key reads back as it was written" {
-    const key: Key = ("0123456789abcdef" ** 4).*;
+    const key: Key = @splat('a');
 
     var bytes: [128]u8 = undefined;
     var writer = std.Io.Writer.fixed(&bytes);
@@ -362,7 +365,7 @@ test "audio_wire: refuses a key whose length is not a key's" {
 }
 
 test "audio_wire: a key frame as writeKey wrote it is complete" {
-    const key: Key = ("0123456789abcdef" ** 4).*;
+    const key: Key = @splat('a');
 
     var bytes: [128]u8 = undefined;
     var writer = std.Io.Writer.fixed(&bytes);
@@ -373,7 +376,7 @@ test "audio_wire: a key frame as writeKey wrote it is complete" {
 }
 
 test "audio_wire: a key frame not yet whole is waiting" {
-    const key: Key = ("0123456789abcdef" ** 4).*;
+    const key: Key = @splat('a');
 
     var bytes: [128]u8 = undefined;
     var writer = std.Io.Writer.fixed(&bytes);
@@ -384,12 +387,12 @@ test "audio_wire: a key frame not yet whole is waiting" {
 }
 
 test "audio_wire: a hello where a key frame should be is refused at its first byte" {
-    try testing.expectEqual(KeyFrame.refused, keyFrameSoFar(&.{@intFromEnum(Kind.hello)}));
+    try testing.expectEqual(KeyFrame.refused, keyFrameSoFar(&.{@backingInt(Kind.hello)}));
 }
 
 test "audio_wire: a key frame claiming another length is refused at its length" {
-    try testing.expectEqual(KeyFrame.refused, keyFrameSoFar(&.{ @intFromEnum(Kind.key), 0xff }));
-    try testing.expectEqual(KeyFrame.refused, keyFrameSoFar(&.{ @intFromEnum(Kind.key), 0, 0, 0, key_bytes - 1 }));
+    try testing.expectEqual(KeyFrame.refused, keyFrameSoFar(&.{ @backingInt(Kind.key), 0xff }));
+    try testing.expectEqual(KeyFrame.refused, keyFrameSoFar(&.{ @backingInt(Kind.key), 0, 0, 0, key_bytes - 1 }));
 }
 
 test "audio_wire: reads a chunk with as many channels as a decoder produces, and refuses one with more" {

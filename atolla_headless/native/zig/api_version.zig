@@ -65,8 +65,10 @@ test "api_version: refuses a value that is not a version at all" {
 }
 
 test "api_version: refuses a number too large to be one" {
+    const nines: [64]u8 = @splat('9');
+
     try testing.expect(!supported("4294967296"));
-    try testing.expect(!supported("9" ** 64));
+    try testing.expect(!supported(&nines));
 }
 
 test "api_version: the rejection reports the versions it does speak" {

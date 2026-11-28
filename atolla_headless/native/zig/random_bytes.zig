@@ -14,20 +14,21 @@ export fn atolla_random_bytes(out: [*]u8, len: usize) bool {
 const testing = std.testing;
 
 test "random_bytes: fills the whole buffer" {
-    var buffer = [_]u8{0} ** 32;
+    var buffer: [32]u8 = @splat(0);
     try testing.expect(atolla_random_bytes(&buffer, buffer.len));
     try testing.expect(!std.mem.allEqual(u8, &buffer, 0));
 }
 
 test "random_bytes: a zero length request succeeds and touches nothing" {
-    var buffer = [_]u8{7} ** 4;
+    const untouched: [4]u8 = @splat(7);
+    var buffer = untouched;
     try testing.expect(atolla_random_bytes(&buffer, 0));
-    try testing.expectEqual([_]u8{7} ** 4, buffer);
+    try testing.expectEqual(untouched, buffer);
 }
 
 test "random_bytes: two draws differ" {
-    var first = [_]u8{0} ** 32;
-    var second = [_]u8{0} ** 32;
+    var first: [32]u8 = @splat(0);
+    var second: [32]u8 = @splat(0);
 
     try testing.expect(atolla_random_bytes(&first, first.len));
     try testing.expect(atolla_random_bytes(&second, second.len));
@@ -36,7 +37,7 @@ test "random_bytes: two draws differ" {
 }
 
 test "random_bytes: fills a buffer larger than one entropy call" {
-    var buffer = [_]u8{0} ** 4096;
+    var buffer: [4096]u8 = @splat(0);
     try testing.expect(atolla_random_bytes(&buffer, buffer.len));
     try testing.expect(!std.mem.allEqual(u8, buffer[2048..], 0));
 }

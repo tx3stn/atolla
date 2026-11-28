@@ -265,7 +265,9 @@ test "credentials: refuses a file with no code in it" {
 }
 
 test "credentials: refuses a file too large to be a code" {
-    try testing.expectEqual(null, try readFixture("x" ** (max_file_bytes * 2)));
+    const oversized: [max_file_bytes * 2]u8 = @splat('x');
+
+    try testing.expectEqual(null, try readFixture(&oversized));
 }
 
 test "credentials: a file that is not there is not an error" {

@@ -340,7 +340,7 @@ test "waveform_store: a write larger than a waveform is refused" {
     try dir.create();
     defer dir.cleanup();
 
-    const too_large = [_]u8{0} ** (max_bytes + 1);
+    const too_large: [max_bytes + 1]u8 = @splat(0);
 
     try testing.expect(!write(dir.path, "track-1", &too_large));
 

@@ -201,7 +201,7 @@ pub const Fetcher = struct {
 
         const status = response.head.status;
         if (status != .ok) {
-            log.warn(log_name, "the media server didn't send a track {f}", .{log.fields(.{ .id = entry.id, .status = @intFromEnum(status) })});
+            log.warn(log_name, "the media server didn't send a track {f}", .{log.fields(.{ .id = entry.id, .status = @backingInt(status) })});
             return if (status.class() == .client_error) .skipped else .failed;
         }
 
@@ -482,7 +482,7 @@ const FakeMediaServer = struct {
         self.record(request.head.target, authorization);
 
         const route = self.find(request.head.target);
-        const status: std.http.Status = @enumFromInt(route.status);
+        const status: std.http.Status = @fromBackingInt(@intCast(route.status));
         const out = &writer.interface;
 
         out.print("HTTP/1.1 {d} {s}\r\nconnection: close\r\n", .{ route.status, status.phrase() orelse "" }) catch return;

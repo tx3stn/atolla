@@ -743,7 +743,7 @@ const StubSource = struct {
         const body = request.readerExpectContinue(&body_buffer) catch return;
         _ = body.discardRemaining() catch return;
 
-        const status: std.http.Status = @enumFromInt(route.status);
+        const status: std.http.Status = @fromBackingInt(@intCast(route.status));
         out.print(
             "HTTP/1.1 {d} {s}\r\ncontent-length: {d}\r\nconnection: close\r\n\r\n{s}",
             .{ route.status, status.phrase() orelse "", route.body.len, route.body },

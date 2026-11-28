@@ -178,12 +178,12 @@ test "router: a route defaults to needing a token" {
 }
 
 test "router: route ids are stable" {
-    try testing.expectEqual(0, @intFromEnum(Route.hello));
-    try testing.expectEqual(1, @intFromEnum(Route.pair));
-    try testing.expectEqual(2, @intFromEnum(Route.command));
-    try testing.expectEqual(3, @intFromEnum(Route.state));
-    try testing.expectEqual(4, @intFromEnum(Route.media_server));
-    try testing.expectEqual(6, @intFromEnum(Route.stream_key));
-    try testing.expectEqual(7, @intFromEnum(Route.media));
-    try testing.expectEqual(8, @intFromEnum(Route.cache_window));
+    try testing.expectEqual(0, @backingInt(Route.hello));
+    try testing.expectEqual(1, @backingInt(Route.pair));
+    try testing.expectEqual(2, @backingInt(Route.command));
+    try testing.expectEqual(3, @backingInt(Route.state));
+    try testing.expectEqual(4, @backingInt(Route.media_server));
+    try testing.expectEqual(6, @backingInt(Route.stream_key));
+    try testing.expectEqual(7, @backingInt(Route.media));
+    try testing.expectEqual(8, @backingInt(Route.cache_window));
 }
