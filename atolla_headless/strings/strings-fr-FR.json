@@ -45,6 +45,10 @@
 		"defaultMessage": "argument inconnu {name%s}",
 		"example": "argument inconnu --bogus"
 	},
+	"error_unknown_controller": {
+		"defaultMessage": "aucun contrôleur associé avec l'identifiant {id%s}",
+		"example": "aucun contrôleur associé avec l'identifiant atolla-4f3c9a1de8b27065"
+	},
 	"error_unknown_language": {
 		"defaultMessage": "langue inconnue {code%s}",
 		"example": "langue inconnue de"
@@ -92,6 +96,9 @@
 	"flag_no_color": {
 		"defaultMessage": "désactiver la couleur"
 	},
+	"flag_pair_forget": {
+		"defaultMessage": "oublier un contrôleur associé par identifiant"
+	},
 	"flag_pair_reset": {
 		"defaultMessage": "oublier les connexions actuelles et générer un nouveau code"
 	},
@@ -131,8 +138,18 @@
 	"pair_help_short": {
 		"defaultMessage": "associer ce lecteur à votre appareil"
 	},
+	"pairing_controllers": {
+		"defaultMessage": "contrôleurs associés :"
+	},
+	"pairing_forgot": {
+		"defaultMessage": "{name%s} oublié, associez-le à nouveau pour l'utiliser",
+		"example": "pixel 8 oublié, associez-le à nouveau pour l'utiliser"
+	},
 	"pairing_instructions": {
 		"defaultMessage": "saisissez l'url et le code d'association dans l'app > lecteurs > ajouter"
+	},
+	"pairing_no_controllers": {
+		"defaultMessage": "aucun contrôleur associé"
 	},
 	"pairing_reset": {
 		"defaultMessage": "association réinitialisée, les appareils associés auparavant doivent s'associer à nouveau"

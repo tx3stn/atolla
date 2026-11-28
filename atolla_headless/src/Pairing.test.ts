@@ -3,6 +3,7 @@ import { InMemoryKeyValueStore, type KeyValueStore } from 'atolla_core/src/store
 import {
 	addController,
 	CONTROLLERS_KEY,
+	forgetController,
 	formatCode,
 	loadPairing,
 	MAX_CONTROLLERS,
@@ -206,5 +207,28 @@ describe('addController', () => {
 		expect(after).toHaveLength(MAX_CONTROLLERS);
 		expect(after.map((one) => one.controllerId)).not.toContain('c0');
 		expect(after[after.length - 1].controllerId).toBe(PHONE.controllerId);
+	});
+});
+
+describe('forgetController', () => {
+	const OTHER: PairedController = { ...CONTROLLER, controllerId: 'c2', controllerName: 'Tablet' };
+
+	it('removes only the controller with that id, and returns it', async () => {
+		const store = new InMemoryKeyValueStore();
+		await store.storeString(CONTROLLERS_KEY, JSON.stringify([CONTROLLER, OTHER]));
+
+		const forgotten = await forgetController(store, CONTROLLER.controllerId);
+
+		expect(forgotten).toEqual(CONTROLLER);
+		expect(JSON.parse(await store.fetchString(CONTROLLERS_KEY))).toEqual([OTHER]);
+	});
+
+	it('returns nothing and leaves the file alone for an id nobody paired under', async () => {
+		const store = new InMemoryKeyValueStore();
+		const stored = JSON.stringify([CONTROLLER, OTHER]);
+		await store.storeString(CONTROLLERS_KEY, stored);
+
+		expect(await forgetController(store, 'nobody')).toBeUndefined();
+		expect(await store.fetchString(CONTROLLERS_KEY)).toBe(stored);
 	});
 });

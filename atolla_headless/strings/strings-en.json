@@ -45,6 +45,10 @@
 		"defaultMessage": "unrecognised argument {name%s}",
 		"example": "unrecognised argument --bogus"
 	},
+	"error_unknown_controller": {
+		"defaultMessage": "no paired controller with id {id%s}",
+		"example": "no paired controller with id atolla-4f3c9a1de8b27065"
+	},
 	"error_unknown_language": {
 		"defaultMessage": "unknown language {code%s}",
 		"example": "unknown language de"
@@ -92,6 +96,9 @@
 	"flag_no_color": {
 		"defaultMessage": "disable coloured output"
 	},
+	"flag_pair_forget": {
+		"defaultMessage": "forget paired controller by id"
+	},
 	"flag_pair_reset": {
 		"defaultMessage": "forget the current connections and generate a new pairing code"
 	},
@@ -131,8 +138,18 @@
 	"pair_help_short": {
 		"defaultMessage": "pair this player with your device"
 	},
+	"pairing_controllers": {
+		"defaultMessage": "paired controllers:"
+	},
+	"pairing_forgot": {
+		"defaultMessage": "forgot {name%s}, pair again to use",
+		"example": "forgot pixel 8, pair again to use"
+	},
 	"pairing_instructions": {
 		"defaultMessage": "enter the url and pairing code in the app > players > add"
+	},
+	"pairing_no_controllers": {
+		"defaultMessage": "no paired controllers"
 	},
 	"pairing_reset": {
 		"defaultMessage": "pairing reset, devices paired before now must pair again"

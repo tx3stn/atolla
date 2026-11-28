@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { isErrorConst } from 'atolla_core/src/utils/Errors';
 import Strings from 'atolla_headless/src/Strings';
 import type { MakeHttpClient } from '../MediaServerTransports';
+import type { PairedController } from '../Pairing';
 import {
 	type ConfigStore,
 	DEFAULT_AUDIO_PORT,
@@ -14,10 +15,25 @@ import {
 } from '../PlayerConfig';
 import { makeTerminal } from '../terminal/Terminal';
 import { parseArguments } from './Arguments';
-import { CLI_ERROR } from './Errors';
+import { CLI_ERROR, USAGE_ERROR } from './Errors';
 import { CmdPair } from './Pair';
 
 const PATH = '/etc/atolla/player.json';
+const CONTROLLERS_PATH = `${DEFAULT_DATA_DIR}/secrets/controllers`;
+
+const PHONE: PairedController = {
+	controllerId: 'atolla-4f3c9a1de8b27065',
+	controllerName: 'pixel 8',
+	pairedAt: 1756857600000,
+	token: 'a3f1c85da3f1c85da3f1c85da3f1c85da3f1c85da3f1c85da3f1c85da3f1c85d',
+};
+
+const TABLET: PairedController = {
+	controllerId: 'atolla-8b1f2c3d4e5f6071',
+	controllerName: 'tablet',
+	pairedAt: 1764331200000,
+	token: '5d8c1f3a5d8c1f3a5d8c1f3a5d8c1f3a5d8c1f3a5d8c1f3a5d8c1f3a5d8c1f3a',
+};
 
 const noHttpClient: MakeHttpClient = () => {
 	throw new Error('this command has no media server to reach');
@@ -217,5 +233,77 @@ describe('CmdPair', () => {
 		expect(
 			JSON.parse(pair.stored.get(`${DEFAULT_DATA_DIR}/secrets/controllers`) ?? 'null'),
 		).toEqual([]);
+	});
+
+	it('lists each paired controller with when it paired and the id to forget it by', async () => {
+		const pair = harness();
+		pair.stored.set(CONTROLLERS_PATH, JSON.stringify([PHONE, TABLET]));
+
+		const { lines } = await pair.run();
+
+		expect(lines.slice(-3)).toEqual([
+			Strings.pairingControllers(),
+			'  pixel 8  2025-09-03T00:00:00.000Z  atolla-4f3c9a1de8b27065',
+			'  tablet   2025-11-28T12:00:00.000Z  atolla-8b1f2c3d4e5f6071',
+		]);
+	});
+
+	it('says so when no controller is paired', async () => {
+		const { lines } = await harness().run();
+
+		expect(lines[lines.length - 1]).toBe(Strings.pairingNoControllers());
+	});
+
+	it('forgets one controller with --forget and keeps the rest', async () => {
+		const pair = harness();
+		pair.stored.set(CONTROLLERS_PATH, JSON.stringify([PHONE, TABLET]));
+
+		const { lines } = await pair.run(['--forget', PHONE.controllerId]);
+
+		expect(lines[0]).toBe(Strings.pairingForgot(PHONE.controllerName));
+		expect(JSON.parse(pair.stored.get(CONTROLLERS_PATH) ?? 'null')).toEqual([TABLET]);
+		expect(lines[lines.length - 1]).toContain(TABLET.controllerId);
+		expect(lines.join('\n')).not.toContain(PHONE.controllerId);
+	});
+
+	it('refuses to forget an id no controller paired under, and changes nothing', async () => {
+		const pair = harness();
+		const stored = JSON.stringify([PHONE]);
+		pair.stored.set(CONTROLLERS_PATH, stored);
+
+		try {
+			await pair.run(['--forget', 'atolla-0000000000000000']);
+		} catch (error) {
+			expect(isErrorConst(error) && error.err === CLI_ERROR.err).toBe(true);
+			expect(isErrorConst(error) && error.detail).toBe(
+				Strings.errorUnknownController('atolla-0000000000000000'),
+			);
+			expect(pair.stored.get(CONTROLLERS_PATH)).toBe(stored);
+			return;
+		}
+
+		throw new Error('expected a cli error');
+	});
+
+	it('says --forget needs a value when it is given an empty one', async () => {
+		try {
+			await harness().run(['--forget', '']);
+		} catch (error) {
+			expect(isErrorConst(error) && error.err === USAGE_ERROR.err).toBe(true);
+			expect(isErrorConst(error) && error.detail).toBe(Strings.errorMissingValue('--forget'));
+			return;
+		}
+
+		throw new Error('expected a usage error');
+	});
+
+	it('resets every controller when --forget comes with --reset', async () => {
+		const pair = harness();
+		pair.stored.set(CONTROLLERS_PATH, JSON.stringify([PHONE, TABLET]));
+
+		const { exitCode } = await pair.run(['--forget', PHONE.controllerId, '--reset']);
+
+		expect(exitCode).toBe(0);
+		expect(JSON.parse(pair.stored.get(CONTROLLERS_PATH) ?? 'null')).toEqual([]);
 	});
 });

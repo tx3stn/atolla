@@ -123,6 +123,17 @@ describe('POST /pair', () => {
 		expect(controllers().map((held) => held.controllerId)).toEqual(['phone-1', 'phone-2']);
 	});
 
+	it('refuses the token of a forgotten controller without a restart, and keeps the others', async () => {
+		const forgotten = await tokenFrom(client.pair(request()));
+		const kept = await tokenFrom(
+			client.pair(request({ controllerId: 'phone-2', controllerName: 'pixel 9' })),
+		);
+
+		expect(cli.pair('--forget', 'phone-1').code).toBe(0);
+		expect((await client.state(forgotten)).status).toBe(401);
+		expect((await client.state(kept)).status).toBe(200);
+	});
+
 	it('refuses a wrong code without recording a controller', async () => {
 		const answer = await client.pair(request({ code: wrongCode() }));
 

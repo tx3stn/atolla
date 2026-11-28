@@ -1,14 +1,22 @@
 import Strings from 'atolla_headless/src/Strings';
 import { controlUrl } from '../ControlUrl';
 import { makeFileKeyValueStore } from '../FileKeyValueStore';
-import { formatCode, loadPairing, resetPairing } from '../Pairing';
+import {
+	forgetController,
+	formatCode,
+	loadPairing,
+	type PairedController,
+	resetPairing,
+} from '../Pairing';
 import { secretsDir } from '../PlayerConfig';
+import type { Terminal } from '../terminal/Terminal';
 import type { Cmd, CommandContext } from './Command';
-import { CLI_ERROR } from './Errors';
-import { FLAG_RESET } from './Flags';
+import { CLI_ERROR, USAGE_ERROR } from './Errors';
+import { FLAG_FORGET, FLAG_RESET } from './Flags';
 
 export const CmdPair = {
 	flags: {
+		[FLAG_FORGET]: { describe: Strings.flagPairForget, kind: 'value' },
 		[FLAG_RESET]: { describe: Strings.flagPairReset, kind: 'boolean' },
 	},
 	helpTextLong: Strings.pairHelpLong,
@@ -28,15 +36,32 @@ export const CmdPair = {
 
 		const secrets = makeFileKeyValueStore(files, secretsDir(current));
 		const reset = args.flag(FLAG_RESET);
+		const forget = reset ? undefined : args.value(FLAG_FORGET);
+		if (forget === '') {
+			throw USAGE_ERROR.withDetail(Strings.errorMissingValue(FLAG_FORGET));
+		}
+
+		const unreadable = (): never => {
+			throw CLI_ERROR.withDetail(Strings.errorPairingUnreadable());
+		};
+
 		const pairing = await (reset
 			? resetPairing(secrets, randomBytes)
 			: loadPairing(secrets, randomBytes)
-		).catch(() => {
-			throw CLI_ERROR.withDetail(Strings.errorPairingUnreadable());
-		});
+		).catch(unreadable);
 
 		if (reset) {
 			terminal.write(terminal.warning(Strings.pairingReset()));
+			terminal.write('');
+		}
+
+		if (forget) {
+			const forgotten = await forgetController(secrets, forget).catch(unreadable);
+			if (forgotten === undefined) {
+				throw CLI_ERROR.withDetail(Strings.errorUnknownController(forget));
+			}
+
+			terminal.write(terminal.warning(Strings.pairingForgot(forgotten.controllerName)));
 			terminal.write('');
 		}
 
@@ -46,6 +71,30 @@ export const CmdPair = {
 		);
 		terminal.write(`code: ${formatCode(pairing.code)}`);
 
+		const controllers = forget
+			? pairing.controllers.filter((held) => held.controllerId !== forget)
+			: pairing.controllers;
+		writeControllers(terminal, controllers);
+
 		return 0;
 	},
 } satisfies Cmd;
+
+function writeControllers(terminal: Terminal, controllers: Array<PairedController>): void {
+	terminal.write('');
+
+	if (controllers.length === 0) {
+		terminal.write(terminal.dim(Strings.pairingNoControllers()));
+		return;
+	}
+
+	terminal.write(terminal.dim(Strings.pairingControllers()));
+
+	const width = Math.max(...controllers.map((controller) => controller.controllerName.length));
+	for (const controller of controllers) {
+		const pairedAt = new Date(controller.pairedAt).toISOString();
+		terminal.write(
+			`  ${controller.controllerName.padEnd(width)}  ${pairedAt}  ${controller.controllerId}`,
+		);
+	}
+}

@@ -42,6 +42,24 @@ export async function addController(
 	return token;
 }
 
+export async function forgetController(
+	store: KeyValueStore,
+	controllerId: string,
+): Promise<PairedController | undefined> {
+	const controllers = await readControllers(store);
+	const forgotten = controllers.find((held) => held.controllerId === controllerId);
+	if (forgotten === undefined) {
+		return undefined;
+	}
+
+	await store.storeString(
+		CONTROLLERS_KEY,
+		JSON.stringify(controllers.filter((held) => held !== forgotten)),
+	);
+
+	return forgotten;
+}
+
 export function formatCode(code: string): string {
 	return `${code.slice(0, CODE_GROUP)} ${code.slice(CODE_GROUP)}`;
 }

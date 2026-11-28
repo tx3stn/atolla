@@ -11,6 +11,7 @@ export type Flags = Record<string, Flag>;
 
 export const FLAG_AUDIO_DEVICE = '--audio-device';
 export const FLAG_CONFIG = '--config';
+export const FLAG_FORGET = '--forget';
 export const FLAG_HELP = '--help';
 export const FLAG_LANGUAGE = '--language';
 export const FLAG_LOG_LEVEL = '--log-level';
