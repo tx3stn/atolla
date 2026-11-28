@@ -57,6 +57,8 @@ export class RefreshableScroll extends StatefulComponent<
 		const showing = this.isShowing();
 		<view style={styles.root}>
 			<scroll
+				accessibilityId={this.viewModel.accessibilityId}
+				accessibilityLabel={this.viewModel.accessibilityId}
 				onContentSizeChange={this.viewModel.onContentSizeChange}
 				onScroll={this.handleScroll}
 				onScrollEnd={this.handleScrollEnd}

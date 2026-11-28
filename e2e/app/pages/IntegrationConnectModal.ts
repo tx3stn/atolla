@@ -60,7 +60,7 @@ export class IntegrationConnectModal extends BasePage {
 	}
 
 	private async typeInto(id: string, text: string, label: string): Promise<void> {
-		const input = this.elementByID(id);
+		const input = this.elementByIDWithValue(id);
 		await input.waitForDisplayed({ timeoutMsg: `Timed out waiting for ${label}` });
 		await input.click();
 		if (this.isAndroid()) {

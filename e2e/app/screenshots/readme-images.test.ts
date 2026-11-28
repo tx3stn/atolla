@@ -133,12 +133,12 @@ describe('capture readme images', () => {
 		await new FooterPage(browser).tapHome();
 
 		const home = new HomePage(browser);
-		await home.waitForVisible();
+		await home.waitForLoad();
 		await saveCapture('home');
 
 		await playTrack(SETTINGS_TRACK, SETTINGS_SEEK);
 		await new FooterPage(browser).tapHome();
-		await home.waitForVisible();
+		await home.waitForLoad();
 		await scrollDownBy(home, HOME_SCROLLS);
 		await saveCapture('home-scrolled');
 	});

@@ -13,15 +13,9 @@ export class HomePage extends BasePage {
 		return this.elementByID(this.recentlyAddedGrid).isDisplayed();
 	}
 
-	async waitForLoad(): Promise<void> {
-		await this.elementByID(this.recentlyAddedGrid).waitForExist({
-			timeoutMsg: 'Timed out waiting for home view',
-		});
-	}
-
 	// recently added is the third section down, so on a library with pinned items it sits outside
 	// the accessibility tree: the scroll root is the only part of the tab always reachable
-	async waitForVisible(): Promise<void> {
+	async waitForLoad(): Promise<void> {
 		await this.elementByID(this.root).waitForDisplayed({
 			timeoutMsg: 'Timed out waiting for home view',
 		});
@@ -54,7 +48,9 @@ export class HomePage extends BasePage {
 
 	async upcomingReleaseDay(lidarrId: string): Promise<string> {
 		await this.creepIntoTappableArea(`${this.upcomingAlbumPrefix}${lidarrId}`, 20);
-		const releaseDay = await this.elementByID(`${this.upcomingReleaseDayPrefix}${lidarrId}`);
+		const id = `${this.upcomingReleaseDayPrefix}${lidarrId}`;
+		const releaseDay = await this.elementByIDWithValue(id);
+		await releaseDay.waitForExist({ timeoutMsg: `Timed out waiting for release day: ${id}` });
 		return this.readElementText(releaseDay, this.upcomingReleaseDayPrefix);
 	}
 

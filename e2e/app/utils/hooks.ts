@@ -105,7 +105,7 @@ export async function attachToRunningApp(): Promise<void> {
 	}
 
 	await footer.tapHome();
-	await new HomePage(browser).waitForVisible();
+	await new HomePage(browser).waitForLoad();
 }
 
 export function onCompleteHook(): void {

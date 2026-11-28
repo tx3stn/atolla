@@ -53,7 +53,12 @@ export class CardDetail extends Component<CardDetailViewModel> {
 			</view>
 			<layout style={styles.textColumn}>
 				<layout style={styles.textTop}>
-					<label accessibilityId={lineOneAccessibilityId} style={styles.lineOne} value={lineOne} />
+					<label
+						accessibilityId={lineOneAccessibilityId}
+						accessibilityLabel={lineOneAccessibilityId}
+						style={styles.lineOne}
+						value={lineOne}
+					/>
 					<label numberOfLines={2} style={styles.lineTwo} value={lineTwo} />
 				</layout>
 				<label style={styles.lineThree} value={lineThree} />
