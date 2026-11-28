@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds the linux-arm64 sysroot the cross build compiles against (see .bazelrc's linux-arm64
-# config). Downloads arm64 .debs and unpacks them into a directory — no emulation and no container,
-# so it runs on any linux host including a CI runner, whatever suite that runner is.
+# config). Run it in a throwaway jammy container: it adds arm64 to that container's apt, has apt
+# download the packages and check them against each archive's signature, then unpacks them into a
+# directory.
 #
 # jammy rather than the host's suite, for two reasons. apt.llvm.org ships libc++ **16** for jammy,
 # matching the clang the toolchain uses; noble only offers 17+, and pairing those headers with
@@ -12,53 +13,53 @@ set -euo pipefail
 
 SYSROOT="${1:-/opt/sysroot-arm64}"
 
+if ! grep -qx 'VERSION_CODENAME=jammy' /etc/os-release; then
+	echo "run this in a jammy container, it rewrites apt's sources" >&2
+	exit 1
+fi
+
 PACKAGES=(
-	libc++-16-dev
-	libc++1-16
-	libc++abi-16-dev
-	libc++abi1-16
-	libc6
-	libc6-dev
-	libgcc-11-dev
-	libgcc-s1
-	libstdc++-11-dev
-	libstdc++6
-	libunwind-16
-	libunwind-16-dev
-	linux-libc-dev
+	libc++-16-dev:arm64
+	libc++1-16:arm64
+	libc++abi-16-dev:arm64
+	libc++abi1-16:arm64
+	libc6:arm64
+	libc6-dev:arm64
+	libgcc-11-dev:arm64
+	libgcc-s1:arm64
+	libstdc++-11-dev:arm64
+	libstdc++6:arm64
+	libunwind-16:arm64
+	libunwind-16-dev:arm64
+	linux-libc-dev:arm64
 )
 
-# Later entries win, so -updates overrides the release pocket.
-INDEXES=(
-	"http://ports.ubuntu.com/ubuntu-ports dists/jammy/main/binary-arm64/Packages.gz"
-	"http://ports.ubuntu.com/ubuntu-ports dists/jammy/universe/binary-arm64/Packages.gz"
-	"http://ports.ubuntu.com/ubuntu-ports dists/jammy-updates/main/binary-arm64/Packages.gz"
-	"http://apt.llvm.org/jammy dists/llvm-toolchain-jammy-16/main/binary-arm64/Packages.gz"
-)
+UBUNTU_KEYRING=/usr/share/keyrings/ubuntu-archive-keyring.gpg
+LLVM_KEY=/etc/apt/keyrings/apt.llvm.org.asc
+
+apt-get update -qq
+DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates curl
+mkdir -p /etc/apt/keyrings
+curl -fsSL --retry 3 --retry-delay 2 -o "$LLVM_KEY" https://apt.llvm.org/llvm-snapshot.gpg.key
+
+dpkg --add-architecture arm64
+sed -i 's/^deb /deb [arch=amd64] /' /etc/apt/sources.list
+cat >/etc/apt/sources.list.d/arm64.list <<EOF
+deb [arch=arm64 signed-by=$UBUNTU_KEYRING] http://ports.ubuntu.com/ubuntu-ports jammy main universe
+deb [arch=arm64 signed-by=$UBUNTU_KEYRING] http://ports.ubuntu.com/ubuntu-ports jammy-updates main
+deb [arch=arm64 signed-by=$LLVM_KEY] https://apt.llvm.org/jammy llvm-toolchain-jammy-16 main
+EOF
+apt-get update -qq
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-
-: >"$work/index"
-for entry in "${INDEXES[@]}"; do
-	read -r base path <<<"$entry"
-	echo "reading $base/$path"
-	curl -fsSL --retry 3 --retry-delay 2 "$base/$path" | gzip -dc | awk -v base="$base" '
-		/^Package: / { pkg = $2 }
-		/^Filename: / { print pkg "\t" base "/" $2 }
-	' >>"$work/index"
-done
+chown _apt "$work"
+(cd "$work" && apt-get download -qq "${PACKAGES[@]}")
 
 mkdir -p "$SYSROOT"
-for pkg in "${PACKAGES[@]}"; do
-	url="$(awk -v p="$pkg" -F'\t' '$1 == p { u = $2 } END { print u }' "$work/index")"
-	if [ -z "$url" ]; then
-		echo "no arm64 package found for $pkg" >&2
-		exit 1
-	fi
-	echo "unpacking $pkg"
-	curl -fsSL --retry 3 --retry-delay 2 -o "$work/pkg.deb" "$url"
-	dpkg-deb -x "$work/pkg.deb" "$SYSROOT"
+for deb in "$work"/*.deb; do
+	echo "unpacking $(basename "$deb")"
+	dpkg-deb -x "$deb" "$SYSROOT"
 done
 
 # Packages still ship runtime libraries into /lib, while a real ubuntu root has /lib -> usr/lib
