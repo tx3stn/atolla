@@ -12,14 +12,14 @@ if [ "$#" -ne 1 ]; then
 	exit 1
 fi
 
-crash=.zig-cache/f/crash
+crash="${ZIG_LOCAL_CACHE_DIR:-$(pwd)/.zig-cache}/f/crash"
 rm -f "$crash"
 
 zig build fuzz --fuzz="$1"
 
 if [ -f "$crash" ]; then
 	echo "" >&2
-	echo "the fuzzer found a crash, its input is in $(pwd)/$crash:" >&2
+	echo "the fuzzer found a crash, its input is in $crash:" >&2
 	xxd "$crash" | head -40 >&2
 	exit 1
 fi

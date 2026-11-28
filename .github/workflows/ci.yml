@@ -226,6 +226,24 @@ jobs:
       - run: bun run test:zig
       - run: bun run check:zig
 
+  fuzz-zig:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: 0.16.0
+      - run: bun run fuzz:zig 200K
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: fuzz-crash
+          path: ${{ env.ZIG_LOCAL_CACHE_DIR }}/f/crash
+          if-no-files-found: ignore
+
   component-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 120
