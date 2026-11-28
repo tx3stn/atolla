@@ -8,6 +8,7 @@ updates:
   #     interval: monthly
   - package-ecosystem: "bun"
     directory: "/"
+    rebase-strategy: "disabled"
     schedule:
       interval: "weekly"
     cooldown:
@@ -19,6 +20,7 @@ updates:
           - "*"
   - package-ecosystem: "github-actions"
     directory: "/"
+    rebase-strategy: "disabled"
     schedule:
       interval: "weekly"
     groups:
