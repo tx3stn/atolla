@@ -77,11 +77,11 @@ toolchain(
 
 # rules_zig defaults linux to gnu.2.17, which no longer works now the archive links libc: below
 # glibc 2.25 std.Io's randomSecure calls the raw getrandom syscall but reads the result with libc's
-# errno convention, so every draw fails. 2.35 clears that check. It is also the floor the arm64
-# sysroot already pins, under Pi OS bookworm's 2.36.
+# errno convention, so every draw fails. 2.36 clears that and is Debian bookworm's, the oldest distro
+# atolla supports.
 zig_target_toolchain(
     name = "zig_target_linux_amd64",
-    target = "x86_64-linux-gnu.2.35",
+    target = "x86_64-linux-gnu.2.36",
 )
 
 toolchain(
@@ -96,7 +96,7 @@ toolchain(
 
 zig_target_toolchain(
     name = "zig_target_linux_arm64",
-    target = "aarch64-linux-gnu.2.35",
+    target = "aarch64-linux-gnu.2.36",
 )
 
 toolchain(

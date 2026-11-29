@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds the headless player and drops the binary in build/. Runs bazel directly, so on a linux
-# host — a CI runner included — no container is involved.
+# Builds the headless player and drops the binary in build/. Runs bazel directly. CI and
+# run-headless.sh call it inside the bookworm builder image.
 #
 #   build-headless.sh          for this host
 #   build-headless.sh arm64    cross-build for a Pi

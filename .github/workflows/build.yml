@@ -114,28 +114,29 @@ jobs:
           path: build/atolla_android.apk
           if-no-files-found: error
 
-  # The headless player for an x86 box — a mini-PC, NAS or HTPC. Native, so it needs nothing beyond
-  # what every other linux bazel job here needs.
-  # Deliberately 22.04, a native build takes its glibc floor from the runner, and 24.04 puts that at 
-  # 2.38, above Debian bookworm's 2.36, so the binary would not run on much of what it targets. 
+  # The headless player for an x86 box — a mini-PC, NAS or HTPC. Built in the same bookworm image as
+  # a local linux build. A native build takes its glibc floor from the system it builds on, and
+  # bookworm's 2.36 is the oldest atolla supports.
   cli-linux-amd64:
     if: ${{ !inputs.release }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
       - uses: ./.github/actions/free-disk-space
-      - name: install zlib headers
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends zlib1g-dev
       - name: configure bazel caching
         uses: ./.github/actions/configure-bazel-caching
         with:
           buildbuddy-api-key: ${{ secrets.BUILDBUDDY_API_KEY }}
-          remote-instance-name: ubuntu-2204
+          remote-instance-name: debian-bookworm
       - uses: ./.github/actions/wait-for-disk-cleanup
-      - run: bun run build:headless
+      # The build runs in a container with its own home, so CI's cache settings go in the file
+      # .bazelrc imports.
+      - run: cp ~/.bazelrc .bazelrc.user
+      - run: bun run linux ./.scripts/build-headless.sh
+      - run: ./.scripts/check-glibc-floor.sh build/atolla
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cli-linux-amd64
@@ -145,36 +146,28 @@ jobs:
   # The headless player for a Pi. Cross-built from an amd64 runner, not natively: Valdi's prebuilt
   # valdi_compiler and pngquant select on darwin / linux_x86_64 with no arm64 build, so a native
   # arm64 build cannot finish analysis, while a cross build keeps them in the exec configuration.
-  # The extras it needs over the amd64 job are the arm64 sysroot and libtinfo5 for the LLVM 16
-  # cross toolchain.
+  # The builder image carries what this needs beyond the amd64 build: the arm64 sysroot, and
+  # libtinfo5 for the LLVM 16 cross toolchain.
   cli-linux-arm64:
     if: ${{ !inputs.release }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
       - uses: ./.github/actions/free-disk-space
-      - uses: ./.github/actions/install-libtinfo5
-      - name: install zlib headers
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends zlib1g-dev
-      # Pinned to jammy packages, so the binary's glibc and libc++ floor does not move with
-      # whatever suite the runner happens to be. See the script.
-      - name: build arm64 sysroot
-        run: >-
-          docker run --rm
-          -v "$PWD/.scripts:/scripts:ro"
-          -v /opt/sysroot-arm64:/opt/sysroot-arm64
-          ubuntu:22.04@sha256:2edbbc5dc405e9612ba3584ce95480277e3eb374407b5505fe26f17df77c7dbc
-          /scripts/make-arm64-sysroot.sh /opt/sysroot-arm64
       - name: configure bazel caching
         uses: ./.github/actions/configure-bazel-caching
         with:
           buildbuddy-api-key: ${{ secrets.BUILDBUDDY_API_KEY }}
-          remote-instance-name: ubuntu-2204
+          remote-instance-name: debian-bookworm
       - uses: ./.github/actions/wait-for-disk-cleanup
-      - run: bun run build:headless:arm64
+      # The build runs in a container with its own home, so CI's cache settings go in the file
+      # .bazelrc imports.
+      - run: cp ~/.bazelrc .bazelrc.user
+      - run: bun run linux ./.scripts/build-headless.sh arm64
+      - run: ./.scripts/check-glibc-floor.sh build/atolla_arm64
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cli-linux-arm64
@@ -283,10 +276,12 @@ jobs:
   e2e-cli-amd64:
     needs: cli-linux-amd64
     if: ${{ !inputs.release && github.event_name != 'schedule' }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
+    container: debian:bookworm@sha256:268fb24c39bca92d326dd83ea3abebe4a3f7751c804ffef23bb6d857dd343ff8
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: apt-get update && apt-get install -y --no-install-recommends lsof unzip
       - uses: ./.github/actions/e2e-cli
         with:
           artifact: cli-linux-amd64
@@ -295,10 +290,12 @@ jobs:
   e2e-cli-arm64:
     needs: cli-linux-arm64
     if: ${{ !inputs.release && github.event_name != 'schedule' }}
-    runs-on: ubuntu-22.04-arm
+    runs-on: ubuntu-24.04-arm
+    container: debian:bookworm@sha256:268fb24c39bca92d326dd83ea3abebe4a3f7751c804ffef23bb6d857dd343ff8
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: apt-get update && apt-get install -y --no-install-recommends lsof unzip
       - uses: ./.github/actions/e2e-cli
         with:
           artifact: cli-linux-arm64

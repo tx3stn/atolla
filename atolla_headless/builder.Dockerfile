@@ -1,11 +1,12 @@
-# Linux build environment for the headless player, for developing on a machine that isn't linux.
-# CI needs none of this, its runners are already linux and build directly.
+# Linux build environment for the headless player. CI builds in it too, so CI and a local linux
+# build use the same image.
 
 FROM ghcr.io/tx3stn/vrsn:2.1.0@sha256:21e3e605a5f5b68af529d6ac810ad65b0192ccf277d26c1633e4efe4979a2775 AS vrsn
 
-# jammy on purpose: libtinfo5, which valdi's hermetic LLVM 16 clang links, is a plain apt install
-# here and gone from 24.04.
-FROM ubuntu:22.04@sha256:2edbbc5dc405e9612ba3584ce95480277e3eb374407b5505fe26f17df77c7dbc
+# bookworm because it's the oldest distro atolla supports, and a native build takes its glibc floor
+# from the system it builds on. It still packages libtinfo5, which valdi's hermetic LLVM 16 clang
+# links.
+FROM debian:bookworm@sha256:268fb24c39bca92d326dd83ea3abebe4a3f7751c804ffef23bb6d857dd343ff8
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -14,7 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 	curl \
 	git \
 	libc6-dev \
-	libstdc++-11-dev \
+	libstdc++-12-dev \
 	libtinfo5 \
 	libxml2 \
 	python3 \
@@ -38,7 +39,10 @@ COPY --from=vrsn /usr/bin/vrsn /usr/local/bin/vrsn
 # survive a macOS bind mount.
 RUN printf 'build --symlink_prefix=/\nbuild --nowatchfs\n' >/root/.bazelrc
 
-# The same script CI runs, so the sysroot has one definition rather than two.
+# CI's checkout belongs to the runner's user and the build runs as root. git refuses a repository
+# another user owns, and the version stamp needs git.
+RUN git config --system --add safe.directory /workspace
+
 COPY .scripts/make-arm64-sysroot.sh /tmp/make-arm64-sysroot.sh
 RUN /tmp/make-arm64-sysroot.sh /opt/sysroot-arm64 && rm /tmp/make-arm64-sysroot.sh
 
