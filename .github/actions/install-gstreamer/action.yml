@@ -1,9 +1,9 @@
 name: Install GStreamer
 description: >-
   The daemon resolves GStreamer with dlopen at startup, so nothing links against
-  it and no build job needs it installed. Only jobs that run audio tests do. The
-  version is pinned in .scripts/install-gstreamer.sh, so a runner and a laptop
-  get the same one.
+  it and no build job needs it installed. Only jobs that run audio tests do.
+  macOS gets the version pinned in .scripts/install-gstreamer.sh. Linux gets
+  its distro's, and Debian bookworm's is the oldest the daemon supports.
 runs:
   using: composite
   steps:
