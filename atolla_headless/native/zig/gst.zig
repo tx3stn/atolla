@@ -671,6 +671,17 @@ pub const Pipeline = struct {
     }
 };
 
+/// macOS needs 1.28: older osxaudio can deadlock when it's stopped straight after a pause, which a
+/// skip across sample rates does. Linux takes Debian bookworm's 1.22, the oldest distro we support.
+pub const floor: std.SemanticVersion = switch (builtin.target.os.tag) {
+    .macos => .{ .major = 1, .minor = 28, .patch = 0 },
+    else => .{ .major = 1, .minor = 22, .patch = 0 },
+};
+
+pub fn belowFloor(found: std.SemanticVersion) bool {
+    return found.order(floor) == .lt;
+}
+
 pub fn load() Error!Gst {
     var gstreamer_library = open(gstreamer_candidates) catch |failure| {
         log.err("audio", "gstreamer is not installed: tried {s}", .{names(gstreamer_candidates)});
@@ -789,6 +800,12 @@ test "gst: reports the version of the library it loaded" {
     const expected = try std.mem.print(&buffer, "GStreamer {f}", .{gst.version()});
 
     try testing.expectStringStartsWith(std.mem.span(named), expected);
+}
+
+test "gst: only a version older than the floor is below it" {
+    try testing.expect(belowFloor(.{ .major = floor.major, .minor = floor.minor - 1, .patch = 99 }));
+    try testing.expect(!belowFloor(floor));
+    try testing.expect(!belowFloor(.{ .major = floor.major, .minor = floor.minor, .patch = floor.patch + 1 }));
 }
 
 test "gst: resolving a symbol the library does not have names it rather than crashing" {

@@ -547,9 +547,19 @@ export fn atolla_audio_start(device: [*:0]const u8, latency_ms: u32) bool {
     hosted.runtime = gst.load() catch return false;
     hosted.runtime.initialise();
 
-    var version_buffer: [32]u8 = undefined;
-    const version = std.mem.print(&version_buffer, "{f}", .{hosted.runtime.version()}) catch unreachable;
-    log.info("audio", "gstreamer loaded {f}", .{log.fields(.{ .version = version })});
+    const found = hosted.runtime.version();
+    var found_buffer: [32]u8 = undefined;
+    const found_text = std.mem.print(&found_buffer, "{f}", .{found}) catch unreachable;
+    log.info("audio", "gstreamer loaded {f}", .{log.fields(.{ .version = found_text })});
+
+    if (gst.belowFloor(found)) {
+        var floor_buffer: [32]u8 = undefined;
+        const floor_text = std.mem.print(&floor_buffer, "{f}", .{gst.floor}) catch unreachable;
+        log.warn("audio", "gstreamer is older than atolla supports {f}", .{log.fields(.{
+            .found = found_text,
+            .floor = floor_text,
+        })});
+    }
 
     hosted.clock = Clock.init(&hosted.runtime) catch {
         hosted.runtime.close();
