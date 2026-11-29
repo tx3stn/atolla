@@ -198,6 +198,7 @@ const Gstreamer = struct {
     gst_structure_get_value: *const fn (*const Structure, [*:0]const u8) callconv(.c) ?*const Value,
     gst_util_set_object_arg: *const fn (*Object, [*:0]const u8, [*:0]const u8) callconv(.c) void,
     gst_value_get_bitmask: *const fn (*const Value) callconv(.c) u64,
+    gst_version: *const fn (*c_uint, *c_uint, *c_uint, *c_uint) callconv(.c) void,
 };
 
 const App = struct {
@@ -390,6 +391,17 @@ pub const Gst = struct {
         buffer[text.len] = 0;
 
         return buffer[0..text.len :0];
+    }
+
+    pub fn version(self: *const Gst) std.SemanticVersion {
+        var major: c_uint = 0;
+        var minor: c_uint = 0;
+        var micro: c_uint = 0;
+        var nano: c_uint = 0;
+
+        self.gstreamer.gst_version(&major, &minor, &micro, &nano);
+
+        return .{ .major = major, .minor = minor, .patch = micro };
     }
 };
 
@@ -763,6 +775,20 @@ const test_auth_header =
 test "gst: resolves every symbol it declares" {
     var gst = try loaded();
     defer gst.close();
+}
+
+test "gst: reports the version of the library it loaded" {
+    var gst = try loaded();
+    defer gst.close();
+
+    const versionString = try lookup(&gst.gstreamer_library, *const fn () callconv(.c) [*:0]u8, "gst_version_string");
+    const named = versionString();
+    defer gst.glib.g_free(named);
+
+    var buffer: [48]u8 = undefined;
+    const expected = try std.mem.print(&buffer, "GStreamer {f}", .{gst.version()});
+
+    try testing.expectStringStartsWith(std.mem.span(named), expected);
 }
 
 test "gst: resolving a symbol the library does not have names it rather than crashing" {
