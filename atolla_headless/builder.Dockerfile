@@ -15,6 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 	curl \
 	git \
 	libc6-dev \
+	libncurses6 \
 	libstdc++-12-dev \
 	libtinfo5 \
 	libxml2 \
