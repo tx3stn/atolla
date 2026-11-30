@@ -74,6 +74,8 @@ const downloadService = {
 
 const networkStatus = { getTransport: () => 'wifi', subscribe: () => () => {} };
 
+const paletteQueue = { enqueuePlaylistTracks: () => {} };
+
 const preferences = new Preferences({ fetchString: async () => '', storeString: async () => {} });
 
 async function flushAsyncWork() {
@@ -149,6 +151,7 @@ describe('PlaylistView', () => {
 			{
 				downloadService,
 				networkStatus,
+				paletteQueue,
 				playbackStore,
 				playlist,
 				preferences,
@@ -181,6 +184,7 @@ describe('PlaylistView', () => {
 			{
 				downloadService,
 				networkStatus,
+				paletteQueue,
 				playbackStore,
 				playlist,
 				preferences,
@@ -216,6 +220,7 @@ describe('PlaylistView', () => {
 			{
 				downloadService,
 				networkStatus,
+				paletteQueue,
 				playbackStore,
 				playlist,
 				preferences,
@@ -254,6 +259,7 @@ describe('PlaylistView', () => {
 			{
 				downloadService,
 				networkStatus,
+				paletteQueue,
 				playbackStore,
 				playlist,
 				preferences,
@@ -307,6 +313,7 @@ describe('PlaylistView', () => {
 					},
 				},
 				networkStatus,
+				paletteQueue,
 				playbackStore,
 				playlist: { id: 'playlist-1', name: 'Roadtrip' },
 				preferences,
@@ -348,6 +355,7 @@ describe('PlaylistView', () => {
 					beginDownloadRequest: (kind: string, id: string) => requests.push([kind, id]),
 				},
 				networkStatus,
+				paletteQueue,
 				playbackStore,
 				playlist: { id: 'playlist-1', name: 'Roadtrip' },
 				preferences,
@@ -374,6 +382,7 @@ describe('PlaylistView', () => {
 				{
 					downloadService,
 					networkStatus,
+					paletteQueue,
 					playbackStore,
 					playlist: { id: 'playlist-1', name: 'Roadtrip' },
 					preferences,
@@ -462,6 +471,7 @@ describe('PlaylistView', () => {
 				{
 					downloadService,
 					networkStatus,
+					paletteQueue,
 					playbackStore,
 					playlist,
 					preferences,
@@ -493,6 +503,7 @@ describe('PlaylistView', () => {
 				{
 					downloadService,
 					networkStatus,
+					paletteQueue,
 					playbackStore,
 					playlist,
 					preferences,
@@ -533,6 +544,7 @@ describe('PlaylistView', () => {
 				{
 					downloadService,
 					networkStatus,
+					paletteQueue,
 					playbackStore,
 					playlist,
 					preferences,
@@ -573,6 +585,7 @@ describe('PlaylistView', () => {
 				{
 					downloadService,
 					networkStatus,
+					paletteQueue,
 					playbackStore,
 					playlist: { id: 'playlist-1', name: 'Roadtrip' },
 					preferences: menuPreferences,

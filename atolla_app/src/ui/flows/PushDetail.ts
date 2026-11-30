@@ -28,8 +28,8 @@ export interface DetailPushDeps {
 	lyricsService: LyricsService;
 	modalSlot: DetachedSlot;
 	networkStatus: NetworkStatus;
-	onNavigateToArtist?: (artistId: string) => void;
-	paletteQueue?: PaletteGenerationQueue;
+	onNavigateToArtist: (artistId: string) => void;
+	paletteQueue: PaletteGenerationQueue;
 	pinnedItemsStore?: PinnedItemsStore;
 	playbackStore: PlaybackStore;
 	playlistEditService: PlaylistEditService;
@@ -53,6 +53,7 @@ export function pushAlbum(
 			modalSlot: deps.modalSlot,
 			navigationController: controller,
 			networkStatus: deps.networkStatus,
+			onNavigateToArtist: deps.onNavigateToArtist,
 			paletteQueue: deps.paletteQueue,
 			pinnedItemsStore: deps.pinnedItemsStore,
 			playbackStore: deps.playbackStore,
@@ -82,6 +83,7 @@ export function pushArtist(
 			modalSlot: deps.modalSlot,
 			navigationController: controller,
 			networkStatus: deps.networkStatus,
+			onNavigateToArtist: deps.onNavigateToArtist,
 			paletteQueue: deps.paletteQueue,
 			pinnedItemsStore: deps.pinnedItemsStore,
 			playbackStore: deps.playbackStore,

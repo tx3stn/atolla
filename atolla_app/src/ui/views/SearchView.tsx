@@ -53,7 +53,7 @@ export interface SearchViewModel {
 	navigationController: NavigationController;
 	networkStatus: NetworkStatus;
 	onNavigateToLibraryResult?: (target: SearchLibraryNavigationTarget) => void;
-	paletteQueue?: PaletteGenerationQueue;
+	paletteQueue: PaletteGenerationQueue;
 	pinnedItemsStore?: PinnedItemsStore;
 	playbackStore: PlaybackStore;
 	playlistEditService: PlaylistEditService;

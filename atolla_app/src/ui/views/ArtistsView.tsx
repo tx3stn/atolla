@@ -41,7 +41,8 @@ export interface ArtistsViewModel {
 	navigationController: NavigationController;
 	networkStatus: NetworkStatus;
 	offlineDataInvalidations: number;
-	paletteQueue?: PaletteGenerationQueue;
+	onNavigateToArtist: (artistId: string) => void;
+	paletteQueue: PaletteGenerationQueue;
 	pinnedItemsStore?: PinnedItemsStore;
 	playbackStore: PlaybackStore;
 	playlistEditService: PlaylistEditService;
@@ -316,6 +317,7 @@ export class ArtistsView extends StatefulComponent<ArtistsViewModel, ArtistsStat
 			lyricsService: this.viewModel.lyricsService,
 			modalSlot: this.viewModel.modalSlot,
 			networkStatus: this.viewModel.networkStatus,
+			onNavigateToArtist: this.viewModel.onNavigateToArtist,
 			paletteQueue: this.viewModel.paletteQueue,
 			pinnedItemsStore: this.viewModel.pinnedItemsStore,
 			playbackStore: this.viewModel.playbackStore,

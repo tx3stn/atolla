@@ -21,30 +21,30 @@ import { compareBySortKey } from 'atolla_core/src/utils/SortKey';
 import type { DownloadService } from '../services/DownloadService';
 import { buildInstantMix, type InstantMixLibrary } from '../services/InstantMix';
 import type { PlaylistCreateService } from '../services/PlaylistCreateService';
-import type { PlaylistEditService } from '../services/PlaylistEditService';
+import type { PlaylistEditService, PlaylistOperation } from '../services/PlaylistEditService';
 
 export class OfflineTransport implements Transport {
 	private readonly downloads: DownloadService;
 	private readonly playlistCreateService: PlaylistCreateService;
-	private readonly playlistEditService: PlaylistEditService | null;
+	private readonly playlistEditService: PlaylistEditService;
 	private readonly resolveCachedImage: ResolveCachedImage | null;
 
 	constructor(
 		downloads: DownloadService,
 		playlistCreateService: PlaylistCreateService,
-		playlistEditService?: PlaylistEditService,
+		playlistEditService: PlaylistEditService,
 		resolveCachedImage?: ResolveCachedImage,
 	) {
 		this.downloads = downloads;
 		this.playlistCreateService = playlistCreateService;
-		this.playlistEditService = playlistEditService ?? null;
+		this.playlistEditService = playlistEditService;
 		this.resolveCachedImage = resolveCachedImage ?? null;
 	}
 
 	async addItemsToPlaylist(playlistId: string, trackIds: Array<string>): Promise<void> {
 		const playlistName = this.resolvePlaylistName(playlistId);
 		for (const trackId of trackIds) {
-			this.playlistEditService?.enqueue({ playlistId, playlistName, trackId, type: 'add' });
+			this.playlistEditService.enqueue({ playlistId, playlistName, trackId, type: 'add' });
 		}
 	}
 
@@ -340,7 +340,7 @@ export class OfflineTransport implements Transport {
 
 	async movePlaylistTrack(playlistId: string, trackId: string, toIndex: number): Promise<void> {
 		const playlistName = this.resolvePlaylistName(playlistId);
-		this.playlistEditService?.enqueue({ playlistId, playlistName, toIndex, trackId, type: 'move' });
+		this.playlistEditService.enqueue({ playlistId, playlistName, toIndex, trackId, type: 'move' });
 	}
 
 	peekArtistLogoUrl(artistId: string): string | null {
@@ -391,7 +391,7 @@ export class OfflineTransport implements Transport {
 
 	async removePlaylistTrack(playlistId: string, trackId: string): Promise<void> {
 		const playlistName = this.resolvePlaylistName(playlistId);
-		this.playlistEditService?.enqueue({ playlistId, playlistName, trackId, type: 'remove' });
+		this.playlistEditService.enqueue({ playlistId, playlistName, trackId, type: 'remove' });
 	}
 
 	async scrobbleTrackPlayed(_trackId: string, _datePlayed: string): Promise<void> {
@@ -512,7 +512,7 @@ export class OfflineTransport implements Transport {
 
 	private collectAllPlaylists(): Array<Playlist> {
 		const downloaded = this.downloads.getAllPlaylists().map((e) => e.playlist);
-		const pending = this.playlistCreateService?.getPending() ?? [];
+		const pending = this.playlistCreateService.getPending();
 		const pendingPlaylists = pending.map((op) => ({ id: op.localId, name: op.name }));
 		return [...downloaded, ...pendingPlaylists];
 	}
@@ -532,42 +532,18 @@ export class OfflineTransport implements Transport {
 	}
 
 	private async collectPlaylistTracks(playlistId: string): Promise<Array<Track>> {
+		const localEntry = this.playlistCreateService
+			.getPending()
+			.find((op) => op.localId === playlistId);
 		let trackIds: Array<string>;
-
-		if (this.playlistCreateService) {
-			const pending = this.playlistCreateService.getPending();
-			const localEntry = pending.find((op) => op.localId === playlistId);
-			if (localEntry) {
-				trackIds = localEntry.trackId ? [localEntry.trackId] : [];
-			} else {
-				trackIds = this.downloads.getPlaylist(playlistId)?.trackIds ?? [];
-			}
+		if (localEntry) {
+			trackIds = localEntry.trackId ? [localEntry.trackId] : [];
 		} else {
 			trackIds = this.downloads.getPlaylist(playlistId)?.trackIds ?? [];
 		}
 
-		if (this.playlistEditService) {
-			const ops = await this.playlistEditService.getPendingOpsForPlaylist(playlistId);
-			for (const op of ops) {
-				if (op.type === 'add') {
-					if (!trackIds.includes(op.trackId)) {
-						trackIds = [...trackIds, op.trackId];
-					}
-				} else if (op.type === 'remove') {
-					trackIds = trackIds.filter((id) => id !== op.trackId);
-				} else if (op.type === 'move') {
-					const from = trackIds.indexOf(op.trackId);
-					if (from >= 0) {
-						const reordered = [...trackIds];
-						reordered.splice(from, 1);
-						reordered.splice(op.toIndex, 0, op.trackId);
-						trackIds = reordered;
-					}
-				}
-			}
-		}
-
-		return this.completedTracks(trackIds);
+		const ops = await this.playlistEditService.getPendingOpsForPlaylist(playlistId);
+		return this.completedTracks(ops.reduce(applyPendingOperation, trackIds));
 	}
 
 	// tracks that are actually downloaded (cached); failed/pending tracks are omitted so
@@ -612,9 +588,28 @@ export class OfflineTransport implements Transport {
 	private resolvePlaylistName(playlistId: string): string {
 		return (
 			this.downloads.getPlaylist(playlistId)?.playlist.name ??
-			this.playlistCreateService?.getPending().find((p) => p.localId === playlistId)?.name ??
+			this.playlistCreateService.getPending().find((p) => p.localId === playlistId)?.name ??
 			''
 		);
+	}
+}
+
+function applyPendingOperation(trackIds: Array<string>, op: PlaylistOperation): Array<string> {
+	switch (op.type) {
+		case 'add':
+			return trackIds.includes(op.trackId) ? trackIds : [...trackIds, op.trackId];
+		case 'move': {
+			const from = trackIds.indexOf(op.trackId);
+			if (from < 0) {
+				return trackIds;
+			}
+			const moved = [...trackIds];
+			moved.splice(from, 1);
+			moved.splice(op.toIndex, 0, op.trackId);
+			return moved;
+		}
+		case 'remove':
+			return trackIds.filter((id) => id !== op.trackId);
 	}
 }
 

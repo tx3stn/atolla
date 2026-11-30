@@ -91,6 +91,7 @@ export class LibraryView extends StatefulComponent<LibraryViewModel, LibraryView
 									navigationController={navigationController}
 									networkStatus={this.viewModel.networkStatus}
 									offlineDataInvalidations={this.viewModel.offlineDataInvalidations}
+									onNavigateToArtist={this.handlePlaylistArtistTap}
 									paletteQueue={this.viewModel.paletteQueue}
 									pinnedItemsStore={this.viewModel.pinnedItemsStore}
 									playbackStore={this.viewModel.playbackStore}
@@ -111,6 +112,7 @@ export class LibraryView extends StatefulComponent<LibraryViewModel, LibraryView
 									navigationController={navigationController}
 									networkStatus={this.viewModel.networkStatus}
 									offlineDataInvalidations={this.viewModel.offlineDataInvalidations}
+									onNavigateToArtist={this.handlePlaylistArtistTap}
 									paletteQueue={this.viewModel.paletteQueue}
 									pinnedItemsStore={this.viewModel.pinnedItemsStore}
 									playbackStore={this.viewModel.playbackStore}
@@ -151,6 +153,7 @@ export class LibraryView extends StatefulComponent<LibraryViewModel, LibraryView
 									networkStatus={this.viewModel.networkStatus}
 									offlineDataInvalidations={this.viewModel.offlineDataInvalidations}
 									onNavigateToArtist={this.handlePlaylistArtistTap}
+									paletteQueue={this.viewModel.paletteQueue}
 									pinnedItemsStore={this.viewModel.pinnedItemsStore}
 									playbackStore={this.viewModel.playbackStore}
 									playlistEditService={this.viewModel.playlistEditService}

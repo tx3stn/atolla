@@ -51,8 +51,8 @@ export interface GenreViewModel {
 	modalSlot: DetachedSlot;
 	navigationController: NavigationController;
 	networkStatus: NetworkStatus;
-	onNavigateToArtist?: (artistId: string) => void;
-	paletteQueue?: PaletteGenerationQueue;
+	onNavigateToArtist: (artistId: string) => void;
+	paletteQueue: PaletteGenerationQueue;
 	pinnedItemsStore?: PinnedItemsStore;
 	playbackStore: PlaybackStore;
 	playlistEditService: PlaylistEditService;
@@ -391,10 +391,7 @@ export class GenreView extends NavigationPageStatefulComponent<GenreViewModel, G
 						pushAlbum(this.navigationController, this.detailDeps(), album);
 					}
 				: undefined,
-			onArtistTap:
-				this.viewModel.onNavigateToArtist && artistId
-					? () => this.viewModel.onNavigateToArtist?.(artistId)
-					: undefined,
+			onArtistTap: artistId ? () => this.viewModel.onNavigateToArtist(artistId) : undefined,
 			onDismiss: () => {},
 			onPlaylistCreated: (playlist) => {
 				pushPlaylist(this.navigationController, this.detailDeps(), playlist);

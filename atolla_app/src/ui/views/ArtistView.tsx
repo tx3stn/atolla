@@ -55,7 +55,8 @@ export interface ArtistViewModel {
 	modalSlot: DetachedSlot;
 	navigationController: NavigationController;
 	networkStatus: NetworkStatus;
-	paletteQueue?: PaletteGenerationQueue;
+	onNavigateToArtist: (artistId: string) => void;
+	paletteQueue: PaletteGenerationQueue;
 	pinnedItemsStore?: PinnedItemsStore;
 	playbackStore: PlaybackStore;
 	playlistEditService: PlaylistEditService;
@@ -328,6 +329,7 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 			lyricsService: this.viewModel.lyricsService,
 			modalSlot: this.viewModel.modalSlot,
 			networkStatus: this.viewModel.networkStatus,
+			onNavigateToArtist: this.viewModel.onNavigateToArtist,
 			paletteQueue: this.viewModel.paletteQueue,
 			pinnedItemsStore: this.viewModel.pinnedItemsStore,
 			playbackStore: this.viewModel.playbackStore,
@@ -614,7 +616,7 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 				isRefreshing: false,
 				topTracksLoaded: true,
 			});
-			this.viewModel.paletteQueue?.enqueueAlbums(albums);
+			this.viewModel.paletteQueue.enqueueAlbums(albums);
 		});
 	}
 

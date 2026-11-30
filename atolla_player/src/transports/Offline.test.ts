@@ -10,6 +10,7 @@ import type {
 	DownloadedTrackEntry,
 } from '../services/DownloadService';
 import { PlaylistCreateService } from '../services/PlaylistCreateService';
+import { PlaylistEditService } from '../services/PlaylistEditService';
 import { OfflineTransport } from './Offline';
 
 function createDownloadsMock(params: {
@@ -116,6 +117,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const artist = await transport.getArtist('artist-1');
@@ -144,6 +146,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const logoUrl = await transport.getArtistLogoUrl('artist-1');
@@ -156,7 +159,7 @@ describe('OfflineTransport', () => {
 		const transport = new OfflineTransport(
 			createDownloadsMock({}) as never,
 			playlistCreateService,
-			undefined,
+			new PlaylistEditService(createNullStore()),
 			(category, identity) => {
 				resolved.push([category, identity]);
 				return category === 'artist_logo' ? 'file:///cache/artist_logo_abc' : null;
@@ -186,7 +189,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
-			undefined,
+			new PlaylistEditService(createNullStore()),
 			() => null,
 		);
 
@@ -211,7 +214,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
-			undefined,
+			new PlaylistEditService(createNullStore()),
 			() => 'file:///cache/artist_logo_abc',
 		);
 
@@ -222,7 +225,7 @@ describe('OfflineTransport', () => {
 		const transport = new OfflineTransport(
 			createDownloadsMock({}) as never,
 			playlistCreateService,
-			undefined,
+			new PlaylistEditService(createNullStore()),
 			(category) => (category === 'artist_logo' ? 'file:///cache/artist_logo_abc' : null),
 		);
 
@@ -235,7 +238,7 @@ describe('OfflineTransport', () => {
 		const transport = new OfflineTransport(
 			createDownloadsMock({}) as never,
 			playlistCreateService,
-			undefined,
+			new PlaylistEditService(createNullStore()),
 			() => null,
 		);
 
@@ -259,7 +262,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
-			undefined,
+			new PlaylistEditService(createNullStore()),
 			(category) => (category === 'artist_logo' ? 'file:///cache/artist_logo_abc' : null),
 		);
 
@@ -280,6 +283,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const genre = await transport.getGenre('genre-1');
@@ -288,7 +292,11 @@ describe('OfflineTransport', () => {
 	});
 
 	it('returns null for a genre that is not downloaded', async () => {
-		const transport = new OfflineTransport(createDownloadsMock({}) as never, playlistCreateService);
+		const transport = new OfflineTransport(
+			createDownloadsMock({}) as never,
+			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
+		);
 
 		expect(await transport.getGenre('genre-1')).toBeNull();
 	});
@@ -309,6 +317,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const playlist = await transport.getPlaylist('playlist-1');
@@ -321,7 +330,11 @@ describe('OfflineTransport', () => {
 	});
 
 	it('returns null for a playlist that is not downloaded', async () => {
-		const transport = new OfflineTransport(createDownloadsMock({}) as never, playlistCreateService);
+		const transport = new OfflineTransport(
+			createDownloadsMock({}) as never,
+			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
+		);
 
 		expect(await transport.getPlaylist('playlist-1')).toBeNull();
 	});
@@ -339,6 +352,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const albums = (await transport.getAlbums(1, 1000)).items;
@@ -380,6 +394,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const logoUrl = await transport.getArtistLogoUrl('artist-1');
@@ -417,6 +432,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const genresPage = await transport.getGenres(1, 10);
@@ -440,6 +456,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const tracksPage = await transport.getTracksByGenre('genre-1', 1, 10);
@@ -466,6 +483,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const tracksPage = await transport.getTracksByGenre('genre-1', 1, 10);
@@ -482,6 +500,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const tracksPage = await transport.getTracksByGenre('genre-1', 1, 10);
@@ -500,6 +519,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const firstPage = await transport.getTracksByGenre('genre-1', 1, 2);
@@ -512,7 +532,11 @@ describe('OfflineTransport', () => {
 	});
 
 	it('rejects scrobble delivery while offline', async () => {
-		const transport = new OfflineTransport(createDownloadsMock({}) as never, playlistCreateService);
+		const transport = new OfflineTransport(
+			createDownloadsMock({}) as never,
+			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
+		);
 
 		await expect(transport.scrobbleTrackPlayed('track-1', '2026-01-01T00:00:00.000Z')).rejects.toBe(
 			TransportErrors.OFFLINE_SCROBBLE,
@@ -520,13 +544,21 @@ describe('OfflineTransport', () => {
 	});
 
 	it('rejects a lyrics read while offline rather than answering none', async () => {
-		const transport = new OfflineTransport(createDownloadsMock({}) as never, playlistCreateService);
+		const transport = new OfflineTransport(
+			createDownloadsMock({}) as never,
+			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
+		);
 
 		await expect(transport.getLyrics('track-1')).rejects.toBe(TransportErrors.OFFLINE_LYRICS);
 	});
 
 	it('rejects a user read while offline rather than answering none', async () => {
-		const transport = new OfflineTransport(createDownloadsMock({}) as never, playlistCreateService);
+		const transport = new OfflineTransport(
+			createDownloadsMock({}) as never,
+			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
+		);
 
 		await expect(transport.getUser()).rejects.toBe(TransportErrors.OFFLINE_USER);
 	});
@@ -589,6 +621,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const artists = (await transport.getArtists(1, 1000)).items;
@@ -675,6 +708,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const artists = (await transport.getArtists(1, 1000)).items;
@@ -725,6 +759,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const artists = (await transport.getArtists(1, 1000)).items;
@@ -746,6 +781,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const artists = (await transport.getArtists(1, 1000)).items;
@@ -775,6 +811,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const artists = (await transport.getArtists(1, 1000)).items;
@@ -811,6 +848,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const artists = (await transport.getArtists(1, 1000)).items;
@@ -849,6 +887,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const artists = (await transport.getArtists(1, 1000)).items;
@@ -868,6 +907,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const artists = (await transport.getArtists(1, 1000)).items;
@@ -947,6 +987,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const tracks = await transport.getTracksByAlbum('album-1');
@@ -1012,6 +1053,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const tracks = await transport.getTracksByAlbum('album-1');
@@ -1046,6 +1088,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const albums = (await transport.getAlbums(1, 1000)).items;
@@ -1078,6 +1121,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const albums = (await transport.getAlbums(1, 1000)).items;
@@ -1128,6 +1172,7 @@ describe('OfflineTransport', () => {
 				tracks: [downloadedTrack('track-1', { albumId: 'album-1', complete: true })],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const albums = await transport.getAlbumsByIds(['album-1']);
@@ -1167,6 +1212,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const results = await transport.search('one');
@@ -1206,6 +1252,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const results = await transport.search('one');
@@ -1236,6 +1283,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const albums = (await transport.getAlbums(1, 1000)).items;
@@ -1285,6 +1333,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const albums = (await transport.getAlbums(1, 1000)).items;
@@ -1324,6 +1373,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const albums = await transport.getAlbumsByArtist('artist-1');
@@ -1365,6 +1415,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const albums = await transport.getAlbumsByArtist('artist-1');
@@ -1404,6 +1455,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const tracks = await transport.getTracksByArtist('artist-1');
@@ -1421,6 +1473,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const years = await transport.getRandomMusicYears(3);
@@ -1437,6 +1490,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		expect(await transport.getRandomMusicYears(3)).toEqual([]);
@@ -1453,6 +1507,7 @@ describe('OfflineTransport', () => {
 				],
 			}) as never,
 			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
 		);
 
 		const firstPage = await transport.getTracksByYear(2010, 1, 1);
@@ -1486,6 +1541,7 @@ describe('OfflineTransport', () => {
 					],
 				}) as never,
 				playlistCreateService,
+				new PlaylistEditService(createNullStore()),
 			);
 
 			const { items } = await withStubbedRandom(0, () =>
@@ -1507,6 +1563,7 @@ describe('OfflineTransport', () => {
 					],
 				}) as never,
 				playlistCreateService,
+				new PlaylistEditService(createNullStore()),
 			);
 
 			const { items } = await transport.getShuffledLibraryTracks(1, 500);
@@ -1524,6 +1581,7 @@ describe('OfflineTransport', () => {
 					],
 				}) as never,
 				playlistCreateService,
+				new PlaylistEditService(createNullStore()),
 			);
 
 			const firstPage = await transport.getShuffledLibraryTracks(1, 2);
@@ -1552,6 +1610,7 @@ describe('OfflineTransport', () => {
 			const transport = new OfflineTransport(
 				createDownloadsMock({}) as never,
 				playlistCreateService,
+				new PlaylistEditService(createNullStore()),
 			);
 
 			const playlist = await transport.createPlaylist('My Offline Playlist', 'track-1');
@@ -1577,6 +1636,7 @@ describe('OfflineTransport', () => {
 					],
 				}) as never,
 				playlistCreateService,
+				new PlaylistEditService(createNullStore()),
 			);
 
 			const playlists = (await transport.getPlaylists(1, 1000)).items;
@@ -1618,6 +1678,7 @@ describe('OfflineTransport', () => {
 					],
 				}) as never,
 				playlistCreateService,
+				new PlaylistEditService(createNullStore()),
 			);
 
 			const tracks = (await transport.getTracksByPlaylist(pending.id, 1, 500)).items;
@@ -1633,6 +1694,7 @@ describe('OfflineTransport', () => {
 			const transport = new OfflineTransport(
 				createDownloadsMock({}) as never,
 				playlistCreateService,
+				new PlaylistEditService(createNullStore()),
 			);
 
 			const tracks = (await transport.getTracksByPlaylist(pending.id, 1, 500)).items;
@@ -1653,6 +1715,7 @@ describe('OfflineTransport', () => {
 					],
 				}) as never,
 				playlistCreateService,
+				new PlaylistEditService(createNullStore()),
 			);
 
 			const mix = await transport.getInstantMix({ id: 'genre-1', kind: 'genre' }, 200);
@@ -1670,6 +1733,7 @@ describe('OfflineTransport', () => {
 					],
 				}) as never,
 				playlistCreateService,
+				new PlaylistEditService(createNullStore()),
 			);
 
 			const mix = await transport.getInstantMix({ id: 'track-1', kind: 'track' }, 200);
@@ -1688,6 +1752,7 @@ describe('OfflineTransport', () => {
 					],
 				}) as never,
 				playlistCreateService,
+				new PlaylistEditService(createNullStore()),
 			);
 
 			const mix = await transport.getInstantMix({ id: 'genre-1', kind: 'genre' }, 200);
@@ -1706,6 +1771,7 @@ describe('OfflineTransport', () => {
 					],
 				}) as never,
 				playlistCreateService,
+				new PlaylistEditService(createNullStore()),
 			);
 
 			const mix = await transport.getInstantMix({ id: 'track-2', kind: 'track' }, 200);
@@ -1737,6 +1803,7 @@ describe('OfflineTransport', () => {
 					],
 				}) as never,
 				playlistCreateService,
+				new PlaylistEditService(createNullStore()),
 			);
 
 			const mix = await transport.getInstantMix({ id: 'album-1', kind: 'album' }, 200);
@@ -1752,6 +1819,7 @@ describe('OfflineTransport', () => {
 					tracks: trackIds.map((id) => downloadedTrack(id, { complete: true })),
 				}) as never,
 				playlistCreateService,
+				new PlaylistEditService(createNullStore()),
 			);
 
 			const mix = await transport.getInstantMix({ id: 'genre-1', kind: 'genre' }, 2);
@@ -1769,6 +1837,7 @@ describe('OfflineTransport', () => {
 					],
 				}) as never,
 				playlistCreateService,
+				new PlaylistEditService(createNullStore()),
 			);
 
 			const mix = await transport.getInstantMix({ id: 'track-1', kind: 'track' }, 200);
@@ -1780,6 +1849,7 @@ describe('OfflineTransport', () => {
 			const transport = new OfflineTransport(
 				createDownloadsMock({}) as never,
 				playlistCreateService,
+				new PlaylistEditService(createNullStore()),
 			);
 
 			const mix = await transport.getInstantMix({ id: 'track-1', kind: 'track' }, 200);

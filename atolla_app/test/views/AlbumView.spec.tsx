@@ -71,6 +71,8 @@ const downloadService = {
 
 const networkStatus = { getTransport: () => 'wifi', subscribe: () => () => {} };
 
+const paletteQueue = { prioritize: () => {} };
+
 const preferences = new Preferences({ fetchString: async () => '', storeString: async () => {} });
 
 async function flushAsyncWork() {
@@ -112,6 +114,7 @@ describe('AlbumView', () => {
 					album,
 					downloadService,
 					networkStatus,
+					paletteQueue,
 					playbackStore,
 					preferences,
 					transport,
@@ -157,6 +160,7 @@ describe('AlbumView', () => {
 				album,
 				downloadService,
 				networkStatus,
+				paletteQueue,
 				playbackStore,
 				preferences,
 				transport,
@@ -206,6 +210,7 @@ describe('AlbumView', () => {
 				album,
 				downloadService,
 				networkStatus,
+				paletteQueue,
 				playbackStore,
 				preferences,
 				transport,
@@ -250,6 +255,7 @@ describe('AlbumView', () => {
 				album,
 				downloadService,
 				networkStatus,
+				paletteQueue,
 				playbackStore,
 				preferences,
 				transport,
@@ -301,6 +307,7 @@ describe('AlbumView', () => {
 				album,
 				downloadService,
 				networkStatus,
+				paletteQueue,
 				playbackStore,
 				preferences,
 				transport,
@@ -365,6 +372,7 @@ describe('AlbumView', () => {
 					album,
 					downloadService,
 					networkStatus,
+					paletteQueue,
 					playbackStore,
 					preferences,
 					transport,
@@ -412,6 +420,7 @@ describe('AlbumView', () => {
 				album,
 				downloadService,
 				networkStatus,
+				paletteQueue,
 				playbackStore,
 				preferences,
 				transport,
@@ -460,6 +469,7 @@ describe('AlbumView', () => {
 				album,
 				downloadService,
 				networkStatus,
+				paletteQueue,
 				playbackStore,
 				preferences,
 				transport,
@@ -511,6 +521,7 @@ describe('AlbumView', () => {
 					album,
 					downloadService,
 					networkStatus,
+					paletteQueue,
 					playbackStore,
 					preferences,
 					transport,
@@ -572,6 +583,7 @@ describe('AlbumView', () => {
 					album,
 					downloadService,
 					networkStatus,
+					paletteQueue,
 					playbackStore,
 					preferences,
 					transport: offlineTransport(),
@@ -604,6 +616,7 @@ describe('AlbumView', () => {
 					album,
 					downloadService,
 					networkStatus,
+					paletteQueue,
 					playbackStore,
 					preferences,
 					transport: {
@@ -649,6 +662,7 @@ describe('AlbumView', () => {
 					album,
 					downloadService,
 					networkStatus,
+					paletteQueue,
 					playbackStore,
 					preferences,
 					transport,
@@ -705,6 +719,7 @@ describe('AlbumView', () => {
 					album,
 					downloadService,
 					networkStatus,
+					paletteQueue,
 					playbackStore: makePlaybackStore(),
 					preferences: menuPreferences,
 					toastService: { show: () => {} },

@@ -40,8 +40,8 @@ export interface PlaylistsViewModel {
 	navigationController: NavigationController;
 	networkStatus: NetworkStatus;
 	offlineDataInvalidations: number;
-	onNavigateToArtist?: (artistId: string) => void;
-	paletteQueue?: PaletteGenerationQueue;
+	onNavigateToArtist: (artistId: string) => void;
+	paletteQueue: PaletteGenerationQueue;
 	pinnedItemsStore?: PinnedItemsStore;
 	playbackStore: PlaybackStore;
 	playlistEditService: PlaylistEditService;

@@ -56,8 +56,8 @@ export interface PlaylistViewModel {
 	navigationController: NavigationController;
 	networkStatus: NetworkStatus;
 	onExitFromSearchNavigation?: () => void;
-	onNavigateToArtist?: (artistId: string) => void;
-	paletteQueue?: PaletteGenerationQueue;
+	onNavigateToArtist: (artistId: string) => void;
+	paletteQueue: PaletteGenerationQueue;
 	pinnedItemsStore?: PinnedItemsStore;
 	playbackStore: PlaybackStore;
 	playlist: Playlist;
@@ -314,10 +314,7 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 						pushAlbum(this.navigationController, this.detailDeps(), album);
 					}
 				: undefined,
-			onArtistTap:
-				this.viewModel.onNavigateToArtist && artistId
-					? () => this.viewModel.onNavigateToArtist?.(artistId)
-					: undefined,
+			onArtistTap: artistId ? () => this.viewModel.onNavigateToArtist(artistId) : undefined,
 			onDismiss: () => {},
 			onPlaylistCreated: (playlist) => {
 				pushPlaylist(this.navigationController, this.detailDeps(), playlist);
@@ -702,7 +699,7 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 				totalTrackCount,
 				tracks,
 			});
-			this.viewModel.paletteQueue?.enqueuePlaylistTracks(result.items);
+			this.viewModel.paletteQueue.enqueuePlaylistTracks(result.items);
 		} catch {
 			if (this.isDestroyed() || generation !== this.loadGeneration) return;
 			this.isLoadingPage = false;

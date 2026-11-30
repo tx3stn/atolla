@@ -33,6 +33,12 @@ const playbackStore = {
 
 const networkStatus = { getTransport: () => 'wifi', subscribe: () => () => {} };
 
+const paletteQueue = {
+	enqueueAlbums: () => {},
+	enqueuePlaylistTracks: () => {},
+	prioritize: () => {},
+};
+
 const tracks = [
 	{
 		albumName: 'Jane Doe',
@@ -69,6 +75,7 @@ describe('detail view render identity', () => {
 			{
 				downloadService,
 				networkStatus,
+				paletteQueue,
 				playbackStore,
 				playlist: { id: 'playlist-1', name: 'Roadtrip' },
 				preferences: makePreferences(),
@@ -98,6 +105,7 @@ describe('detail view render identity', () => {
 				downloadService,
 				genre: { id: 'genre-1', name: 'Hardcore' },
 				networkStatus,
+				paletteQueue,
 				playbackStore,
 				preferences: makePreferences(),
 				transport: {
@@ -127,6 +135,7 @@ describe('detail view render identity', () => {
 				album,
 				downloadService,
 				networkStatus,
+				paletteQueue,
 				playbackStore,
 				preferences: makePreferences(),
 				transport: {
@@ -161,6 +170,7 @@ describe('detail view render identity', () => {
 				artist,
 				downloadService,
 				networkStatus,
+				paletteQueue,
 				playbackStore,
 				preferences: makePreferences(),
 				transport: {

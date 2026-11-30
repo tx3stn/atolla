@@ -38,6 +38,12 @@ const playbackStore = {
 
 const networkStatus = { getTransport: () => 'wifi', subscribe: () => () => {} };
 
+const paletteQueue = {
+	enqueueAlbums: () => {},
+	enqueuePlaylistTracks: () => {},
+	prioritize: () => {},
+};
+
 const tracks = [
 	{
 		albumName: 'Jane Doe',
@@ -82,6 +88,7 @@ function makeDetailViewModel(transport: Record<string, unknown>) {
 	return {
 		downloadService,
 		networkStatus,
+		paletteQueue,
 		playbackStore,
 		preferences: makePreferences(),
 		transport,

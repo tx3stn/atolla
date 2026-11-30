@@ -55,7 +55,8 @@ export interface AlbumViewModel {
 	modalSlot: DetachedSlot;
 	navigationController: NavigationController;
 	networkStatus: NetworkStatus;
-	paletteQueue?: PaletteGenerationQueue;
+	onNavigateToArtist: (artistId: string) => void;
+	paletteQueue: PaletteGenerationQueue;
 	pinnedItemsStore?: PinnedItemsStore;
 	playbackStore: PlaybackStore;
 	playlistEditService: PlaylistEditService;
@@ -442,6 +443,7 @@ export class AlbumView extends NavigationPageStatefulComponent<AlbumViewModel, A
 			lyricsService: this.viewModel.lyricsService,
 			modalSlot: this.viewModel.modalSlot,
 			networkStatus: this.viewModel.networkStatus,
+			onNavigateToArtist: this.viewModel.onNavigateToArtist,
 			paletteQueue: this.viewModel.paletteQueue,
 			pinnedItemsStore: this.viewModel.pinnedItemsStore,
 			playbackStore: this.viewModel.playbackStore,
@@ -498,7 +500,7 @@ export class AlbumView extends NavigationPageStatefulComponent<AlbumViewModel, A
 
 		const { album, paletteQueue } = this.viewModel;
 		const transport = this.activeTransport;
-		paletteQueue?.prioritize(album.id, album.imageUrl);
+		paletteQueue.prioritize(album.id, album.imageUrl);
 		// keep any seeded/previous content visible during a revalidate; only show the spinner cold
 		const hasContent = this.state.tracks.length > 0;
 		this.setState({
