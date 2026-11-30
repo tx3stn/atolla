@@ -94,6 +94,7 @@ export class LibraryView extends StatefulComponent<LibraryViewModel, LibraryView
 									paletteQueue={this.viewModel.paletteQueue}
 									pinnedItemsStore={this.viewModel.pinnedItemsStore}
 									playbackStore={this.viewModel.playbackStore}
+									playlistEditService={this.viewModel.playlistEditService}
 									preferences={this.viewModel.preferences}
 									preload={this.viewModel.preload}
 									toastService={this.viewModel.toastService}
@@ -113,6 +114,7 @@ export class LibraryView extends StatefulComponent<LibraryViewModel, LibraryView
 									paletteQueue={this.viewModel.paletteQueue}
 									pinnedItemsStore={this.viewModel.pinnedItemsStore}
 									playbackStore={this.viewModel.playbackStore}
+									playlistEditService={this.viewModel.playlistEditService}
 									preferences={this.viewModel.preferences}
 									toastService={this.viewModel.toastService}
 									transport={this.viewModel.transport}
@@ -151,6 +153,7 @@ export class LibraryView extends StatefulComponent<LibraryViewModel, LibraryView
 									onNavigateToArtist={this.handlePlaylistArtistTap}
 									pinnedItemsStore={this.viewModel.pinnedItemsStore}
 									playbackStore={this.viewModel.playbackStore}
+									playlistEditService={this.viewModel.playlistEditService}
 									preferences={this.viewModel.preferences}
 									toastService={this.viewModel.toastService}
 									transport={this.viewModel.transport}

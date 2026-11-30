@@ -4,6 +4,7 @@ import { buildImageSource } from 'atolla_core/src/services/ImageSource';
 import type { Transport } from 'atolla_core/src/transports/Transport';
 import { matchesLetterFilter } from 'atolla_core/src/utils/SortKey';
 import type { DownloadService } from 'atolla_player/src/services/DownloadService';
+import type { PlaylistEditService } from 'atolla_player/src/services/PlaylistEditService';
 import type { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import { StatefulComponent } from 'valdi_core/src/Component';
 import { Style } from 'valdi_core/src/Style';
@@ -39,6 +40,7 @@ interface GenresViewModel {
 	onNavigateToArtist?: (artistId: string) => void;
 	pinnedItemsStore?: PinnedItemsStore;
 	playbackStore: PlaybackStore;
+	playlistEditService: PlaylistEditService;
 	preferences: Preferences;
 	toastService: ToastService;
 	transport: Transport;
@@ -303,6 +305,7 @@ export class GenresView extends StatefulComponent<GenresViewModel, GenresState> 
 			onNavigateToArtist: this.viewModel.onNavigateToArtist,
 			pinnedItemsStore: this.viewModel.pinnedItemsStore,
 			playbackStore: this.viewModel.playbackStore,
+			playlistEditService: this.viewModel.playlistEditService,
 			preferences: this.viewModel.preferences,
 			toastService: this.viewModel.toastService,
 			transport: this.viewModel.transport,

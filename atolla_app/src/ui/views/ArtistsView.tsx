@@ -4,6 +4,7 @@ import { buildImageSource } from 'atolla_core/src/services/ImageSource';
 import type { Transport } from 'atolla_core/src/transports/Transport';
 import { matchesLetterFilter } from 'atolla_core/src/utils/SortKey';
 import type { DownloadService } from 'atolla_player/src/services/DownloadService';
+import type { PlaylistEditService } from 'atolla_player/src/services/PlaylistEditService';
 import type { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import type { CancelablePromise } from 'valdi_core/src/CancelablePromise';
 import { StatefulComponent } from 'valdi_core/src/Component';
@@ -43,6 +44,7 @@ export interface ArtistsViewModel {
 	paletteQueue?: PaletteGenerationQueue;
 	pinnedItemsStore?: PinnedItemsStore;
 	playbackStore: PlaybackStore;
+	playlistEditService: PlaylistEditService;
 	preferences: Preferences;
 	preload: boolean;
 	toastService: ToastService;
@@ -317,6 +319,7 @@ export class ArtistsView extends StatefulComponent<ArtistsViewModel, ArtistsStat
 			paletteQueue: this.viewModel.paletteQueue,
 			pinnedItemsStore: this.viewModel.pinnedItemsStore,
 			playbackStore: this.viewModel.playbackStore,
+			playlistEditService: this.viewModel.playlistEditService,
 			preferences: this.viewModel.preferences,
 			toastService: this.viewModel.toastService,
 			transport: this.viewModel.transport,

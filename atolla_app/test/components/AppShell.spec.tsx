@@ -37,6 +37,7 @@ function setServices(overrides: Partial<AppServicesBag> = {}): void {
 			artistLogoUrl: null,
 			track: null,
 		} as unknown as AppServicesBag['playbackStore'],
+		playlistEditService: stub as AppServicesBag['playlistEditService'],
 		preferences: stub as AppServicesBag['preferences'],
 		sessionModalSlot: stub as AppServicesBag['sessionModalSlot'],
 		toastService: stub as AppServicesBag['toastService'],

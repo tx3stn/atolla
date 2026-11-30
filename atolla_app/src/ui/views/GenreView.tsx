@@ -8,6 +8,7 @@ import { TRACK_PAGE_SIZE } from 'atolla_core/src/utils/Pagination';
 import type { DownloadService, DownloadState } from 'atolla_player/src/services/DownloadService';
 import { resolveDownloadTracks } from 'atolla_player/src/services/DownloadTrackResolver';
 import { startPagedPlayback } from 'atolla_player/src/services/PagedPlayback';
+import type { PlaylistEditService } from 'atolla_player/src/services/PlaylistEditService';
 import type { TrackSource } from 'atolla_player/src/services/TrackSource';
 import type { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import type { CancelablePromise } from 'valdi_core/src/CancelablePromise';
@@ -54,6 +55,7 @@ export interface GenreViewModel {
 	paletteQueue?: PaletteGenerationQueue;
 	pinnedItemsStore?: PinnedItemsStore;
 	playbackStore: PlaybackStore;
+	playlistEditService: PlaylistEditService;
 	preferences: Preferences;
 	toastService: ToastService;
 	transport: Transport;
@@ -359,6 +361,7 @@ export class GenreView extends NavigationPageStatefulComponent<GenreViewModel, G
 			paletteQueue: this.viewModel.paletteQueue,
 			pinnedItemsStore: this.viewModel.pinnedItemsStore,
 			playbackStore: this.viewModel.playbackStore,
+			playlistEditService: this.viewModel.playlistEditService,
 			preferences: this.viewModel.preferences,
 			toastService: this.viewModel.toastService,
 			transport: this.activeTransport,

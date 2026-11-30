@@ -61,7 +61,7 @@ export interface PlaylistViewModel {
 	pinnedItemsStore?: PinnedItemsStore;
 	playbackStore: PlaybackStore;
 	playlist: Playlist;
-	playlistEditService?: PlaylistEditService;
+	playlistEditService: PlaylistEditService;
 	preferences: Preferences;
 	toastService: ToastService;
 	transport: Transport;
@@ -336,7 +336,6 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 	handleTrackReorder = (fromEntryIndex: number, toEntryIndex: number): void => {
 		const { playlist, playlistEditService } = this.viewModel;
 		const transport = this.activeTransport;
-		if (!playlistEditService) return;
 		const prevTracks = this.state.tracks;
 
 		const tracks = [...prevTracks];
@@ -371,8 +370,6 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 	};
 
 	private handleTrackSwipeRemove = (_trackId: string, entryIndex: number): void => {
-		const { playlistEditService } = this.viewModel;
-		if (!playlistEditService) return;
 		const trackToRemove = this.state.tracks[entryIndex];
 		if (!trackToRemove?.playlistItemId) {
 			console.warn('[playlist] missing playlistItemId on remove, aborting');
@@ -403,7 +400,7 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 	private handleConfirmRemoveFromPlaylistTap = (): void => {
 		const { playlist, playlistEditService } = this.viewModel;
 		const trackId = this.state.removedTrackPending?.track.playlistItemId;
-		if (!playlistEditService || !trackId) return;
+		if (!trackId) return;
 		const { removedTrackPending } = this.state;
 
 		closeSlot(this.viewModel.modalSlot);

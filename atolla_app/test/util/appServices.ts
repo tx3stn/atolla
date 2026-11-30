@@ -23,6 +23,7 @@ export function setTestAppServices(overrides: Partial<AppServicesBag> = {}): voi
 		paletteService: stub as AppServicesBag['paletteService'],
 		playbackOrchestrator: stub as AppServicesBag['playbackOrchestrator'],
 		playbackStore: stub as AppServicesBag['playbackStore'],
+		playlistEditService: stub as AppServicesBag['playlistEditService'],
 		preferences: stub as AppServicesBag['preferences'],
 		sessionModalSlot: new DetachedSlot(),
 		toastService: stub as AppServicesBag['toastService'],

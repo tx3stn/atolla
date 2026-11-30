@@ -90,6 +90,7 @@ function setServices(store: PlaybackStore): { notifyPalette: PaletteListener } {
 			subscribeOverlayContent: () => () => {},
 		} as unknown as AppServicesBag['playbackOrchestrator'],
 		playbackStore: store,
+		playlistEditService: stub as AppServicesBag['playlistEditService'],
 		preferences: {
 			animationsEnabled: false,
 			gridColumns: 3,

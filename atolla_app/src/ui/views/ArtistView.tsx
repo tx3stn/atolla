@@ -11,6 +11,7 @@ import {
 	resolveGenreImageUrls,
 } from 'atolla_core/src/utils/Genres';
 import type { DownloadService, DownloadState } from 'atolla_player/src/services/DownloadService';
+import type { PlaylistEditService } from 'atolla_player/src/services/PlaylistEditService';
 import { type PlaybackStore, shuffleArray } from 'atolla_player/src/stores/Playback';
 import { Style } from 'valdi_core/src/Style';
 import type { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
@@ -57,6 +58,7 @@ export interface ArtistViewModel {
 	paletteQueue?: PaletteGenerationQueue;
 	pinnedItemsStore?: PinnedItemsStore;
 	playbackStore: PlaybackStore;
+	playlistEditService: PlaylistEditService;
 	preferences: Preferences;
 	toastService: ToastService;
 	transport: Transport;
@@ -329,6 +331,7 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 			paletteQueue: this.viewModel.paletteQueue,
 			pinnedItemsStore: this.viewModel.pinnedItemsStore,
 			playbackStore: this.viewModel.playbackStore,
+			playlistEditService: this.viewModel.playlistEditService,
 			preferences: this.viewModel.preferences,
 			toastService: this.viewModel.toastService,
 			transport: this.activeTransport,

@@ -169,6 +169,7 @@ export class AppShellStore {
 			paletteQueue: services.paletteQueue,
 			pinnedItemsStore: services.pinnedItemsStore,
 			playbackStore: services.playbackStore,
+			playlistEditService: services.playlistEditService,
 			preferences: services.preferences,
 			toastService: services.toastService,
 			transport: services.transport,

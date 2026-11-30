@@ -4,6 +4,7 @@ import type { Playlist } from 'atolla_core/src/models/Playlist';
 import type { Track } from 'atolla_core/src/models/Track';
 import type { Transport } from 'atolla_core/src/transports/Transport';
 import type { DownloadService } from 'atolla_player/src/services/DownloadService';
+import type { PlaylistEditService } from 'atolla_player/src/services/PlaylistEditService';
 import type { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import { $slot } from 'valdi_core/src/CompilerIntrinsics';
 import { Component } from 'valdi_core/src/Component';
@@ -46,6 +47,7 @@ export interface HomeTabViewModel {
 	paletteQueue: PaletteGenerationQueue;
 	pinnedItemsStore?: PinnedItemsStore;
 	playbackStore: PlaybackStore;
+	playlistEditService: PlaylistEditService;
 	preferences: Preferences;
 	recentlyAddedService?: RecentlyAddedService;
 	recentlyPlayedTracks: Array<Track>;
@@ -100,6 +102,7 @@ export class HomeTab extends Component<HomeTabViewModel> {
 			paletteQueue: this.viewModel.paletteQueue,
 			pinnedItemsStore: this.viewModel.pinnedItemsStore,
 			playbackStore: this.viewModel.playbackStore,
+			playlistEditService: this.viewModel.playlistEditService,
 			preferences: this.viewModel.preferences,
 			toastService: this.viewModel.toastService,
 			transport: this.viewModel.transport,

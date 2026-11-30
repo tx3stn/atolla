@@ -1,5 +1,6 @@
 import type { Transport } from 'atolla_core/src/transports/Transport';
 import type { DownloadService } from 'atolla_player/src/services/DownloadService';
+import type { PlaylistEditService } from 'atolla_player/src/services/PlaylistEditService';
 import type { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import type { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
 import type { FeatureFlags } from '../FeatureFlags';
@@ -30,6 +31,7 @@ export interface AppServicesBag {
 	pinnedItemsStore?: PinnedItemsStore;
 	playbackOrchestrator: PlaybackOrchestrator;
 	playbackStore: PlaybackStore;
+	playlistEditService: PlaylistEditService;
 	preferences: Preferences;
 	sessionModalSlot: DetachedSlot;
 	toastService: ToastService;

@@ -123,6 +123,7 @@ export class AuthedApp extends StatefulComponent<AuthedAppViewModel, AuthedAppSt
 							paletteQueue={home.paletteQueue}
 							pinnedItemsStore={home.pinnedItemsStore}
 							playbackStore={home.playbackStore}
+							playlistEditService={home.playlistEditService}
 							preferences={home.preferences}
 							recentlyAddedService={home.recentlyAddedService}
 							recentlyPlayedTracks={home.recentlyPlayedTracks}

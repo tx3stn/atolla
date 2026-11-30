@@ -32,7 +32,7 @@ export interface DetailPushDeps {
 	paletteQueue?: PaletteGenerationQueue;
 	pinnedItemsStore?: PinnedItemsStore;
 	playbackStore: PlaybackStore;
-	playlistEditService?: PlaylistEditService;
+	playlistEditService: PlaylistEditService;
 	preferences: Preferences;
 	toastService: ToastService;
 	transport: Transport;
@@ -56,6 +56,7 @@ export function pushAlbum(
 			paletteQueue: deps.paletteQueue,
 			pinnedItemsStore: deps.pinnedItemsStore,
 			playbackStore: deps.playbackStore,
+			playlistEditService: deps.playlistEditService,
 			preferences: deps.preferences,
 			toastService: deps.toastService,
 			transport: deps.transport,
@@ -84,6 +85,7 @@ export function pushArtist(
 			paletteQueue: deps.paletteQueue,
 			pinnedItemsStore: deps.pinnedItemsStore,
 			playbackStore: deps.playbackStore,
+			playlistEditService: deps.playlistEditService,
 			preferences: deps.preferences,
 			toastService: deps.toastService,
 			transport: deps.transport,
@@ -143,6 +145,7 @@ export function pushGenre(
 			paletteQueue: deps.paletteQueue,
 			pinnedItemsStore: deps.pinnedItemsStore,
 			playbackStore: deps.playbackStore,
+			playlistEditService: deps.playlistEditService,
 			preferences: deps.preferences,
 			toastService: deps.toastService,
 			transport: deps.transport,
