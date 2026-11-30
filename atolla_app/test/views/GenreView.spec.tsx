@@ -201,8 +201,8 @@ describe('GenreView', () => {
 		expect(component.state.tracks.length).toBe(TRACK_PAGE_SIZE * 2);
 	});
 
-	// the header actions must play the whole genre, not the slice that happens to be on screen
-	describe('header playback with only the first page rendered', () => {
+	// the header actions must cover the whole genre, not the slice that happens to be on screen
+	describe('header actions with only the first page rendered', () => {
 		function makePagedTransport(totalTracks: number) {
 			const sorts: Array<string | undefined> = [];
 			const allTracks = Array.from({ length: totalTracks }, (_, index) => ({
@@ -215,6 +215,7 @@ describe('GenreView', () => {
 				sorts,
 				transport: {
 					getGenre: async () => ({ id: 'genre-1', name: 'Hardcore' }),
+					getTrackCacheUrl: (id: string) => `https://stream/${id}`,
 					getTracksByGenre: async (
 						_id: string,
 						page: number,
@@ -235,11 +236,14 @@ describe('GenreView', () => {
 
 		function makeRecordingPlaybackStore() {
 			return {
-				addToQueue: () => {},
+				addToQueue(tracks: Array<{ id: string }>) {
+					this.queued.push(tracks);
+				},
 				played: [] as Array<Array<{ id: string }>>,
 				playTracks(tracks: Array<{ id: string }>) {
 					this.played.push(tracks);
 				},
+				queued: [] as Array<Array<{ id: string }>>,
 				queueFiller: null as unknown,
 				setQueueFiller(filler: unknown) {
 					this.queueFiller = filler;
@@ -251,16 +255,28 @@ describe('GenreView', () => {
 			};
 		}
 
+		async function waitUntil(condition: () => boolean): Promise<void> {
+			for (let i = 0; i < 50 && !condition(); i += 1) {
+				await flushAsyncWork();
+			}
+		}
+
 		async function renderAndTap(
 			driver: Parameters<Parameters<typeof valdiIt>[1]>[0],
 			accessibilityLabel: string,
 		) {
 			const { sorts, transport } = makePagedTransport(TRACK_PAGE_SIZE * 3);
 			const store = makeRecordingPlaybackStore();
+			const downloaded: Array<Array<unknown>> = [];
 			const component = driver.renderComponent(
 				GenreView,
 				{
-					downloadService,
+					downloadService: {
+						...downloadService,
+						beginDownloadRequest: () => {},
+						cancelDownloadRequest: () => {},
+						downloadGenre: ({ tracks }: { tracks: Array<unknown> }) => downloaded.push(tracks),
+					},
 					genre: { id: 'genre-1', name: 'Hardcore' },
 					networkStatus,
 					playbackStore: store,
@@ -278,10 +294,24 @@ describe('GenreView', () => {
 				IRenderedElementViewClass.View,
 			).find((view) => view.getAttribute('accessibilityLabel') === accessibilityLabel);
 			button?.getAttribute('onTap')?.(touchEvent);
-			await flushAsyncWork();
+			await waitUntil(
+				() => downloaded.length > 0 || store.queued.length > 0 || store.played.length > 0,
+			);
 
-			return { component, sorts, store };
+			return { component, downloaded, sorts, store };
 		}
+
+		valdiIt('downloads every track, not just the loaded page', async (driver) => {
+			const { downloaded } = await renderAndTap(driver, 'detail-header-download-button');
+
+			expect(downloaded.map((tracks) => tracks.length)).toEqual([TRACK_PAGE_SIZE * 3]);
+		});
+
+		valdiIt('queues every track, not just the loaded page', async (driver) => {
+			const { store } = await renderAndTap(driver, 'detail-header-add-to-queue-button');
+
+			expect(store.queued.map((tracks) => tracks.length)).toEqual([TRACK_PAGE_SIZE * 3]);
+		});
 
 		valdiIt('arms queue backfill when play is tapped', async (driver) => {
 			const { store } = await renderAndTap(driver, 'detail-header-play-button');

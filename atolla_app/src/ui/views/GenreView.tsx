@@ -9,7 +9,7 @@ import type { DownloadService, DownloadState } from 'atolla_player/src/services/
 import { resolveDownloadTracks } from 'atolla_player/src/services/DownloadTrackResolver';
 import { startPagedPlayback } from 'atolla_player/src/services/PagedPlayback';
 import type { PlaylistEditService } from 'atolla_player/src/services/PlaylistEditService';
-import type { TrackSource } from 'atolla_player/src/services/TrackSource';
+import { readAllPages, type TrackSource } from 'atolla_player/src/services/TrackSource';
 import type { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import type { CancelablePromise } from 'valdi_core/src/CancelablePromise';
 import { Style } from 'valdi_core/src/Style';
@@ -289,24 +289,26 @@ export class GenreView extends NavigationPageStatefulComponent<GenreViewModel, G
 		downloadService.beginDownloadRequest('genre', genre.id);
 		fireAndForget(
 			'genre-download',
-			resolveDownloadTracks(transport, this.state.tracks, {
-				resolveMissingLogos: true,
-			}).then(
-				({ albums, artists, resolvedGenres, tracks }) => {
-					if (tracks.length === 0) {
-						downloadService.cancelDownloadRequest('genre', genre.id);
-						return;
-					}
-					downloadService.downloadGenre({ albums, artists, genre, resolvedGenres, tracks });
-				},
-				() => downloadService.cancelDownloadRequest('genre', genre.id),
-			),
+			readAllPages(this.trackSource(), TRACK_PAGE_SIZE)
+				.then((allTracks) =>
+					resolveDownloadTracks(transport, allTracks, { resolveMissingLogos: true }),
+				)
+				.then(
+					({ albums, artists, resolvedGenres, tracks }) => {
+						if (tracks.length === 0) {
+							downloadService.cancelDownloadRequest('genre', genre.id);
+							return;
+						}
+						downloadService.downloadGenre({ albums, artists, genre, resolvedGenres, tracks });
+					},
+					() => downloadService.cancelDownloadRequest('genre', genre.id),
+				),
 		);
 	};
 
-	private handleHeaderAddToQueueTap = (): Promise<void> => {
-		this.viewModel.playbackStore.addToQueue(this.state.tracks);
-		return Promise.resolve();
+	private handleHeaderAddToQueueTap = async (): Promise<void> => {
+		const tracks = await readAllPages(this.trackSource(), TRACK_PAGE_SIZE);
+		this.viewModel.playbackStore.addToQueue(tracks);
 	};
 
 	// play and shuffle read from the transport, not state.tracks: how far the list has been

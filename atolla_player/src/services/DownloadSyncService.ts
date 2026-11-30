@@ -11,9 +11,7 @@ import {
 	type DownloadTrackResolverTransport,
 	resolveDownloadTracks,
 } from './DownloadTrackResolver';
-
-// safety bound so a runaway paginating endpoint can't loop forever
-const MAX_PAGES = 100;
+import { readAllPages } from './TrackSource';
 
 export interface DownloadSyncTarget {
 	addTracksToPlaylist(params: AddTracksToPlaylistParams): void;
@@ -156,29 +154,14 @@ export class DownloadSyncService {
 		return resolved;
 	}
 
-	private async fetchAllTracks(
-		fetchPage: (page: number) => PromiseLike<{ hasMore: boolean; items: Array<Track> }>,
-	): Promise<Array<Track>> {
-		const all: Array<Track> = [];
-		let page = 1;
-		let hasMore = true;
-		while (hasMore && page <= MAX_PAGES) {
-			const result = await fetchPage(page);
-			all.push(...result.items);
-			hasMore = result.hasMore;
-			page += 1;
-		}
-
-		return all;
-	}
-
 	private async syncPlaylist(
 		transport: DownloadSyncTransport,
 		playlist: Playlist,
 		snapshotIds: ReadonlyArray<string>,
 	): Promise<void> {
-		const serverTracks = await this.fetchAllTracks((page) =>
-			transport.getTracksByPlaylist(playlist.id, page, TRACK_PAGE_SIZE),
+		const serverTracks = await readAllPages(
+			(page, pageSize) => transport.getTracksByPlaylist(playlist.id, page, pageSize),
+			TRACK_PAGE_SIZE,
 		);
 		const newTracks = selectNewTracks(serverTracks, snapshotIds);
 		if (newTracks.length === 0) return;

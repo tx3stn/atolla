@@ -326,7 +326,9 @@ describe('PlaylistView', () => {
 		expect(logoCalls).toEqual([]);
 
 		findByLabel(component, 'detail-header-download-button')?.getAttribute('onTap')?.(touchEvent);
-		await flushAsyncWork();
+		for (let i = 0; i < 50 && downloaded.length === 0; i += 1) {
+			await flushAsyncWork();
+		}
 
 		expect(logoCalls).toEqual(['artist-1']);
 		expect(downloaded.length).toBe(1);
@@ -373,6 +375,64 @@ describe('PlaylistView', () => {
 
 		resolveLogo('https://logo.png');
 		await flushAsyncWork();
+	});
+
+	describe('header actions with only the first page loaded', () => {
+		const totalTracks = TRACK_PAGE_SIZE * 2 + 1;
+
+		async function waitUntil(condition: () => boolean): Promise<void> {
+			for (let i = 0; i < 50 && !condition(); i += 1) {
+				await flushAsyncWork();
+			}
+		}
+
+		async function renderAndTap(
+			driver: Parameters<Parameters<typeof valdiIt>[1]>[0],
+			accessibilityLabel: string,
+		) {
+			const { transport } = makePagedTransport(totalTracks);
+			const downloaded: Array<Array<unknown>> = [];
+			const queued: Array<Array<unknown>> = [];
+			const component = driver.renderComponent(
+				PlaylistView,
+				{
+					downloadService: {
+						...downloadService,
+						downloadPlaylist: ({ tracks }: { tracks: Array<unknown> }) => downloaded.push(tracks),
+					},
+					networkStatus,
+					paletteQueue,
+					playbackStore: {
+						...playbackStore,
+						addToQueue: (tracks: Array<unknown>) => queued.push(tracks),
+					},
+					playlist: { id: 'playlist-1', name: 'Roadtrip' },
+					preferences,
+					transport: { ...transport, getTrackCacheUrl: (id: string) => `https://stream/${id}` },
+					viewCache: makeTestViewCache(),
+				},
+				{ navigator: mockNavigator },
+			);
+			await flushAsyncWork();
+			expect(component.state.tracks.length).toBe(TRACK_PAGE_SIZE);
+
+			findByLabel(component, accessibilityLabel)?.getAttribute('onTap')?.(touchEvent);
+			await waitUntil(() => downloaded.length > 0 || queued.length > 0);
+
+			return { downloaded, queued };
+		}
+
+		valdiIt('downloads every track, not just the loaded page', async (driver) => {
+			const { downloaded } = await renderAndTap(driver, 'detail-header-download-button');
+
+			expect(downloaded.map((tracks) => tracks.length)).toEqual([totalTracks]);
+		});
+
+		valdiIt('queues every track, not just the loaded page', async (driver) => {
+			const { queued } = await renderAndTap(driver, 'detail-header-add-to-queue-button');
+
+			expect(queued.map((tracks) => tracks.length)).toEqual([totalTracks]);
+		});
 	});
 
 	describe('demand-driven paging', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { Track } from 'atolla_core/src/models/Track';
-import { chainSources, type TrackPage, type TrackSource } from './TrackSource';
+import { chainSources, readAllPages, type TrackPage, type TrackSource } from './TrackSource';
 
 function makeTracks(ids: Array<string>): Array<Track> {
 	return ids.map((id) => ({ duration: 100, id, name: `Track ${id}` }));
@@ -24,6 +24,20 @@ async function drain(source: TrackSource): Promise<Array<Array<string>>> {
 	}
 	throw new Error('source never reported hasMore false');
 }
+
+describe('readAllPages', () => {
+	it('reads every page, in order', async () => {
+		const tracks = await readAllPages(pagedSource([['a', 'b'], ['c'], ['d']]), 50);
+
+		expect(tracks.map((track) => track.id)).toEqual(['a', 'b', 'c', 'd']);
+	});
+
+	it('keeps going past an empty page that says there is more', async () => {
+		const tracks = await readAllPages(pagedSource([['a'], [], ['b']]), 50);
+
+		expect(tracks.map((track) => track.id)).toEqual(['a', 'b']);
+	});
+});
 
 describe('chainSources', () => {
 	it('yields each source in order', async () => {

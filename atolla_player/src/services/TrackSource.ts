@@ -35,6 +35,22 @@ export function pagedFromArray(tracks: Array<Track>): TrackSource {
 	return singlePage(() => Promise.resolve(tracks));
 }
 
+// safety bound so a runaway paginating endpoint can't loop forever
+const MAX_PAGES = 100;
+
+export async function readAllPages(source: TrackSource, pageSize: number): Promise<Array<Track>> {
+	const all: Array<Track> = [];
+	let page = 1;
+	let hasMore = true;
+	while (hasMore && page <= MAX_PAGES) {
+		const result = await source(page, pageSize);
+		all.push(...result.items);
+		hasMore = result.hasMore;
+		page += 1;
+	}
+	return all;
+}
+
 export function chainSources(sources: Array<TrackSource>): TrackSource {
 	let index = 0;
 	let sourcePage = 1;
