@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import {
 	atollaCacheHost,
 	atollaCacheScheme,
@@ -7,6 +7,7 @@ import {
 	extractImageTag,
 	imageCacheKey,
 	normalizeImageUrlForCategory,
+	stripApiKeyFromUrl,
 } from './ImageSource';
 
 function params(source: string): URLSearchParams {
@@ -187,5 +188,46 @@ describe('normalizeImageUrlForCategory', () => {
 describe('imageCacheKey', () => {
 	it('keys on category and id', () => {
 		expect(imageCacheKey('playlist-1', 'playlist_image')).toBe('playlist_image:playlist-1');
+	});
+});
+
+describe('without a URL global, as on device', () => {
+	const url = globalThis.URL;
+
+	beforeEach(() => {
+		(globalThis as { URL?: typeof URL }).URL = undefined;
+	});
+
+	afterEach(() => {
+		globalThis.URL = url;
+	});
+
+	it('carries the tag, so a replaced image is refetched', () => {
+		const source = buildImageSource({
+			category: 'artist_logo',
+			id: 'artist-1',
+			url: 'https://media.example.com/Items/artist-1/Images/Logo?tag=xyz',
+		});
+
+		expect(source).toContain('&t=xyz&');
+	});
+
+	it('applies category sizing', () => {
+		const sized = normalizeImageUrlForCategory(
+			'https://media.example.com/Items/123/Images/Primary?tag=xyz',
+			'album_art_thumb',
+		);
+
+		expect(sized).toBe(
+			'https://media.example.com/Items/123/Images/Primary?tag=xyz&maxWidth=512&maxHeight=512&quality=85',
+		);
+	});
+
+	it('strips api_key', () => {
+		const stripped = stripApiKeyFromUrl(
+			'https://media.example.com/Items/123/Images/Primary?api_key=abc&tag=xyz',
+		);
+
+		expect(stripped).toBe('https://media.example.com/Items/123/Images/Primary?tag=xyz');
 	});
 });

@@ -263,7 +263,9 @@ export class LiveTransport implements Transport {
 				return null;
 			}
 
-			return mapJellyfinArtistToArtist(item, this.imageResolvers);
+			const artist = mapJellyfinArtistToArtist(item, this.imageResolvers);
+			this.artistLogoUrls.set(artistId, artist.logoUrl ?? null);
+			return artist;
 		});
 	}
 

@@ -894,6 +894,23 @@ describe('LiveTransport core collections', () => {
 		expect(transport.peekArtistLogoUrl('artist-1')).toBe(first);
 	});
 
+	it('replaces a remembered logo with the one a fresh artist read carries', async () => {
+		const oldLogo: JellyfinArtistItem = {
+			Id: 'artist-1',
+			ImageTags: { Logo: 'logo-tag-1' },
+			Name: 'Artist A',
+			Type: 'MusicArtist',
+		};
+		const newLogo: JellyfinArtistItem = { ...oldLogo, ImageTags: { Logo: 'logo-tag-2' } };
+		const { client } = createHTTPClient([jsonResponse(200, oldLogo), jsonResponse(200, newLogo)]);
+		const transport = new LiveTransport('https://demo.jellyfin.local', 'token-1', 'user-1', client);
+
+		await transport.getArtistLogoUrl('artist-1');
+		await transport.getArtist('artist-1');
+
+		expect(await transport.getArtistLogoUrl('artist-1')).toContain('tag=logo-tag-2');
+	});
+
 	it('fetches artists by id in one request, carrying their logo urls', async () => {
 		const envelope = listResponse<JellyfinArtistItem>([
 			{ Id: 'artist-1', ImageTags: { Logo: 'logo-tag-1' }, Name: 'Artist A', Type: 'MusicArtist' },

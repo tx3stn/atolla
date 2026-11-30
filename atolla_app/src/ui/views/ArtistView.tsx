@@ -547,9 +547,6 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 
 		const { artist } = this.viewModel;
 		const transport = this.activeTransport;
-		// self-heal: callers may push a partial artist (id + name only, e.g. from a context menu);
-		// fetch the full artist to fill the header artwork/logo when either is missing
-		const needsArtist = !artist.imageUrl || !artist.logoUrl;
 		// keep any seeded/previous content visible during a revalidate; only blank to the spinner cold
 		if (!this.state.albumsLoaded && !this.state.topTracksLoaded) {
 			this.setState({
@@ -565,10 +562,8 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 		const albumsRead = transport.getAlbumsByArtist(artist.id);
 		const allTracksRead = transport.getTracksByArtist(artist.id);
 		const topTracksRead = transport.getArtistTopTracks(artist.id);
-		const artistRead = needsArtist ? transport.getArtist(artist.id) : undefined;
-		this.inFlightReads = artistRead
-			? [albumsRead, allTracksRead, topTracksRead, artistRead]
-			: [albumsRead, allTracksRead, topTracksRead];
+		const artistRead = transport.getArtist(artist.id);
+		this.inFlightReads = [albumsRead, allTracksRead, topTracksRead, artistRead];
 
 		Promise.all([
 			albumsRead.then(
@@ -583,12 +578,10 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 				(v) => ({ status: 'fulfilled' as const, value: v }),
 				(r) => ({ reason: r, status: 'rejected' as const }),
 			),
-			artistRead
-				? artistRead.then(
-						(v) => ({ status: 'fulfilled' as const, value: v }),
-						(r) => ({ reason: r, status: 'rejected' as const }),
-					)
-				: Promise.resolve({ status: 'fulfilled' as const, value: null as Artist | null }),
+			artistRead.then(
+				(v) => ({ status: 'fulfilled' as const, value: v }),
+				(r) => ({ reason: r, status: 'rejected' as const }),
+			),
 		]).then(([albumsResult, allTracksResult, topTracksResult, artistResult]) => {
 			if (this.isDestroyed() || generation !== this.loadGeneration) {
 				return;

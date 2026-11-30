@@ -1,3 +1,4 @@
+import { UrlQuery } from '../utils/UrlQuery';
 import type { ImageCategory } from './ImageCache';
 
 export const atollaCacheScheme = 'atolla-cache';
@@ -36,26 +37,17 @@ export function buildImageSource({ category, id, url }: ImageSourceRef): string 
 }
 
 export function extractImageTag(url: string): string | null {
-	try {
-		return new URL(url).searchParams.get('tag');
-	} catch {
-		return null;
-	}
+	return new UrlQuery(url).get('tag');
 }
 
 // defensive: the token is delivered to native fetchers out-of-band as a header, never in the
 // URL, but strip any stray api_key so a token can never reach a cache key or the src identity
 export function stripApiKeyFromUrl(url: string): string {
-	let parsed: URL;
-	try {
-		parsed = new URL(url);
-	} catch {
+	const parsed = new UrlQuery(url);
+	if (!parsed.has('api_key')) {
 		return url;
 	}
-	if (!parsed.searchParams.has('api_key')) {
-		return url;
-	}
-	parsed.searchParams.delete('api_key');
+	parsed.delete('api_key');
 	return parsed.toString();
 }
 
@@ -101,30 +93,23 @@ function rewriteUrlForCategory(url: string, category: ImageCategory): string {
 		return url;
 	}
 
-	let parsed: URL;
-	try {
-		parsed = new URL(url);
-	} catch {
+	const parsed = new UrlQuery(url);
+	if (!/^https?:\/\//i.test(parsed.path)) {
 		return url;
 	}
 
-	if (!/^https?:$/i.test(parsed.protocol)) {
+	if (!/\/Items\/[^/]+\/Images\//i.test(parsed.path)) {
 		return url;
 	}
 
-	if (!/\/Items\/[^/]+\/Images\//i.test(parsed.pathname)) {
-		return url;
+	if (!parsed.has('maxWidth')) {
+		parsed.set('maxWidth', String(imageSizing.maxWidth));
 	}
-
-	const params = parsed.searchParams;
-	if (!params.has('maxWidth')) {
-		params.set('maxWidth', String(imageSizing.maxWidth));
+	if (!parsed.has('maxHeight')) {
+		parsed.set('maxHeight', String(imageSizing.maxHeight));
 	}
-	if (!params.has('maxHeight')) {
-		params.set('maxHeight', String(imageSizing.maxHeight));
-	}
-	if (!params.has('quality')) {
-		params.set('quality', String(imageSizing.quality));
+	if (!parsed.has('quality')) {
+		parsed.set('quality', String(imageSizing.quality));
 	}
 
 	return parsed.toString();

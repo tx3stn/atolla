@@ -1,10 +1,13 @@
 import 'jasmine/src/jasmine';
 import { type AppServicesBag, appServices } from 'atolla_app/src/services/AppServices';
 import { Preferences } from 'atolla_app/src/stores/Preferences';
+import { DetailHeader } from 'atolla_app/src/ui/components/DetailHeader';
+import { RefreshableScroll } from 'atolla_app/src/ui/components/RefreshableScroll';
 import { ArtistView, type ArtistViewModel } from 'atolla_app/src/ui/views/ArtistView';
 import { setTestAppServices } from 'atolla_app/test/util/appServices';
 import { makeTestViewCache } from 'atolla_app/test/util/viewCache';
 import { componentGetElements } from 'foundation/test/util/componentGetElements';
+import { componentTypeFind } from 'foundation/test/util/componentTypeFind';
 import { elementTypeFind } from 'foundation/test/util/elementTypeFind';
 import { Component } from 'valdi_core/src/Component';
 import { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
@@ -71,6 +74,8 @@ const playbackStore = {
 
 const networkStatus = { getTransport: () => 'wifi', subscribe: () => () => {} };
 
+const paletteQueue = { enqueueAlbums: () => {} };
+
 const preferences = new Preferences({ fetchString: async () => '', storeString: async () => {} });
 
 async function flushAsyncWork() {
@@ -82,6 +87,7 @@ async function flushAsyncWork() {
 function baseTransport() {
 	return {
 		getAlbumsByArtist: async () => [],
+		getArtist: async () => null,
 		getArtistTopTracks: async () => [],
 		getTracksByArtist: async () => [],
 	};
@@ -110,6 +116,7 @@ describe('ArtistView', () => {
 				artist,
 				downloadService,
 				networkStatus,
+				paletteQueue,
 				playbackStore,
 				preferences,
 				transport,
@@ -126,20 +133,17 @@ describe('ArtistView', () => {
 		expect(component.state.hydratedArtist?.logoUrl).toBe('https://l.png');
 	});
 
-	valdiIt('does not re-fetch the artist when it already has an image and logo', async (driver) => {
+	valdiIt('shows a changed logo after a pull to refresh', async (driver) => {
 		const artist = {
 			id: 'artist-1',
 			imageUrl: 'https://a.png',
-			logoUrl: 'https://l.png',
+			logoUrl: 'https://l.png?tag=old',
 			name: 'Artist One',
 		};
-		let getArtistCalls = 0;
+		let serverLogoUrl = 'https://l.png?tag=old';
 		const transport = {
 			...baseTransport(),
-			getArtist: async () => {
-				getArtistCalls += 1;
-				return null;
-			},
+			getArtist: async () => ({ ...artist, logoUrl: serverLogoUrl }),
 		};
 
 		const component = driver.renderComponent(
@@ -148,6 +152,7 @@ describe('ArtistView', () => {
 				artist,
 				downloadService,
 				networkStatus,
+				paletteQueue,
 				playbackStore,
 				preferences,
 				transport,
@@ -155,12 +160,15 @@ describe('ArtistView', () => {
 			},
 			{ navigator: mockNavigator },
 		);
-		component.setState({ albumsLoaded: true, topTracksLoaded: true });
-
 		await flushAsyncWork();
 
-		expect(getArtistCalls).toBe(0);
-		expect(component.state.hydratedArtist).toBeNull();
+		serverLogoUrl = 'https://l.png?tag=new';
+		componentTypeFind(component, RefreshableScroll)[0].viewModel.onRefresh();
+		await flushAsyncWork();
+
+		expect(componentTypeFind(component, DetailHeader)[0].viewModel.logoSource).toBe(
+			'https://l.png?tag=new',
+		);
 	});
 
 	valdiIt('addresses top track artwork by album id', async (driver) => {
@@ -185,6 +193,7 @@ describe('ArtistView', () => {
 				artist,
 				downloadService,
 				networkStatus,
+				paletteQueue,
 				playbackStore,
 				preferences,
 				transport,
@@ -225,6 +234,7 @@ describe('ArtistView', () => {
 					artist,
 					downloadService,
 					networkStatus,
+					paletteQueue,
 					playbackStore,
 					preferences,
 					transport: { ...baseTransport(), getArtist: async () => null },
@@ -266,6 +276,7 @@ describe('ArtistView', () => {
 					artist,
 					downloadService,
 					networkStatus,
+					paletteQueue,
 					playbackStore,
 					preferences,
 					transport,
@@ -307,6 +318,7 @@ describe('ArtistView', () => {
 					artist,
 					downloadService,
 					networkStatus,
+					paletteQueue,
 					playbackStore,
 					preferences: menuPreferences,
 					toastService: { show: () => {} },
