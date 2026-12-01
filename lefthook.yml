@@ -60,3 +60,5 @@ pre-push:
             run: bun run test:zig cli:media
           - name: test:zig:cli:network
             run: bun run test:zig cli:network
+          - name: test:zig:wire
+            run: bun run test:zig wire

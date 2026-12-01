@@ -14,5 +14,16 @@ pub fn build(b: *std.Build) void {
         .filters = &.{": fuzz "},
     });
 
-    b.step("fuzz", "fuzz everything the network reaches").dependOn(&b.addRunArtifact(tests).step);
+    const wire_tests = b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("../../../atolla_sync/native/zig/wire_crypto.zig"),
+            .target = b.graph.host,
+            .optimize = .safe,
+        }),
+        .filters = &.{": fuzz "},
+    });
+
+    const fuzz = b.step("fuzz", "fuzz everything the network reaches");
+    fuzz.dependOn(&b.addRunArtifact(tests).step);
+    fuzz.dependOn(&b.addRunArtifact(wire_tests).step);
 }

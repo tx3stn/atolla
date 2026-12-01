@@ -4,7 +4,7 @@ ATOLLA_HEADLESS=atolla_headless/native/zig/atolla_headless.zig
 
 case "$1" in
 "")
-	"$0" app && "$0" cli
+	"$0" app && "$0" cli && "$0" wire
 	;;
 app)
 	# -lc: the algorithms call malloc/free directly; macOS always links libSystem
@@ -66,6 +66,9 @@ cli:network)
 		--test-filter "socket_reader.test." \
 		--test-filter "dscp.test." \
 		--test-filter "local_address.test."
+	;;
+wire)
+	zig test atolla_sync/native/zig/wire_crypto.zig -target "$TARGET"
 	;;
 *)
 	echo "unknown zig test group: $1" >&2
