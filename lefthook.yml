@@ -62,3 +62,5 @@ pre-push:
             run: bun run test:zig cli:network
           - name: test:zig:wire
             run: bun run test:zig wire
+          - name: test:zig:controller
+            run: bun run test:zig controller

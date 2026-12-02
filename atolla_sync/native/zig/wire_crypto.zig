@@ -15,6 +15,7 @@ pub const Mac = [HmacSha256.mac_length]u8;
 pub const PairingSecret = [32]u8;
 pub const RequestNonce = [16]u8;
 pub const SealNonce = [XChaCha20Poly1305.nonce_length]u8;
+pub const SessionId = [16]u8;
 pub const Share = [Ristretto255.encoded_length]u8;
 pub const Token = [64]u8;
 

@@ -4,15 +4,19 @@ ATOLLA_HEADLESS=atolla_headless/native/zig/atolla_headless.zig
 
 case "$1" in
 "")
-	"$0" app && "$0" cli && "$0" wire
+	"$0" app && "$0" cli && "$0" wire && "$0" controller
 	;;
 app)
 	# -lc: the algorithms call malloc/free directly; macOS always links libSystem
 	# but linux needs libc linked explicitly
 	zig test -target "$TARGET" -lc \
 		--dep daemon \
+		--dep controller_crypto \
 		-Mroot=atolla_app/native/zig/atolla_algorithms.zig \
-		-Mdaemon=atolla_headless/native/zig/http_server.zig
+		-Mdaemon=atolla_headless/native/zig/http_server.zig \
+		--dep wire_crypto \
+		-Mcontroller_crypto=atolla_sync/native/zig/controller_crypto.zig \
+		-Mwire_crypto=atolla_sync/native/zig/wire_crypto.zig
 	;;
 cli)
 	zig test "$ATOLLA_HEADLESS" -target "$TARGET" -lc
@@ -69,6 +73,12 @@ cli:network)
 	;;
 wire)
 	zig test atolla_sync/native/zig/wire_crypto.zig -target "$TARGET"
+	;;
+controller)
+	zig test -target "$TARGET" \
+		--dep wire_crypto \
+		-Mroot=atolla_sync/native/zig/controller_crypto.zig \
+		-Mwire_crypto=atolla_sync/native/zig/wire_crypto.zig
 	;;
 *)
 	echo "unknown zig test group: $1" >&2

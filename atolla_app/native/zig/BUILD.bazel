@@ -19,6 +19,7 @@ zig_static_library(
     ],
     main = "atolla_algorithms.zig",
     zigopts = ["-fPIC"],
+    deps = ["//atolla_sync/native/zig:controller_crypto"],
 )
 
 # rules_zig uses llvm-ar which writes 2-byte-aligned Mach-O archives.
@@ -84,6 +85,20 @@ cc_library(
         "@platforms//os:macos": [":atolla_algorithms_zig_apple"],
         "//conditions:default": [":atolla_algorithms_zig"],
     }),
+)
+
+cc_library(
+    name = "controller_crypto_module",
+    srcs = ["AtollaControllerCryptoModuleFactory.cpp"],
+    deps = [
+        "//atolla_sync/native/zig:controller_crypto_header",
+        "@valdi//valdi_core",
+    ] + select({
+        "@platforms//os:ios": [":atolla_algorithms_zig_apple"],
+        "@platforms//os:macos": [":atolla_algorithms_zig_apple"],
+        "//conditions:default": [":atolla_algorithms_zig"],
+    }),
+    alwayslink = 1,
 )
 
 cc_library(

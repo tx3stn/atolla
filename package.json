@@ -2,6 +2,8 @@
 	"dependencies": {},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.7",
+		"@noble/ciphers": "^2.4.0",
+		"@noble/curves": "^2.4.0",
 		"@snap/valdi": "^1.2.1",
 		"@types/bun": "^1.4.4",
 		"@types/node": "^26.6.6",

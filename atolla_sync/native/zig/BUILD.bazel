@@ -1,0 +1,20 @@
+load("@rules_zig//zig:defs.bzl", "zig_library")
+
+package(default_visibility = ["//visibility:public"])
+
+zig_library(
+    name = "wire_crypto",
+    main = "wire_crypto.zig",
+)
+
+zig_library(
+    name = "controller_crypto",
+    main = "controller_crypto.zig",
+    deps = [":wire_crypto"],
+)
+
+cc_library(
+    name = "controller_crypto_header",
+    hdrs = ["controller_crypto.h"],
+    includes = ["."],
+)
