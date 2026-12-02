@@ -2,7 +2,11 @@ import { createHash, createHmac, getRandomValues, hkdfSync, timingSafeEqual } fr
 import { xchacha20poly1305 } from '@noble/ciphers/chacha.js';
 import { ristretto255, ristretto255_hasher } from '@noble/curves/ed25519.js';
 import { bytesToNumberLE, numberToBytesLE } from '@noble/curves/utils.js';
-import type { ControllerCrypto, PairingKeys } from 'atolla_sync/src/api/ControllerCrypto';
+import type {
+	ControllerCrypto,
+	PairingKeys,
+	SignedRequest,
+} from 'atolla_sync/src/api/ControllerCrypto';
 
 const Point = ristretto255.Point;
 
@@ -205,6 +209,28 @@ export function requestMac(
 		.digest();
 }
 
+export function signBytes(
+	token: string,
+	method: string,
+	target: string,
+	body: Uint8Array,
+	boot: string,
+	timeMs: number,
+): SignedRequest {
+	if (!ROUTE_TARGET.test(target) || !BOOT.test(boot)) {
+		throw new Error(`signBytes: refused ${method} ${target}`);
+	}
+
+	const nonce = getRandomValues(new Uint8Array(NONCE_BYTES));
+	const bodyHash = createHash('sha256').update(body).digest();
+	const mac = requestMac(token, method, target, fromHex(boot), timeMs, nonce, bodyHash);
+
+	return {
+		header: `boot=${boot}, time=${timeMs}, nonce=${toHex(nonce)}, body=${toHex(bodyHash)}, mac=${toHex(mac)}`,
+		nonce: toHex(nonce),
+	};
+}
+
 export function sharedPoint(secret: Uint8Array, share: Uint8Array): Uint8Array | undefined {
 	let point: InstanceType<typeof Point>;
 	try {
@@ -253,18 +279,7 @@ export const controllerCrypto: ControllerCrypto = {
 	},
 
 	signRequest(token, method, target, body, boot, timeMs) {
-		if (!ROUTE_TARGET.test(target) || !BOOT.test(boot)) {
-			throw new Error(`signRequest: refused ${method} ${target}`);
-		}
-
-		const nonce = getRandomValues(new Uint8Array(NONCE_BYTES));
-		const bodyHash = createHash('sha256').update(body).digest();
-		const mac = requestMac(token, method, target, fromHex(boot), timeMs, nonce, bodyHash);
-
-		return {
-			header: `boot=${boot}, time=${timeMs}, nonce=${toHex(nonce)}, body=${toHex(bodyHash)}, mac=${toHex(mac)}`,
-			nonce: toHex(nonce),
-		};
+		return signBytes(token, method, target, encoder.encode(body), boot, timeMs);
 	},
 
 	startPairing(code, controllerId, controllerName, playerId) {

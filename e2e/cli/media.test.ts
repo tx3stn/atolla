@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { CacheWindowHeld, PairAccepted } from 'atolla_sync/src/api/generated';
 import { PlayerClient } from 'atolla_sync/src/api/PlayerClient';
+import { SpeakerSigner } from 'atolla_sync/src/api/SpeakerSigner';
 import { Cli, type Daemon, pairingCode } from './cli';
+import { controllerCrypto } from './controller-crypto';
 import { putCacheWindow, putMedia } from './media';
 import { FetchTransport } from './transport';
 
@@ -48,7 +50,11 @@ describe('media cache', () => {
 		const code = pairingCode(cli.pair().stdout);
 		daemon = await cli.run();
 
-		const client = new PlayerClient(BASE_URL, new FetchTransport());
+		const client = new PlayerClient(
+			BASE_URL,
+			new FetchTransport(),
+			new SpeakerSigner(controllerCrypto, Date.now),
+		);
 		const paired = await client.pair({ code, controllerId: 'phone-1', controllerName: 'pixel 8' });
 		token = (paired.json as PairAccepted).token;
 	});

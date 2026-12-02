@@ -19,7 +19,10 @@ zig_static_library(
     ],
     main = "atolla_algorithms.zig",
     zigopts = ["-fPIC"],
-    deps = ["//atolla_sync/native/zig:controller_crypto"],
+    deps = [
+        "//atolla_sync/native/zig:controller_crypto",
+        "//atolla_sync/native/zig:wire_crypto",
+    ],
 )
 
 # rules_zig uses llvm-ar which writes 2-byte-aligned Mach-O archives.

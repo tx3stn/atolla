@@ -297,13 +297,18 @@ export interface components {
          */
         Problem: {
             /**
+             * @description `stale_request` only. The player's random id for this run.
+             * @example 00112233445566778899aabbccddeeff
+             */
+            boot?: string;
+            /**
              * @description The machine-readable name of the refusal. This list is every code the daemon can send.
              *     A handler that throws answers `internal`, which is also the fallback when a problem
              *     won't fit its render buffer.
              * @example invalid_pairing_code
              * @enum {string}
              */
-            code: "body_too_large" | "busy" | "expectation_failed" | "handler_timeout" | "headers_too_large" | "incomplete_body" | "insufficient_storage" | "internal" | "invalid_pairing_code" | "invalid_token" | "length_required" | "malformed_body" | "media_server_id_mismatch" | "media_server_user_mismatch" | "method_not_allowed" | "not_found" | "not_implemented" | "not_in_window" | "too_many_attempts" | "unavailable" | "unsupported_api_version";
+            code: "body_too_large" | "busy" | "expectation_failed" | "handler_timeout" | "headers_too_large" | "incomplete_body" | "insufficient_storage" | "internal" | "invalid_pairing_code" | "invalid_token" | "length_required" | "malformed_body" | "media_server_id_mismatch" | "media_server_user_mismatch" | "method_not_allowed" | "not_found" | "not_implemented" | "not_in_window" | "replayed_request" | "stale_request" | "too_many_attempts" | "unavailable" | "unsupported_api_version";
             /**
              * @description Rarely sent, because naming the field that failed would tell a stranger on the LAN
              *     posting to `/pair` what to fix. Printable ASCII, and short: the whole rendered problem
@@ -311,6 +316,13 @@ export interface components {
              * @example try later
              */
             detail?: string;
+            /**
+             * @description `stale_request` only. Check it before adopting `boot` and `time`: HMAC-SHA256 keyed by
+             *     `HMAC-SHA256(token, "atolla-stale-1")`, over the LEB128 length-prefixed
+             *     `"atolla-stale-1"`, boot, time (8 bytes, big endian) and the refused request's nonce.
+             * @example f7e19439d5a44ab29eeadc8c696ef1bf41703ff8f2710730f9bfc9a0a1c70e14
+             */
+            mac?: string;
             /**
              * Format: int32
              * @description How long to wait before trying again, repeated in the `Retry-After` header. The hold
@@ -331,6 +343,12 @@ export interface components {
              *     ]
              */
             supported?: components["schemas"]["ApiVersion"][];
+            /**
+             * Format: int64
+             * @description `stale_request` only. The player's clock, in milliseconds.
+             * @example 1234567
+             */
+            time?: number;
             /**
              * @description A short summary of the refusal, in lowercase words. It's prose, so switch on `code`
              *     instead.
@@ -1178,9 +1196,8 @@ export interface components {
             };
         };
         /**
-         * @description The request carried no usable `Authorization: Bearer` token. A missing header, a malformed
-         *     one and an unknown token all get this same answer, so a caller learns nothing about which
-         *     tokens exist.
+         * @description The `Atolla-Signature` header was refused. Every reason it could be invalid gets the same
+         *     `invalid_token`, so a caller learns nothing about which tokens exist.
          */
         InvalidToken: {
             headers: {

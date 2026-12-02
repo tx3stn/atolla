@@ -4,8 +4,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { PairAccepted, PairRequest, Problem } from 'atolla_sync/src/api/generated';
 import { type PlayerAnswer, PlayerClient } from 'atolla_sync/src/api/PlayerClient';
+import { SpeakerSigner } from 'atolla_sync/src/api/SpeakerSigner';
 import type { PendingRequest } from 'atolla_sync/src/api/Transport';
 import { Cli, type Daemon, pairingCode } from './cli';
+import { controllerCrypto } from './controller-crypto';
 import { FetchTransport } from './transport';
 
 // away from the 45889 default and from run.test.ts, so neither a daemon left running on this
@@ -79,7 +81,11 @@ describe('POST /pair', () => {
 		cli = new Cli({ config: configPath });
 		code = pairingCode(cli.pair().stdout);
 		daemon = await cli.run();
-		client = new PlayerClient(`http://127.0.0.1:${PORT}`, new FetchTransport());
+		client = new PlayerClient(
+			`http://127.0.0.1:${PORT}`,
+			new FetchTransport(),
+			new SpeakerSigner(controllerCrypto, Date.now),
+		);
 	});
 
 	afterEach(async () => {

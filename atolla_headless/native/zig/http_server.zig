@@ -14,9 +14,11 @@ const media_store = @import("media_store.zig");
 const pair = @import("pair.zig");
 const problem = @import("problem.zig");
 const rate_limit = @import("rate_limit.zig");
+const replay_guard = @import("replay_guard.zig");
 const router = @import("router.zig");
 const socket_reader = @import("socket_reader.zig");
 const state = @import("state.zig");
+const wire_crypto = @import("wire_crypto");
 
 /// `std.http.Server` caps the head at the reader buffer's size, so this is the header limit and
 /// not just an allocation.
@@ -71,9 +73,13 @@ pub const Server = struct {
     listener: net.Server,
     options: Options,
     pair_gate: pair.Gate,
+    replay_guard: replay_guard.ReplayGuard,
     running: std.atomic.Value(bool),
 
     pub fn listen(io: std.Io, address: *const net.IpAddress, options: Options) ListenError!Server {
+        var boot: wire_crypto.BootId = undefined;
+        io.random(&boot);
+
         return .{
             .connections = .{},
             .connections_mutex = .init,
@@ -86,6 +92,7 @@ pub const Server = struct {
             }),
             .options = options,
             .pair_gate = .{},
+            .replay_guard = .init(boot),
             .running = .init(true),
         };
     }
@@ -271,11 +278,25 @@ pub const Server = struct {
                         return problem.response(request, api_version.unsupported, .{ .keep_alive = false });
                     }
 
-                    if (router.requiresToken(route) and !credentials.authorized(self.io, request)) {
-                        return problem.response(request, problem.invalid_token, .{ .keep_alive = false });
+                    var signed_body: ?wire_crypto.BodyHash = null;
+
+                    if (router.requiresToken(route)) {
+                        const verified = credentials.verify(self.io, request) orelse {
+                            return problem.response(request, problem.invalid_token, .{ .keep_alive = false });
+                        };
+
+                        const now_ms: u64 = @intCast(nowMs(self.io));
+                        switch (self.replay_guard.admit(self.io, now_ms, verified.signature)) {
+                            .fresh => {},
+                            .stale => return refuseStale(request, self.replay_guard.boot, now_ms, verified),
+                            .replayed => return problem.response(request, problem.replayed_request, .{ .keep_alive = false }),
+                            .full => return problem.response(request, problem.busy, .{ .keep_alive = false }),
+                        }
+
+                        signed_body = verified.signature.body;
                     }
 
-                    if (route == .media) return self.serveMedia(request, reader);
+                    if (route == .media) return self.serveMedia(request, reader, signed_body.?);
 
                     const limit = bodyLimit(route);
                     if ((request.head.content_length orelse 0) > limit) {
@@ -290,6 +311,15 @@ pub const Server = struct {
 
                         return problem.response(request, problem.incomplete_body, .{ .keep_alive = false });
                     };
+
+                    if (signed_body) |expected| {
+                        var digest: wire_crypto.BodyHash = undefined;
+                        std.crypto.hash.sha2.Sha256.hash(body, &digest, .{});
+
+                        if (!std.mem.eql(u8, &digest, &expected)) {
+                            return problem.response(request, problem.invalid_token, .{});
+                        }
+                    }
 
                     if (route == .pair) return self.servePair(request, key, target, body);
                     if (route == .command) return self.serveCommand(request, target, body);
@@ -447,7 +477,12 @@ pub const Server = struct {
         return self.crossBridge(request, .media_server, target, body);
     }
 
-    fn serveMedia(self: *Server, request: *std.http.Server.Request, reader: *socket_reader.Reader) !u16 {
+    fn serveMedia(
+        self: *Server,
+        request: *std.http.Server.Request,
+        reader: *socket_reader.Reader,
+        signed_body: wire_crypto.BodyHash,
+    ) !u16 {
         const store = self.options.media orelse {
             return problem.response(request, problem.unavailable, .{ .keep_alive = false });
         };
@@ -484,18 +519,30 @@ pub const Server = struct {
 
         var file_buffer: [64 * 1024]u8 = undefined;
         var file_writer = upload.file.writer(store.io, &file_buffer);
+        var hash_buffer: [4 * 1024]u8 = undefined;
+        var hashed = file_writer.interface.hashed(std.crypto.hash.sha2.Sha256.init(.{}), &hash_buffer);
 
-        body.streamExact64(&file_writer.interface, length) catch |err| {
+        body.streamExact64(&hashed.writer, length) catch |err| {
             upload.abandon();
 
             const refusal = if (err == error.WriteFailed) writeRefusal(file_writer.err) else problem.incomplete_body;
             return problem.response(request, refusal, .{ .keep_alive = false });
         };
 
+        hashed.writer.flush() catch {
+            upload.abandon();
+            return problem.response(request, writeRefusal(file_writer.err), .{ .keep_alive = false });
+        };
+
         file_writer.interface.flush() catch {
             upload.abandon();
             return problem.response(request, writeRefusal(file_writer.err), .{ .keep_alive = false });
         };
+
+        if (!std.mem.eql(u8, &hashed.hasher.finalResult(), &signed_body)) {
+            upload.abandon();
+            return problem.response(request, problem.invalid_token, .{ .keep_alive = false });
+        }
 
         const stored = upload.commit() catch |err| {
             log.warn(log_name, "could not store an upload {f}", .{log.fields(.{ .err = @errorName(err) })});
@@ -553,6 +600,19 @@ pub const Server = struct {
 
 fn nowMs(io: std.Io) i64 {
     return @intCast(@divTrunc(std.Io.Clock.boot.now(io).nanoseconds, std.time.ns_per_ms));
+}
+
+fn refuseStale(
+    request: *std.http.Server.Request,
+    boot: wire_crypto.BootId,
+    now_ms: u64,
+    verified: credentials.Verified,
+) !u16 {
+    const mac = wire_crypto.staleRefusalMac(verified.token, boot, now_ms, verified.signature.nonce);
+    const boot_hex = std.fmt.bytesToHex(boot, .lower);
+    const mac_hex = std.fmt.bytesToHex(mac, .lower);
+
+    return problem.response(request, problem.staleRequest(&boot_hex, now_ms, &mac_hex), .{ .keep_alive = false });
 }
 
 fn bodyLimit(route: router.Route) usize {
@@ -777,7 +837,7 @@ const Harness = struct {
     thread: std.Thread,
 
     /// The daemon under test has one controller paired, so a route behind the token gate can be
-    /// reached by sending `authorized` and refused by leaving it out.
+    /// reached by sending `signatureLine` and refused by leaving it out.
     fn start(server: *Server) !Harness {
         var controllers = testing.tmpDir(.{});
 
@@ -909,7 +969,53 @@ const paired_controller =
     \\[{"controllerId":"p","controllerName":"Phone","pairedAt":1758000000000,"token":
 ++ "\"" ++ test_token ++ "\"}]";
 
-const authorized = "authorization: Bearer " ++ test_token ++ "\r\n";
+const signature_line_bytes = credentials.signature_header.len + ": ".len + wire_crypto.signature_max_bytes + "\r\n".len;
+
+const request_bytes = 4 * 1024;
+
+fn signatureLine(
+    buffer: *[signature_line_bytes]u8,
+    token: wire_crypto.Token,
+    boot: wire_crypto.BootId,
+    time_ms: u64,
+    method: []const u8,
+    target: []const u8,
+    body: []const u8,
+) []const u8 {
+    var nonce: wire_crypto.RequestNonce = undefined;
+    testIo().random(&nonce);
+
+    var body_hash: wire_crypto.BodyHash = undefined;
+    std.crypto.hash.sha2.Sha256.hash(body, &body_hash, .{});
+
+    var header: [wire_crypto.signature_max_bytes]u8 = undefined;
+    const signature = wire_crypto.formatSignature(&header, .{
+        .body = body_hash,
+        .boot = boot,
+        .mac = wire_crypto.requestMac(token, method, target, boot, time_ms, nonce, body_hash),
+        .nonce = nonce,
+        .time_ms = time_ms,
+    });
+
+    return std.mem.print(buffer, credentials.signature_header ++ ": {s}\r\n", .{signature}) catch unreachable;
+}
+
+fn signedFor(buffer: *[signature_line_bytes]u8, server: *Server, method: []const u8, target: []const u8, body: []const u8) []const u8 {
+    return signatureLine(buffer, test_token.*, server.replay_guard.boot, @intCast(nowMs(testIo())), method, target, body);
+}
+
+/// Built rather than written out so the declared length cannot drift from the body.
+fn signedRequest(buffer: *[request_bytes]u8, server: *Server, method: []const u8, target: []const u8, body: []const u8) []const u8 {
+    var line: [signature_line_bytes]u8 = undefined;
+
+    return std.mem.print(buffer, "{s} {s} HTTP/1.1\r\nHost: t\r\n{s}content-length: {d}\r\n\r\n{s}", .{
+        method,
+        target,
+        signedFor(&line, server, method, target, body),
+        body.len,
+        body,
+    }) catch unreachable;
+}
 
 const valid_command_body =
     \\{"command":"pause"}
@@ -918,14 +1024,6 @@ const valid_command_body =
 const valid_media_server_body =
     \\{"accessToken":"t","baseUrl":"http://x","deviceId":"d","serverId":"s","userId":"u"}
 ;
-
-/// Built rather than written out so the declared length cannot drift from the body.
-fn mediaServerRequest(comptime body: []const u8) []const u8 {
-    return std.fmt.comptimePrint(
-        "PUT /media-server HTTP/1.1\r\nHost: t\r\n" ++ authorized ++ "content-length: {d}\r\n\r\n{s}",
-        .{ body.len, body },
-    );
-}
 
 /// No route will ever match this, so these tests keep asserting 404 as routes are added.
 const unrouted = "/no-such-route";
@@ -1371,7 +1469,8 @@ test "http_server: renders a malformed body problem when a handler answers 400" 
     const connection = try Connection.open(server.port());
     defer connection.close();
 
-    try connection.send("POST /command HTTP/1.1\r\nHost: t\r\n" ++ authorized ++ "content-length: 19\r\n\r\n" ++ valid_command_body);
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(signedRequest(&request, &server, "POST", "/command", valid_command_body));
 
     try testing.expect(try connection.contains("400 Bad Request"));
     try testing.expect(try connection.contains("\"code\":\"malformed_body\""));
@@ -1390,7 +1489,8 @@ test "http_server: renders a problem when a handler answers 501" {
     const connection = try Connection.open(server.port());
     defer connection.close();
 
-    try connection.send("POST /command HTTP/1.1\r\nHost: t\r\n" ++ authorized ++ "content-length: 19\r\n\r\n" ++ valid_command_body);
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(signedRequest(&request, &server, "POST", "/command", valid_command_body));
 
     try testing.expect(try connection.contains("501 Not Implemented"));
     try testing.expect(try connection.contains("content-type: application/problem+json"));
@@ -1411,7 +1511,8 @@ test "http_server: renders an internal problem when a handler answers another er
     const connection = try Connection.open(server.port());
     defer connection.close();
 
-    try connection.send("POST /command HTTP/1.1\r\nHost: t\r\n" ++ authorized ++ "content-length: 19\r\n\r\n" ++ valid_command_body);
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(signedRequest(&request, &server, "POST", "/command", valid_command_body));
 
     try testing.expect(try connection.contains("\"code\":\"internal\""));
     try testing.expect(!(try connection.contains("internalError")));
@@ -1430,7 +1531,8 @@ test "http_server: hands the handler the body it was sent" {
     const connection = try Connection.open(server.port());
     defer connection.close();
 
-    try connection.send("POST /command HTTP/1.1\r\nHost: t\r\n" ++ authorized ++ "content-length: 19\r\n\r\n" ++ valid_command_body);
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(signedRequest(&request, &server, "POST", "/command", valid_command_body));
 
     try testing.expectEqual(200, try connection.status());
     try testing.expectEqualStrings(valid_command_body, stub.seen[0..stub.seen_len]);
@@ -1449,7 +1551,8 @@ test "http_server: hands a media server push to the handler that stores it" {
     const connection = try Connection.open(server.port());
     defer connection.close();
 
-    try connection.send(mediaServerRequest(valid_media_server_body));
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(signedRequest(&request, &server, "PUT", "/media-server", valid_media_server_body));
 
     try testing.expectEqual(200, try connection.status());
     try testing.expectEqual(@min(valid_media_server_body.len, stub.seen.len), stub.seen_len);
@@ -1469,7 +1572,8 @@ test "http_server: never dispatches a media server push it cannot parse" {
     const connection = try Connection.open(server.port());
     defer connection.close();
 
-    try connection.send(mediaServerRequest(
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(signedRequest(&request, &server, "PUT", "/media-server",
         \\{"baseUrl":"http://x","deviceId":"d","serverId":"s","userId":"u"}
     ));
 
@@ -1515,7 +1619,8 @@ test "http_server: hands the handler an empty body when the request carries none
     const connection = try Connection.open(server.port());
     defer connection.close();
 
-    try connection.send("GET /state HTTP/1.1\r\nHost: t\r\n" ++ authorized ++ "content-length: 0\r\n\r\n");
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(signedRequest(&request, &server, "GET", "/state", ""));
 
     try testing.expectEqual(200, try connection.status());
     try testing.expectEqual(0, stub.seen_len);
@@ -1535,9 +1640,13 @@ test "http_server: hands the handler a body that was announced with an expectati
     const connection = try Connection.open(server.port());
     defer connection.close();
 
-    try connection.send(
-        "POST /command HTTP/1.1\r\nHost: t\r\n" ++ authorized ++ "content-length: 19\r\nExpect: 100-continue\r\n\r\n" ++ valid_command_body,
-    );
+    var line: [signature_line_bytes]u8 = undefined;
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(try std.mem.print(
+        &request,
+        "POST /command HTTP/1.1\r\nHost: t\r\n{s}content-length: 19\r\nExpect: 100-continue\r\n\r\n{s}",
+        .{ signedFor(&line, &server, "POST", "/command", valid_command_body), valid_command_body },
+    ));
 
     try testing.expectEqual(100, try connection.status());
     try testing.expectEqual(200, try connection.status());
@@ -1557,9 +1666,12 @@ test "http_server: refuses a bridged body larger than it can hold" {
     const connection = try Connection.open(server.port());
     defer connection.close();
 
-    try connection.send(std.fmt.comptimePrint(
-        "POST /command HTTP/1.1\r\nHost: t\r\n" ++ authorized ++ "content-length: {d}\r\n\r\n",
-        .{command.max_body_bytes + 1},
+    var line: [signature_line_bytes]u8 = undefined;
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(try std.mem.print(
+        &request,
+        "POST /command HTTP/1.1\r\nHost: t\r\n{s}content-length: {d}\r\n\r\n",
+        .{ signedFor(&line, &server, "POST", "/command", ""), command.max_body_bytes + 1 },
     ));
 
     try testing.expectEqual(413, try connection.status());
@@ -1578,7 +1690,13 @@ test "http_server: answers 400 for a body that stops short of its length" {
     const connection = try Connection.open(server.port());
     defer connection.close();
 
-    try connection.send("POST /command HTTP/1.1\r\nHost: t\r\n" ++ authorized ++ "content-length: 20\r\n\r\nshort");
+    var line: [signature_line_bytes]u8 = undefined;
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(try std.mem.print(
+        &request,
+        "POST /command HTTP/1.1\r\nHost: t\r\n{s}content-length: 20\r\n\r\nshort",
+        .{signedFor(&line, &server, "POST", "/command", "")},
+    ));
 
     try testing.expectEqual(400, try connection.status());
 }
@@ -1607,7 +1725,7 @@ test "http_server: refuses a command carrying no credential" {
     try testing.expect(try connection.contains("\"code\":\"invalid_token\""));
 }
 
-test "http_server: refuses a command presenting a token it never minted" {
+test "http_server: refuses a command signed by a token it never minted" {
     var stub: StubHandler = .{ .status = 200, .body = "{}", .seen_len = never_dispatched };
 
     var server: Server = undefined;
@@ -1620,15 +1738,30 @@ test "http_server: refuses a command presenting a token it never minted" {
     const connection = try Connection.open(server.port());
     defer connection.close();
 
-    const never_minted: [credentials.token_digits]u8 = @splat('0');
+    const never_minted: wire_crypto.Token = @splat('0');
+    var line: [signature_line_bytes]u8 = undefined;
+    const signature = signatureLine(
+        &line,
+        never_minted,
+        server.replay_guard.boot,
+        @intCast(nowMs(testIo())),
+        "POST",
+        "/command",
+        valid_command_body,
+    );
 
-    try connection.send("POST /command HTTP/1.1\r\nHost: t\r\nauthorization: Bearer " ++
-        never_minted ++ "\r\ncontent-length: 19\r\n\r\n" ++ valid_command_body);
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(try std.mem.print(
+        &request,
+        "POST /command HTTP/1.1\r\nHost: t\r\n{s}content-length: 19\r\n\r\n{s}",
+        .{ signature, valid_command_body },
+    ));
 
     try testing.expectEqual(401, try connection.status());
+    try testing.expectEqual(never_dispatched, stub.seen_len);
 }
 
-test "http_server: refuses a command whose credential is not a bearer token" {
+test "http_server: refuses a command carrying a bearer token instead of a signature" {
     var stub: StubHandler = .{ .status = 200, .body = "{}", .seen_len = never_dispatched };
 
     var server: Server = undefined;
@@ -1641,10 +1774,146 @@ test "http_server: refuses a command whose credential is not a bearer token" {
     const connection = try Connection.open(server.port());
     defer connection.close();
 
-    try connection.send("POST /command HTTP/1.1\r\nHost: t\r\nauthorization: Basic " ++
+    try connection.send("POST /command HTTP/1.1\r\nHost: t\r\nauthorization: Bearer " ++
         test_token ++ "\r\ncontent-length: 19\r\n\r\n" ++ valid_command_body);
 
     try testing.expectEqual(401, try connection.status());
+    try testing.expectEqual(never_dispatched, stub.seen_len);
+}
+
+test "http_server: refuses a command carrying two signatures" {
+    var stub: StubHandler = .{ .status = 200, .body = "{}", .seen_len = never_dispatched };
+
+    var server: Server = undefined;
+    try testServer(&server, .{ .handler = stub.handler(), .head_timeout_ms = 1_000 });
+    defer server.deinit();
+
+    var harness = try Harness.start(&server);
+    defer harness.stop();
+
+    const connection = try Connection.open(server.port());
+    defer connection.close();
+
+    var first: [signature_line_bytes]u8 = undefined;
+    var second: [signature_line_bytes]u8 = undefined;
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(try std.mem.print(
+        &request,
+        "POST /command HTTP/1.1\r\nHost: t\r\n{s}{s}content-length: 19\r\n\r\n{s}",
+        .{
+            signedFor(&first, &server, "POST", "/command", valid_command_body),
+            signedFor(&second, &server, "POST", "/command", valid_command_body),
+            valid_command_body,
+        },
+    ));
+
+    try testing.expectEqual(401, try connection.status());
+    try testing.expectEqual(never_dispatched, stub.seen_len);
+}
+
+test "http_server: refuses a command whose body is not the one it signed" {
+    var stub: StubHandler = .{ .status = 200, .body = "{}", .seen_len = never_dispatched };
+
+    var server: Server = undefined;
+    try testServer(&server, .{ .handler = stub.handler(), .head_timeout_ms = 1_000 });
+    defer server.deinit();
+
+    var harness = try Harness.start(&server);
+    defer harness.stop();
+
+    const connection = try Connection.open(server.port());
+    defer connection.close();
+
+    const swapped = "{\"command\":\"play\"}\n";
+    var line: [signature_line_bytes]u8 = undefined;
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(try std.mem.print(
+        &request,
+        "POST /command HTTP/1.1\r\nHost: t\r\n{s}content-length: 19\r\n\r\n{s}",
+        .{ signedFor(&line, &server, "POST", "/command", valid_command_body), swapped },
+    ));
+
+    try testing.expect(try connection.contains("\"code\":\"invalid_token\""));
+    try testing.expectEqual(never_dispatched, stub.seen_len);
+}
+
+test "http_server: refuses a command sent a second time" {
+    var stub: StubHandler = .{ .status = 200, .body = "{}" };
+
+    var server: Server = undefined;
+    try testServer(&server, .{ .handler = stub.handler(), .head_timeout_ms = 1_000 });
+    defer server.deinit();
+
+    var harness = try Harness.start(&server);
+    defer harness.stop();
+
+    var request: [request_bytes]u8 = undefined;
+    const signed = signedRequest(&request, &server, "POST", "/command", valid_command_body);
+
+    const first = try Connection.open(server.port());
+    defer first.close();
+    try first.send(signed);
+    try testing.expectEqual(200, try first.status());
+
+    const second = try Connection.open(server.port());
+    defer second.close();
+    try second.send(signed);
+
+    try testing.expect(try second.contains("401 Unauthorized"));
+    try testing.expect(try second.contains("\"code\":\"replayed_request\""));
+}
+
+const StaleRefusal = struct {
+    boot: []const u8,
+    mac: []const u8,
+    time: u64,
+};
+
+test "http_server: answers a command signed for another boot with a refusal the controller can verify" {
+    var stub: StubHandler = .{ .status = 200, .body = "{}", .seen_len = never_dispatched };
+
+    var server: Server = undefined;
+    try testServer(&server, .{ .handler = stub.handler(), .head_timeout_ms = 1_000 });
+    defer server.deinit();
+
+    var harness = try Harness.start(&server);
+    defer harness.stop();
+
+    const connection = try Connection.open(server.port());
+    defer connection.close();
+
+    const unknown_boot: wire_crypto.BootId = @splat(0);
+    var line: [signature_line_bytes]u8 = undefined;
+    const signature = signatureLine(&line, test_token.*, unknown_boot, 0, "POST", "/command", valid_command_body);
+    const sent = wire_crypto.parseSignature(signature[credentials.signature_header.len + 2 .. signature.len - 2]).?;
+
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(try std.mem.print(
+        &request,
+        "POST /command HTTP/1.1\r\nHost: t\r\n{s}content-length: 19\r\n\r\n{s}",
+        .{ signature, valid_command_body },
+    ));
+
+    try testing.expect(try connection.contains("401 Unauthorized"));
+    try testing.expect(try connection.contains("\"code\":\"stale_request\""));
+    try testing.expectEqual(never_dispatched, stub.seen_len);
+
+    const answer = connection.response[0..connection.response_len];
+    const body = answer[std.mem.find(u8, answer, "\r\n\r\n").? + 4 ..];
+
+    var scratch: [1024]u8 = undefined;
+    var fixed: std.heap.FixedBufferAllocator = .init(&scratch);
+    const refusal = try std.json.parseFromSliceLeaky(StaleRefusal, fixed.allocator(), body, .{
+        .ignore_unknown_fields = true,
+    });
+
+    var boot: wire_crypto.BootId = undefined;
+    _ = try std.fmt.hexToBytes(&boot, refusal.boot);
+    var mac: wire_crypto.Mac = undefined;
+    _ = try std.fmt.hexToBytes(&mac, refusal.mac);
+
+    try testing.expectEqual(server.replay_guard.boot, boot);
+    try testing.expectEqual(wire_crypto.staleRefusalMac(test_token.*, boot, refusal.time, sent.nonce), mac);
 }
 
 // The refusal exists to keep hostile traffic off the JS thread, so what it must not do is reach it.
@@ -1682,8 +1951,8 @@ test "http_server: refuses a command whose shape is not one it serves" {
     const connection = try Connection.open(server.port());
     defer connection.close();
 
-    try connection.send("POST /command HTTP/1.1\r\nHost: t\r\n" ++ authorized ++
-        "content-length: 28\r\n\r\n{\"command\":\"selfDestruct\"}\r\n");
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(signedRequest(&request, &server, "POST", "/command", "{\"command\":\"selfDestruct\"}\r\n"));
 
     try testing.expect(try connection.contains("\"code\":\"malformed_body\""));
     try testing.expectEqual(never_dispatched, stub.seen_len);
@@ -1702,7 +1971,8 @@ test "http_server: refuses a state request whose since is not a version" {
     const connection = try Connection.open(server.port());
     defer connection.close();
 
-    try connection.send("GET /state?since=soon HTTP/1.1\r\nHost: t\r\n" ++ authorized ++ "\r\n");
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(signedRequest(&request, &server, "GET", "/state?since=soon", ""));
 
     try testing.expect(try connection.contains("\"code\":\"malformed_body\""));
     try testing.expectEqual(never_dispatched, stub.seen_len);
@@ -1782,7 +2052,8 @@ test "http_server: takes a request that names no version as the current one" {
     const connection = try Connection.open(server.port());
     defer connection.close();
 
-    try connection.send("POST /command HTTP/1.1\r\nHost: t\r\n" ++ authorized ++ "content-length: 19\r\n\r\n" ++ valid_command_body);
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(signedRequest(&request, &server, "POST", "/command", valid_command_body));
 
     try testing.expectEqual(200, try connection.status());
 }
@@ -1915,6 +2186,9 @@ test "http_server: answers every refusal with a problem, whatever refused it" {
     var harness = try Harness.start(&server);
     defer harness.stop();
 
+    var signed: [request_bytes]u8 = undefined;
+    const signed_command = signedRequest(&signed, &server, "POST", "/command", valid_command_body);
+
     const refusals = [_]struct { request: []const u8, code: []const u8 }{
         .{ .request = "GET /no-such-route HTTP/1.1\r\nHost: t\r\n\r\n", .code = "not_found" },
         .{ .request = "GET /pair HTTP/1.1\r\nHost: t\r\n\r\n", .code = "method_not_allowed" },
@@ -1932,7 +2206,7 @@ test "http_server: answers every refusal with a problem, whatever refused it" {
         },
         // Nothing is attached to answer a routed request in this server.
         .{
-            .request = "POST /command HTTP/1.1\r\nHost: t\r\n" ++ authorized ++ "content-length: 19\r\n\r\n" ++ valid_command_body,
+            .request = signed_command,
             .code = "unavailable",
         },
         .{ .request = "GET /hello HTTP/1.1\r\nHost: t\r\nExpect: nonsense\r\n\r\n", .code = "expectation_failed" },
@@ -1968,7 +2242,8 @@ test "http_server: answers 504 when the handler never does" {
     const connection = try Connection.open(server.port());
     defer connection.close();
 
-    try connection.send("POST /command HTTP/1.1\r\nHost: t\r\n" ++ authorized ++ "content-length: 19\r\n\r\n" ++ valid_command_body);
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(signedRequest(&request, &server, "POST", "/command", valid_command_body));
 
     try testing.expectEqual(504, try connection.status());
 }
@@ -1984,7 +2259,8 @@ test "http_server: answers 503 when nothing is attached to answer" {
     const connection = try Connection.open(server.port());
     defer connection.close();
 
-    try connection.send("POST /command HTTP/1.1\r\nHost: t\r\n" ++ authorized ++ "content-length: 19\r\n\r\n" ++ valid_command_body);
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(signedRequest(&request, &server, "POST", "/command", valid_command_body));
 
     try testing.expectEqual(503, try connection.status());
 }
@@ -2048,9 +2324,12 @@ test "http_server: a refusal before the body answers with its own status, not 10
     const connection = try Connection.open(server.port());
     defer connection.close();
 
-    try connection.send(std.fmt.comptimePrint(
-        "POST /command HTTP/1.1\r\nHost: t\r\n" ++ authorized ++ "content-length: {d}\r\nExpect: 100-continue\r\n\r\n",
-        .{command.max_body_bytes + 1},
+    var line: [signature_line_bytes]u8 = undefined;
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(try std.mem.print(
+        &request,
+        "POST /command HTTP/1.1\r\nHost: t\r\n{s}content-length: {d}\r\nExpect: 100-continue\r\n\r\n",
+        .{ signedFor(&line, &server, "POST", "/command", ""), command.max_body_bytes + 1 },
     ));
 
     try testing.expectEqual(413, try connection.status());
@@ -2084,13 +2363,6 @@ const MediaCache = struct {
     }
 };
 
-fn uploadRequest(comptime id: []const u8, comptime body: []const u8) []const u8 {
-    return std.fmt.comptimePrint(
-        "PUT /media/" ++ id ++ " HTTP/1.1\r\nHost: t\r\n" ++ authorized ++ "content-length: {d}\r\n\r\n{s}",
-        .{ body.len, body },
-    );
-}
-
 fn sendUpload(port: u16, request: []const u8) !u16 {
     const connection = try Connection.open(port);
     defer connection.close();
@@ -2098,6 +2370,16 @@ fn sendUpload(port: u16, request: []const u8) !u16 {
     try connection.send(request);
 
     return connection.status();
+}
+
+fn sendSignedUpload(server: *Server, id: []const u8, body: []const u8) !u16 {
+    var target: [256]u8 = undefined;
+    var request: [request_bytes]u8 = undefined;
+
+    return sendUpload(
+        server.port(),
+        signedRequest(&request, server, "PUT", try std.mem.print(&target, "/media/{s}", .{id}), body),
+    );
 }
 
 test "http_server: stores an upload under its track id, answering 201 and then 204 when it is replaced" {
@@ -2112,11 +2394,37 @@ test "http_server: stores an upload under its track id, answering 201 and then 2
     var harness = try Harness.start(&server);
     defer harness.stop();
 
-    try testing.expectEqual(201, try sendUpload(server.port(), uploadRequest("track-1", "first")));
-    try testing.expectEqual(204, try sendUpload(server.port(), uploadRequest("track-1", "second")));
+    try testing.expectEqual(201, try sendSignedUpload(&server, "track-1", "first"));
+    try testing.expectEqual(204, try sendSignedUpload(&server, "track-1", "second"));
 
     var buffer: [16]u8 = undefined;
     try testing.expectEqualStrings("second", try cache.tmp.dir.readFile(testing.io, "track-1", &buffer));
+}
+
+test "http_server: an upload whose body is not the one it signed leaves no file and no reservation" {
+    var cache: MediaCache = undefined;
+    try cache.open(5, &.{"track-1"});
+    defer cache.close();
+
+    var server: Server = undefined;
+    try testServer(&server, .{ .head_timeout_ms = 1_000, .media = &cache.store });
+    defer server.deinit();
+
+    var harness = try Harness.start(&server);
+    defer harness.stop();
+
+    var line: [signature_line_bytes]u8 = undefined;
+    var request: [request_bytes]u8 = undefined;
+    const swapped = try std.mem.print(
+        &request,
+        "PUT /media/track-1 HTTP/1.1\r\nHost: t\r\n{s}content-length: 5\r\n\r\nfakes",
+        .{signedFor(&line, &server, "PUT", "/media/track-1", "first")},
+    );
+
+    try testing.expectEqual(401, try sendUpload(server.port(), swapped));
+    try testing.expect(try cache.isEmpty());
+
+    try testing.expectEqual(201, try sendSignedUpload(&server, "track-1", "first"));
 }
 
 test "http_server: refuses an upload larger than the whole cache before inviting the body" {
@@ -2134,7 +2442,13 @@ test "http_server: refuses an upload larger than the whole cache before inviting
     const connection = try Connection.open(server.port());
     defer connection.close();
 
-    try connection.send("PUT /media/track-1 HTTP/1.1\r\nHost: t\r\n" ++ authorized ++ "content-length: 5\r\nExpect: 100-continue\r\n\r\n");
+    var line: [signature_line_bytes]u8 = undefined;
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(try std.mem.print(
+        &request,
+        "PUT /media/track-1 HTTP/1.1\r\nHost: t\r\n{s}content-length: 5\r\nExpect: 100-continue\r\n\r\n",
+        .{signedFor(&line, &server, "PUT", "/media/track-1", "")},
+    ));
 
     try testing.expectEqual(413, try connection.status());
     try testing.expect(try cache.isEmpty());
@@ -2152,8 +2466,8 @@ test "http_server: answers 404 for an upload whose track id isn't letters, digit
     var harness = try Harness.start(&server);
     defer harness.stop();
 
-    try testing.expectEqual(404, try sendUpload(server.port(), uploadRequest("..%2Fsecrets", "x")));
-    try testing.expectEqual(404, try sendUpload(server.port(), uploadRequest(".hidden", "x")));
+    try testing.expectEqual(404, try sendSignedUpload(&server, "..%2Fsecrets", "x"));
+    try testing.expectEqual(404, try sendSignedUpload(&server, ".hidden", "x"));
     try testing.expect(try cache.isEmpty());
 }
 
@@ -2185,7 +2499,7 @@ test "http_server: refuses an empty upload" {
     var harness = try Harness.start(&server);
     defer harness.stop();
 
-    try testing.expectEqual(400, try sendUpload(server.port(), uploadRequest("track-1", "")));
+    try testing.expectEqual(400, try sendSignedUpload(&server, "track-1", ""));
     try testing.expect(try cache.isEmpty());
 }
 
@@ -2201,7 +2515,15 @@ test "http_server: an upload that stops short leaves no file behind" {
     var harness = try Harness.start(&server);
     defer harness.stop();
 
-    try testing.expectEqual(400, try sendUpload(server.port(), "PUT /media/track-1 HTTP/1.1\r\nHost: t\r\n" ++ authorized ++ "content-length: 10\r\n\r\nshort"));
+    var line: [signature_line_bytes]u8 = undefined;
+    var request: [request_bytes]u8 = undefined;
+    const short = try std.mem.print(
+        &request,
+        "PUT /media/track-1 HTTP/1.1\r\nHost: t\r\n{s}content-length: 10\r\n\r\nshort",
+        .{signedFor(&line, &server, "PUT", "/media/track-1", "")},
+    );
+
+    try testing.expectEqual(400, try sendUpload(server.port(), short));
     try testing.expect(try cache.isEmpty());
 }
 
@@ -2225,9 +2547,12 @@ test "http_server: an upload is not held to the 1 MiB cap the other routes share
     const connection = try Connection.open(server.port());
     defer connection.close();
 
-    try connection.send(std.fmt.comptimePrint(
-        "PUT /media/track-1 HTTP/1.1\r\nHost: t\r\n" ++ authorized ++ "content-length: {d}\r\n\r\n",
-        .{length},
+    var line: [signature_line_bytes]u8 = undefined;
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(try std.mem.print(
+        &request,
+        "PUT /media/track-1 HTTP/1.1\r\nHost: t\r\n{s}content-length: {d}\r\n\r\n",
+        .{ signedFor(&line, &server, "PUT", "/media/track-1", body), length },
     ));
     try connection.send(body);
 
@@ -2245,7 +2570,7 @@ test "http_server: answers 503 for an upload when no cache was set up" {
     var harness = try Harness.start(&server);
     defer harness.stop();
 
-    try testing.expectEqual(503, try sendUpload(server.port(), uploadRequest("track-1", "x")));
+    try testing.expectEqual(503, try sendSignedUpload(&server, "track-1", "x"));
 }
 
 test "http_server: refuses an upload of a track the cache window doesn't list before inviting the body" {
@@ -2263,7 +2588,13 @@ test "http_server: refuses an upload of a track the cache window doesn't list be
     const connection = try Connection.open(server.port());
     defer connection.close();
 
-    try connection.send("PUT /media/track-2 HTTP/1.1\r\nHost: t\r\n" ++ authorized ++ "content-length: 5\r\nExpect: 100-continue\r\n\r\n");
+    var line: [signature_line_bytes]u8 = undefined;
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(try std.mem.print(
+        &request,
+        "PUT /media/track-2 HTTP/1.1\r\nHost: t\r\n{s}content-length: 5\r\nExpect: 100-continue\r\n\r\n",
+        .{signedFor(&line, &server, "PUT", "/media/track-2", "")},
+    ));
 
     try testing.expectEqual(409, try connection.status());
     try testing.expect(try cache.isEmpty());
@@ -2281,15 +2612,8 @@ test "http_server: answers 507 for an upload the cache window ranks behind track
     var harness = try Harness.start(&server);
     defer harness.stop();
 
-    try testing.expectEqual(201, try sendUpload(server.port(), uploadRequest("track-1", "abcd")));
-    try testing.expectEqual(507, try sendUpload(server.port(), uploadRequest("track-2", "x")));
-}
-
-fn windowRequest(comptime body: []const u8) []const u8 {
-    return std.fmt.comptimePrint(
-        "PUT /media HTTP/1.1\r\nHost: t\r\n" ++ authorized ++ "content-length: {d}\r\n\r\n{s}",
-        .{ body.len, body },
-    );
+    try testing.expectEqual(201, try sendSignedUpload(&server, "track-1", "abcd"));
+    try testing.expectEqual(507, try sendSignedUpload(&server, "track-2", "x"));
 }
 
 test "http_server: a cache window deletes the tracks it doesn't list and answers which of its own are held" {
@@ -2310,7 +2634,8 @@ test "http_server: a cache window deletes the tracks it doesn't list and answers
     const connection = try Connection.open(server.port());
     defer connection.close();
 
-    try connection.send(windowRequest(
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(signedRequest(&request, &server, "PUT", "/media",
         \\{"trackIds":["track-3","track-1"]}
     ));
 
@@ -2343,7 +2668,8 @@ test "http_server: hands a cache window to the handler, and still answers which 
     const body =
         \\{"trackIds":["track-1"]}
     ;
-    try connection.send(windowRequest(body));
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(signedRequest(&request, &server, "PUT", "/media", body));
 
     try testing.expect(try connection.contains("HTTP/1.1 200 "));
     try testing.expect(try connection.contains(
@@ -2367,7 +2693,8 @@ test "http_server: refuses a cache window it can't parse" {
     const connection = try Connection.open(server.port());
     defer connection.close();
 
-    try connection.send(windowRequest(
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(signedRequest(&request, &server, "PUT", "/media",
         \\{"trackIds":["../secrets"]}
     ));
 
@@ -2385,7 +2712,8 @@ test "http_server: answers 503 for a cache window when no cache was set up" {
     const connection = try Connection.open(server.port());
     defer connection.close();
 
-    try connection.send(windowRequest(
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(signedRequest(&request, &server, "PUT", "/media",
         \\{"trackIds":[]}
     ));
 

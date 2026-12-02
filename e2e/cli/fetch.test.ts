@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { PairAccepted, StateSnapshot, Track } from 'atolla_sync/src/api/generated';
 import { PlayerClient } from 'atolla_sync/src/api/PlayerClient';
+import { SpeakerSigner } from 'atolla_sync/src/api/SpeakerSigner';
 import { Cli, type Daemon, pairingCode } from './cli';
+import { controllerCrypto } from './controller-crypto';
 import { type FakeJellyfin, startJellyfin } from './jellyfin';
 import { putCacheWindow } from './media';
 import { silence } from './silence';
@@ -92,7 +94,11 @@ describe('fetching the cache window from the media server', () => {
 		const cli = new Cli({ config: configPath });
 		const code = pairingCode(cli.pair().stdout);
 		daemon = await cli.run();
-		client = new PlayerClient(BASE_URL, new FetchTransport());
+		client = new PlayerClient(
+			BASE_URL,
+			new FetchTransport(),
+			new SpeakerSigner(controllerCrypto, Date.now),
+		);
 
 		const paired = await client.pair({
 			code,

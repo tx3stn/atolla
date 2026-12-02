@@ -1,4 +1,5 @@
 const std = @import("std");
+const wire_crypto = @import("wire_crypto");
 
 pub const digits = 8;
 
@@ -27,9 +28,12 @@ const parse_bytes = 8 * 1024;
 
 pub const SetPathError = error{PathTooLong};
 
-pub const authorization_header = "authorization";
+pub const signature_header = "atolla-signature";
 
-const scheme = "bearer";
+pub const Verified = struct {
+    signature: wire_crypto.Signature,
+    token: Token,
+};
 
 const Held = struct {
     token: []const u8,
@@ -47,20 +51,19 @@ pub fn setControllersPath(path: []const u8) SetPathError!void {
     controllers_path_len = path.len;
 }
 
-/// Whether a request presents a token this daemon has minted. The file is read per request, so
+/// Which paired controller signed a request, if any. The file is read per request, so
 /// `atolla pair --reset` takes effect without a restart.
-pub fn authorized(io: std.Io, request: *const std.http.Server.Request) bool {
-    var headers = request.iterateHeaders();
+pub fn verify(io: std.Io, request: *const std.http.Server.Request) ?Verified {
+    const signature = signatureOf(request) orelse return null;
+    const token = tokenFor(
+        io,
+        controllers_path[0..controllers_path_len],
+        @tagName(request.head.method),
+        request.head.target,
+        signature,
+    ) orelse return null;
 
-    while (headers.next()) |header| {
-        if (!std.ascii.eqlIgnoreCase(header.name, authorization_header)) continue;
-
-        const token = bearer(header.value) orelse return false;
-
-        return authorizes(io, controllers_path[0..controllers_path_len], token);
-    }
-
-    return false;
+    return .{ .signature = signature, .token = token };
 }
 
 pub fn read(io: std.Io, path: []const u8) ?Code {
@@ -78,14 +81,20 @@ pub fn matches(submitted: []const u8, stored: Code) bool {
     return std.crypto.timing_safe.eql(Code, code, stored);
 }
 
-/// Whether the controllers file holds this token. Every way of failing to read or parse the file
+/// Which paired token made the signature's mac. Every way of failing to read or parse the file
 /// refuses it, so a credential store that has been corrupted locks the daemon rather than opening
 /// it: `atolla pair --reset` is the way back.
-pub fn authorizes(io: std.Io, path: []const u8, token: Token) bool {
+pub fn tokenFor(
+    io: std.Io,
+    path: []const u8,
+    method: []const u8,
+    target: []const u8,
+    signature: wire_crypto.Signature,
+) ?Token {
     var contents: [max_controllers_bytes]u8 = undefined;
-    const bytes = std.Io.Dir.cwd().readFile(io, path, &contents) catch return false;
+    const bytes = std.Io.Dir.cwd().readFile(io, path, &contents) catch return null;
 
-    if (bytes.len == contents.len) return false;
+    if (bytes.len == contents.len) return null;
 
     var scratch: [parse_bytes]u8 = undefined;
     var fixed: std.heap.FixedBufferAllocator = .init(&scratch);
@@ -95,29 +104,42 @@ pub fn authorizes(io: std.Io, path: []const u8, token: Token) bool {
         fixed.allocator(),
         bytes,
         .{ .ignore_unknown_fields = true },
-    ) catch return false;
+    ) catch return null;
 
-    if (held.len > max_controllers) return false;
+    if (held.len > max_controllers) return null;
 
     for (held) |controller| {
         if (controller.token.len != token_digits) continue;
-        if (std.crypto.timing_safe.eql(Token, controller.token[0..token_digits].*, token)) return true;
+
+        const token: Token = controller.token[0..token_digits].*;
+        const mac = wire_crypto.requestMac(
+            token,
+            method,
+            target,
+            signature.boot,
+            signature.time_ms,
+            signature.nonce,
+            signature.body,
+        );
+
+        if (std.crypto.timing_safe.eql(wire_crypto.Mac, mac, signature.mac)) return token;
     }
 
-    return false;
+    return null;
 }
 
-/// The scheme is matched case-insensitively per RFC 7235. The shape is enforced here, so a header
-/// that cannot be a token is refused without reading the credential store at all, and only
-/// lowercase hex passes: `randomHex` mints the token and nothing ever retypes it.
-pub fn bearer(header: []const u8) ?Token {
-    const trimmed = std.mem.trim(u8, header, &std.ascii.whitespace);
+pub fn signatureOf(request: *const std.http.Server.Request) ?wire_crypto.Signature {
+    var found: ?wire_crypto.Signature = null;
+    var headers = request.iterateHeaders();
 
-    if (trimmed.len <= scheme.len) return null;
-    if (!std.ascii.eqlIgnoreCase(trimmed[0..scheme.len], scheme)) return null;
-    if (!std.ascii.isWhitespace(trimmed[scheme.len])) return null;
+    while (headers.next()) |header| {
+        if (!std.ascii.eqlIgnoreCase(header.name, signature_header)) continue;
+        if (found != null) return null;
 
-    return parseToken(std.mem.trim(u8, trimmed[scheme.len..], &std.ascii.whitespace));
+        found = wire_crypto.parseSignature(header.value) orelse return null;
+    }
+
+    return found;
 }
 
 pub fn parseToken(text: []const u8) ?Token {
@@ -159,12 +181,10 @@ const minted_text = "7c1e5a9b3d8f204617ca0be9352d8f7461a0c3d95e28b7f4016cad3928b
 
 const minted: Token = minted_text.*;
 
-test "credentials: fuzz any authorization header and pairing code" {
+test "credentials: fuzz any pairing code or token text" {
     try testing.fuzz({}, readsAnyCredential, .{ .corpus = &.{
-        fuzz_corpus.seed("Bearer " ++ minted_text),
-        fuzz_corpus.seed("bearer \t" ++ minted_text ++ " "),
-        fuzz_corpus.seed("Bearer short"),
         fuzz_corpus.seed(minted_text),
+        fuzz_corpus.seed("7C1E"),
         fuzz_corpus.seed("1952 4002"),
     } });
 }
@@ -173,11 +193,32 @@ fn readsAnyCredential(_: void, smith: *testing.Smith) !void {
     var buffer: [8 * 1024]u8 = undefined;
     const text = buffer[0..smith.slice(&buffer)];
 
-    _ = bearer(text);
+    _ = parseToken(text);
     _ = matches(text, provisioned);
 }
 
 const unknown: Token = "0000000000000000000000000000000000000000000000000000000000000000".*;
+
+fn signedBy(token: Token, method: []const u8, target: []const u8) wire_crypto.Signature {
+    var signature: wire_crypto.Signature = .{
+        .body = @splat(0xbb),
+        .boot = @splat(0x0b),
+        .mac = undefined,
+        .nonce = @splat(0x0a),
+        .time_ms = 1234567,
+    };
+    signature.mac = wire_crypto.requestMac(
+        token,
+        method,
+        target,
+        signature.boot,
+        signature.time_ms,
+        signature.nonce,
+        signature.body,
+    );
+
+    return signature;
+}
 
 fn fixture(tmp: *testing.TmpDir, buffer: []u8, name: []const u8, contents: []const u8) ![]const u8 {
     try tmp.dir.writeFile(testing.io, .{ .sub_path = name, .data = contents });
@@ -194,13 +235,14 @@ fn readFixture(contents: []const u8) !?Code {
     return read(testing.io, try fixture(&tmp, &buffer, "pairing", contents));
 }
 
-fn authorizesFixture(contents: []const u8, token: Token) !bool {
+fn tokenForFixture(contents: []const u8, signature: wire_crypto.Signature) !?Token {
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
 
     var buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    const path = try fixture(&tmp, &buffer, "controllers", contents);
 
-    return authorizes(testing.io, try fixture(&tmp, &buffer, "controllers", contents), token);
+    return tokenFor(testing.io, path, "POST", "/command", signature);
 }
 
 /// The shape `addController` writes, so a fixture cannot drift from the file the daemon produces.
@@ -308,66 +350,89 @@ test "credentials: refuses a submission that is only whitespace" {
     try testing.expect(!matches("        ", provisioned));
 }
 
-test "credentials: authorizes a token the controllers file holds" {
+test "credentials: finds the paired token that signed a request" {
     var buffer: [max_controllers_bytes]u8 = undefined;
+    const contents = try controllers(&buffer, 1, minted);
 
-    try testing.expect(try authorizesFixture(try controllers(&buffer, 1, minted), minted));
+    try testing.expectEqual(minted, try tokenForFixture(contents, signedBy(minted, "POST", "/command")));
 }
 
-test "credentials: authorizes a token held by any record, not just the first" {
+test "credentials: finds the signing token in any record, not just the first" {
     var buffer: [max_controllers_bytes]u8 = undefined;
+    const contents = try controllers(&buffer, max_controllers, minted);
 
-    try testing.expect(try authorizesFixture(try controllers(&buffer, max_controllers, minted), minted));
+    try testing.expectEqual(minted, try tokenForFixture(contents, signedBy(minted, "POST", "/command")));
 }
 
-test "credentials: refuses a token the controllers file does not hold" {
+test "credentials: refuses a signature no paired token made" {
     var buffer: [max_controllers_bytes]u8 = undefined;
+    const contents = try controllers(&buffer, 4, minted);
 
-    try testing.expect(!try authorizesFixture(try controllers(&buffer, 4, minted), unknown));
+    try testing.expectEqual(null, try tokenForFixture(contents, signedBy(unknown, "POST", "/command")));
 }
 
-test "credentials: refuses every token when nothing is paired" {
-    try testing.expect(!try authorizesFixture("[]", minted));
+test "credentials: refuses a signature made for another method or target" {
+    var buffer: [max_controllers_bytes]u8 = undefined;
+    const contents = try controllers(&buffer, 1, minted);
+
+    try testing.expectEqual(null, try tokenForFixture(contents, signedBy(minted, "GET", "/command")));
+    try testing.expectEqual(null, try tokenForFixture(contents, signedBy(minted, "POST", "/state")));
 }
 
-test "credentials: refuses a token when the file is not there" {
-    try testing.expect(!authorizes(testing.io, "/nonexistent/atolla/controllers", minted));
+test "credentials: refuses every signature when nothing is paired" {
+    try testing.expectEqual(null, try tokenForFixture("[]", signedBy(minted, "POST", "/command")));
 }
 
-test "credentials: refuses a token when a directory is where the file should be" {
+test "credentials: refuses a signature when the file is not there" {
+    const signature = signedBy(minted, "POST", "/command");
+
+    try testing.expectEqual(null, tokenFor(testing.io, "/nonexistent/atolla/controllers", "POST", "/command", signature));
+}
+
+test "credentials: refuses a signature when a directory is where the file should be" {
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
 
     var buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
     const path = try std.mem.print(&buffer, ".zig-cache/tmp/{s}", .{tmp.sub_path});
 
-    try testing.expect(!authorizes(testing.io, path, minted));
+    try testing.expectEqual(null, tokenFor(testing.io, path, "POST", "/command", signedBy(minted, "POST", "/command")));
 }
 
-test "credentials: refuses a token when the file is not json" {
-    try testing.expect(!try authorizesFixture("", minted));
-    try testing.expect(!try authorizesFixture("[{", minted));
-    try testing.expect(!try authorizesFixture("not json at all", minted));
+test "credentials: refuses a signature when the file is not json" {
+    const signature = signedBy(minted, "POST", "/command");
+
+    try testing.expectEqual(null, try tokenForFixture("", signature));
+    try testing.expectEqual(null, try tokenForFixture("[{", signature));
+    try testing.expectEqual(null, try tokenForFixture("not json at all", signature));
 }
 
-test "credentials: refuses a token when the file is not an array of records" {
-    try testing.expect(!try authorizesFixture("{}", minted));
-    try testing.expect(!try authorizesFixture("[\"token\"]", minted));
+test "credentials: refuses a signature when the file is not an array of records" {
+    const signature = signedBy(minted, "POST", "/command");
+
+    try testing.expectEqual(null, try tokenForFixture("{}", signature));
+    try testing.expectEqual(null, try tokenForFixture("[\"token\"]", signature));
 }
 
 test "credentials: refuses a record carrying no token" {
-    try testing.expect(!try authorizesFixture("[{\"controllerId\":\"phone-1\"}]", minted));
+    try testing.expectEqual(null, try tokenForFixture(
+        "[{\"controllerId\":\"phone-1\"}]",
+        signedBy(minted, "POST", "/command"),
+    ));
 }
 
-test "credentials: refuses a token whose record holds one of the wrong length" {
-    try testing.expect(!try authorizesFixture("[{\"token\":\"7c1e5a9b\"}]", minted));
+test "credentials: skips a record holding a token of the wrong length" {
+    try testing.expectEqual(null, try tokenForFixture(
+        "[{\"token\":\"7c1e5a9b\"}]",
+        signedBy(minted, "POST", "/command"),
+    ));
 }
 
 test "credentials: refuses a file holding more controllers than the cap" {
     var buffer: [max_controllers_bytes * 2]u8 = undefined;
     const over = try controllers(&buffer, max_controllers + 1, minted);
 
-    try testing.expect(!try authorizesFixture(over, minted));
+    try testing.expectEqual(null, try tokenForFixture(over, signedBy(minted, "POST", "/command")));
 }
 
 test "credentials: refuses a file too large to be the controllers list" {
@@ -376,45 +441,19 @@ test "credentials: refuses a file too large to be the controllers list" {
     buffer[0] = '[';
     buffer[buffer.len - 1] = ']';
 
-    try testing.expect(!try authorizesFixture(&buffer, minted));
+    try testing.expectEqual(null, try tokenForFixture(&buffer, signedBy(minted, "POST", "/command")));
 }
 
-test "credentials: takes the token out of an authorization header" {
-    try testing.expectEqual(minted, bearer("Bearer " ++ minted_text));
-}
-
-test "credentials: matches the authorization scheme whatever its case" {
-    try testing.expectEqual(minted, bearer("bearer " ++ minted_text));
-    try testing.expectEqual(minted, bearer("BEARER " ++ minted_text));
-    try testing.expectEqual(minted, bearer("BeArEr " ++ minted_text));
-}
-
-test "credentials: tolerates whitespace around the authorization value" {
-    try testing.expectEqual(minted, bearer("  Bearer   " ++ minted_text ++ " \t"));
-}
-
-test "credentials: refuses an authorization header naming another scheme" {
-    try testing.expectEqual(null, bearer("Basic " ++ minted_text));
-    try testing.expectEqual(null, bearer("MediaBrowser " ++ minted_text));
-}
-
-test "credentials: refuses an authorization header with no scheme" {
-    try testing.expectEqual(null, bearer(minted_text));
-    try testing.expectEqual(null, bearer("Bearer" ++ minted_text));
-}
-
-test "credentials: refuses an authorization header carrying no token" {
-    try testing.expectEqual(null, bearer(""));
-    try testing.expectEqual(null, bearer("Bearer"));
-    try testing.expectEqual(null, bearer("Bearer "));
+test "credentials: takes a token of 64 lowercase hex digits" {
+    try testing.expectEqual(minted, parseToken(minted_text));
 }
 
 test "credentials: refuses a token of the wrong length" {
-    try testing.expectEqual(null, bearer("Bearer 7c1e5a9b"));
-    try testing.expectEqual(null, bearer("Bearer " ++ minted_text ++ "0"));
+    try testing.expectEqual(null, parseToken("7c1e5a9b"));
+    try testing.expectEqual(null, parseToken(minted_text ++ "0"));
 }
 
 test "credentials: refuses a token that is not lowercase hex" {
-    try testing.expectEqual(null, bearer("Bearer 7C1E5A9B3D8F204617CA0BE9352D8F7461A0C3D95E28B7F4016CAD3928BF5E7D"));
-    try testing.expectEqual(null, bearer("Bearer 7c1e5a9b3d8f204617ca0be9352d8f7461a0c3d95e28b7f4016cad3928bf5e7z"));
+    try testing.expectEqual(null, parseToken("7C1E5A9B3D8F204617CA0BE9352D8F7461A0C3D95E28B7F4016CAD3928BF5E7D"));
+    try testing.expectEqual(null, parseToken("7c1e5a9b3d8f204617ca0be9352d8f7461a0c3d95e28b7f4016cad3928bf5e7z"));
 }

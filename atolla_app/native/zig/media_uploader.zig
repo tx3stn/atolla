@@ -1,5 +1,6 @@
 const std = @import("std");
 const builtin = @import("builtin");
+const wire_crypto = @import("wire_crypto");
 
 // The uploader gives up on a source that stops answering after 15 + 5 × 3 = 30s, the stall limit the daemon gives uploads.
 const keepalive_idle_seconds = 15;
@@ -37,24 +38,41 @@ const Held = struct {
 const Target = struct {
     host: []const u8,
     port: u16,
-    token: []const u8,
+    token: wire_crypto.Token,
 };
 
 const Snapshot = struct {
-    authorization: []const u8,
     host: []const u8,
     port: u16,
     send_files: bool,
+    token: wire_crypto.Token,
     tracks: []const Track,
+};
+
+const Clock = struct {
+    boot: wire_crypto.BootId,
+    offset_ms: i64,
+};
+
+const Signed = struct {
+    header: []const u8,
+    nonce: wire_crypto.RequestNonce,
 };
 
 const Halt = enum { none, until_target, until_window };
 
-const Outcome = enum { cache_full, failed, skipped, stored, unauthorized };
+const Outcome = enum { cache_full, failed, skipped, stale, stored, unauthorized };
+
+const signature_header = "atolla-signature";
+
+const max_refusal_bytes = 1024;
+
+pub const SetTargetError = std.mem.Allocator.Error || error{InvalidToken};
 
 pub const Uploader = struct {
     allocator: std.mem.Allocator,
     client: std.http.Client,
+    clock: ?Clock = null,
     condition: std.Io.Condition = .init,
     connection: ?Connection = null,
     generation: u64 = 0,
@@ -98,7 +116,7 @@ pub const Uploader = struct {
         }
     }
 
-    pub fn setTarget(self: *Uploader, host: []const u8, port: u16, token: []const u8) std.mem.Allocator.Error!void {
+    pub fn setTarget(self: *Uploader, host: []const u8, port: u16, token: []const u8) SetTargetError!void {
         var memory: std.heap.ArenaAllocator = .init(self.allocator);
         errdefer memory.deinit();
 
@@ -106,7 +124,7 @@ pub const Uploader = struct {
         const target: ?Target = if (host.len == 0) null else .{
             .host = try arena.dupe(u8, host),
             .port = port,
-            .token = try arena.dupe(u8, token),
+            .token = tokenFrom(token) orelse return error.InvalidToken,
         };
 
         self.mutex.lockUncancelable(self.io);
@@ -120,6 +138,7 @@ pub const Uploader = struct {
         const replaced = self.target_memory;
         self.target_memory = memory;
         self.target = target;
+        self.clock = null;
         self.generation += 1;
         self.halted = .none;
 
@@ -198,6 +217,13 @@ pub const Uploader = struct {
         self.condition.signal(self.io);
     }
 
+    fn adopt(self: *Uploader, generation: u64, clock: Clock) void {
+        self.mutex.lockUncancelable(self.io);
+        defer self.mutex.unlock(self.io);
+
+        if (self.generation == generation) self.clock = clock;
+    }
+
     fn begin(self: *Uploader, stream: std.Io.net.Stream, track_id: ?[]const u8) bool {
         self.mutex.lockUncancelable(self.io);
         defer self.mutex.unlock(self.io);
@@ -230,6 +256,13 @@ pub const Uploader = struct {
         defer self.mutex.unlock(self.io);
 
         return !self.stopping and self.generation == generation;
+    }
+
+    fn currentClock(self: *Uploader) ?Clock {
+        self.mutex.lockUncancelable(self.io);
+        defer self.mutex.unlock(self.io);
+
+        return self.clock;
     }
 
     fn end(self: *Uploader) void {
@@ -284,9 +317,13 @@ pub const Uploader = struct {
         const arena = memory.allocator();
         const snapshot = self.capture(arena, generation) orelse return;
 
-        const held = self.sendWindow(arena, snapshot) catch |err| switch (err) {
+        const held = self.sendWindow(arena, generation, snapshot) catch |err| switch (err) {
             error.Failed => return,
             error.Unauthorized => return self.haltUntil(generation, .until_target),
+            error.Stale => self.sendWindow(arena, generation, snapshot) catch |again| switch (again) {
+                error.Failed, error.Stale => return,
+                error.Unauthorized => return self.haltUntil(generation, .until_target),
+            },
         };
 
         if (!snapshot.send_files) return;
@@ -297,16 +334,43 @@ pub const Uploader = struct {
 
             const path = track.path orelse continue;
 
-            switch (self.upload(arena, snapshot, track.id, path)) {
+            const outcome = switch (self.upload(arena, generation, snapshot, track.id, path)) {
+                .stale => self.upload(arena, generation, snapshot, track.id, path),
+                else => |first| first,
+            };
+
+            switch (outcome) {
                 .skipped, .stored => {},
-                .failed => return,
+                .failed, .stale => return,
                 .cache_full => return self.haltUntil(generation, .until_window),
                 .unauthorized => return self.haltUntil(generation, .until_target),
             }
         }
     }
 
-    fn sendWindow(self: *Uploader, arena: std.mem.Allocator, snapshot: Snapshot) error{ Failed, Unauthorized }![]const []const u8 {
+    fn refusedAsStale(
+        self: *Uploader,
+        arena: std.mem.Allocator,
+        generation: u64,
+        snapshot: Snapshot,
+        nonce: wire_crypto.RequestNonce,
+        response: *std.http.Client.Response,
+    ) bool {
+        var transfer_buffer: [max_refusal_bytes]u8 = undefined;
+        const refusal = response.reader(&transfer_buffer).allocRemaining(arena, .limited(max_refusal_bytes)) catch return false;
+
+        const clock = staleClock(arena, snapshot.token, nonce, refusal, phoneMs(self.io)) orelse return false;
+        self.adopt(generation, clock);
+
+        return true;
+    }
+
+    fn sendWindow(
+        self: *Uploader,
+        arena: std.mem.Allocator,
+        generation: u64,
+        snapshot: Snapshot,
+    ) error{ Failed, Stale, Unauthorized }![]const []const u8 {
         const uri = mediaUri(arena, snapshot, null) catch return error.Failed;
 
         const ids = arena.alloc([]const u8, snapshot.tracks.len) catch return error.Failed;
@@ -314,10 +378,16 @@ pub const Uploader = struct {
 
         const body = std.json.Stringify.valueAlloc(arena, .{ .trackIds = ids }, .{}) catch return error.Failed;
 
+        var body_hash: wire_crypto.BodyHash = undefined;
+        std.crypto.hash.sha2.Sha256.hash(body, &body_hash, .{});
+
+        const signed = self.sign(arena, snapshot, "/media", body_hash) catch return error.Failed;
+
         var request = self.client.request(.PUT, uri, .{
+            .extra_headers = &.{.{ .name = signature_header, .value = signed.header }},
             .headers = .{
                 .accept_encoding = .omit,
-                .authorization = .{ .override = snapshot.authorization },
+                .authorization = .omit,
                 .content_type = .{ .override = "application/json" },
             },
             .keep_alive = false,
@@ -338,7 +408,11 @@ pub const Uploader = struct {
 
         switch (response.head.status) {
             .ok => {},
-            .unauthorized => return error.Unauthorized,
+            .unauthorized => {
+                if (self.refusedAsStale(arena, generation, snapshot, signed.nonce, &response)) return error.Stale;
+
+                return error.Unauthorized;
+            },
             else => return error.Failed,
         }
 
@@ -354,21 +428,61 @@ pub const Uploader = struct {
         return held;
     }
 
-    fn upload(self: *Uploader, arena: std.mem.Allocator, snapshot: Snapshot, id: []const u8, path: []const u8) Outcome {
+    fn sign(
+        self: *Uploader,
+        arena: std.mem.Allocator,
+        snapshot: Snapshot,
+        target: []const u8,
+        body_hash: wire_crypto.BodyHash,
+    ) std.mem.Allocator.Error!Signed {
+        var nonce: wire_crypto.RequestNonce = undefined;
+        self.io.random(&nonce);
+
+        const clock = self.currentClock();
+        const boot: wire_crypto.BootId = if (clock) |held| held.boot else @splat(0);
+        const time_ms: u64 = if (clock) |held| @intCast(@max(0, phoneMs(self.io) + held.offset_ms)) else 0;
+
+        const header = try arena.create([wire_crypto.signature_max_bytes]u8);
+        const text = wire_crypto.formatSignature(header, .{
+            .body = body_hash,
+            .boot = boot,
+            .mac = wire_crypto.requestMac(snapshot.token, "PUT", target, boot, time_ms, nonce, body_hash),
+            .nonce = nonce,
+            .time_ms = time_ms,
+        });
+
+        return .{ .header = text, .nonce = nonce };
+    }
+
+    fn upload(
+        self: *Uploader,
+        arena: std.mem.Allocator,
+        generation: u64,
+        snapshot: Snapshot,
+        id: []const u8,
+        path: []const u8,
+    ) Outcome {
         const file = std.Io.Dir.cwd().openFile(self.io, path, .{}) catch return self.missing(id, path);
         defer file.close(self.io);
 
         const size = (file.stat(self.io) catch return self.missing(id, path)).size;
         if (size == 0) return self.missing(id, path);
 
+        const body_hash = hashFile(self.io, file, size) catch return self.missing(id, path);
+
         const uri = mediaUri(arena, snapshot, id) catch return .failed;
+        const target = arena.print("/media/{s}", .{id}) catch return .failed;
+        const signed = self.sign(arena, snapshot, target, body_hash) catch return .failed;
 
         var request = self.client.request(.PUT, uri, .{
-            .extra_headers = &.{.{ .name = "expect", .value = "100-continue" }},
+            .extra_headers = &.{
+                .{ .name = "expect", .value = "100-continue" },
+                .{ .name = signature_header, .value = signed.header },
+            },
             .handle_continue = false,
             .headers = .{
                 .accept_encoding = .omit,
-                .authorization = .{ .override = snapshot.authorization },
+                .authorization = .omit,
                 .content_type = .{ .override = "application/octet-stream" },
             },
             .keep_alive = false,
@@ -388,7 +502,14 @@ pub const Uploader = struct {
         var body = request.sendBody(&body_buffer) catch return self.failed(id);
 
         var head_buffer: [1024]u8 = undefined;
-        const invited = request.receiveHead(&head_buffer) catch return self.failed(id);
+        var invited = request.receiveHead(&head_buffer) catch return self.failed(id);
+
+        if (invited.head.status == .unauthorized) {
+            if (self.refusedAsStale(arena, generation, snapshot, signed.nonce, &invited)) return .stale;
+
+            return .unauthorized;
+        }
+
         if (invited.head.status != .@"continue") return answered(invited.head.status);
 
         var file_buffer: [16 * 1024]u8 = undefined;
@@ -424,7 +545,13 @@ export fn atolla_media_uploader_run() void {
     shared.run();
 }
 
-export fn atolla_media_uploader_set_target(host: [*]const u8, host_len: usize, port: u16, token: [*]const u8, token_len: usize) bool {
+export fn atolla_media_uploader_set_target(
+    host: [*]const u8,
+    host_len: usize,
+    port: u16,
+    token: [*]const u8,
+    token_len: usize,
+) bool {
     shared.setTarget(host[0..host_len], port, token[0..token_len]) catch return false;
 
     return true;
@@ -456,12 +583,21 @@ fn copy(arena: std.mem.Allocator, target: Target, tracks: []const Track, send_fi
     }
 
     return .{
-        .authorization = try arena.print("Bearer {s}", .{target.token}),
         .host = try arena.dupe(u8, target.host),
         .port = target.port,
         .send_files = send_files,
+        .token = target.token,
         .tracks = kept,
     };
+}
+
+fn decodeHex(comptime Bytes: type, text: []const u8) ?Bytes {
+    var bytes: Bytes = undefined;
+    if (text.len != 2 * bytes.len) return null;
+
+    _ = std.fmt.hexToBytes(&bytes, text) catch return null;
+
+    return bytes;
 }
 
 fn find(tracks: ?[]Track, id: []const u8) ?*Track {
@@ -470,6 +606,18 @@ fn find(tracks: ?[]Track, id: []const u8) ?*Track {
     }
 
     return null;
+}
+
+fn hashFile(io: std.Io, file: std.Io.File, size: u64) !wire_crypto.BodyHash {
+    var file_buffer: [16 * 1024]u8 = undefined;
+    var reader = file.reader(io, &file_buffer);
+    var hash_buffer: [16 * 1024]u8 = undefined;
+    var hashing: std.Io.Writer.Hashing(std.crypto.hash.sha2.Sha256) = .init(&hash_buffer);
+
+    try reader.interface.streamExact64(&hashing.writer, size);
+    try hashing.writer.flush();
+
+    return hashing.hasher.finalResult();
 }
 
 fn keepAlive(handle: std.posix.socket_t) std.posix.SetSockOptError!void {
@@ -496,17 +644,52 @@ fn mediaUri(arena: std.mem.Allocator, snapshot: Snapshot, track_id: ?[]const u8)
     return std.Uri.parse(text);
 }
 
+fn phoneMs(io: std.Io) i64 {
+    return @intCast(@divTrunc(std.Io.Clock.boot.now(io).nanoseconds, std.time.ns_per_ms));
+}
+
 fn sameTarget(current: ?Target, next: ?Target) bool {
     const held = current orelse return next == null;
     const given = next orelse return false;
 
     return held.port == given.port and
         std.mem.eql(u8, held.host, given.host) and
-        std.mem.eql(u8, held.token, given.token);
+        std.mem.eql(u8, &held.token, &given.token);
 }
 
 fn setInt(handle: std.posix.socket_t, level: i32, option: u32, value: c_int) std.posix.SetSockOptError!void {
     try std.posix.setsockopt(handle, level, option, std.mem.asBytes(&value));
+}
+
+fn staleClock(
+    arena: std.mem.Allocator,
+    token: wire_crypto.Token,
+    nonce: wire_crypto.RequestNonce,
+    refusal: []const u8,
+    phone_ms: i64,
+) ?Clock {
+    const parsed = std.json.parseFromSliceLeaky(std.json.Value, arena, refusal, .{}) catch return null;
+    const object = switch (parsed) {
+        .object => |fields| fields,
+        else => return null,
+    };
+
+    const code = string(object.get("code") orelse return null) orelse return null;
+    if (!std.mem.eql(u8, code, "stale_request")) return null;
+
+    const boot = decodeHex(wire_crypto.BootId, string(object.get("boot") orelse return null) orelse return null) orelse
+        return null;
+    const mac = decodeHex(wire_crypto.Mac, string(object.get("mac") orelse return null) orelse return null) orelse
+        return null;
+    const time_ms: u64 = switch (object.get("time") orelse return null) {
+        .integer => |value| std.math.cast(u64, value) orelse return null,
+        else => return null,
+    };
+
+    const expected = wire_crypto.staleRefusalMac(token, boot, time_ms, nonce);
+    if (!std.crypto.timing_safe.eql(wire_crypto.Mac, expected, mac)) return null;
+
+    return .{ .boot = boot, .offset_ms = @as(i64, @intCast(time_ms)) - phone_ms };
 }
 
 fn string(value: std.json.Value) ?[]const u8 {
@@ -514,6 +697,12 @@ fn string(value: std.json.Value) ?[]const u8 {
         .string => |text| text,
         else => null,
     };
+}
+
+fn tokenFrom(text: []const u8) ?wire_crypto.Token {
+    if (text.len != @sizeOf(wire_crypto.Token)) return null;
+
+    return text[0..@sizeOf(wire_crypto.Token)].*;
 }
 
 const testing = std.testing;
@@ -1240,6 +1429,38 @@ test "media_uploader: a failed pass is retried by the next window" {
     try eventually(StubSource.received, .{ &stub, 2 });
     sleep(200);
     try testing.expectEqualStrings("/media /media", stub.requested(&buffer));
+}
+
+const unverifiable_stale_refusal =
+    \\{"boot":"00000000000000000000000000000000","code":"stale_request","mac":"0000000000000000000000000000000000000000000000000000000000000000","status":401,"time":5,"title":"stale request"}
+;
+
+test "media_uploader: a stale refusal it can't verify stops uploads until a new target, without a retry" {
+    var stub: StubSource = undefined;
+    try stub.start(&.{.{ .path = "/media", .status = 401, .body = unverifiable_stale_refusal }});
+    defer stub.stop();
+
+    var phone: Phone = undefined;
+    try phone.start();
+    defer phone.stop();
+
+    try phone.uploader.setTarget("127.0.0.1", stub.port(), test_token);
+    try phone.uploader.setWindow(&.{.{ .id = "a" }}, true);
+
+    try eventually(StubSource.received, .{ &stub, 1 });
+    sleep(200);
+    try testing.expectEqual(1, stub.count());
+
+    try phone.uploader.setWindow(&.{.{ .id = "b" }}, true);
+    sleep(200);
+    try testing.expectEqual(1, stub.count());
+}
+
+test "media_uploader: refuses a target whose token isn't one the source could have minted" {
+    var uploader: Uploader = .init(testing.allocator, testIo());
+    defer uploader.deinit();
+
+    try testing.expectError(error.InvalidToken, uploader.setTarget("127.0.0.1", 45889, "short"));
 }
 
 test "media_uploader: probes a connection waiting on an answer, so a source that vanishes ends it" {

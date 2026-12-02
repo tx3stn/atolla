@@ -12,7 +12,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { MediaServer, PairAccepted, StateSnapshot } from 'atolla_sync/src/api/generated';
 import { PlayerClient } from 'atolla_sync/src/api/PlayerClient';
+import { SpeakerSigner } from 'atolla_sync/src/api/SpeakerSigner';
 import { Cli, type Daemon, pairingCode } from './cli';
+import { controllerCrypto } from './controller-crypto';
 import { type FakeJellyfin, startJellyfin } from './jellyfin';
 import { FetchTransport } from './transport';
 
@@ -71,7 +73,11 @@ describe('PUT /media-server', () => {
 	async function pair(): Promise<void> {
 		code = pairingCode(cli.pair().stdout);
 		daemon = await cli.run();
-		client = new PlayerClient(`http://127.0.0.1:${PORT}`, new FetchTransport());
+		client = new PlayerClient(
+			`http://127.0.0.1:${PORT}`,
+			new FetchTransport(),
+			new SpeakerSigner(controllerCrypto, Date.now),
+		);
 
 		const paired = await client.pair({ code, controllerId: 'phone-1', controllerName: 'pixel 8' });
 		token = (paired.json as PairAccepted).token;

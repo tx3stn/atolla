@@ -4,22 +4,25 @@
 const std = @import("std");
 
 pub fn build(b: *std.Build) void {
+    const wire_crypto = b.createModule(.{
+        .root_source_file = b.path("../../../atolla_sync/native/zig/wire_crypto.zig"),
+        .target = b.graph.host,
+        .optimize = .safe,
+    });
+
     const tests = b.addTest(.{
         .root_module = b.createModule(.{
             .root_source_file = b.path("atolla_headless.zig"),
             .target = b.graph.host,
             .optimize = .safe,
             .link_libc = true,
+            .imports = &.{.{ .name = "wire_crypto", .module = wire_crypto }},
         }),
         .filters = &.{": fuzz "},
     });
 
     const wire_tests = b.addTest(.{
-        .root_module = b.createModule(.{
-            .root_source_file = b.path("../../../atolla_sync/native/zig/wire_crypto.zig"),
-            .target = b.graph.host,
-            .optimize = .safe,
-        }),
+        .root_module = wire_crypto,
         .filters = &.{": fuzz "},
     });
 

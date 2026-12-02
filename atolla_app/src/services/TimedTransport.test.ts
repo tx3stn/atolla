@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { InternalError } from 'atolla_core/src/utils/Errors';
 import type { Hello } from 'atolla_sync/src/api/generated';
 import { PlayerClient } from 'atolla_sync/src/api/PlayerClient';
+import { SpeakerSigner } from 'atolla_sync/src/api/SpeakerSigner';
 import type { CancelablePromise } from 'valdi_core/src/CancelablePromise';
 import type { IHTTPClient } from 'valdi_http/src/IHTTPClient';
 import { TimedTransport } from './TimedTransport';
@@ -222,9 +223,23 @@ describe('TimedTransport', () => {
 			statusCode: 200,
 		});
 
+		const unsigned = (): never => {
+			throw new Error('hello is never signed');
+		};
 		const answer = await new PlayerClient(
 			'http://192.168.1.42:45889',
 			new TimedTransport(client, { timedOut: TIMED_OUT }),
+			new SpeakerSigner(
+				{
+					finishPairing: unsigned,
+					seal: unsigned,
+					signRequest: unsigned,
+					startPairing: unsigned,
+					unseal: unsigned,
+					verifyStaleRefusal: unsigned,
+				},
+				Date.now,
+			),
 		).hello();
 
 		expect(calls[0]?.url).toBe('http://192.168.1.42:45889/hello');

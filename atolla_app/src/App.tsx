@@ -19,8 +19,10 @@ import {
 	PlaylistEditService,
 } from 'atolla_player/src/services/PlaylistEditService';
 import { PlaybackStore } from 'atolla_player/src/stores/Playback';
+import type { ControllerCrypto } from 'atolla_sync/src/api/ControllerCrypto';
 import type { MediaServer } from 'atolla_sync/src/api/generated';
 import { PlayerClient } from 'atolla_sync/src/api/PlayerClient';
+import { SpeakerSigner } from 'atolla_sync/src/api/SpeakerSigner';
 import { Lazy } from 'foundation/src/Lazy';
 import { PersistentStore } from 'persistence/src/PersistentStore';
 import { StatefulComponent } from 'valdi_core/src/Component';
@@ -31,6 +33,14 @@ import { HTTPClient } from 'valdi_http/src/HTTPClient';
 import type { IWorkerServiceClient } from 'worker/src/IWorkerService';
 import { startWorkerService } from 'worker/src/WorkerService';
 import { AuthedApp } from './AuthedApp';
+import {
+	finishPairing,
+	seal,
+	signRequest,
+	startPairing,
+	unseal,
+	verifyStaleRefusal,
+} from './ControllerCryptoNative';
 import type { DevTools } from './dev/DevTools';
 import type { FeatureFlags } from './FeatureFlags';
 import { ensureAtollaHapticsBootstrap } from './HapticsBootstrap';
@@ -101,6 +111,15 @@ const BOOTSTRAP_TIMEOUT_MS = 5000;
 
 const log = getLogger('app');
 
+const controllerCrypto: ControllerCrypto = {
+	finishPairing,
+	seal,
+	signRequest,
+	startPairing,
+	unseal,
+	verifyStaleRefusal,
+};
+
 function defaultDeviceName(): string {
 	try {
 		return Device.getModel().trim();
@@ -142,12 +161,14 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 		Device.getWindowWidth(),
 	);
 	private barColors = new BarColorStore();
+	private readonly speakerSigner = new SpeakerSigner(controllerCrypto, () => Date.now());
 	private playersStore = new PlayersStore({
 		controllerId: () => this.sessionManager.getEffectiveDeviceId(),
 		createClient: (baseUrl) =>
 			new PlayerClient(
 				baseUrl,
 				new TimedTransport(new HTTPClient(), { timedOut: PlayerErrors.PLAYER_TIMED_OUT }),
+				this.speakerSigner,
 			),
 		createStatusClient: (baseUrl) =>
 			new PlayerClient(
@@ -156,6 +177,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 					timedOut: PlayerErrors.PLAYER_TIMED_OUT,
 					timeoutMs: 30_000,
 				}),
+				this.speakerSigner,
 			),
 		deviceName: () => this.sessionManager.getEffectiveDeviceName(),
 		networkTransport: () => this.networkStatus.getTransport(),
@@ -204,6 +226,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 			new PlayerClient(
 				baseUrl,
 				new TimedTransport(new HTTPClient(), { timedOut: PlayerErrors.PLAYER_TIMED_OUT }),
+				this.speakerSigner,
 			),
 		isOffline: () => this.connectivity.getMode() === ConnectionModes.offline,
 		playbackStore: this.playbackStore,

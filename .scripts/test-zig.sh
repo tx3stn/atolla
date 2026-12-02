@@ -1,6 +1,7 @@
 #!/bin/sh
 TARGET=$(zig env | grep 'target' | sed 's/.*"\([^"]*\)".*/\1/' | cut -d'.' -f1)
 ATOLLA_HEADLESS=atolla_headless/native/zig/atolla_headless.zig
+WIRE_CRYPTO=atolla_sync/native/zig/wire_crypto.zig
 
 case "$1" in
 "")
@@ -12,33 +13,39 @@ app)
 	zig test -target "$TARGET" -lc \
 		--dep daemon \
 		--dep controller_crypto \
+		--dep wire_crypto \
 		-Mroot=atolla_app/native/zig/atolla_algorithms.zig \
+		--dep wire_crypto \
 		-Mdaemon=atolla_headless/native/zig/http_server.zig \
 		--dep wire_crypto \
 		-Mcontroller_crypto=atolla_sync/native/zig/controller_crypto.zig \
-		-Mwire_crypto=atolla_sync/native/zig/wire_crypto.zig
+		-Mwire_crypto="$WIRE_CRYPTO"
 	;;
 cli)
-	zig test "$ATOLLA_HEADLESS" -target "$TARGET" -lc
+	zig test -target "$TARGET" -lc \
+		--dep wire_crypto -Mroot="$ATOLLA_HEADLESS" -Mwire_crypto="$WIRE_CRYPTO"
 	;;
 cli:audio_player)
-	zig test "$ATOLLA_HEADLESS" -target "$TARGET" -lc \
-		--test-filter "audio_player.test."
+	zig test -target "$TARGET" -lc \
+		--test-filter "audio_player.test." \
+		--dep wire_crypto -Mroot="$ATOLLA_HEADLESS" -Mwire_crypto="$WIRE_CRYPTO"
 	;;
 cli:audio_stream)
-	zig test "$ATOLLA_HEADLESS" -target "$TARGET" -lc \
+	zig test -target "$TARGET" -lc \
 		--test-filter "audio_stream.test." \
-		--test-filter "audio_wire.test."
+		--test-filter "audio_wire.test." \
+		--dep wire_crypto -Mroot="$ATOLLA_HEADLESS" -Mwire_crypto="$WIRE_CRYPTO"
 	;;
 cli:gst)
-	zig test "$ATOLLA_HEADLESS" -target "$TARGET" -lc \
+	zig test -target "$TARGET" -lc \
 		--test-filter "gst.test." \
 		--test-filter "gst_net.test." \
 		--test-filter "clock.test." \
-		--test-filter "wav.test."
+		--test-filter "wav.test." \
+		--dep wire_crypto -Mroot="$ATOLLA_HEADLESS" -Mwire_crypto="$WIRE_CRYPTO"
 	;;
 cli:server)
-	zig test "$ATOLLA_HEADLESS" -target "$TARGET" -lc \
+	zig test -target "$TARGET" -lc \
 		--test-filter "http_server.test." \
 		--test-filter "router.test." \
 		--test-filter "fuzz_corpus.test." \
@@ -47,38 +54,43 @@ cli:server)
 		--test-filter "api_version.test." \
 		--test-filter "hello.test." \
 		--test-filter "rate_limit.test." \
-		--test-filter "log.test."
+		--test-filter "replay_guard.test." \
+		--test-filter "log.test." \
+		--dep wire_crypto -Mroot="$ATOLLA_HEADLESS" -Mwire_crypto="$WIRE_CRYPTO"
 	;;
 cli:control)
-	zig test "$ATOLLA_HEADLESS" -target "$TARGET" -lc \
+	zig test -target "$TARGET" -lc \
 		--test-filter "command.test." \
 		--test-filter "state.test." \
 		--test-filter "pair.test." \
 		--test-filter "credentials.test." \
 		--test-filter "media_server.test." \
-		--test-filter "random_bytes.test."
+		--test-filter "random_bytes.test." \
+		--dep wire_crypto -Mroot="$ATOLLA_HEADLESS" -Mwire_crypto="$WIRE_CRYPTO"
 	;;
 cli:media)
-	zig test "$ATOLLA_HEADLESS" -target "$TARGET" -lc \
+	zig test -target "$TARGET" -lc \
 		--test-filter "media_fetcher.test." \
 		--test-filter "media_store.test." \
-		--test-filter "cache_window.test."
+		--test-filter "cache_window.test." \
+		--dep wire_crypto -Mroot="$ATOLLA_HEADLESS" -Mwire_crypto="$WIRE_CRYPTO"
 	;;
 cli:network)
-	zig test "$ATOLLA_HEADLESS" -target "$TARGET" -lc \
+	zig test -target "$TARGET" -lc \
 		--test-filter "admission.test." \
 		--test-filter "socket_reader.test." \
 		--test-filter "dscp.test." \
-		--test-filter "local_address.test."
+		--test-filter "local_address.test." \
+		--dep wire_crypto -Mroot="$ATOLLA_HEADLESS" -Mwire_crypto="$WIRE_CRYPTO"
 	;;
 wire)
-	zig test atolla_sync/native/zig/wire_crypto.zig -target "$TARGET"
+	zig test "$WIRE_CRYPTO" -target "$TARGET"
 	;;
 controller)
 	zig test -target "$TARGET" \
 		--dep wire_crypto \
 		-Mroot=atolla_sync/native/zig/controller_crypto.zig \
-		-Mwire_crypto=atolla_sync/native/zig/wire_crypto.zig
+		-Mwire_crypto="$WIRE_CRYPTO"
 	;;
 *)
 	echo "unknown zig test group: $1" >&2

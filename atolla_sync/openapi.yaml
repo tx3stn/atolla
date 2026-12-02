@@ -49,7 +49,7 @@ servers:
     x-lint-ignore: owasp-security-hosts-https-oas3
 
 security:
-  - controllerToken: []
+  - controllerSignature: []
 
 tags:
   - name: control
@@ -616,12 +616,27 @@ paths:
 
 components:
   securitySchemes:
-    controllerToken:
-      type: http
-      scheme: bearer
+    controllerSignature:
+      type: apiKey
+      in: header
+      name: Atolla-Signature
       description: |
-        The token `POST /pair` returned, sent as `Authorization: Bearer <token>`. The server checks
-        it against `secrets/controllers`, so an unknown token never reaches TypeScript.
+        Signed with the token `POST /pair` returned. The token itself is never sent. The player
+        checks this header before it reads the body.
+
+        Format, exactly: `boot=<32 hex>, time=<ms>, nonce=<32 hex>, body=<64 hex>, mac=<64 hex>`.
+        Lowercase hex, no leading zeros in `time`.
+
+        - `boot`: the player's random id for this run.
+        - `time`: the player's clock, in milliseconds.
+        - `nonce`: 16 random bytes, new for each request.
+        - `body`: SHA-256 of the body. A `GET` hashes an empty body.
+        - `mac`: HMAC-SHA256 keyed by `HMAC-SHA256(token, "atolla-request-1")`, over the LEB128
+          length-prefixed `"atolla-request-1"`, method, target (path and query, as sent), boot,
+          time (8 bytes, big endian), nonce and body hash.
+
+        A controller learns `boot` and `time` from a `stale_request` refusal. Its first request
+        can send zeros and `0`.
 
         A token identifies a controller, not a user. Pairing again under a `controllerId` the
         player already knows replaces that record, and its old token stops working. A player keeps
@@ -681,6 +696,12 @@ components:
           status: 404
           title: not found
       properties:
+        boot:
+          type: string
+          pattern: '^[0-9a-f]{32}$'
+          description: |
+            `stale_request` only. The player's random id for this run.
+          examples: ['00112233445566778899aabbccddeeff']
         code:
           type: string
           description: |
@@ -706,6 +727,8 @@ components:
             - not_found
             - not_implemented
             - not_in_window
+            - replayed_request
+            - stale_request
             - too_many_attempts
             - unavailable
             - unsupported_api_version
@@ -719,6 +742,14 @@ components:
             posting to `/pair` what to fix. Printable ASCII, and short: the whole rendered problem
             has to fit in 256 bytes, or the daemon sends `internal` instead.
           examples: ['try later']
+        mac:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          description: |
+            `stale_request` only. Check it before adopting `boot` and `time`: HMAC-SHA256 keyed by
+            `HMAC-SHA256(token, "atolla-stale-1")`, over the LEB128 length-prefixed
+            `"atolla-stale-1"`, boot, time (8 bytes, big endian) and the refused request's nonce.
+          examples: ['f7e19439d5a44ab29eeadc8c696ef1bf41703ff8f2710730f9bfc9a0a1c70e14']
         retryAfterSeconds:
           type: integer
           format: int32
@@ -742,6 +773,14 @@ components:
           description: The API versions the daemon speaks. Sent with `unsupported_api_version`.
           examples:
             - [1]
+        time:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+          description: |
+            `stale_request` only. The player's clock, in milliseconds.
+          examples: [1234567]
         title:
           type: string
           maxLength: 64
@@ -1664,11 +1703,30 @@ components:
         status: 401
         title: invalid pairing code
     invalidToken:
-      description: The `Authorization` header was missing, malformed, or named an unknown token.
+      description: |
+        The signature was missing or malformed, no paired token made its `mac`, or the body didn't
+        match.
       value:
         code: invalid_token
         status: 401
         title: invalid token
+    replayedRequest:
+      description: The player already accepted this nonce. Don't retry.
+      value:
+        code: replayed_request
+        status: 401
+        title: replayed request
+    staleRequest:
+      description: |
+        Signed for another boot, or more than 30 s from the player's clock. Check `mac`, adopt
+        `boot` and `time`, and retry once.
+      value:
+        boot: 00112233445566778899aabbccddeeff
+        code: stale_request
+        mac: f7e19439d5a44ab29eeadc8c696ef1bf41703ff8f2710730f9bfc9a0a1c70e14
+        status: 401
+        time: 1234567
+        title: stale request
     notFound:
       description: No route serves this path.
       value:
@@ -1935,9 +1993,8 @@ components:
 
     InvalidToken:
       description: |
-        The request carried no usable `Authorization: Bearer` token. A missing header, a malformed
-        one and an unknown token all get this same answer, so a caller learns nothing about which
-        tokens exist.
+        The `Atolla-Signature` header was refused. Every reason it could be invalid gets the same
+        `invalid_token`, so a caller learns nothing about which tokens exist.
       content:
         application/problem+json:
           schema:
@@ -1945,6 +2002,10 @@ components:
           examples:
             invalidToken:
               $ref: '#/components/examples/invalidToken'
+            staleRequest:
+              $ref: '#/components/examples/staleRequest'
+            replayedRequest:
+              $ref: '#/components/examples/replayedRequest'
 
     NotFound:
       description: No route serves the requested path. Answered before an operation is selected.

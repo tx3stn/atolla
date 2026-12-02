@@ -18,13 +18,16 @@ pub const content_type: std.http.Header = .{
 pub const max_bytes = 256;
 
 pub const Problem = struct {
+    boot: ?[]const u8 = null,
     code: []const u8,
     /// Left null by default: naming the field that failed tells an unauthenticated caller which
     /// field to fix, and `/pair` is the one body a stranger on the LAN can post.
     detail: ?[]const u8 = null,
+    mac: ?[]const u8 = null,
     retryAfterSeconds: ?u32 = null,
     status: u16,
     supported: ?[]const u16 = null,
+    time: ?u64 = null,
     title: []const u8,
 };
 
@@ -112,6 +115,23 @@ pub const invalid_token: Problem = .{
     .status = 401,
     .title = "invalid token",
 };
+
+pub const replayed_request: Problem = .{
+    .code = "replayed_request",
+    .status = 401,
+    .title = "replayed request",
+};
+
+pub fn staleRequest(boot: []const u8, time: u64, mac: []const u8) Problem {
+    return .{
+        .boot = boot,
+        .code = "stale_request",
+        .mac = mac,
+        .status = 401,
+        .time = time,
+        .title = "stale request",
+    };
+}
 
 pub const not_found: Problem = .{
     .code = "not_found",
@@ -243,6 +263,18 @@ test "problem: renders an extension member alongside the standard ones" {
             .supported = &versions,
             .title = "unsupported",
         }),
+    );
+}
+
+test "problem: renders a stale refusal with the boot, time and mac a controller checks" {
+    var buffer: [max_bytes]u8 = undefined;
+    const boot = "00112233445566778899aabbccddeeff";
+    const mac = "f7e19439d5a44ab29eeadc8c696ef1bf41703ff8f2710730f9bfc9a0a1c70e14";
+
+    try testing.expectEqualStrings(
+        "{\"boot\":\"" ++ boot ++ "\",\"code\":\"stale_request\",\"mac\":\"" ++ mac ++
+            "\",\"status\":401,\"time\":18446744073709551615,\"title\":\"stale request\"}",
+        render(&buffer, staleRequest(boot, std.math.maxInt(u64), mac)),
     );
 }
 
