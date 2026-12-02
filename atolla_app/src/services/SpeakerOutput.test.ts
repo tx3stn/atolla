@@ -390,7 +390,6 @@ describe('SpeakerOutput', () => {
 				tracks: [track2, track3],
 				userId: 'user-1',
 			},
-			{ command: 'setLoopMode', loopMode: LoopModes.none },
 		]);
 	});
 
@@ -408,7 +407,6 @@ describe('SpeakerOutput', () => {
 				tracks: [track2, track3],
 				userId: 'user-1',
 			},
-			{ command: 'setLoopMode', loopMode: LoopModes.none },
 		]);
 	});
 

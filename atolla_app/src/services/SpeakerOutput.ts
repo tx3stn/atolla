@@ -3,7 +3,6 @@ import { getLogger } from 'atolla_core/src/services/Logger';
 import { buildRetainedTrackIds } from 'atolla_player/src/services/TrackPlaybackUpcomingQueue';
 import {
 	type LoopMode,
-	LoopModes,
 	type PlaybackStore,
 	PlayheadMoves,
 } from 'atolla_player/src/stores/Playback';
@@ -47,7 +46,7 @@ interface Speaker {
 	id: string;
 	isPlaying: boolean;
 	joinedTo: Speaker | null;
-	loopMode: LoopMode;
+	loopMode: LoopMode | null;
 	nextTrackId: string | null;
 	playheadRevision: number;
 	port: number;
@@ -165,6 +164,8 @@ export class SpeakerOutput {
 			return;
 		}
 
+		speaker.loopMode = null;
+
 		if (speaker === this.source) {
 			speaker.driving = false;
 			this.lastWindow = null;
@@ -274,7 +275,9 @@ export class SpeakerOutput {
 		const tracks = [current, next].filter((track): track is Track => track !== null);
 
 		this.send(speaker, this.setQueue(tracks));
-		this.send(speaker, { command: 'setLoopMode', loopMode: store.loopMode });
+		if (speaker.loopMode !== store.loopMode) {
+			this.send(speaker, { command: 'setLoopMode', loopMode: store.loopMode });
+		}
 		if (current !== null && store.progressSeconds > 0) {
 			this.send(speaker, {
 				command: 'seek',
@@ -400,7 +403,7 @@ export class SpeakerOutput {
 				id: player.id,
 				isPlaying: false,
 				joinedTo: null,
-				loopMode: LoopModes.none,
+				loopMode: null,
 				nextTrackId: null,
 				playheadRevision: -1,
 				port: portOf(player.baseUrl),
