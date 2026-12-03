@@ -53,10 +53,9 @@ export interface paths {
          *
          *     Wrong codes are throttled per caller address. After three, the player holds that address
          *     for 1 second, answering `429` with `Retry-After`. Each further wrong code doubles the hold
-         *     (2 seconds, then 4) up to 60. Wrong codes from every address also count together: after
-         *     ten, with no minute-long gap between them, every caller is held the same way. A throttled
-         *     attempt counts for nothing, so retrying early doesn't extend the hold. A successful pair
-         *     clears the count.
+         *     (2 seconds, then 4) up to 60. A throttled attempt counts for nothing, so retrying early
+         *     doesn't extend the hold. After ten wrong codes from any address, pairing locks (`423`)
+         *     until the player restarts. A successful pair clears both counts.
          */
         post: operations["pair"];
         delete?: never;
@@ -308,7 +307,7 @@ export interface components {
              * @example invalid_pairing_code
              * @enum {string}
              */
-            code: "body_too_large" | "busy" | "expectation_failed" | "handler_timeout" | "headers_too_large" | "incomplete_body" | "insufficient_storage" | "internal" | "invalid_pairing_code" | "invalid_token" | "length_required" | "malformed_body" | "media_server_id_mismatch" | "media_server_user_mismatch" | "method_not_allowed" | "not_found" | "not_implemented" | "not_in_window" | "replayed_request" | "stale_request" | "too_many_attempts" | "unavailable" | "unsupported_api_version";
+            code: "body_too_large" | "busy" | "expectation_failed" | "handler_timeout" | "headers_too_large" | "incomplete_body" | "insufficient_storage" | "internal" | "invalid_pairing_code" | "invalid_token" | "length_required" | "malformed_body" | "media_server_id_mismatch" | "media_server_user_mismatch" | "method_not_allowed" | "not_found" | "not_implemented" | "not_in_window" | "pairing_locked" | "replayed_request" | "stale_request" | "too_many_attempts" | "unavailable" | "unsupported_api_version";
             /**
              * @description Rarely sent, because naming the field that failed would tell a stranger on the LAN
              *     posting to `/pair` what to fix. Printable ASCII, and short: the whole rendered problem
@@ -1196,6 +1195,18 @@ export interface components {
             };
         };
         /**
+         * @description Ten wrong pairing codes since the last success, so the player won't pair until it
+         *     restarts. Controllers that are already paired keep working.
+         */
+        PairingLocked: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /**
          * @description The `Atolla-Signature` header was refused. Every reason it could be invalid gets the same
          *     `invalid_token`, so a caller learns nothing about which tokens exist.
          */
@@ -1297,10 +1308,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /**
-         * @description Too many wrong pairing codes, from this address or from every address together, so the
-         *     caller has to wait before trying again.
-         */
+        /** @description Too many wrong pairing codes from this address, so it has to wait before trying again. */
         TooManyAttempts: {
             headers: {
                 "Retry-After": components["headers"]["RetryAfter"];
@@ -1436,6 +1444,7 @@ export type ResponseMediaLargerThanCache = components['responses']['MediaLargerT
 export type ResponseMediaCacheFull = components['responses']['MediaCacheFull'];
 export type ResponseMediaWriteFailed = components['responses']['MediaWriteFailed'];
 export type ResponseInvalidPairingCode = components['responses']['InvalidPairingCode'];
+export type ResponsePairingLocked = components['responses']['PairingLocked'];
 export type ResponseInvalidToken = components['responses']['InvalidToken'];
 export type ResponseNotFound = components['responses']['NotFound'];
 export type ResponseMethodNotAllowed = components['responses']['MethodNotAllowed'];
@@ -1533,6 +1542,7 @@ export interface operations {
             411: components["responses"]["LengthRequired"];
             413: components["responses"]["BodyTooLarge"];
             417: components["responses"]["ExpectationFailed"];
+            423: components["responses"]["PairingLocked"];
             429: components["responses"]["TooManyAttempts"];
             500: components["responses"]["HandlerFailed"];
             503: components["responses"]["Unavailable"];

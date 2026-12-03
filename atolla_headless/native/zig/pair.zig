@@ -62,8 +62,9 @@ pub fn handle(held: Gate.Held, now_ms: i64, key: rate_limit.Key, body: []const u
     const limiter = &held.gate.limiter;
 
     switch (limiter.check(now_ms, key)) {
-        .deny_seconds => |seconds| return .{ .problem = problem.tooManyAttempts(seconds) },
         .allow => {},
+        .deny_seconds => |seconds| return .{ .problem = problem.tooManyAttempts(seconds) },
+        .locked => return .{ .problem = problem.pairing_locked },
     }
 
     var scratch: [max_body_bytes]u8 = undefined;
@@ -79,7 +80,7 @@ pub fn handle(held: Gate.Held, now_ms: i64, key: rate_limit.Key, body: []const u
         false;
 
     if (!authorised) {
-        limiter.record(now_ms, key, .{ .failure = .key_and_global });
+        limiter.record(now_ms, key, .{ .failure = .key_and_lockout });
         return .{ .problem = problem.invalid_pairing_code };
     }
 
@@ -505,6 +506,51 @@ test "pair: a successful pair clears the failures behind it" {
 
     try testing.expectEqual(Outcome.cross, handle(held, 1_000, caller, minimal));
     try testing.expectEqual(Outcome.cross, handle(held, 1_000, caller, minimal));
+}
+
+test "pair: locks pairing after ten wrong codes, however long it waits" {
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+
+    var buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    try provision(&tmp, &buffer, "19524002");
+    defer setCodePath(unprovisioned) catch unreachable;
+
+    var gate: Gate = .{};
+    const held = gate.acquire(testing.io);
+    defer held.release();
+
+    for (0..rate_limit.lockout_failures) |index| {
+        try testing.expectEqualStrings(
+            "invalid_pairing_code",
+            handle(held, 0, @intCast(index), wrong_code).problem.code,
+        );
+    }
+
+    const locked = handle(held, std.math.maxInt(i64), caller, minimal).problem;
+
+    try testing.expectEqualStrings("pairing_locked", locked.code);
+    try testing.expectEqual(423, locked.status);
+}
+
+test "pair: a successful pair starts the lockout count again" {
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+
+    var buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    try provision(&tmp, &buffer, "19524002");
+    defer setCodePath(unprovisioned) catch unreachable;
+
+    var gate: Gate = .{};
+    const held = gate.acquire(testing.io);
+    defer held.release();
+
+    for (1..rate_limit.lockout_failures) |index| _ = handle(held, 0, @intCast(index), wrong_code);
+    try testing.expectEqual(Outcome.cross, handle(held, 0, caller, minimal));
+
+    for (1..rate_limit.lockout_failures) |index| _ = handle(held, 0, @intCast(index), wrong_code);
+
+    try testing.expectEqual(Outcome.cross, handle(held, 0, caller, minimal));
 }
 
 test "pair: refuses a path too long to hold" {

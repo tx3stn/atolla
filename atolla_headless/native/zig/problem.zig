@@ -186,6 +186,12 @@ pub const media_server_user_mismatch: Problem = .{
     .title = "media server user mismatch",
 };
 
+pub const pairing_locked: Problem = .{
+    .code = "pairing_locked",
+    .status = 423,
+    .title = "pairing locked",
+};
+
 pub fn tooManyAttempts(seconds: u32) Problem {
     return .{
         .code = "too_many_attempts",

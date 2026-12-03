@@ -125,10 +125,9 @@ paths:
 
         Wrong codes are throttled per caller address. After three, the player holds that address
         for 1 second, answering `429` with `Retry-After`. Each further wrong code doubles the hold
-        (2 seconds, then 4) up to 60. Wrong codes from every address also count together: after
-        ten, with no minute-long gap between them, every caller is held the same way. A throttled
-        attempt counts for nothing, so retrying early doesn't extend the hold. A successful pair
-        clears the count.
+        (2 seconds, then 4) up to 60. A throttled attempt counts for nothing, so retrying early
+        doesn't extend the hold. After ten wrong codes from any address, pairing locks (`423`)
+        until the player restarts. A successful pair clears both counts.
       parameters:
         - $ref: '#/components/parameters/ApiVersion'
       requestBody:
@@ -178,6 +177,8 @@ paths:
           $ref: '#/components/responses/BodyTooLarge'
         '417':
           $ref: '#/components/responses/ExpectationFailed'
+        '423':
+          $ref: '#/components/responses/PairingLocked'
         '429':
           $ref: '#/components/responses/TooManyAttempts'
         '500':
@@ -727,6 +728,7 @@ components:
             - not_found
             - not_implemented
             - not_in_window
+            - pairing_locked
             - replayed_request
             - stale_request
             - too_many_attempts
@@ -1696,6 +1698,12 @@ components:
         code: media_server_user_mismatch
         status: 422
         title: media server user mismatch
+    pairingLocked:
+      description: Too many wrong pairing codes, so pairing is locked until the player restarts.
+      value:
+        code: pairing_locked
+        status: 423
+        title: pairing locked
     invalidPairingCode:
       description: The code did not match, or the daemon has none provisioned.
       value:
@@ -1758,7 +1766,7 @@ components:
         status: 417
         title: expectation failed
     tooManyAttempts:
-      description: Too many wrong pairing codes, so callers are held for a while.
+      description: Too many wrong pairing codes from this address, so it has to wait.
       value:
         code: too_many_attempts
         retryAfterSeconds: 1
@@ -1991,6 +1999,18 @@ components:
             invalidPairingCode:
               $ref: '#/components/examples/invalidPairingCode'
 
+    PairingLocked:
+      description: |
+        Ten wrong pairing codes since the last success, so the player won't pair until it
+        restarts. Controllers that are already paired keep working.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            pairingLocked:
+              $ref: '#/components/examples/pairingLocked'
+
     InvalidToken:
       description: |
         The `Atolla-Signature` header was refused. Every reason it could be invalid gets the same
@@ -2102,8 +2122,7 @@ components:
 
     TooManyAttempts:
       description: |
-        Too many wrong pairing codes, from this address or from every address together, so the
-        caller has to wait before trying again.
+        Too many wrong pairing codes from this address, so it has to wait before trying again.
       headers:
         Retry-After:
           $ref: '#/components/headers/RetryAfter'

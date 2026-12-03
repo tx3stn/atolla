@@ -365,6 +365,9 @@
 	"players_add_pair_with": {
 		"defaultMessage": "ASSOCIER À {name%s}"
 	},
+	"players_add_pairing_locked": {
+		"defaultMessage": "trop de codes erronés\nredémarrez le lecteur et réessayez"
+	},
 	"players_add_title": {
 		"defaultMessage": "AJOUTER UN LECTEUR"
 	},

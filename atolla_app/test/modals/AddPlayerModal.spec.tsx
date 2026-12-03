@@ -198,6 +198,19 @@ describe('AddPlayerModal', () => {
 		expect(labelValues(component)).not.toContain(Strings.playersAddFailed());
 	});
 
+	valdiIt('tells the user to restart a player that has locked pairing', async (driver) => {
+		const component = await atCodeStep(driver, {
+			onPair: () => Promise.reject(new InternalError('pairing_locked')),
+		});
+
+		type(component, '12345678');
+		tapConnect(component);
+		await untilRenderComplete(component);
+
+		expect(labelValues(component)).toContain(Strings.playersAddPairingLocked());
+		expect(labelValues(component)).not.toContain(Strings.playersAddFailed());
+	});
+
 	valdiIt('drops the failure once the code is edited again', async (driver) => {
 		const component = await atCodeStep(driver, {
 			onPair: () => Promise.reject(PlayerErrors.INVALID_PAIRING_CODE),
