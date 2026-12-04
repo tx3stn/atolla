@@ -53,7 +53,7 @@ if curl --silent --show-error --fail "$STATUS_URL" >/dev/null 2>&1; then
 fi
 
 echo "Starting Appium Inspector server at http://${HOST}:${PORT}/inspector"
-bunx appium --use-plugins=inspector --allow-cors --allow-insecure='*:session_discovery' --address "$HOST" --port "$PORT" --default-capabilities "$DEFAULT_CAPABILITIES" &
+bunx appium --use-plugins=inspector --allow-insecure='*:session_discovery,*:cors'--address "$HOST" --port "$PORT" --default-capabilities "$DEFAULT_CAPABILITIES" &
 APPIUM_PID=$!
 
 cleanup() {
