@@ -160,6 +160,12 @@ pub const not_in_window: Problem = .{
     .title = "not in window",
 };
 
+pub const pairing_unknown: Problem = .{
+    .code = "pairing_unknown",
+    .status = 409,
+    .title = "pairing unknown",
+};
+
 pub const length_required: Problem = .{
     .code = "length_required",
     .status = 411,

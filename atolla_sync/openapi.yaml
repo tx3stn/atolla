@@ -60,8 +60,8 @@ tags:
     description: Copies of tracks the player keeps, so it can play them without the media server.
   - name: pairing
     description: |
-      Trading the player's pairing code for a controller token, and giving the player the media
-      server credential it acts under.
+      Pairing a controller with the player's code, and giving the player the media server
+      credential it acts under.
 
 paths:
   /hello:
@@ -111,62 +111,40 @@ paths:
       x-lint-ignore: 
         - owasp-protection-global-unsafe-strict
         - owasp-protection-global-unsafe
-      summary: Trade the player's pairing code for a controller token.
+      summary: Start pairing.
       description: |
-        The server compares the code, so a wrong one never reaches TypeScript. It ignores
-        whitespace, so a controller can send the code spaced the way the player prints it. A daemon
-        with no code set up refuses every attempt.
+        Step 1 of 2. The controller sends a share made from the pairing code, and the player answers
+        with its own. Neither share gives away the code. Send `POST /pair/confirm` from the same
+        address within 60 seconds.
 
-        The body may carry a media server credential for the player to use. It's a Jellyfin token
-        the controller mints for this player, not the user's own session token, so a compromised
-        speaker costs one revocable credential.
+        Every start counts as a failed attempt until a confirm succeeds. After three failures, an
+        address has to wait (`429`). After ten from any address, pairing locks (`423`) until the
+        player restarts.
 
         Bodies are capped at 4 KiB and must declare a `Content-Length`.
-
-        Wrong codes are throttled per caller address. After three, the player holds that address
-        for 1 second, answering `429` with `Retry-After`. Each further wrong code doubles the hold
-        (2 seconds, then 4) up to 60. A throttled attempt counts for nothing, so retrying early
-        doesn't extend the hold. After ten wrong codes from any address, pairing locks (`423`)
-        until the player restarts. A successful pair clears both counts.
       parameters:
         - $ref: '#/components/parameters/ApiVersion'
       requestBody:
         required: true
-        description: |
-          The pairing code, who is pairing, and optionally the media server credential the player
-          should use on its own behalf.
+        description: Who is pairing, and the controller's share.
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/PairRequest'
-            examples:
-              minimal:
-                summary: Pair without provisioning a media server.
-                value:
-                  code: '19524002'
-                  controllerId: phone-1
-                  controllerName: pixel 8
-              provisioned:
-                summary: Pair and hand the player its own Jellyfin credential.
-                value:
-                  code: '19524002'
-                  controllerId: phone-1
-                  controllerName: pixel 9
-                  mediaServer:
-                    accessToken: 3d9f0c1b7a5e4826
-                    baseUrl: http://jellyfin.local:8096
-                    deviceId: atolla-4f3c9a1de8b27065-8b1f2c3d4e5f6071
-                    serverId: 7e0a5b9c2d4f8613
-                    userId: 8b1f2c3d4e5f6071
+            example:
+              controllerId: phone-1
+              controllerName: pixel 8
+              sessionId: 5a0c3e9f71b24d68a1e7c2b9f4038d56
+              share: e2f2ae0a6abc4e71a884a961c500515f58e30b6aa582dd8db6a65945e08d2d76
       responses:
         '200':
-          description: Paired. The token authenticates every later request.
+          description: The player's share. Pairing finishes with `POST /pair/confirm`.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PairAccepted'
+                $ref: '#/components/schemas/PairStarted'
               example:
-                token: 7c1e5a9b3d8f204617ca0be9352d8f7461a0c3d95e28b7f4016cad3928bf5e7d
+                share: 6a493210f7499cd17fecb510ae0cea23a110e8d5b901f8acadd3095c73a3b919
         '400':
           $ref: '#/components/responses/PairBadRequest'
         '401':
@@ -182,11 +160,64 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyAttempts'
         '500':
-          $ref: '#/components/responses/HandlerFailed'
+          $ref: '#/components/responses/PairFailed'
         '503':
           $ref: '#/components/responses/Unavailable'
-        '504':
-          $ref: '#/components/responses/HandlerTimeout'
+
+  /pair/confirm:
+    post:
+      operationId: pairConfirm
+      tags: [pairing]
+      security: []
+      x-lint-ignore:
+        - owasp-protection-global-unsafe-strict
+        - owasp-protection-global-unsafe
+      summary: Finish pairing.
+      description: |
+        Step 2 of 2. Each side proves it used the same code. The controller sends its confirmation
+        first. If it's right, the player saves the controller and answers with its own
+        confirmation. The controller keeps the token only if that answer is the one it expected.
+
+        Both sides work out the token for themselves, so it's never sent. It signs every later
+        request.
+
+        A confirm uses up the attempt, whether it's right or wrong. Bodies are capped at 4 KiB and
+        must declare a `Content-Length`.
+      parameters:
+        - $ref: '#/components/parameters/ApiVersion'
+      requestBody:
+        required: true
+        description: The attempt to finish, and the controller's confirmation.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PairConfirmRequest'
+            example:
+              confirmation: 3f8a1c0e5b7d2946a1c3e5f7092b4d6f8a0c2e4b6d8f1a3c5e7092b4d6f8a1c3e5f7092b4d6f8a0c2e4b6d8f1a3c5e7092b4d6f8a1c3e5f7092b4d6f8a0c2e4b
+              sessionId: 5a0c3e9f71b24d68a1e7c2b9f4038d56
+      responses:
+        '200':
+          description: Paired. Keep the token only if `confirmation` matches yours.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PairConfirmed'
+              example:
+                confirmation: 9c2e4b6d8f1a3c5e7092b4d6f8a0c2e4b6d8f1a3c5e7092b4d6f8a1c3e5f7092b4d6f8a0c2e4b6d8f1a3c5e7092b4d6f8a1c3e5f7092b4d6f8a0c2e4b6d8f1a3
+        '400':
+          $ref: '#/components/responses/PairBadRequest'
+        '401':
+          $ref: '#/components/responses/InvalidPairingCode'
+        '409':
+          $ref: '#/components/responses/PairingUnknown'
+        '411':
+          $ref: '#/components/responses/LengthRequired'
+        '413':
+          $ref: '#/components/responses/BodyTooLarge'
+        '417':
+          $ref: '#/components/responses/ExpectationFailed'
+        '500':
+          $ref: '#/components/responses/HandlerFailed'
 
   /media-server:
     put:
@@ -197,9 +228,10 @@ paths:
         - owasp-protection-global-unsafe
       summary: Give the player a media server credential to use on its own behalf.
       description: |
-        The same credential `POST /pair` may carry, pushed by a controller that's already paired.
-        The player keeps credentials in memory and never writes them to disk, so a restarted player
-        has none until a controller pushes one again.
+        It's a Jellyfin token the controller mints for this player, not the user's own session
+        token, so a compromised speaker costs one revocable credential. The player keeps
+        credentials in memory and never writes them to disk, so a restarted player has none until
+        a controller pushes one again.
 
         A controller learns it needs to push by reading `/state`. `sourceHealth.mediaServerUsers`
         lists the accounts the player holds a credential for, and a controller that doesn't find
@@ -622,8 +654,8 @@ components:
       in: header
       name: Atolla-Signature
       description: |
-        Signed with the token `POST /pair` returned. The token itself is never sent. The player
-        checks this header before it reads the body.
+        Signed with the token both sides worked out during pairing. The token itself is never
+        sent. The player checks this header before it reads the body.
 
         Format, exactly: `boot=<32 hex>, time=<ms>, nonce=<32 hex>, body=<64 hex>, mac=<64 hex>`.
         Lowercase hex, no leading zeros in `time`.
@@ -729,6 +761,7 @@ components:
             - not_implemented
             - not_in_window
             - pairing_locked
+            - pairing_unknown
             - replayed_request
             - stale_request
             - too_many_attempts
@@ -908,22 +941,11 @@ components:
     PairRequest:
       type: object
       description: |
-        `pair.zig` enforces every length cap here before the request crosses the bridge. It ignores
-        an unknown member, so a v1 daemon doesn't refuse a body a newer controller added a field
-        to.
-      required: [code, controllerId, controllerName]
+        `pair.zig` checks every cap here before answering. It ignores an unknown member, so a v1
+        daemon doesn't refuse a body a newer controller added a field to.
+      required: [controllerId, controllerName, sessionId, share]
       additionalProperties: true
       properties:
-        code:
-          type: string
-          minLength: 8
-          maxLength: 8
-          pattern: '^\d{8}$'
-          description: |
-            The player's pairing code. The daemon ignores whitespace, so the spaced form the
-            player prints works too. It enforces only a 32-byte cap here, so a code of the wrong
-            shape is a `401`, not a `400`, and the caller learns nothing about it.
-          examples: ['19524002']
         controllerId:
           type: string
           minLength: 1
@@ -941,23 +963,67 @@ components:
             Shown to the user when they review what's paired. It may be empty, but a body without
             it is refused.
           examples: ['pixel 8']
-        mediaServer:
-          $ref: '#/components/schemas/MediaServer'
+        sessionId:
+          $ref: '#/components/schemas/PairingSessionId'
+        share:
+          $ref: '#/components/schemas/PairingShare'
 
-    PairAccepted:
+    PairStarted:
       type: object
-      description: The credential the controller sends on every later request.
-      required: [token]
+      description: The player's share.
+      required: [share]
       additionalProperties: false
       properties:
-        token:
-          type: string
-          pattern: '^[0-9a-f]{64}$'
-          description: |
-            256 bits of entropy, hex encoded. Nothing types this, so it shares no shape with the
-            pairing code.
-          examples:
-            - 7c1e5a9b3d8f204617ca0be9352d8f7461a0c3d95e28b7f4016cad3928bf5e7d
+        share:
+          $ref: '#/components/schemas/PairingShare'
+
+    PairConfirmRequest:
+      type: object
+      description: |
+        The attempt to finish, and the controller's confirmation. An unknown member is ignored.
+      required: [confirmation, sessionId]
+      additionalProperties: true
+      properties:
+        confirmation:
+          $ref: '#/components/schemas/PairingConfirmation'
+        sessionId:
+          $ref: '#/components/schemas/PairingSessionId'
+
+    PairConfirmed:
+      type: object
+      description: The player's confirmation.
+      required: [confirmation]
+      additionalProperties: false
+      properties:
+        confirmation:
+          $ref: '#/components/schemas/PairingConfirmation'
+
+    PairingConfirmation:
+      type: string
+      minLength: 128
+      maxLength: 128
+      pattern: '^[0-9a-f]{128}$'
+      description: Proof that the sender used the same pairing code, as lowercase hex.
+      examples:
+        - 3f8a1c0e5b7d2946a1c3e5f7092b4d6f8a0c2e4b6d8f1a3c5e7092b4d6f8a1c3e5f7092b4d6f8a0c2e4b6d8f1a3c5e7092b4d6f8a1c3e5f7092b4d6f8a0c2e4b
+
+    PairingSessionId:
+      type: string
+      minLength: 32
+      maxLength: 32
+      pattern: '^[0-9a-f]{32}$'
+      description: 16 random bytes the controller picks for one pairing, as lowercase hex.
+      examples: [5a0c3e9f71b24d68a1e7c2b9f4038d56]
+
+    PairingShare:
+      type: string
+      minLength: 64
+      maxLength: 64
+      pattern: '^[0-9a-f]{64}$'
+      description: |
+        A value made from the pairing code, as lowercase hex. It can't be turned back into the
+        code.
+      examples: [e2f2ae0a6abc4e71a884a961c500515f58e30b6aa582dd8db6a65945e08d2d76]
 
     StreamKey:
       type: string
@@ -1692,6 +1758,12 @@ components:
         code: not_in_window
         status: 409
         title: not in window
+    pairingUnknown:
+      description: No pairing attempt with this session id is waiting for this address.
+      value:
+        code: pairing_unknown
+        status: 409
+        title: pairing unknown
     mediaServerUserMismatch:
       description: The media server says the pushed token isn't valid for the account it names.
       value:
@@ -1699,7 +1771,7 @@ components:
         status: 422
         title: media server user mismatch
     pairingLocked:
-      description: Too many wrong pairing codes, so pairing is locked until the player restarts.
+      description: Too many failed pairing attempts, so pairing is locked until the player restarts.
       value:
         code: pairing_locked
         status: 423
@@ -1766,7 +1838,7 @@ components:
         status: 417
         title: expectation failed
     tooManyAttempts:
-      description: Too many wrong pairing codes from this address, so it has to wait.
+      description: Too many failed pairing attempts from this address, so it has to wait.
       value:
         code: too_many_attempts
         retryAfterSeconds: 1
@@ -1828,9 +1900,8 @@ components:
 
     PairBadRequest:
       description: |
-        As `BadRequest`, plus `malformed_body` for a body that is not JSON, is missing a member, or
-        carries one past its cap. The pairing code is not consulted, and the attempt counts against
-        this caller's address only.
+        As `BadRequest`, plus `malformed_body` for a body that isn't JSON, is missing a member, or
+        has one of the wrong length. `/pair` also answers it for a share that isn't valid.
       content:
         application/problem+json:
           schema:
@@ -1999,9 +2070,21 @@ components:
             invalidPairingCode:
               $ref: '#/components/examples/invalidPairingCode'
 
+    PairingUnknown:
+      description: |
+        No attempt with this `sessionId` is waiting for this address. It expired after 60 seconds,
+        an earlier confirm used it, or another address started it. Start again with `POST /pair`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            pairingUnknown:
+              $ref: '#/components/examples/pairingUnknown'
+
     PairingLocked:
       description: |
-        Ten wrong pairing codes since the last success, so the player won't pair until it
+        Ten pairing attempts have failed since the last success, so the player won't pair until it
         restarts. Controllers that are already paired keep working.
       content:
         application/problem+json:
@@ -2010,6 +2093,16 @@ components:
           examples:
             pairingLocked:
               $ref: '#/components/examples/pairingLocked'
+
+    PairFailed:
+      description: The player couldn't get the random bytes it needs for its share.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            internalError:
+              $ref: '#/components/examples/internalError'
 
     InvalidToken:
       description: |
@@ -2096,8 +2189,8 @@ components:
     BodyTooLarge:
       description: |
         The declared `Content-Length` is over the route's cap, so the body was never read.
-        `GET /hello` takes no body. `/pair`, `/media-server`, `/state` and `/stream-key` take up
-        to 4 KiB, and `PUT /media` 8 KiB. `/command` takes 1 MiB, because a `setQueue` carries the
+        `GET /hello` takes no body. `/pair`, `/pair/confirm`, `/media-server`, `/state` and
+        `/stream-key` take up to 4 KiB, and `PUT /media` 8 KiB. `/command` takes 1 MiB, because a `setQueue` carries the
         whole queue. `PUT /media/{trackId}` is capped by the media cache size instead.
       content:
         application/problem+json:
@@ -2122,7 +2215,7 @@ components:
 
     TooManyAttempts:
       description: |
-        Too many wrong pairing codes from this address, so it has to wait before trying again.
+        Too many failed pairing attempts from this address, so it has to wait before trying again.
       headers:
         Retry-After:
           $ref: '#/components/headers/RetryAfter'
@@ -2150,7 +2243,7 @@ components:
     Unavailable:
       description: |
         The request could not be handed to TypeScript: nothing is attached to answer, or every
-        bridge slot was in use.
+        bridge slot was in use. `/pair` also answers it before the player knows its own id.
       content:
         application/problem+json:
           schema:

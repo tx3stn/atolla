@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { ControllerCrypto, PairingKeys } from './ControllerCrypto';
-import {
-	type PairConfirmRequest,
-	type PairingClient,
-	type PairRequest,
-	pairController,
-} from './ControllerPairing';
-import type { Problem } from './generated';
+import { type PairingClient, pairController } from './ControllerPairing';
+import type { PairConfirmRequest, PairRequest, Problem } from './generated';
 import type { PlayerAnswer } from './PlayerClient';
 
 const PAIRING = {

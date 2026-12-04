@@ -2,11 +2,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import type { PairAccepted, Problem } from 'atolla_sync/src/api/generated';
+import type { Problem } from 'atolla_sync/src/api/generated';
 import { PlayerClient } from 'atolla_sync/src/api/PlayerClient';
 import { SpeakerSigner } from 'atolla_sync/src/api/SpeakerSigner';
 import { Cli, type Daemon, pairingCode } from './cli';
 import { controllerCrypto } from './controller-crypto';
+import { pairedToken } from './paired';
 import { FetchTransport } from './transport';
 
 // away from the 45889 default and from the sibling suites, so neither a daemon left running on
@@ -54,8 +55,7 @@ describe('signed requests', () => {
 		signer = new SpeakerSigner(controllerCrypto, Date.now);
 		client = new PlayerClient(BASE_URL, new FetchTransport(), signer);
 
-		const paired = await client.pair({ code, controllerId: 'phone-1', controllerName: 'pixel 8' });
-		token = (paired.json as PairAccepted).token;
+		token = await pairedToken(client, code);
 
 		expect((await client.state(token)).status).toBe(200);
 	});

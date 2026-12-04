@@ -179,6 +179,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 				}),
 				this.speakerSigner,
 			),
+		crypto: controllerCrypto,
 		deviceName: () => this.sessionManager.getEffectiveDeviceName(),
 		networkTransport: () => this.networkStatus.getTransport(),
 		provisioning: {

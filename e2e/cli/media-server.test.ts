@@ -10,12 +10,13 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import type { MediaServer, PairAccepted, StateSnapshot } from 'atolla_sync/src/api/generated';
+import type { MediaServer, StateSnapshot } from 'atolla_sync/src/api/generated';
 import { PlayerClient } from 'atolla_sync/src/api/PlayerClient';
 import { SpeakerSigner } from 'atolla_sync/src/api/SpeakerSigner';
 import { Cli, type Daemon, pairingCode } from './cli';
 import { controllerCrypto } from './controller-crypto';
 import { type FakeJellyfin, startJellyfin } from './jellyfin';
+import { pairedToken } from './paired';
 import { FetchTransport } from './transport';
 
 // away from the 45889 default and from the sibling suites, so neither a daemon left running on
@@ -45,7 +46,6 @@ function filesUnder(directory: string): Array<string> {
 describe('PUT /media-server', () => {
 	let cli: Cli;
 	let client: PlayerClient;
-	let code: string;
 	let daemon: Daemon;
 	let dataDir: string;
 	let dir: string;
@@ -71,7 +71,7 @@ describe('PUT /media-server', () => {
 	}
 
 	async function pair(): Promise<void> {
-		code = pairingCode(cli.pair().stdout);
+		const code = pairingCode(cli.pair().stdout);
 		daemon = await cli.run();
 		client = new PlayerClient(
 			`http://127.0.0.1:${PORT}`,
@@ -79,8 +79,7 @@ describe('PUT /media-server', () => {
 			new SpeakerSigner(controllerCrypto, Date.now),
 		);
 
-		const paired = await client.pair({ code, controllerId: 'phone-1', controllerName: 'pixel 8' });
-		token = (paired.json as PairAccepted).token;
+		token = await pairedToken(client, code);
 	}
 
 	beforeEach(async () => {
@@ -111,32 +110,6 @@ describe('PUT /media-server', () => {
 		await daemon.stop();
 		await jellyfin.stop();
 		rmSync(dir, { force: true, recursive: true });
-	});
-
-	// `POST /pair` provisions in one step, so the push is for a player that is already paired.
-	it('holds a credential the pairing itself carried', async () => {
-		await client.pair({
-			code,
-			controllerId: 'phone-2',
-			controllerName: 'pixel 9',
-			mediaServer: credential('u1'),
-		});
-
-		expect(await provisioned()).toEqual(['u1']);
-	});
-
-	// Losing the pairing over a bad credential would leave the controller nothing to re-push with.
-	it('still pairs when the credential the pairing carried does not check out', async () => {
-		const paired = await client.pair({
-			code,
-			controllerId: 'phone-2',
-			controllerName: 'pixel 9',
-			mediaServer: { ...credential('u1'), accessToken: 'revoked-a-while-ago' }, // mobsf-ignore: js_hardcoded_secret
-		});
-
-		expect(paired.status).toBe(200);
-		expect((paired.json as PairAccepted).token).toBeTruthy();
-		expect(await provisioned()).toEqual([]);
 	});
 
 	it('holds a pushed credential and says so in the snapshot', async () => {

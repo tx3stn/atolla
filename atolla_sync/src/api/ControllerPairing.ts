@@ -1,27 +1,13 @@
 import type { ControllerCrypto } from './ControllerCrypto';
-import type { Problem } from './generated';
+import type {
+	PairConfirmed,
+	PairConfirmRequest,
+	PairRequest,
+	PairStarted,
+	Problem,
+} from './generated';
 import type { PlayerAnswer } from './PlayerClient';
 import type { PendingRequest } from './Transport';
-
-export interface PairRequest {
-	controllerId: string;
-	controllerName: string;
-	sessionId: string;
-	share: string;
-}
-
-export interface PairStarted {
-	share: string;
-}
-
-export interface PairConfirmRequest {
-	confirmation: string;
-	sessionId: string;
-}
-
-export interface PairConfirmed {
-	confirmation: string;
-}
 
 export interface PairingClient {
 	pairConfirm(body: PairConfirmRequest): PendingRequest<PlayerAnswer<PairConfirmed | Problem>>;

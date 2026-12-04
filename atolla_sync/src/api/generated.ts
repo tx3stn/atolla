@@ -40,24 +40,46 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Trade the player's pairing code for a controller token.
-         * @description The server compares the code, so a wrong one never reaches TypeScript. It ignores
-         *     whitespace, so a controller can send the code spaced the way the player prints it. A daemon
-         *     with no code set up refuses every attempt.
+         * Start pairing.
+         * @description Step 1 of 2. The controller sends a share made from the pairing code, and the player answers
+         *     with its own. Neither share gives away the code. Send `POST /pair/confirm` from the same
+         *     address within 60 seconds.
          *
-         *     The body may carry a media server credential for the player to use. It's a Jellyfin token
-         *     the controller mints for this player, not the user's own session token, so a compromised
-         *     speaker costs one revocable credential.
+         *     Every start counts as a failed attempt until a confirm succeeds. After three failures, an
+         *     address has to wait (`429`). After ten from any address, pairing locks (`423`) until the
+         *     player restarts.
          *
          *     Bodies are capped at 4 KiB and must declare a `Content-Length`.
-         *
-         *     Wrong codes are throttled per caller address. After three, the player holds that address
-         *     for 1 second, answering `429` with `Retry-After`. Each further wrong code doubles the hold
-         *     (2 seconds, then 4) up to 60. A throttled attempt counts for nothing, so retrying early
-         *     doesn't extend the hold. After ten wrong codes from any address, pairing locks (`423`)
-         *     until the player restarts. A successful pair clears both counts.
          */
         post: operations["pair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pair/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish pairing.
+         * @description Step 2 of 2. Each side proves it used the same code. The controller sends its confirmation
+         *     first. If it's right, the player saves the controller and answers with its own
+         *     confirmation. The controller keeps the token only if that answer is the one it expected.
+         *
+         *     Both sides work out the token for themselves, so it's never sent. It signs every later
+         *     request.
+         *
+         *     A confirm uses up the attempt, whether it's right or wrong. Bodies are capped at 4 KiB and
+         *     must declare a `Content-Length`.
+         */
+        post: operations["pairConfirm"];
         delete?: never;
         options?: never;
         head?: never;
@@ -74,9 +96,10 @@ export interface paths {
         get?: never;
         /**
          * Give the player a media server credential to use on its own behalf.
-         * @description The same credential `POST /pair` may carry, pushed by a controller that's already paired.
-         *     The player keeps credentials in memory and never writes them to disk, so a restarted player
-         *     has none until a controller pushes one again.
+         * @description It's a Jellyfin token the controller mints for this player, not the user's own session
+         *     token, so a compromised speaker costs one revocable credential. The player keeps
+         *     credentials in memory and never writes them to disk, so a restarted player has none until
+         *     a controller pushes one again.
          *
          *     A controller learns it needs to push by reading `/state`. `sourceHealth.mediaServerUsers`
          *     lists the accounts the player holds a credential for, and a controller that doesn't find
@@ -307,7 +330,7 @@ export interface components {
              * @example invalid_pairing_code
              * @enum {string}
              */
-            code: "body_too_large" | "busy" | "expectation_failed" | "handler_timeout" | "headers_too_large" | "incomplete_body" | "insufficient_storage" | "internal" | "invalid_pairing_code" | "invalid_token" | "length_required" | "malformed_body" | "media_server_id_mismatch" | "media_server_user_mismatch" | "method_not_allowed" | "not_found" | "not_implemented" | "not_in_window" | "pairing_locked" | "replayed_request" | "stale_request" | "too_many_attempts" | "unavailable" | "unsupported_api_version";
+            code: "body_too_large" | "busy" | "expectation_failed" | "handler_timeout" | "headers_too_large" | "incomplete_body" | "insufficient_storage" | "internal" | "invalid_pairing_code" | "invalid_token" | "length_required" | "malformed_body" | "media_server_id_mismatch" | "media_server_user_mismatch" | "method_not_allowed" | "not_found" | "not_implemented" | "not_in_window" | "pairing_locked" | "pairing_unknown" | "replayed_request" | "stale_request" | "too_many_attempts" | "unavailable" | "unsupported_api_version";
             /**
              * @description Rarely sent, because naming the field that failed would tell a stranger on the LAN
              *     posting to `/pair` what to fix. Printable ASCII, and short: the whole rendered problem
@@ -446,18 +469,10 @@ export interface components {
             [key: string]: unknown;
         };
         /**
-         * @description `pair.zig` enforces every length cap here before the request crosses the bridge. It ignores
-         *     an unknown member, so a v1 daemon doesn't refuse a body a newer controller added a field
-         *     to.
+         * @description `pair.zig` checks every cap here before answering. It ignores an unknown member, so a v1
+         *     daemon doesn't refuse a body a newer controller added a field to.
          */
         PairRequest: {
-            /**
-             * @description The player's pairing code. The daemon ignores whitespace, so the spaced form the
-             *     player prints works too. It enforces only a 32-byte cap here, so a code of the wrong
-             *     shape is a `401`, not a `400`, and the caller learns nothing about it.
-             * @example 19524002
-             */
-            code: string;
             /**
              * @description Stable per controller. Pairing again under an id the player already knows replaces that
              *     record, and the old token stops working.
@@ -470,19 +485,42 @@ export interface components {
              * @example pixel 8
              */
             controllerName: string;
-            mediaServer?: components["schemas"]["MediaServer"];
+            sessionId: components["schemas"]["PairingSessionId"];
+            share: components["schemas"]["PairingShare"];
         } & {
             [key: string]: unknown;
         };
-        /** @description The credential the controller sends on every later request. */
-        PairAccepted: {
-            /**
-             * @description 256 bits of entropy, hex encoded. Nothing types this, so it shares no shape with the
-             *     pairing code.
-             * @example 7c1e5a9b3d8f204617ca0be9352d8f7461a0c3d95e28b7f4016cad3928bf5e7d
-             */
-            token: string;
+        /** @description The player's share. */
+        PairStarted: {
+            share: components["schemas"]["PairingShare"];
         };
+        /** @description The attempt to finish, and the controller's confirmation. An unknown member is ignored. */
+        PairConfirmRequest: {
+            confirmation: components["schemas"]["PairingConfirmation"];
+            sessionId: components["schemas"]["PairingSessionId"];
+        } & {
+            [key: string]: unknown;
+        };
+        /** @description The player's confirmation. */
+        PairConfirmed: {
+            confirmation: components["schemas"]["PairingConfirmation"];
+        };
+        /**
+         * @description Proof that the sender used the same pairing code, as lowercase hex.
+         * @example 3f8a1c0e5b7d2946a1c3e5f7092b4d6f8a0c2e4b6d8f1a3c5e7092b4d6f8a1c3e5f7092b4d6f8a0c2e4b6d8f1a3c5e7092b4d6f8a1c3e5f7092b4d6f8a0c2e4b
+         */
+        PairingConfirmation: string;
+        /**
+         * @description 16 random bytes the controller picks for one pairing, as lowercase hex.
+         * @example 5a0c3e9f71b24d68a1e7c2b9f4038d56
+         */
+        PairingSessionId: string;
+        /**
+         * @description A value made from the pairing code, as lowercase hex. It can't be turned back into the
+         *     code.
+         * @example e2f2ae0a6abc4e71a884a961c500515f58e30b6aa582dd8db6a65945e08d2d76
+         */
+        PairingShare: string;
         /**
          * @description 256 bits of entropy, hex encoded, that a source's audio stream admits members with. The
          *     player holds it in memory only and makes a new one each time it starts.
@@ -1042,9 +1080,8 @@ export interface components {
             };
         };
         /**
-         * @description As `BadRequest`, plus `malformed_body` for a body that is not JSON, is missing a member, or
-         *     carries one past its cap. The pairing code is not consulted, and the attempt counts against
-         *     this caller's address only.
+         * @description As `BadRequest`, plus `malformed_body` for a body that isn't JSON, is missing a member, or
+         *     has one of the wrong length. `/pair` also answers it for a share that isn't valid.
          */
         PairBadRequest: {
             headers: {
@@ -1195,10 +1232,31 @@ export interface components {
             };
         };
         /**
-         * @description Ten wrong pairing codes since the last success, so the player won't pair until it
+         * @description No attempt with this `sessionId` is waiting for this address. It expired after 60 seconds,
+         *     an earlier confirm used it, or another address started it. Start again with `POST /pair`.
+         */
+        PairingUnknown: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /**
+         * @description Ten pairing attempts have failed since the last success, so the player won't pair until it
          *     restarts. Controllers that are already paired keep working.
          */
         PairingLocked: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The player couldn't get the random bytes it needs for its share. */
+        PairFailed: {
             headers: {
                 [name: string]: unknown;
             };
@@ -1283,8 +1341,8 @@ export interface components {
         };
         /**
          * @description The declared `Content-Length` is over the route's cap, so the body was never read.
-         *     `GET /hello` takes no body. `/pair`, `/media-server`, `/state` and `/stream-key` take up
-         *     to 4 KiB, and `PUT /media` 8 KiB. `/command` takes 1 MiB, because a `setQueue` carries the
+         *     `GET /hello` takes no body. `/pair`, `/pair/confirm`, `/media-server`, `/state` and
+         *     `/stream-key` take up to 4 KiB, and `PUT /media` 8 KiB. `/command` takes 1 MiB, because a `setQueue` carries the
          *     whole queue. `PUT /media/{trackId}` is capped by the media cache size instead.
          */
         BodyTooLarge: {
@@ -1308,7 +1366,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description Too many wrong pairing codes from this address, so it has to wait before trying again. */
+        /** @description Too many failed pairing attempts from this address, so it has to wait before trying again. */
         TooManyAttempts: {
             headers: {
                 "Retry-After": components["headers"]["RetryAfter"];
@@ -1332,7 +1390,7 @@ export interface components {
         };
         /**
          * @description The request could not be handed to TypeScript: nothing is attached to answer, or every
-         *     bridge slot was in use.
+         *     bridge slot was in use. `/pair` also answers it before the player knows its own id.
          */
         Unavailable: {
             headers: {
@@ -1399,7 +1457,12 @@ export type Hello = components['schemas']['Hello'];
 export type UserId = components['schemas']['UserId'];
 export type MediaServer = components['schemas']['MediaServer'];
 export type PairRequest = components['schemas']['PairRequest'];
-export type PairAccepted = components['schemas']['PairAccepted'];
+export type PairStarted = components['schemas']['PairStarted'];
+export type PairConfirmRequest = components['schemas']['PairConfirmRequest'];
+export type PairConfirmed = components['schemas']['PairConfirmed'];
+export type PairingConfirmation = components['schemas']['PairingConfirmation'];
+export type PairingSessionId = components['schemas']['PairingSessionId'];
+export type PairingShare = components['schemas']['PairingShare'];
 export type StreamKey = components['schemas']['StreamKey'];
 export type StreamKeyAnswer = components['schemas']['StreamKeyAnswer'];
 export type TrackId = components['schemas']['TrackId'];
@@ -1444,7 +1507,9 @@ export type ResponseMediaLargerThanCache = components['responses']['MediaLargerT
 export type ResponseMediaCacheFull = components['responses']['MediaCacheFull'];
 export type ResponseMediaWriteFailed = components['responses']['MediaWriteFailed'];
 export type ResponseInvalidPairingCode = components['responses']['InvalidPairingCode'];
+export type ResponsePairingUnknown = components['responses']['PairingUnknown'];
 export type ResponsePairingLocked = components['responses']['PairingLocked'];
+export type ResponsePairFailed = components['responses']['PairFailed'];
 export type ResponseInvalidToken = components['responses']['InvalidToken'];
 export type ResponseNotFound = components['responses']['NotFound'];
 export type ResponseMethodNotAllowed = components['responses']['MethodNotAllowed'];
@@ -1513,17 +1578,22 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        /**
-         * @description The pairing code, who is pairing, and optionally the media server credential the player
-         *     should use on its own behalf.
-         */
+        /** @description Who is pairing, and the controller's share. */
         requestBody: {
             content: {
+                /**
+                 * @example {
+                 *       "controllerId": "phone-1",
+                 *       "controllerName": "pixel 8",
+                 *       "sessionId": "5a0c3e9f71b24d68a1e7c2b9f4038d56",
+                 *       "share": "e2f2ae0a6abc4e71a884a961c500515f58e30b6aa582dd8db6a65945e08d2d76"
+                 *     }
+                 */
                 "application/json": components["schemas"]["PairRequest"];
             };
         };
         responses: {
-            /** @description Paired. The token authenticates every later request. */
+            /** @description The player's share. Pairing finishes with `POST /pair/confirm`. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1531,10 +1601,10 @@ export interface operations {
                 content: {
                     /**
                      * @example {
-                     *       "token": "7c1e5a9b3d8f204617ca0be9352d8f7461a0c3d95e28b7f4016cad3928bf5e7d"
+                     *       "share": "6a493210f7499cd17fecb510ae0cea23a110e8d5b901f8acadd3095c73a3b919"
                      *     }
                      */
-                    "application/json": components["schemas"]["PairAccepted"];
+                    "application/json": components["schemas"]["PairStarted"];
                 };
             };
             400: components["responses"]["PairBadRequest"];
@@ -1544,9 +1614,59 @@ export interface operations {
             417: components["responses"]["ExpectationFailed"];
             423: components["responses"]["PairingLocked"];
             429: components["responses"]["TooManyAttempts"];
-            500: components["responses"]["HandlerFailed"];
+            500: components["responses"]["PairFailed"];
             503: components["responses"]["Unavailable"];
-            504: components["responses"]["HandlerTimeout"];
+        };
+    };
+    pairConfirm: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description The version of this contract the caller speaks. Absent means 1, so a bare `curl` works.
+                 *     Spaces and tabs around the number are ignored. Any other value, including one that isn't a
+                 *     whole number, is refused with `unsupported_api_version`, whose `supported` member lists
+                 *     what the daemon speaks. `GET /hello` answers any version.
+                 */
+                "Atolla-API-Version"?: components["parameters"]["ApiVersion"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The attempt to finish, and the controller's confirmation. */
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "confirmation": "3f8a1c0e5b7d2946a1c3e5f7092b4d6f8a0c2e4b6d8f1a3c5e7092b4d6f8a1c3e5f7092b4d6f8a0c2e4b6d8f1a3c5e7092b4d6f8a1c3e5f7092b4d6f8a0c2e4b",
+                 *       "sessionId": "5a0c3e9f71b24d68a1e7c2b9f4038d56"
+                 *     }
+                 */
+                "application/json": components["schemas"]["PairConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description Paired. Keep the token only if `confirmation` matches yours. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "confirmation": "9c2e4b6d8f1a3c5e7092b4d6f8a0c2e4b6d8f1a3c5e7092b4d6f8a1c3e5f7092b4d6f8a0c2e4b6d8f1a3c5e7092b4d6f8a1c3e5f7092b4d6f8a0c2e4b6d8f1a3"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PairConfirmed"];
+                };
+            };
+            400: components["responses"]["PairBadRequest"];
+            401: components["responses"]["InvalidPairingCode"];
+            409: components["responses"]["PairingUnknown"];
+            411: components["responses"]["LengthRequired"];
+            413: components["responses"]["BodyTooLarge"];
+            417: components["responses"]["ExpectationFailed"];
+            500: components["responses"]["HandlerFailed"];
         };
     };
     pushMediaServer: {

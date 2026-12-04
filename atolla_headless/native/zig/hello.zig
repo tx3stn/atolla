@@ -2,7 +2,7 @@ const std = @import("std");
 
 const content_type: std.http.Header = .{ .name = "content-type", .value = "application/json" };
 
-const max_body_bytes = 1024;
+pub const max_body_bytes = 1024;
 
 var body: [max_body_bytes]u8 = undefined;
 var body_len: usize = 0;
@@ -16,6 +16,17 @@ pub fn set(bytes: []const u8) SetError!void {
 
     @memcpy(body[0..bytes.len], bytes);
     body_len = bytes.len;
+}
+
+pub fn playerId(scratch: []u8) ?[]const u8 {
+    var fixed: std.heap.FixedBufferAllocator = .init(scratch);
+
+    const parsed = std.json.parseFromSliceLeaky(struct { id: []const u8 }, fixed.allocator(), body[0..body_len], .{
+        .allocate = .alloc_if_needed,
+        .ignore_unknown_fields = true,
+    }) catch return null;
+
+    return parsed.id;
 }
 
 pub fn respond(request: *std.http.Server.Request) !void {
@@ -37,6 +48,23 @@ test "hello: replacing a longer body leaves none of it behind" {
     try set("{}");
 
     try testing.expectEqualStrings("{}", body[0..body_len]);
+}
+
+test "hello: reads the player's id from the body it serves" {
+    try set("{\"apiVersions\":[1],\"id\":\"fedcba9876543210\",\"name\":\"Kitchen\"}");
+    defer set("") catch unreachable;
+
+    var scratch: [max_body_bytes]u8 = undefined;
+
+    try testing.expectEqualStrings("fedcba9876543210", playerId(&scratch).?);
+}
+
+test "hello: has no player id before a body is set" {
+    try set("");
+
+    var scratch: [max_body_bytes]u8 = undefined;
+
+    try testing.expectEqual(null, playerId(&scratch));
 }
 
 test "hello: refuses a body it cannot store" {

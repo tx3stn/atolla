@@ -4,7 +4,7 @@ import type { Answer, HttpServer } from './Http';
 import { type CommandDeps, handleCommand } from './routes/Command';
 import { handleMedia, type MediaDeps } from './routes/Media';
 import { handleMediaServer, type MediaServerDeps } from './routes/MediaServer';
-import { handlePair, type PairDeps } from './routes/Pair';
+import { handlePairConfirm, type PairConfirmDeps } from './routes/PairConfirm';
 import { handleState, type StateDeps } from './routes/State';
 
 export const ROUTE = {
@@ -12,7 +12,7 @@ export const ROUTE = {
 	hello: 0,
 	media: 8,
 	mediaServer: 4,
-	pair: 1,
+	pairConfirm: 9,
 	state: 3,
 	streamKey: 6,
 } as const;
@@ -21,7 +21,7 @@ export interface ServerDeps {
 	command: CommandDeps;
 	media: MediaDeps;
 	mediaServer: MediaServerDeps;
-	pair: PairDeps;
+	pairConfirm: PairConfirmDeps;
 	state: StateDeps;
 	streamKey: string;
 }
@@ -45,8 +45,8 @@ export function attachServer(httpServer: HttpServer, deps: ServerDeps): void {
 				answer = handleMediaServer(deps.mediaServer, body);
 				break;
 
-			case ROUTE.pair:
-				answer = handlePair(deps.pair, body);
+			case ROUTE.pairConfirm:
+				answer = handlePairConfirm(deps.pairConfirm, body);
 				break;
 
 			case ROUTE.state:

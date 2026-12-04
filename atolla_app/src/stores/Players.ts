@@ -1,11 +1,12 @@
 import { getLogger } from 'atolla_core/src/services/Logger';
 import { InMemoryKeyValueStore, type KeyValueStore } from 'atolla_core/src/stores/KeyValueStore';
 import { InternalError } from 'atolla_core/src/utils/Errors';
+import type { ControllerCrypto } from 'atolla_sync/src/api/ControllerCrypto';
+import { pairController } from 'atolla_sync/src/api/ControllerPairing';
 import type {
 	Hello,
 	MediaServer,
 	MemberSource,
-	PairAccepted,
 	Problem,
 	StateSnapshot,
 } from 'atolla_sync/src/api/generated';
@@ -51,7 +52,10 @@ interface PersistedPlayerOrder {
 	version: 1;
 }
 
-export type PlayerClientPort = Pick<PlayerClient, 'hello' | 'mediaServer' | 'pair' | 'state'>;
+export type PlayerClientPort = Pick<
+	PlayerClient,
+	'hello' | 'mediaServer' | 'pairConfirm' | 'pairStart' | 'state'
+>;
 
 export type CreatePlayerClient = (baseUrl: string) => PlayerClientPort;
 
@@ -73,6 +77,7 @@ export interface PlayersStoreOptions {
 	controllerId?: () => string;
 	createClient?: CreatePlayerClient;
 	createStatusClient?: CreateStatusClient;
+	crypto?: ControllerCrypto;
 	deviceName?: () => string;
 	networkTransport?: () => NetworkTransport;
 	provisioning?: MediaServerProvisioning;
@@ -123,6 +128,7 @@ export class PlayersStore {
 	private readonly controllerId: () => string;
 	private readonly createClient: CreatePlayerClient | undefined;
 	private readonly createStatusClient: CreateStatusClient | undefined;
+	private readonly crypto: ControllerCrypto | undefined;
 	private readonly deviceName: () => string;
 	private readonly networkTransport: () => NetworkTransport;
 	private readonly provisioning: MediaServerProvisioning | undefined;
@@ -137,6 +143,7 @@ export class PlayersStore {
 		this.controllerId = options.controllerId ?? (() => 'atolla');
 		this.createClient = options.createClient;
 		this.createStatusClient = options.createStatusClient;
+		this.crypto = options.crypto;
 		this.deviceName = options.deviceName ?? (() => '');
 		this.networkTransport = options.networkTransport ?? (() => 'none');
 		this.players = [...(options.seed ?? [])];
@@ -199,24 +206,28 @@ export class PlayersStore {
 			return Promise.reject(new Error('players store was built without a client factory'));
 		}
 
-		const body = {
+		const crypto = this.crypto;
+		if (crypto === undefined) {
+			return Promise.reject(new Error('players store was built without controller crypto'));
+		}
+
+		const pairing = pairController(createClient(player.baseUrl), crypto, {
 			code,
 			controllerId: this.controllerId(),
 			controllerName: this.deviceName(),
-		};
+			playerId: player.id,
+		});
 
-		return Promise.resolve(createClient(player.baseUrl).pair(body)).then(
-			(answer) => {
-				if (answer.status !== 200) {
-					throw refusal(answer.json as Partial<Problem>);
+		return pairing.then(
+			(outcome) => {
+				switch (outcome.kind) {
+					case 'paired':
+						return this.remember(player, outcome.token);
+					case 'refused':
+						throw refusal(outcome.problem);
+					case 'unverified':
+						throw PlayerErrors.NOT_AN_ATOLLA_PLAYER;
 				}
-
-				const { token } = answer.json as Partial<PairAccepted>;
-				if (typeof token !== 'string') {
-					throw PlayerErrors.NOT_AN_ATOLLA_PLAYER;
-				}
-
-				return this.remember(player, token);
 			},
 			() => {
 				throw PlayerErrors.PLAYER_UNREACHABLE;

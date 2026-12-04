@@ -11,6 +11,7 @@ import type { PlayerClientPort } from 'atolla_app/src/stores/Players';
 import { PlayersStore } from 'atolla_app/src/stores/Players';
 import { Preferences } from 'atolla_app/src/stores/Preferences';
 import { PlayersView, type PlayersViewModel } from 'atolla_app/src/ui/views/PlayersView';
+import type { ControllerCrypto } from 'atolla_sync/src/api/ControllerCrypto';
 import type { PlayerAnswer } from 'atolla_sync/src/api/PlayerClient';
 import { componentGetElements } from 'foundation/test/util/componentGetElements';
 import { elementTypeFind } from 'foundation/test/util/elementTypeFind';
@@ -158,12 +159,7 @@ describe('PlayersView', () => {
 						json: { version: 2 },
 						status: 200,
 					}) as ReturnType<PlayerClientPort['mediaServer']>,
-				pair: () =>
-					Promise.resolve({
-						headers: {},
-						json: { token: 'a'.repeat(64) },
-						status: 200,
-					}) as ReturnType<PlayerClientPort['pair']>,
+				...pairsWithCode(),
 				state: () =>
 					Promise.resolve<PlayerAnswer<unknown>>({
 						headers: {},
@@ -171,6 +167,7 @@ describe('PlayersView', () => {
 						status: 200,
 					}) as ReturnType<PlayerClientPort['state']>,
 			}),
+			crypto: pairingCrypto(),
 			seed: [],
 		});
 		const component = renderWithModals(driver, store);
@@ -631,12 +628,7 @@ function provisioningStore(options: { moved?: boolean; push?: number; unreachabl
 							: { code: 'media_server_id_mismatch', status: options.push, title: 'x' },
 					status: options.push ?? 200,
 				}) as ReturnType<PlayerClientPort['mediaServer']>,
-			pair: () =>
-				Promise.resolve({
-					headers: {},
-					json: { token: 'a'.repeat(64) },
-					status: 200,
-				}) as ReturnType<PlayerClientPort['pair']>,
+			...pairsWithCode(),
 			state: () => {
 				asked.push(baseUrl);
 
@@ -651,6 +643,7 @@ function provisioningStore(options: { moved?: boolean; push?: number; unreachabl
 				) as ReturnType<PlayerClientPort['state']>;
 			},
 		}),
+		crypto: pairingCrypto(),
 		provisioning: {
 			mint: (player) =>
 				Promise.resolve({
@@ -666,6 +659,42 @@ function provisioningStore(options: { moved?: boolean; push?: number; unreachabl
 	});
 
 	return { asked, store };
+}
+
+const PLAYER_SHARE = 'player-share';
+const PLAYER_CONFIRMATION = 'player-confirmation';
+
+function pairingCrypto(): ControllerCrypto {
+	return {
+		finishPairing: (_secret, _sessionId, _initiatorShare, responderShare) =>
+			responderShare === PLAYER_SHARE
+				? {
+						initiatorConfirmation: 'controller-confirmation',
+						responderConfirmation: PLAYER_CONFIRMATION,
+						token: 'a'.repeat(64),
+					}
+				: undefined,
+		seal: () => '',
+		signRequest: () => ({ header: '', nonce: '' }),
+		startPairing: () => ({ secret: 'secret', sessionId: 'session', share: 'controller-share' }),
+		unseal: () => undefined,
+		verifyStaleRefusal: () => false,
+	};
+}
+
+function pairsWithCode(): Pick<PlayerClientPort, 'pairConfirm' | 'pairStart'> {
+	return {
+		pairConfirm: () =>
+			Promise.resolve({
+				headers: {},
+				json: { confirmation: PLAYER_CONFIRMATION },
+				status: 200,
+			}) as ReturnType<PlayerClientPort['pairConfirm']>,
+		pairStart: () =>
+			Promise.resolve({ headers: {}, json: { share: PLAYER_SHARE }, status: 200 }) as ReturnType<
+				PlayerClientPort['pairStart']
+			>,
+	};
 }
 
 function recordToasts() {

@@ -5,18 +5,16 @@ import type { HttpServer, RequestHandler } from './Http';
 import { makeMediaServerCredentials } from './MediaServerCredentials';
 import { type MediaServerTransports, VerifyOutcomes } from './MediaServerTransports';
 import { makeQueueOwner } from './QueueOwner';
-import type { RandomBytes } from './Random';
 import { attachServer, ROUTE, type ServerDeps } from './Server';
 import { makeStateVersion } from './StateVersion';
 
-const PAIR_BODY = JSON.stringify({ controllerId: 'c1', controllerName: 'Phone' });
+const PAIR_CONFIRM_BODY = JSON.stringify({
+	controllerId: 'c1',
+	controllerName: 'Lounge tablet',
+	token: '7c1e5a9b3d8f204617ca0be9352d8f7461a0c3d95e28b7f4016cad3928bf5e7d',
+});
 
 const STREAM_KEY = '3e9d1f7a5c0b8246e1d3f5a7c9b0e2d4f6a8c1e3b5d7f9a0c2e4b6d8f1a3c5e7';
-
-function counting(): RandomBytes {
-	let next = 0;
-	return (count) => Uint8Array.from({ length: count }, () => next++ & 0xff);
-}
 
 const verifyingTransports: MediaServerTransports = {
 	forUser: () => null,
@@ -37,12 +35,7 @@ function deps(): ServerDeps {
 		},
 		media: { fetchList: { rebuild: () => {}, setWindow: () => {} } },
 		mediaServer: { credentials, transports: verifyingTransports, version: makeStateVersion() },
-		pair: {
-			credentials,
-			randomBytes: counting(),
-			secrets: new InMemoryKeyValueStore(),
-			transports: verifyingTransports,
-		},
+		pairConfirm: { secrets: new InMemoryKeyValueStore() },
 		state: {
 			assignment: { assign: () => {}, assigned: () => false },
 			credentials,
@@ -101,12 +94,10 @@ describe('attachServer', () => {
 		const { dispatch, httpServer } = fakeHttpServer(answers);
 
 		attachServer(httpServer, deps());
-		dispatch(7, ROUTE.pair, '/pair', PAIR_BODY);
+		dispatch(7, ROUTE.pairConfirm, '/pair/confirm', PAIR_CONFIRM_BODY);
 		await settled();
 
-		expect(answers).toHaveLength(1);
-		expect(answers[0].requestId).toBe(7);
-		expect(answers[0].status).toBe(200);
+		expect(answers).toEqual([{ body: '', requestId: 7, status: 204 }]);
 	});
 
 	it('answers the key its audio stream admits members with', async () => {
@@ -150,7 +141,7 @@ describe('attachServer', () => {
 		const { dispatch, httpServer } = fakeHttpServer(answers);
 
 		attachServer(httpServer, deps());
-		dispatch(9, ROUTE.pair, '/pair', 'not json');
+		dispatch(9, ROUTE.pairConfirm, '/pair/confirm', 'not json');
 		await settled();
 
 		expect(answers).toEqual([{ body: '', requestId: 9, status: 500 }]);

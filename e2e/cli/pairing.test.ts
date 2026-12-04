@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import type { PairAccepted, PairRequest, Problem } from 'atolla_sync/src/api/generated';
-import { type PlayerAnswer, PlayerClient } from 'atolla_sync/src/api/PlayerClient';
+import { type PairingOutcome, pairController } from 'atolla_sync/src/api/ControllerPairing';
+import type { Hello } from 'atolla_sync/src/api/generated';
+import { PlayerClient } from 'atolla_sync/src/api/PlayerClient';
 import { SpeakerSigner } from 'atolla_sync/src/api/SpeakerSigner';
-import type { PendingRequest } from 'atolla_sync/src/api/Transport';
 import { Cli, type Daemon, pairingCode } from './cli';
 import { controllerCrypto } from './controller-crypto';
 import { FetchTransport } from './transport';
@@ -15,8 +15,6 @@ import { FetchTransport } from './transport';
 const PORT = 45992;
 const AUDIO_PORT = 45982;
 const CLOCK_PORT = 45962;
-
-type Pairing = PendingRequest<PlayerAnswer<PairAccepted | Problem>>;
 
 interface PairedController {
 	controllerId: string;
@@ -32,26 +30,35 @@ describe('POST /pair', () => {
 	let daemon: Daemon;
 	let dataDir: string;
 	let dir: string;
+	let playerId: string;
 
 	function controllers(): Array<PairedController> {
 		return JSON.parse(secret('controllers')) as Array<PairedController>;
 	}
 
-	function request(overrides: Partial<PairRequest> = {}): PairRequest {
-		return { code, controllerId: 'phone-1', controllerName: 'pixel 8', ...overrides };
+	function pair(
+		overrides: Partial<{ code: string; controllerId: string; controllerName: string }> = {},
+	): Promise<PairingOutcome> {
+		return pairController(client, controllerCrypto, {
+			code,
+			controllerId: 'phone-1',
+			controllerName: 'pixel 8',
+			playerId,
+			...overrides,
+		});
 	}
 
 	function secret(name: string): string {
 		return readFileSync(join(dataDir, 'secrets', name), 'utf8');
 	}
 
-	async function tokenFrom(pairing: Pairing): Promise<string> {
-		const { json } = await pairing;
-		if (!('token' in json)) {
-			throw new Error(`expected a token, got ${JSON.stringify(json)}`);
+	async function tokenFrom(pairing: Promise<PairingOutcome>): Promise<string> {
+		const outcome = await pairing;
+		if (outcome.kind !== 'paired') {
+			throw new Error(`expected to pair, got ${JSON.stringify(outcome)}`);
 		}
 
-		return json.token;
+		return outcome.token;
 	}
 
 	// one digit off the provisioned code, so it cannot collide with it the way a literal might
@@ -86,6 +93,7 @@ describe('POST /pair', () => {
 			new FetchTransport(),
 			new SpeakerSigner(controllerCrypto, Date.now),
 		);
+		playerId = ((await client.hello()).json as Hello).id;
 	});
 
 	afterEach(async () => {
@@ -93,16 +101,15 @@ describe('POST /pair', () => {
 		rmSync(dir, { force: true, recursive: true });
 	});
 
-	it('trades the provisioned code for a token', async () => {
-		const answer = await client.pair(request());
-
-		expect(answer.status).toBe(200);
-		expect(answer.headers['content-type']).toBe('application/json');
-		expect(answer.json).toEqual({ token: expect.stringMatching(/^[0-9a-f]{64}$/) });
+	it('pairs a controller holding the provisioned code', async () => {
+		expect(await pair()).toEqual({
+			kind: 'paired',
+			token: expect.stringMatching(/^[0-9a-f]{64}$/),
+		});
 	});
 
-	it('stores the controller against the token it returned', async () => {
-		const token = await tokenFrom(client.pair(request()));
+	it('stores the controller against the same token the controller worked out', async () => {
+		const token = await tokenFrom(pair());
 
 		expect(controllers()).toEqual([
 			{
@@ -115,25 +122,23 @@ describe('POST /pair', () => {
 	});
 
 	it('replaces the record when the same controller pairs again', async () => {
-		const first = await tokenFrom(client.pair(request()));
-		const second = await tokenFrom(client.pair(request()));
+		const first = await tokenFrom(pair());
+		const second = await tokenFrom(pair());
 
 		expect(second).not.toBe(first);
 		expect(controllers()).toEqual([expect.objectContaining({ token: second })]);
 	});
 
 	it('keeps a second controller alongside the first', async () => {
-		await client.pair(request());
-		await client.pair(request({ controllerId: 'phone-2', controllerName: 'pixel 9' }));
+		await pair();
+		await pair({ controllerId: 'phone-2', controllerName: 'pixel 9' });
 
 		expect(controllers().map((held) => held.controllerId)).toEqual(['phone-1', 'phone-2']);
 	});
 
 	it('refuses the token of a forgotten controller without a restart, and keeps the others', async () => {
-		const forgotten = await tokenFrom(client.pair(request()));
-		const kept = await tokenFrom(
-			client.pair(request({ controllerId: 'phone-2', controllerName: 'pixel 9' })),
-		);
+		const forgotten = await tokenFrom(pair());
+		const kept = await tokenFrom(pair({ controllerId: 'phone-2', controllerName: 'pixel 9' }));
 
 		expect(cli.pair('--forget', 'phone-1').code).toBe(0);
 		expect((await client.state(forgotten)).status).toBe(401);
@@ -141,75 +146,69 @@ describe('POST /pair', () => {
 	});
 
 	it('refuses a wrong code without recording a controller', async () => {
-		const answer = await client.pair(request({ code: wrongCode() }));
-
-		expect(answer.status).toBe(401);
-		expect(answer.headers['content-type']).toBe('application/problem+json');
-		expect(answer.json).toMatchObject({ code: 'invalid_pairing_code', status: 401 });
+		expect(await pair({ code: wrongCode() })).toEqual({
+			kind: 'refused',
+			problem: expect.objectContaining({ code: 'invalid_pairing_code', status: 401 }),
+		});
 		expect(existsSync(join(dataDir, 'secrets', 'controllers'))).toBe(false);
 	});
 
 	it('refuses a controller name carrying a control character', async () => {
-		const answer = await client.pair(request({ controllerName: '\u001b[2Kkitchen' }));
-
-		expect(answer.status).toBe(400);
-		expect(answer.json).toMatchObject({ code: 'malformed_body', status: 400 });
+		expect(await pair({ controllerName: '\u001b[2Kkitchen' })).toEqual({
+			kind: 'refused',
+			problem: expect.objectContaining({ code: 'malformed_body', status: 400 }),
+		});
 		expect(existsSync(join(dataDir, 'secrets', 'controllers'))).toBe(false);
 	});
 
 	// The curve only advances when an attempt actually reaches the credential, so a throttled
-	// caller cannot extend its own block by hammering — nor can a legitimate client retrying.
+	// caller cannot extend its own block by hammering, nor can a legitimate client retrying.
 	it('throttles after three refusals and holds the block without extending it', async () => {
-		const wrong = request({ code: wrongCode() });
-
 		for (const _ of [1, 2, 3]) {
-			expect((await client.pair(wrong)).status).toBe(401);
+			expect(await pair({ code: wrongCode() })).toMatchObject({ kind: 'refused' });
 		}
 
-		const blocked = await client.pair(wrong);
-		expect(blocked.status).toBe(429);
-		expect(blocked.headers['retry-after']).toBe('1');
-		expect(blocked.json).toMatchObject({ code: 'too_many_attempts', status: 429 });
-
-		expect((await client.pair(wrong)).headers['retry-after']).toBe('1');
+		expect(await pair({ code: wrongCode() })).toEqual({
+			kind: 'refused',
+			problem: expect.objectContaining({ code: 'too_many_attempts', retryAfterSeconds: 1 }),
+		});
+		expect(await pair({ code: wrongCode() })).toMatchObject({
+			problem: { retryAfterSeconds: 1 },
+		});
 
 		await new Promise((resolve) => setTimeout(resolve, 1_100));
 
-		expect((await client.pair(wrong)).status).toBe(401);
-
-		const doubled = await client.pair(wrong);
-		expect(doubled.status).toBe(429);
-		expect(doubled.headers['retry-after']).toBe('2');
+		expect(await pair({ code: wrongCode() })).toMatchObject({
+			problem: { code: 'invalid_pairing_code' },
+		});
+		expect(await pair({ code: wrongCode() })).toMatchObject({
+			problem: { code: 'too_many_attempts', retryAfterSeconds: 2 },
+		});
 	});
 
 	// the gate is in front of the code comparison, so the block is not something a controller can
 	// spend a correct code to leave early
 	it('refuses even the provisioned code while the caller is blocked', async () => {
-		const wrong = request({ code: wrongCode() });
-
 		for (const _ of [1, 2, 3]) {
-			await client.pair(wrong);
+			await pair({ code: wrongCode() });
 		}
 
-		const answer = await client.pair(request());
-
-		expect(answer.status).toBe(429);
-		expect(answer.json).toMatchObject({ code: 'too_many_attempts' });
+		expect(await pair()).toMatchObject({ problem: { code: 'too_many_attempts' } });
 	});
 
 	// two failures stay under the free allowance, so the pair below is reached rather than blocked.
-	// Uncleared, the second wrong code after it would be the third failure and answer 429.
+	// Its own start is the third failure, so uncleared, the next wrong code would answer 429.
 	it('clears the failures behind a successful pair', async () => {
-		const wrong = request({ code: wrongCode() });
-
 		for (const _ of [1, 2]) {
-			await client.pair(wrong);
+			await pair({ code: wrongCode() });
 		}
 
-		expect((await client.pair(request())).status).toBe(200);
+		expect(await pair()).toMatchObject({ kind: 'paired' });
 
 		for (const _ of [1, 2, 3]) {
-			expect((await client.pair(wrong)).status).toBe(401);
+			expect(await pair({ code: wrongCode() })).toMatchObject({
+				problem: { code: 'invalid_pairing_code' },
+			});
 		}
 	});
 });

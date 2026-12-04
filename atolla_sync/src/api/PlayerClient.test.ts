@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { ControllerCrypto } from './ControllerCrypto';
-import type { MediaServer, PairRequest } from './generated';
+import type { MediaServer, PairConfirmRequest, PairRequest } from './generated';
 import { PlayerClient, REQUEST_CANCELLED } from './PlayerClient';
 import { SpeakerSigner } from './SpeakerSigner';
 import type { HttpHeaders, HttpResponse, HttpTransport, PendingRequest } from './Transport';
@@ -49,9 +49,15 @@ function staleRefusal(nonce: string, mac = staleMac(nonce, BOOT, PLAYER_TIME_MS)
 }
 
 const PAIR_REQUEST: PairRequest = {
-	code: '19524002',
 	controllerId: 'phone-1',
 	controllerName: 'pixel 8',
+	sessionId: '5a0c3e9f71b24d68a1e7c2b9f4038d56',
+	share: 'e2f2ae0a6abc4e71a884a961c500515f58e30b6aa582dd8db6a65945e08d2d76',
+};
+
+const PAIR_CONFIRM_REQUEST: PairConfirmRequest = {
+	confirmation: 'c'.repeat(128),
+	sessionId: '5a0c3e9f71b24d68a1e7c2b9f4038d56',
 };
 
 const MEDIA_SERVER: MediaServer = {
@@ -143,10 +149,10 @@ describe('PlayerClient', () => {
 		expect(calls).toEqual([{ headers: undefined, method: 'GET', url: `${BASE_URL}/hello` }]);
 	});
 
-	it('posts the request body to /pair as json bytes with a content type', async () => {
+	it('starts pairing by posting to /pair as json bytes, unsigned', async () => {
 		const { calls, transport } = createTransport([answered(200, {})]);
 
-		await new PlayerClient(BASE_URL, transport, signer()).pair(PAIR_REQUEST);
+		await new PlayerClient(BASE_URL, transport, signer()).pairStart(PAIR_REQUEST);
 
 		expect(calls).toEqual([
 			{
@@ -154,6 +160,21 @@ describe('PlayerClient', () => {
 				headers: { 'Content-Type': 'application/json' },
 				method: 'POST',
 				url: `${BASE_URL}/pair`,
+			},
+		]);
+	});
+
+	it('confirms pairing by posting to /pair/confirm as json bytes, unsigned', async () => {
+		const { calls, transport } = createTransport([answered(200, {})]);
+
+		await new PlayerClient(BASE_URL, transport, signer()).pairConfirm(PAIR_CONFIRM_REQUEST);
+
+		expect(calls).toEqual([
+			{
+				body: JSON.stringify(PAIR_CONFIRM_REQUEST),
+				headers: { 'Content-Type': 'application/json' },
+				method: 'POST',
+				url: `${BASE_URL}/pair/confirm`,
 			},
 		]);
 	});
@@ -265,7 +286,7 @@ describe('PlayerClient', () => {
 	it('sends the api version header when the client was given one', async () => {
 		const { calls, transport } = createTransport([answered(200, {})]);
 
-		await new PlayerClient(BASE_URL, transport, signer(), 1).pair(PAIR_REQUEST);
+		await new PlayerClient(BASE_URL, transport, signer(), 1).pairStart(PAIR_REQUEST);
 
 		expect(calls[0]?.headers?.['Atolla-API-Version']).toBe('1');
 	});
@@ -273,7 +294,7 @@ describe('PlayerClient', () => {
 	it('sends no api version header by default', async () => {
 		const { calls, transport } = createTransport([answered(200, {})]);
 
-		await new PlayerClient(BASE_URL, transport, signer()).pair(PAIR_REQUEST);
+		await new PlayerClient(BASE_URL, transport, signer()).pairStart(PAIR_REQUEST);
 
 		expect(calls[0]?.headers?.['Atolla-API-Version']).toBeUndefined();
 	});

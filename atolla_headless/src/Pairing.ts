@@ -1,5 +1,5 @@
 import type { KeyValueStore } from 'atolla_core/src/stores/KeyValueStore';
-import { type RandomBytes, randomHex } from './Random';
+import type { RandomBytes } from './Random';
 
 export const CONTROLLERS_KEY = 'controllers';
 export const MAX_CONTROLLERS = 32;
@@ -10,7 +10,6 @@ const CODE_GROUP = 4;
 const CODE_PATTERN = /^\d{8}$/;
 // bytes at or above this would make the low digits more likely than the high ones
 const DIGIT_CEILING = 250;
-const TOKEN_BYTES = 32;
 
 export interface PairedController {
 	controllerId: string;
@@ -26,20 +25,16 @@ export interface Pairing {
 
 export async function addController(
 	store: KeyValueStore,
-	randomBytes: RandomBytes,
-	controller: { controllerId: string; controllerName: string },
-): Promise<string> {
-	const token = randomHex(randomBytes, TOKEN_BYTES);
+	controller: Omit<PairedController, 'pairedAt'>,
+): Promise<void> {
 	const kept = (await readControllers(store)).filter(
 		(held) => held.controllerId !== controller.controllerId,
 	);
 
-	kept.push({ ...controller, pairedAt: Date.now(), token });
+	kept.push({ ...controller, pairedAt: Date.now() });
 	kept.sort((left, right) => left.pairedAt - right.pairedAt);
 
 	await store.storeString(CONTROLLERS_KEY, JSON.stringify(kept.slice(-MAX_CONTROLLERS)));
-
-	return token;
 }
 
 export async function forgetController(

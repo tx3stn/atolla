@@ -2,13 +2,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import type { PairAccepted, StateSnapshot, Track } from 'atolla_sync/src/api/generated';
+import type { StateSnapshot, Track } from 'atolla_sync/src/api/generated';
 import { PlayerClient } from 'atolla_sync/src/api/PlayerClient';
 import { SpeakerSigner } from 'atolla_sync/src/api/SpeakerSigner';
 import { Cli, type Daemon, pairingCode } from './cli';
 import { controllerCrypto } from './controller-crypto';
 import { type FakeJellyfin, startJellyfin } from './jellyfin';
 import { putCacheWindow } from './media';
+import { pairedToken } from './paired';
 import { silence } from './silence';
 import { FetchTransport } from './transport';
 
@@ -100,19 +101,16 @@ describe('fetching the cache window from the media server', () => {
 			new SpeakerSigner(controllerCrypto, Date.now),
 		);
 
-		const paired = await client.pair({
-			code,
-			controllerId: 'phone-1',
-			controllerName: 'pixel 8',
-			mediaServer: {
-				accessToken: jellyfin.tokenFor(USER_ID),
-				baseUrl: jellyfin.baseUrl,
-				deviceId: `atolla-4f3c9a1de8b27065-${USER_ID}`,
-				serverId: '7e0a5b9c2d4f8613',
-				userId: USER_ID,
-			},
+		token = await pairedToken(client, code);
+
+		const pushed = await client.mediaServer(token, {
+			accessToken: jellyfin.tokenFor(USER_ID),
+			baseUrl: jellyfin.baseUrl,
+			deviceId: `atolla-4f3c9a1de8b27065-${USER_ID}`,
+			serverId: '7e0a5b9c2d4f8613',
+			userId: USER_ID,
 		});
-		token = (paired.json as PairAccepted).token;
+		expect(pushed.status).toBe(200);
 	});
 
 	afterEach(async () => {

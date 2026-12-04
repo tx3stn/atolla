@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import { InMemoryKeyValueStore, type KeyValueStore } from 'atolla_core/src/stores/KeyValueStore';
+import type { ControllerCrypto } from 'atolla_sync/src/api/ControllerCrypto';
 import type {
 	Hello,
 	MediaServer,
 	Member,
-	PairAccepted,
-	PairRequest,
 	Problem,
 	StateSnapshot,
 } from 'atolla_sync/src/api/generated';
@@ -28,6 +27,48 @@ import {
 	THIS_DEVICE_ID,
 } from './Players';
 
+const PLAYER_SHARE = 'player-share';
+const PLAYER_CONFIRMATION = 'player-confirmation';
+
+function pairingCrypto(
+	token = 'a'.repeat(64),
+	startedWith: Array<Array<string>> = [],
+): ControllerCrypto {
+	return {
+		finishPairing: (_secret, _sessionId, _initiatorShare, responderShare) =>
+			responderShare === PLAYER_SHARE
+				? {
+						initiatorConfirmation: 'controller-confirmation',
+						responderConfirmation: PLAYER_CONFIRMATION,
+						token,
+					}
+				: undefined,
+		seal: () => '',
+		signRequest: () => ({ header: '', nonce: '' }),
+		startPairing: (...args) => {
+			startedWith.push(args);
+			return { secret: 'secret', sessionId: 'session', share: 'controller-share' };
+		},
+		unseal: () => undefined,
+		verifyStaleRefusal: () => false,
+	};
+}
+
+function pairsWithCode(): Pick<PlayerClientPort, 'pairConfirm' | 'pairStart'> {
+	return {
+		pairConfirm: () =>
+			Promise.resolve({
+				headers: {},
+				json: { confirmation: PLAYER_CONFIRMATION },
+				status: 200,
+			}) as ReturnType<PlayerClientPort['pairConfirm']>,
+		pairStart: () =>
+			Promise.resolve({ headers: {}, json: { share: PLAYER_SHARE }, status: 200 }) as ReturnType<
+				PlayerClientPort['pairStart']
+			>,
+	};
+}
+
 describe('PlayersStore pair', () => {
 	const KITCHEN: ProbedPlayer = {
 		baseUrl: 'http://192.168.1.42:45889',
@@ -35,11 +76,15 @@ describe('PlayersStore pair', () => {
 		name: 'Kitchen',
 	};
 
-	function pairing(answer: () => Promise<PlayerAnswer<unknown>>, store?: KeyValueStore) {
-		const sent: Array<PairRequest> = [];
+	function pairing(
+		start: () => Promise<PlayerAnswer<unknown>>,
+		store?: KeyValueStore,
+		confirm: () => Promise<PlayerAnswer<unknown>> = confirmed(PLAYER_CONFIRMATION),
+	) {
+		const startedWith: Array<Array<string>> = [];
 
 		return {
-			sent,
+			startedWith,
 			store: new PlayersStore({
 				controllerId: () => 'atolla-phone-1',
 				createClient: () => ({
@@ -49,22 +94,25 @@ describe('PlayersStore pair', () => {
 					mediaServer: () => {
 						throw new Error('pairing does not provision the player');
 					},
-					pair: (body: PairRequest) => {
-						sent.push(body);
-						return answer() as ReturnType<PlayerClientPort['pair']>;
-					},
+					pairConfirm: () => confirm() as ReturnType<PlayerClientPort['pairConfirm']>,
+					pairStart: () => start() as ReturnType<PlayerClientPort['pairStart']>,
 					state: () => {
 						throw new Error('pairing does not read the player state');
 					},
 				}),
+				crypto: pairingCrypto('a'.repeat(64), startedWith),
 				deviceName: () => 'Pixel 9 Pro',
 				store,
 			}),
 		};
 	}
 
-	function accepted(): () => Promise<PlayerAnswer<PairAccepted>> {
-		return () => Promise.resolve({ headers: {}, json: { token: 'a'.repeat(64) }, status: 200 });
+	function started(): () => Promise<PlayerAnswer<unknown>> {
+		return () => Promise.resolve({ headers: {}, json: { share: PLAYER_SHARE }, status: 200 });
+	}
+
+	function confirmed(confirmation: string): () => Promise<PlayerAnswer<unknown>> {
+		return () => Promise.resolve({ headers: {}, json: { confirmation }, status: 200 });
 	}
 
 	function refused(status: number, problem: Partial<Problem>) {
@@ -77,7 +125,7 @@ describe('PlayersStore pair', () => {
 	}
 
 	it('puts a paired player in the list under the name it reported', async () => {
-		const { store } = pairing(accepted());
+		const { store } = pairing(started());
 
 		const player = await store.pair(KITCHEN, '12345678');
 
@@ -86,18 +134,16 @@ describe('PlayersStore pair', () => {
 		expect(ids(store)).toEqual(['this-device', '0123456789abcdef']);
 	});
 
-	it('identifies this phone to the daemon', async () => {
-		const { sent, store } = pairing(accepted());
+	it('pairs as this phone, with the player it probed', async () => {
+		const { startedWith, store } = pairing(started());
 
 		await store.pair(KITCHEN, '12345678');
 
-		expect(sent).toEqual([
-			{ code: '12345678', controllerId: 'atolla-phone-1', controllerName: 'Pixel 9 Pro' },
-		]);
+		expect(startedWith).toEqual([['12345678', 'atolla-phone-1', 'Pixel 9 Pro', KITCHEN.id]]);
 	});
 
 	it('keeps the token out of the player the views see', async () => {
-		const { store } = pairing(accepted());
+		const { store } = pairing(started());
 
 		const player = await store.pair(KITCHEN, '12345678');
 
@@ -106,7 +152,7 @@ describe('PlayersStore pair', () => {
 
 	it('restores a paired player, and its token, after a reload', async () => {
 		const keyValueStore = new InMemoryKeyValueStore();
-		const { store } = pairing(accepted(), keyValueStore);
+		const { store } = pairing(started(), keyValueStore);
 		await store.pair(KITCHEN, '12345678');
 
 		const reloaded = new PlayersStore({ store: keyValueStore });
@@ -117,11 +163,18 @@ describe('PlayersStore pair', () => {
 	});
 
 	it('refuses a wrong code and adds nothing', async () => {
-		const { store } = pairing(refused(401, { code: 'invalid_pairing_code' }));
+		const { store } = pairing(started(), undefined, refused(401, { code: 'invalid_pairing_code' }));
 
 		await expect(store.pair(KITCHEN, '00000000')).rejects.toMatchObject({
 			err: 'invalid_pairing_code',
 		});
+		expect(ids(store)).toEqual(['this-device']);
+	});
+
+	it('refuses a player that cannot prove it knows the code, and adds nothing', async () => {
+		const { store } = pairing(started(), undefined, confirmed('someone-else-confirmation'));
+
+		await expect(store.pair(KITCHEN, '12345678')).rejects.toBe(PlayerErrors.NOT_AN_ATOLLA_PLAYER);
 		expect(ids(store)).toEqual(['this-device']);
 	});
 
@@ -142,7 +195,7 @@ describe('PlayersStore pair', () => {
 
 	it('replaces the record when the same player is paired again', async () => {
 		const keyValueStore = new InMemoryKeyValueStore();
-		const { store } = pairing(accepted(), keyValueStore);
+		const { store } = pairing(started(), keyValueStore);
 
 		await store.pair(KITCHEN, '12345678');
 		await store.pair({ ...KITCHEN, name: 'Kitchen Speaker' }, '87654321');
@@ -152,7 +205,7 @@ describe('PlayersStore pair', () => {
 	});
 
 	it('pairs a player again that had stopped knowing this phone', async () => {
-		const { store } = pairing(accepted());
+		const { store } = pairing(started());
 		await store.pair(KITCHEN, '12345678');
 		store.markNotPaired(KITCHEN.id);
 
@@ -163,7 +216,7 @@ describe('PlayersStore pair', () => {
 	});
 
 	it('drops the token when a player is forgotten', async () => {
-		const { store } = pairing(accepted());
+		const { store } = pairing(started());
 		await store.pair(KITCHEN, '12345678');
 
 		store.forget('0123456789abcdef');
@@ -186,7 +239,10 @@ describe('PlayersStore probe', () => {
 						mediaServer: () => {
 							throw new Error('greeting a player does not provision it');
 						},
-						pair: () => {
+						pairConfirm: () => {
+							throw new Error('greeting a player does not pair with it');
+						},
+						pairStart: () => {
 							throw new Error('greeting a player does not pair with it');
 						},
 						state: () => {
@@ -601,16 +657,12 @@ describe('PlayersStore persisted order', () => {
 				mediaServer: () => {
 					throw new Error('pairing does not provision the player');
 				},
-				pair: () =>
-					Promise.resolve({
-						headers: {},
-						json: { token: 'a'.repeat(64) },
-						status: 200,
-					}) as ReturnType<PlayerClientPort['pair']>,
+				...pairsWithCode(),
 				state: () => {
 					throw new Error('pairing does not read the player state');
 				},
 			}),
+			crypto: pairingCrypto(),
 			seed: [makePlayer('a'), makePlayer('b')],
 			store: keyValueStore,
 		});
@@ -690,10 +742,7 @@ describe('PlayersStore provision', () => {
 						PlayerClientPort['mediaServer']
 					>;
 				},
-				pair: () =>
-					Promise.resolve(answer({ token: 'a'.repeat(64) })) as ReturnType<
-						PlayerClientPort['pair']
-					>,
+				...pairsWithCode(),
 				state: (token: string) => {
 					reads.push(token);
 					return (options.state?.() ??
@@ -702,6 +751,7 @@ describe('PlayersStore provision', () => {
 						)) as ReturnType<PlayerClientPort['state']>;
 				},
 			}),
+			crypto: pairingCrypto(),
 			deviceName: () => 'Pixel 9 Pro',
 			networkTransport: () => options.networkTransport ?? 'none',
 			provisioning: options.withoutProvisioning
@@ -962,7 +1012,7 @@ describe('PlayersStore status', () => {
 					pushes.push(body);
 					return settled({ version: 2 });
 				},
-				pair: () => settled({ token: SPEAKER.token }),
+				...pairsWithCode(),
 				state: () => settled({ ...snapshot({}), sourceHealth: { mediaServerUsers: [] } }),
 			}),
 			createStatusClient: () => ({
@@ -979,6 +1029,7 @@ describe('PlayersStore status', () => {
 					});
 				},
 			}),
+			crypto: pairingCrypto(SPEAKER.token),
 			provisioning: {
 				mint: () => Promise.resolve(CREDENTIAL),
 				userId: () => options.userId ?? 'user-1',

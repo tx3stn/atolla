@@ -145,38 +145,33 @@ describe('formatCode', () => {
 });
 
 describe('addController', () => {
-	const PHONE = { controllerId: 'phone-1', controllerName: 'Phone' };
+	const TABLET = {
+		controllerId: 'tablet-1',
+		controllerName: 'Lounge tablet',
+		token: '7c1e5a9b3d8f204617ca0be9352d8f7461a0c3d95e28b7f4016cad3928bf5e7d',
+	};
+	const REPAIRED_TOKEN = '0b5e2f8a41c7d39e6a0f4b8c2d5e7f9103a6c8e1f4b7d0a2c5e8f1b4d7a0c3e6';
 
 	async function storedControllers(store: KeyValueStore): Promise<Array<PairedController>> {
 		return JSON.parse(await store.fetchString(CONTROLLERS_KEY));
 	}
 
-	it('mints a token of 32 bytes, which nobody has to type', async () => {
-		const token = await addController(new InMemoryKeyValueStore(), counting(), PHONE);
-
-		expect(token).toMatch(/^[0-9a-f]{64}$/);
-	});
-
-	it('records the controller so the token can be looked up later', async () => {
+	it('records the controller with the token it was given', async () => {
 		const store = new InMemoryKeyValueStore();
 
-		const token = await addController(store, counting(), PHONE);
+		await addController(store, TABLET);
 
-		expect(await storedControllers(store)).toEqual([
-			{ ...PHONE, pairedAt: expect.any(Number), token },
-		]);
+		expect(await storedControllers(store)).toEqual([{ ...TABLET, pairedAt: expect.any(Number) }]);
 	});
 
 	it('replaces the record a controller already had, so its old token dies', async () => {
 		const store = new InMemoryKeyValueStore();
-		const random = counting();
 
-		const first = await addController(store, random, PHONE);
-		const second = await addController(store, random, PHONE);
+		await addController(store, TABLET);
+		await addController(store, { ...TABLET, token: REPAIRED_TOKEN });
 
-		expect(second).not.toBe(first);
 		expect(await storedControllers(store)).toEqual([
-			{ ...PHONE, pairedAt: expect.any(Number), token: second },
+			{ ...TABLET, pairedAt: expect.any(Number), token: REPAIRED_TOKEN },
 		]);
 	});
 
@@ -184,11 +179,11 @@ describe('addController', () => {
 		const store = new InMemoryKeyValueStore();
 		await store.storeString(CONTROLLERS_KEY, JSON.stringify([CONTROLLER]));
 
-		await addController(store, counting(), PHONE);
+		await addController(store, TABLET);
 
 		expect((await storedControllers(store)).map((held) => held.controllerId)).toEqual([
 			CONTROLLER.controllerId,
-			PHONE.controllerId,
+			TABLET.controllerId,
 		]);
 	});
 
@@ -201,12 +196,12 @@ describe('addController', () => {
 		}));
 		await store.storeString(CONTROLLERS_KEY, JSON.stringify(held));
 
-		await addController(store, counting(), PHONE);
+		await addController(store, TABLET);
 		const after = await storedControllers(store);
 
 		expect(after).toHaveLength(MAX_CONTROLLERS);
 		expect(after.map((one) => one.controllerId)).not.toContain('c0');
-		expect(after[after.length - 1].controllerId).toBe(PHONE.controllerId);
+		expect(after[after.length - 1].controllerId).toBe(TABLET.controllerId);
 	});
 });
 

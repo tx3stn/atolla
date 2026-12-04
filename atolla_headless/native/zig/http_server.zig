@@ -321,7 +321,8 @@ pub const Server = struct {
                         }
                     }
 
-                    if (route == .pair) return self.servePair(request, key, target, body);
+                    if (route == .pair) return self.servePair(request, key, body);
+                    if (route == .pair_confirm) return self.servePairConfirm(request, key, target, body);
                     if (route == .command) return self.serveCommand(request, target, body);
                     if (route == .media_server) return self.serveMediaServer(request, target, body);
                     if (route == .cache_window) return self.serveCacheWindow(request, target, body);
@@ -561,7 +562,26 @@ pub const Server = struct {
         }
     }
 
-    fn servePair(
+    fn servePair(self: *Server, request: *std.http.Server.Request, key: rate_limit.Key, body: []const u8) !u16 {
+        const held = self.pair_gate.acquire(self.io);
+        const started = pair.start(held, nowMs(self.io), key, body);
+        held.release();
+
+        const share = switch (started) {
+            .problem => |value| return problem.response(request, value, .{}),
+            .share => |value| value,
+        };
+
+        var answer_buffer: [128]u8 = undefined;
+        const answer = std.mem.print(&answer_buffer, "{{\"share\":\"{s}\"}}", .{&std.fmt.bytesToHex(share, .lower)}) catch
+            unreachable;
+
+        try request.respond(answer, .{ .extra_headers = &.{json_content_type} });
+
+        return 200;
+    }
+
+    fn servePairConfirm(
         self: *Server,
         request: *std.http.Server.Request,
         key: rate_limit.Key,
@@ -569,13 +589,36 @@ pub const Server = struct {
         body: []const u8,
     ) !u16 {
         const held = self.pair_gate.acquire(self.io);
-        const outcome = pair.handle(held, nowMs(self.io), key, body);
+        const confirmed = pair.confirm(held, nowMs(self.io), key, body);
         held.release();
 
-        return switch (outcome) {
-            .problem => |value| problem.response(request, value, .{}),
-            .cross => self.crossBridge(request, .pair, target, body),
+        const paired = switch (confirmed) {
+            .paired => |value| value,
+            .problem => |value| return problem.response(request, value, .{}),
         };
+
+        var record_buffer: [pair.max_body_bytes]u8 = undefined;
+        const record = std.mem.print(&record_buffer, "{f}", .{std.json.fmt(.{
+            .controllerId = paired.controller.id(),
+            .controllerName = paired.controller.name(),
+            .token = &paired.token,
+        }, .{})}) catch unreachable;
+
+        if (!self.tellBridge(.pair_confirm, target, record)) {
+            log.warn(log_name, "the handler didn't keep a paired controller", .{});
+            return problem.response(request, problem.internal, .{});
+        }
+
+        var answer_buffer: [256]u8 = undefined;
+        const answer = std.mem.print(
+            &answer_buffer,
+            "{{\"confirmation\":\"{s}\"}}",
+            .{&std.fmt.bytesToHex(paired.confirmation, .lower)},
+        ) catch unreachable;
+
+        try request.respond(answer, .{ .extra_headers = &.{json_content_type} });
+
+        return 200;
     }
 
     fn takeConnection(self: *Server, peer: admission.Peer) admission.Taken {
@@ -625,6 +668,7 @@ fn bodyLimit(route: router.Route) usize {
         .stream_key => unrouted_body_bytes,
         .media => 0,
         .cache_window => cache_window.max_body_bytes,
+        .pair_confirm => pair.max_body_bytes,
     };
 }
 
@@ -947,6 +991,17 @@ const Connection = struct {
     /// way. The answer is read once and kept, so asking twice does not find the stream drained.
     /// Cannot be mixed with `status`, which reads the same response.
     fn contains(self: *Connection, text: []const u8) !bool {
+        return std.mem.find(u8, try self.answer(), text) != null;
+    }
+
+    fn body(self: *Connection) ![]const u8 {
+        const raw = try self.answer();
+        const head_end = std.mem.find(u8, raw, "\r\n\r\n") orelse return error.NoBody;
+
+        return raw[head_end + "\r\n\r\n".len ..];
+    }
+
+    fn answer(self: *Connection) ![]const u8 {
         if (self.response_len == 0) {
             var unbuffered: [0]u8 = .{};
             var reader = self.stream.reader(self.io, &unbuffered);
@@ -955,13 +1010,59 @@ const Connection = struct {
             self.response_len = try reader.interface.readVec(&data);
         }
 
-        return std.mem.find(u8, self.response[0..self.response_len], text) != null;
+        return self.response[0..self.response_len];
     }
 };
 
+const pairing_code = "19524002";
+
+const pairing_identities = [_][]const u8{ "controller-1", "Lounge tablet", "kitchen" };
+
 const valid_pair_body =
-    \\{"code":"19524002","controllerId":"p","controllerName":"Phone"}
+    \\{"controllerId":"controller-1","controllerName":"Lounge tablet",
+    \\ "sessionId":"5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+    \\ "share":"e2f2ae0a6abc4e71a884a961c500515f58e30b6aa582dd8db6a65945e08d2d76"}
 ;
+
+const valid_pair_confirm_body =
+    \\{"confirmation":"00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    \\ "sessionId":"5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"}
+;
+
+fn unsignedRequest(buffer: *[request_bytes]u8, method: []const u8, target: []const u8, body: []const u8) []const u8 {
+    return std.mem.print(buffer, "{s} {s} HTTP/1.1\r\nHost: t\r\ncontent-length: {d}\r\n\r\n{s}", .{
+        method,
+        target,
+        body.len,
+        body,
+    }) catch unreachable;
+}
+
+fn hexMember(comptime Bytes: type, json: []const u8, name: []const u8) !Bytes {
+    var scratch: [1024]u8 = undefined;
+    var fixed: std.heap.FixedBufferAllocator = .init(&scratch);
+    const value = try std.json.parseFromSliceLeaky(std.json.Value, fixed.allocator(), json, .{});
+
+    const member = value.object.get(name) orelse return error.MissingMember;
+
+    var bytes: Bytes = undefined;
+    _ = try std.fmt.hexToBytes(&bytes, member.string);
+
+    return bytes;
+}
+
+fn provisionPairing(tmp: *testing.TmpDir, buffer: []u8) !void {
+    try tmp.dir.writeFile(testing.io, .{ .sub_path = "pairing", .data = pairing_code });
+
+    const path = try std.mem.print(buffer, ".zig-cache/tmp/{s}/pairing", .{tmp.sub_path});
+    try testing.expect(atolla_http_set_pairing_code_path(path.ptr, path.len));
+    try hello.set("{\"id\":\"kitchen\"}");
+}
+
+fn unprovisionPairing() void {
+    pair.setCodePath("/nonexistent/atolla/pairing") catch unreachable;
+    hello.set("{}") catch unreachable;
+}
 
 const test_token = "7c1e5a9b3d8f204617ca0be9352d8f7461a0c3d95e28b7f4016cad3928bf5e7d";
 
@@ -1066,6 +1167,7 @@ test "http_server: fuzz any bytes a client sends, and still answer the next requ
         fuzz_corpus.seed("GET /hello HTTP/1.1\r\nHost: t\r\n\r\n"),
         fuzz_corpus.seed("POST /pair HTTP/1.1\r\nHost: t\r\nContent-Length: 2\r\n\r\n{}"),
         fuzz_corpus.seed("POST /pair HTTP/1.1\r\nHost: t\r\nExpect: 100-continue\r\nContent-Length: 2\r\n\r\n{}"),
+        fuzz_corpus.seed("POST /pair/confirm HTTP/1.1\r\nHost: t\r\nContent-Length: 2\r\n\r\n{}"),
         fuzz_corpus.seed("POST /command HTTP/1.1\r\nHost: t\r\nTransfer-Encoding: chunked\r\n\r\n2\r\n{}\r\n0\r\n\r\n"),
         fuzz_corpus.seed("GET /hello HTTP/1.1\r\nHost: t\r\nX-Long: " ++ long_header ++ "\r\n\r\n"),
         fuzz_corpus.seed("POST /pa5A=ir HTTP/1.1\r\nHost: t\r\nExpect: 100-continue\r\nContent-Length: 2\r\n\r\n\x80"),
@@ -1420,7 +1522,7 @@ test "http_server: answers a body-bearing method that declares no length" {
 const StubHandler = struct {
     status: u16,
     body: []const u8,
-    seen: [64]u8 = undefined,
+    seen: [256]u8 = undefined,
     seen_len: usize = 0,
 
     fn dispatch(
@@ -2014,7 +2116,8 @@ test "http_server: still answers discovery and pairing without a credential" {
     const pair_request = try Connection.open(server.port());
     defer pair_request.close();
 
-    try pair_request.send("POST /pair HTTP/1.1\r\nHost: t\r\ncontent-length: 63\r\n\r\n" ++ valid_pair_body);
+    var request: [request_bytes]u8 = undefined;
+    try pair_request.send(unsignedRequest(&request, "POST", "/pair", valid_pair_body));
     try testing.expectEqual(401, try pair_request.status());
 }
 
@@ -2058,8 +2161,8 @@ test "http_server: takes a request that names no version as the current one" {
     try testing.expectEqual(200, try connection.status());
 }
 
-test "http_server: crosses a pair request carrying the provisioned code" {
-    var stub: StubHandler = .{ .status = 200, .body = "{\"token\":\"t\"}" };
+test "http_server: pairs a controller holding the provisioned code" {
+    var stub: StubHandler = .{ .status = 200, .body = "{}", .seen_len = never_dispatched };
 
     var server: Server = undefined;
     try testServer(&server, .{ .handler = stub.handler(), .head_timeout_ms = 1_000 });
@@ -2067,13 +2170,108 @@ test "http_server: crosses a pair request carrying the provisioned code" {
 
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
-    try tmp.dir.writeFile(testing.io, .{ .sub_path = "pairing", .data = "19524002" });
+    var path: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    try provisionPairing(&tmp, &path);
+    defer unprovisionPairing();
 
-    var path_buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
-    const path = try std.mem.print(&path_buffer, ".zig-cache/tmp/{s}/pairing", .{tmp.sub_path});
+    var harness = try Harness.start(&server);
+    defer harness.stop();
 
-    try testing.expect(atolla_http_set_pairing_code_path(path.ptr, path.len));
-    defer pair.setCodePath("/nonexistent/atolla/pairing") catch unreachable;
+    const secret = try wire_crypto.randomPairingSecret(testIo());
+    const session_id: wire_crypto.SessionId = @splat(0x5a);
+    const share = try wire_crypto.pairingShare(secret, pairing_code, &pairing_identities, &session_id);
+
+    var body_buffer: [1024]u8 = undefined;
+    var request: [request_bytes]u8 = undefined;
+
+    const started = try Connection.open(server.port());
+    defer started.close();
+
+    try started.send(unsignedRequest(&request, "POST", "/pair", try std.mem.print(
+        &body_buffer,
+        "{{\"controllerId\":\"controller-1\",\"controllerName\":\"Lounge tablet\",\"sessionId\":\"{s}\",\"share\":\"{s}\"}}",
+        .{ &std.fmt.bytesToHex(session_id, .lower), &std.fmt.bytesToHex(share, .lower) },
+    )));
+    const responder_share = try hexMember(wire_crypto.Share, try started.body(), "share");
+    const keys = try wire_crypto.initiatorKeys(secret, &session_id, share, responder_share);
+
+    try testing.expectEqual(never_dispatched, stub.seen_len);
+
+    const confirmed = try Connection.open(server.port());
+    defer confirmed.close();
+
+    try confirmed.send(unsignedRequest(&request, "POST", "/pair/confirm", try std.mem.print(
+        &body_buffer,
+        "{{\"confirmation\":\"{s}\",\"sessionId\":\"{s}\"}}",
+        .{ &std.fmt.bytesToHex(keys.initiator_confirmation, .lower), &std.fmt.bytesToHex(session_id, .lower) },
+    )));
+    const confirmation = try hexMember(wire_crypto.Confirmation, try confirmed.body(), "confirmation");
+
+    var record: [256]u8 = undefined;
+    try testing.expectEqual(keys.responder_confirmation, confirmation);
+    try testing.expectEqualStrings(
+        try std.mem.print(
+            &record,
+            "{{\"controllerId\":\"controller-1\",\"controllerName\":\"Lounge tablet\",\"token\":\"{s}\"}}",
+            .{&keys.token},
+        ),
+        stub.seen[0..stub.seen_len],
+    );
+}
+
+test "http_server: withholds the confirmation when the record cannot be written" {
+    var stub: StubHandler = .{ .status = 500, .body = "" };
+
+    var server: Server = undefined;
+    try testServer(&server, .{ .handler = stub.handler(), .head_timeout_ms = 1_000 });
+    defer server.deinit();
+
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+    var path: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    try provisionPairing(&tmp, &path);
+    defer unprovisionPairing();
+
+    var harness = try Harness.start(&server);
+    defer harness.stop();
+
+    const secret = try wire_crypto.randomPairingSecret(testIo());
+    const session_id: wire_crypto.SessionId = @splat(0x5a);
+    const share = try wire_crypto.pairingShare(secret, pairing_code, &pairing_identities, &session_id);
+
+    var body_buffer: [1024]u8 = undefined;
+    var request: [request_bytes]u8 = undefined;
+
+    const started = try Connection.open(server.port());
+    defer started.close();
+
+    try started.send(unsignedRequest(&request, "POST", "/pair", try std.mem.print(
+        &body_buffer,
+        "{{\"controllerId\":\"controller-1\",\"controllerName\":\"Lounge tablet\",\"sessionId\":\"{s}\",\"share\":\"{s}\"}}",
+        .{ &std.fmt.bytesToHex(session_id, .lower), &std.fmt.bytesToHex(share, .lower) },
+    )));
+    const responder_share = try hexMember(wire_crypto.Share, try started.body(), "share");
+    const keys = try wire_crypto.initiatorKeys(secret, &session_id, share, responder_share);
+
+    const confirmed = try Connection.open(server.port());
+    defer confirmed.close();
+
+    try confirmed.send(unsignedRequest(&request, "POST", "/pair/confirm", try std.mem.print(
+        &body_buffer,
+        "{{\"confirmation\":\"{s}\",\"sessionId\":\"{s}\"}}",
+        .{ &std.fmt.bytesToHex(keys.initiator_confirmation, .lower), &std.fmt.bytesToHex(session_id, .lower) },
+    )));
+
+    try testing.expect(try confirmed.contains("\"internal\""));
+    try testing.expect(!try confirmed.contains("\"confirmation\""));
+}
+
+test "http_server: refuses to confirm a pairing it never started, without crossing" {
+    var stub: StubHandler = .{ .status = 200, .body = "{}", .seen_len = never_dispatched };
+
+    var server: Server = undefined;
+    try testServer(&server, .{ .handler = stub.handler(), .head_timeout_ms = 1_000 });
+    defer server.deinit();
 
     var harness = try Harness.start(&server);
     defer harness.stop();
@@ -2081,13 +2279,11 @@ test "http_server: crosses a pair request carrying the provisioned code" {
     const connection = try Connection.open(server.port());
     defer connection.close();
 
-    try connection.send(std.fmt.comptimePrint(
-        "POST /pair HTTP/1.1\r\nHost: t\r\ncontent-length: {d}\r\n\r\n{s}",
-        .{ valid_pair_body.len, valid_pair_body },
-    ));
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(unsignedRequest(&request, "POST", "/pair/confirm", valid_pair_confirm_body));
 
-    try testing.expectEqual(200, try connection.status());
-    try testing.expectEqualStrings(valid_pair_body, stub.seen[0..stub.seen_len]);
+    try testing.expectEqual(409, try connection.status());
+    try testing.expectEqual(never_dispatched, stub.seen_len);
 }
 
 test "http_server: an unprovisioned daemon refuses to pair rather than crossing" {

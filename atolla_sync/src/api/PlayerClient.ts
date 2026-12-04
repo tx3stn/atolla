@@ -7,8 +7,10 @@ import type {
 	Hello,
 	MediaServer,
 	MediaServerAccepted,
-	PairAccepted,
+	PairConfirmed,
+	PairConfirmRequest,
 	PairRequest,
+	PairStarted,
 	Problem,
 	StateSnapshot,
 	StreamKeyAnswer,
@@ -67,14 +69,12 @@ export class PlayerClient {
 		return this.signed('PUT', '/media-server', token, JSON.stringify(body));
 	}
 
-	pair(body: PairRequest): PendingRequest<PlayerAnswer<PairAccepted | Problem>> {
-		const headers = this.headers();
-		headers['Content-Type'] = 'application/json';
+	pairConfirm(body: PairConfirmRequest): PendingRequest<PlayerAnswer<PairConfirmed | Problem>> {
+		return this.unsignedPost('/pair/confirm', JSON.stringify(body));
+	}
 
-		const bytes = new TextEncoder().encode(JSON.stringify(body));
-		const request = this.transport.post(this.url('/pair'), bytes, headers);
-
-		return this.settled(request, () => request.cancel?.());
+	pairStart(body: PairRequest): PendingRequest<PlayerAnswer<PairStarted | Problem>> {
+		return this.unsignedPost('/pair', JSON.stringify(body));
 	}
 
 	// A 304 carries no body, so the snapshot is absent when the long poll ran out.
@@ -205,6 +205,15 @@ export class PlayerClient {
 			cancelled = true;
 			inFlight?.cancel?.();
 		});
+	}
+
+	private unsignedPost<T>(path: string, body: string): PendingRequest<PlayerAnswer<T>> {
+		const headers = this.headers();
+		headers['Content-Type'] = 'application/json';
+
+		const request = this.transport.post(this.url(path), new TextEncoder().encode(body), headers);
+
+		return this.settled(request, () => request.cancel?.());
 	}
 
 	private url(path: string): string {

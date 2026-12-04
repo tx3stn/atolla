@@ -172,12 +172,7 @@ export async function startDaemon(deps: DaemonDeps): Promise<number> {
 			transports,
 			version,
 		},
-		pair: {
-			credentials,
-			randomBytes: deps.randomBytes,
-			secrets,
-			transports,
-		},
+		pairConfirm: { secrets },
 		state: {
 			assignment,
 			credentials,

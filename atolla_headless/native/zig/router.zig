@@ -11,6 +11,7 @@ pub const Route = enum(u32) {
     stream_key = 6,
     media = 7,
     cache_window = 8,
+    pair_confirm = 9,
 };
 
 pub const Outcome = union(enum) {
@@ -32,6 +33,7 @@ const Entry = struct {
 const table = [_]Entry{
     .{ .method = .GET, .path = "/hello", .route = .hello, .token = false },
     .{ .method = .POST, .path = "/pair", .route = .pair, .token = false },
+    .{ .method = .POST, .path = "/pair/confirm", .route = .pair_confirm, .token = false },
     .{ .method = .POST, .path = "/command", .route = .command },
     .{ .method = .GET, .path = "/state", .route = .state },
     .{ .method = .PUT, .path = "/media-server", .route = .media_server },
@@ -83,6 +85,7 @@ test "router: fuzz any target against every method" {
     try testing.fuzz({}, resolvesAnyTarget, .{ .corpus = &.{
         fuzz_corpus.seed("/hello"),
         fuzz_corpus.seed("/pair"),
+        fuzz_corpus.seed("/pair/confirm"),
         fuzz_corpus.seed("/command"),
         fuzz_corpus.seed("/state?since=3"),
         fuzz_corpus.seed("/media-server"),
@@ -132,6 +135,7 @@ test "router: an unknown path is not found whatever the method" {
 
 test "router: resolves every route in the table" {
     try testing.expectEqual(Outcome{ .route = .pair }, resolve(.POST, "/pair"));
+    try testing.expectEqual(Outcome{ .route = .pair_confirm }, resolve(.POST, "/pair/confirm"));
     try testing.expectEqual(Outcome{ .route = .command }, resolve(.POST, "/command"));
     try testing.expectEqual(Outcome{ .route = .state }, resolve(.GET, "/state?since=4"));
     try testing.expectEqual(Outcome{ .route = .media_server }, resolve(.PUT, "/media-server"));
@@ -161,6 +165,7 @@ test "router: a route is reachable only by its own method" {
 test "router: only the discovery and pairing routes are reachable without a token" {
     try testing.expect(!requiresToken(.hello));
     try testing.expect(!requiresToken(.pair));
+    try testing.expect(!requiresToken(.pair_confirm));
     try testing.expect(requiresToken(.command));
     try testing.expect(requiresToken(.state));
     try testing.expect(requiresToken(.media_server));
@@ -173,7 +178,7 @@ test "router: a route defaults to needing a token" {
     for (table) |entry| {
         if (entry.token) continue;
 
-        try testing.expect(entry.route == .hello or entry.route == .pair);
+        try testing.expect(entry.route == .hello or entry.route == .pair or entry.route == .pair_confirm);
     }
 }
 
@@ -186,4 +191,5 @@ test "router: route ids are stable" {
     try testing.expectEqual(6, @backingInt(Route.stream_key));
     try testing.expectEqual(7, @backingInt(Route.media));
     try testing.expectEqual(8, @backingInt(Route.cache_window));
+    try testing.expectEqual(9, @backingInt(Route.pair_confirm));
 }

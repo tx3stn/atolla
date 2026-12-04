@@ -2,17 +2,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type {
-	Hello,
-	PairAccepted,
-	StateSnapshot,
-	StreamKeyAnswer,
-	Track,
-} from 'atolla_sync/src/api/generated';
+import type { Hello, StateSnapshot, StreamKeyAnswer, Track } from 'atolla_sync/src/api/generated';
 import { PlayerClient } from 'atolla_sync/src/api/PlayerClient';
 import { SpeakerSigner } from 'atolla_sync/src/api/SpeakerSigner';
 import { Cli, type Daemon, pairingCode } from './cli';
 import { controllerCrypto } from './controller-crypto';
+import { pairedToken } from './paired';
 import { silence } from './silence';
 import { FetchTransport } from './transport';
 
@@ -79,9 +74,7 @@ describe('joining a source', () => {
 			new FetchTransport(),
 			new SpeakerSigner(controllerCrypto, Date.now),
 		);
-		const paired = await client.pair({ code, controllerId: 'phone-1', controllerName: 'pixel 8' });
-
-		return { client, daemon, token: (paired.json as PairAccepted).token };
+		return { client, daemon, token: await pairedToken(client, code) };
 	}
 
 	async function snapshot(speaker: Speaker): Promise<StateSnapshot> {
