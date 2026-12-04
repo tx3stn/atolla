@@ -26,7 +26,11 @@ function createService(
 		maxAgeMs?: number;
 		now?: () => number;
 		queue?: FakeQueue;
-		reportPlay?: (trackId: string, playedAtIso: string) => Promise<void>;
+		reportPlay?: (
+			trackId: string,
+			startedAtIso: string,
+			playDurationSeconds: number,
+		) => Promise<void>;
 	} = {},
 ): {
 	delivered: Array<{ playedAtIso: string; trackId: string }>;
@@ -55,8 +59,8 @@ describe('ScrobbleService', () => {
 	it('reports the native pending count', () => {
 		const { service } = createService({
 			queue: createQueue([
-				{ playedAtMs: TEST_NOW - 2000, trackId: 'a' },
-				{ playedAtMs: TEST_NOW - 1000, trackId: 'b' },
+				{ playedAtMs: TEST_NOW - 2000, playedMs: 0, trackId: 'a' },
+				{ playedAtMs: TEST_NOW - 1000, playedMs: 0, trackId: 'b' },
 			]),
 		});
 		expect(service.getPendingCount()).toBe(2);
@@ -64,8 +68,8 @@ describe('ScrobbleService', () => {
 
 	it('delivers all pending oldest-first and acks each', async () => {
 		const queue = createQueue([
-			{ playedAtMs: TEST_NOW - 2000, trackId: 'a' },
-			{ playedAtMs: TEST_NOW - 1000, trackId: 'b' },
+			{ playedAtMs: TEST_NOW - 2000, playedMs: 0, trackId: 'a' },
+			{ playedAtMs: TEST_NOW - 1000, playedMs: 0, trackId: 'b' },
 		]);
 		const { service, delivered } = createService({ queue });
 
@@ -77,7 +81,7 @@ describe('ScrobbleService', () => {
 
 	it('converts the epoch ms to an ISO date for delivery', async () => {
 		const playedAtMs = Date.UTC(2026, 0, 1, 0, 0, 0);
-		const queue = createQueue([{ playedAtMs, trackId: 'a' }]);
+		const queue = createQueue([{ playedAtMs, playedMs: 0, trackId: 'a' }]);
 		const { service, delivered } = createService({ queue });
 
 		await service.syncFromNative();
@@ -89,10 +93,10 @@ describe('ScrobbleService', () => {
 		const warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
 		try {
 			const queue = createQueue([
-				{ playedAtMs: TEST_NOW - 4000, trackId: 'a' },
-				{ playedAtMs: TEST_NOW - 3000, trackId: 'b' },
-				{ playedAtMs: TEST_NOW - 2000, trackId: 'c' },
-				{ playedAtMs: TEST_NOW - 1000, trackId: 'd' },
+				{ playedAtMs: TEST_NOW - 4000, playedMs: 0, trackId: 'a' },
+				{ playedAtMs: TEST_NOW - 3000, playedMs: 0, trackId: 'b' },
+				{ playedAtMs: TEST_NOW - 2000, playedMs: 0, trackId: 'c' },
+				{ playedAtMs: TEST_NOW - 1000, playedMs: 0, trackId: 'd' },
 			]);
 			const attempted: Array<string> = [];
 			const { service } = createService({
@@ -114,7 +118,7 @@ describe('ScrobbleService', () => {
 	});
 
 	it('delivers again on the next sync after a transient failure clears', async () => {
-		const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, trackId: 'a' }]);
+		const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, playedMs: 0, trackId: 'a' }]);
 		let failNext = true;
 		const { service } = createService({
 			deliverScrobble: () => {
@@ -136,8 +140,8 @@ describe('ScrobbleService', () => {
 
 	it('acks stale entries without delivering them', async () => {
 		const queue = createQueue([
-			{ playedAtMs: TEST_NOW - 40 * 24 * 60 * 60 * 1000, trackId: 'stale' },
-			{ playedAtMs: TEST_NOW - 1000, trackId: 'fresh' },
+			{ playedAtMs: TEST_NOW - 40 * 24 * 60 * 60 * 1000, playedMs: 0, trackId: 'stale' },
+			{ playedAtMs: TEST_NOW - 1000, playedMs: 0, trackId: 'fresh' },
 		]);
 		const { service, delivered } = createService({ queue });
 
@@ -152,7 +156,7 @@ describe('ScrobbleService', () => {
 		const gate = new Promise<void>((resolve) => {
 			releaseFirst = resolve;
 		});
-		const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, trackId: 'a' }]);
+		const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, playedMs: 0, trackId: 'a' }]);
 		let calls = 0;
 		const { service } = createService({
 			deliverScrobble: () => {
@@ -175,7 +179,7 @@ describe('ScrobbleService', () => {
 		const gate = new Promise<void>((resolve) => {
 			releaseFirst = resolve;
 		});
-		const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, trackId: 'a' }]);
+		const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, playedMs: 0, trackId: 'a' }]);
 		const { service } = createService({ deliverScrobble: () => gate, queue });
 
 		const first = service.syncFromNative();
@@ -195,10 +199,10 @@ describe('ScrobbleService', () => {
 		const warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
 		try {
 			const queue = createQueue([
-				{ playedAtMs: TEST_NOW - 4000, trackId: 'deleted-1' },
-				{ playedAtMs: TEST_NOW - 3000, trackId: 'deleted-2' },
-				{ playedAtMs: TEST_NOW - 2000, trackId: 'deleted-3' },
-				{ playedAtMs: TEST_NOW - 1000, trackId: 'kept' },
+				{ playedAtMs: TEST_NOW - 4000, playedMs: 0, trackId: 'deleted-1' },
+				{ playedAtMs: TEST_NOW - 3000, playedMs: 0, trackId: 'deleted-2' },
+				{ playedAtMs: TEST_NOW - 2000, playedMs: 0, trackId: 'deleted-3' },
+				{ playedAtMs: TEST_NOW - 1000, playedMs: 0, trackId: 'kept' },
 			]);
 			const delivered: Array<string> = [];
 			const { service } = createService({
@@ -223,8 +227,8 @@ describe('ScrobbleService', () => {
 
 	it('reports each play before scrobbling it', async () => {
 		const queue = createQueue([
-			{ playedAtMs: TEST_NOW - 2000, trackId: 'a' },
-			{ playedAtMs: TEST_NOW - 1000, trackId: 'b' },
+			{ playedAtMs: TEST_NOW - 2000, playedMs: 0, trackId: 'a' },
+			{ playedAtMs: TEST_NOW - 1000, playedMs: 0, trackId: 'b' },
 		]);
 		const steps: Array<string> = [];
 		const { service } = createService({
@@ -248,7 +252,7 @@ describe('ScrobbleService', () => {
 	it('keeps a play queued without scrobbling it when reporting fails', async () => {
 		const warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
 		try {
-			const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, trackId: 'a' }]);
+			const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, playedMs: 0, trackId: 'a' }]);
 			const { delivered, service } = createService({
 				queue,
 				reportPlay: () => Promise.reject(new Error('offline')),
@@ -266,7 +270,7 @@ describe('ScrobbleService', () => {
 	it('reports the same play again when its scrobble failed', async () => {
 		const warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
 		try {
-			const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, trackId: 'a' }]);
+			const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, playedMs: 184000, trackId: 'a' }]);
 			const reported: Array<string> = [];
 			let failNext = true;
 			const { service } = createService({
@@ -278,8 +282,8 @@ describe('ScrobbleService', () => {
 					return Promise.resolve();
 				},
 				queue,
-				reportPlay: (_trackId, playedAtIso) => {
-					reported.push(playedAtIso);
+				reportPlay: (_trackId, startedAtIso) => {
+					reported.push(startedAtIso);
 					return Promise.resolve();
 				},
 			});
@@ -287,10 +291,43 @@ describe('ScrobbleService', () => {
 			await service.syncFromNative();
 			await service.syncFromNative();
 
-			expect(reported).toEqual(['2026-01-14T23:59:59.000Z', '2026-01-14T23:59:59.000Z']);
+			expect(reported).toEqual(['2026-01-14T23:56:55.000Z', '2026-01-14T23:56:55.000Z']);
 			expect(queue.entries).toHaveLength(0);
 		} finally {
 			warnSpy.mockRestore();
 		}
+	});
+
+	it('reports the play with the time its track started and scrobbles it with the time it counted', async () => {
+		const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, playedMs: 184000, trackId: 'a' }]);
+		const reported: Array<string> = [];
+		const { delivered, service } = createService({
+			queue,
+			reportPlay: (_trackId, startedAtIso) => {
+				reported.push(startedAtIso);
+				return Promise.resolve();
+			},
+		});
+
+		await service.syncFromNative();
+
+		expect(reported).toEqual(['2026-01-14T23:56:55.000Z']);
+		expect(delivered).toEqual([{ playedAtIso: '2026-01-14T23:59:59.000Z', trackId: 'a' }]);
+	});
+
+	it('reports how long the track was played to the nearest second', async () => {
+		const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, playedMs: 184600, trackId: 'a' }]);
+		const durations: Array<number> = [];
+		const { service } = createService({
+			queue,
+			reportPlay: (_trackId, _startedAtIso, playDurationSeconds) => {
+				durations.push(playDurationSeconds);
+				return Promise.resolve();
+			},
+		});
+
+		await service.syncFromNative();
+
+		expect(durations).toEqual([185]);
 	});
 });

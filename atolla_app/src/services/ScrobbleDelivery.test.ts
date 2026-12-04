@@ -58,7 +58,7 @@ describe('ScrobbleService with LiveTransport', () => {
 
 	it('delivers a native pending scrobble to the server and acks it on 200', async () => {
 		const { calls, client } = createHTTPClient(200);
-		const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, trackId: 'track-1' }]);
+		const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, playedMs: 0, trackId: 'track-1' }]);
 		const service = serviceWith(client, queue);
 
 		await service.syncFromNative();
@@ -74,7 +74,7 @@ describe('ScrobbleService with LiveTransport', () => {
 		const warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
 		try {
 			const { calls, client } = createHTTPClient(401);
-			const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, trackId: 'track-1' }]);
+			const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, playedMs: 0, trackId: 'track-1' }]);
 			const service = serviceWith(client, queue);
 
 			await service.syncFromNative();
@@ -90,7 +90,7 @@ describe('ScrobbleService with LiveTransport', () => {
 		const warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
 		try {
 			const { calls, client } = createHTTPClient(400, new TextEncoder().encode('{"Error":"bad"}'));
-			const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, trackId: 'track-1' }]);
+			const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, playedMs: 0, trackId: 'track-1' }]);
 			const service = serviceWith(client, queue);
 
 			await service.syncFromNative();
@@ -154,13 +154,14 @@ describe('ScrobbleService with playback reporting and LiveTransport', () => {
 				transport.scrobbleTrackPlayed(trackId, playedAtIso),
 			now: () => TEST_NOW,
 			queue,
-			reportPlay: (trackId, playedAtIso) => playbackReporting.reportPlay(trackId, playedAtIso, 0),
+			reportPlay: (trackId, startedAtIso, playDurationSeconds) =>
+				playbackReporting.reportPlay(trackId, startedAtIso, playDurationSeconds),
 		});
 	}
 
 	it('reports the play to the plugin before marking it played', async () => {
 		const { jellyfin, plugin, requests } = servers([200], ['[{"Status":"Added"}]']);
-		const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, trackId: 'track-1' }]);
+		const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, playedMs: 0, trackId: 'track-1' }]);
 		const service = await serviceWith(jellyfin, plugin, queue);
 
 		await service.syncFromNative();
@@ -179,15 +180,17 @@ describe('ScrobbleService with playback reporting and LiveTransport', () => {
 				[500, 200],
 				['[{"Status":"Added"}]', '[{"Status":"Skipped","Message":"Already reported"}]'],
 			);
-			const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, trackId: 'track-1' }]);
+			const queue = createQueue([
+				{ playedAtMs: TEST_NOW - 1000, playedMs: 184000, trackId: 'track-1' },
+			]);
 			const service = await serviceWith(jellyfin, plugin, queue);
 
 			await service.syncFromNative();
 			await service.syncFromNative();
 
 			expect(reportBodies).toEqual([
-				'[{"Date":"2026-01-14T23:59:59.000Z","ItemId":"track-1","PlayDuration":0}]',
-				'[{"Date":"2026-01-14T23:59:59.000Z","ItemId":"track-1","PlayDuration":0}]',
+				'[{"Date":"2026-01-14T23:56:55.000Z","ItemId":"track-1","PlayDuration":184}]',
+				'[{"Date":"2026-01-14T23:56:55.000Z","ItemId":"track-1","PlayDuration":184}]',
 			]);
 			expect(queue.entries).toHaveLength(0);
 		} finally {

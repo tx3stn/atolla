@@ -6,6 +6,7 @@ import {
 	parseNativeAudioCompletedEvent,
 	parseNativeAudioErrorEvent,
 	parseNativeAudioJumpedEvent,
+	parseNativePendingScrobbles,
 	playheadMoveFor,
 } from './NativeAudioPlaybackEventSync';
 
@@ -132,6 +133,20 @@ describe('NativeAudioPlaybackEventSync', () => {
 
 		it('treats no events as a jump', () => {
 			expect(playheadMoveFor([])).toBe(PlayheadMoves.jumped);
+		});
+	});
+
+	describe('parseNativePendingScrobbles', () => {
+		it('reads each play with the time native recorded for it', () => {
+			expect(
+				parseNativePendingScrobbles('[{"trackId":"a","playedAtMs":1000,"playedMs":184000}]'),
+			).toEqual([{ playedAtMs: 1000, playedMs: 184000, trackId: 'a' }]);
+		});
+
+		it('treats a play queued before the played time was recorded as 0', () => {
+			expect(parseNativePendingScrobbles('[{"trackId":"a","playedAtMs":1000}]')).toEqual([
+				{ playedAtMs: 1000, playedMs: 0, trackId: 'a' },
+			]);
 		});
 	});
 });

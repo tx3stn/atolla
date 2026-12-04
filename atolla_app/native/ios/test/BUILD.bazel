@@ -47,6 +47,21 @@ macos_unit_test(
 )
 
 objc_library(
+    name = "AtollaScrobbleQueueLineTestLib",
+    testonly = True,
+    srcs = ["AtollaScrobbleQueueLineTest.m"],
+    copts = ["-I."],
+    deps = ["//atolla_app/native:atolla_scrobble_queue_line_ios"],
+)
+
+macos_unit_test(
+    name = "AtollaScrobbleQueueLineTest",
+    size = "small",
+    minimum_os_version = "15.0",
+    deps = [":AtollaScrobbleQueueLineTestLib"],
+)
+
+objc_library(
     name = "AtollaTrackCacheRetentionTestLib",
     testonly = True,
     srcs = ["AtollaTrackCacheRetentionTest.m"],

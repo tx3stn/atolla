@@ -1,6 +1,8 @@
 package com.tx3stn.atolla
 
 import android.util.Log
+import atolla.native.android.AtollaPendingScrobble
+import atolla.native.android.AtollaScrobbleQueueLine
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
@@ -9,30 +11,35 @@ import org.json.JSONObject
 // shared Zig accrual machine (or a natural track end) decides a track has been played; the entry
 // survives backgrounding and process death because it lives in the app files dir (unlike the
 // in-memory playback event queue). JS reads the pending list, delivers each to Jellyfin, and acks
-// it. Line format: "<trackId>\t<epochMs>"; trackIds are Jellyfin item ids (hex, no tabs).
+// it. Line format: "<trackId>\t<epochMs>\t<playedMs>"; trackIds are Jellyfin item ids (hex, no tabs).
 object AtollaScrobbleQueue {
 	private const val tag = "AtollaScrobbleQueue"
 	private const val fileName = "pending_scrobbles.log"
 	private val lock = Any()
 
-	fun append(trackId: String, playedAtMs: Long) {
+	fun append(trackId: String, playedAtMs: Long, playedMs: Long) {
 		if (trackId.isBlank()) return
 		synchronized(lock) {
 			val file = resolveFile() ?: return
 			try {
-				file.appendText("$trackId\t$playedAtMs\n")
+				file.appendText(AtollaScrobbleQueueLine.format(AtollaPendingScrobble(trackId, playedAtMs, playedMs)))
 			} catch (error: Throwable) {
 				Log.e(tag, "Failed to append pending scrobble", error)
 			}
 		}
 	}
 
-	// JSON array [{"trackId":"...","playedAtMs":123}], oldest first (append order)
+	// JSON array [{"trackId":"...","playedAtMs":123,"playedMs":456}], oldest first (append order)
 	fun readPendingJson(): String {
 		synchronized(lock) {
 			val array = JSONArray()
-			for ((trackId, playedAtMs) in readEntries()) {
-				array.put(JSONObject().put("trackId", trackId).put("playedAtMs", playedAtMs))
+			for (play in readEntries()) {
+				array.put(
+					JSONObject()
+						.put("trackId", play.trackId)
+						.put("playedAtMs", play.playedAtMs)
+						.put("playedMs", play.playedMs),
+				)
 			}
 			return array.toString()
 		}
@@ -41,12 +48,12 @@ object AtollaScrobbleQueue {
 	fun ack(trackId: String, playedAtMs: Long) {
 		synchronized(lock) {
 			val file = resolveFile() ?: return
-			val remaining = readEntries().filterNot { it.first == trackId && it.second == playedAtMs }
+			val remaining = readEntries().filterNot { it.trackId == trackId && it.playedAtMs == playedAtMs }
 			try {
 				if (remaining.isEmpty()) {
 					file.delete()
 				} else {
-					file.writeText(remaining.joinToString("") { "${it.first}\t${it.second}\n" })
+					file.writeText(remaining.joinToString("") { AtollaScrobbleQueueLine.format(it) })
 				}
 			} catch (error: Throwable) {
 				Log.e(tag, "Failed to ack pending scrobble", error)
@@ -54,16 +61,11 @@ object AtollaScrobbleQueue {
 		}
 	}
 
-	private fun readEntries(): List<Pair<String, Long>> {
+	private fun readEntries(): List<AtollaPendingScrobble> {
 		val file = resolveFile() ?: return emptyList()
 		if (!file.exists()) return emptyList()
 		return try {
-			file.readLines().mapNotNull { line ->
-				val tab = line.indexOf('\t')
-				if (tab <= 0) return@mapNotNull null
-				val playedAtMs = line.substring(tab + 1).toLongOrNull() ?: return@mapNotNull null
-				line.substring(0, tab) to playedAtMs
-			}
+			file.readLines().mapNotNull { AtollaScrobbleQueueLine.parse(it) }
 		} catch (error: Throwable) {
 			Log.e(tag, "Failed to read pending scrobbles", error)
 			emptyList()

@@ -405,7 +405,7 @@ object AtollaGaplessAudioEngine {
 				// an auto-advance means the finished track played to its natural end and counts as
 				// played; a user "next" is instead handled at its leave point (handleMediaAction /
 				// configure) so a skip before the end does not force a scrobble
-				maybeAppendScrobble(finishedTrackId, 0L, 0L, isNaturalEnd = true)
+				maybeAppendScrobble(finishedTrackId, sourceDurationMs, sourceDurationMs, isNaturalEnd = true)
 				// carry the finished trackId so JS can reconcile deterministically after being
 				// frozen across several transitions (it advances past the last finished id
 				// rather than counting events)
@@ -500,7 +500,7 @@ object AtollaGaplessAudioEngine {
 			if (playbackState == Player.STATE_ENDED) {
 				val endedTrackId = sourceTrackId
 				// end of the queue: the current track played to its natural end
-				maybeAppendScrobble(endedTrackId, 0L, 0L, isNaturalEnd = true)
+				maybeAppendScrobble(endedTrackId, sourceDurationMs, sourceDurationMs, isNaturalEnd = true)
 				enqueueEvent(if (endedTrackId.isBlank()) "completed" else "completed:$endedTrackId")
 			}
 		}
@@ -1145,7 +1145,7 @@ object AtollaGaplessAudioEngine {
 			return
 		}
 		if (counts) {
-			AtollaScrobbleQueue.append(trackId, System.currentTimeMillis())
+			AtollaScrobbleQueue.append(trackId, System.currentTimeMillis(), positionMs)
 		}
 	}
 

@@ -104,14 +104,18 @@ export function parseNativePendingScrobbles(rawJson: string): Array<PendingScrob
 		if (!entry || typeof entry !== 'object') {
 			continue;
 		}
-		const candidate = entry as { playedAtMs?: unknown; trackId?: unknown };
+		const candidate = entry as { playedAtMs?: unknown; playedMs?: unknown; trackId?: unknown };
 		if (
 			typeof candidate.trackId === 'string' &&
 			candidate.trackId.length > 0 &&
 			typeof candidate.playedAtMs === 'number' &&
 			Number.isFinite(candidate.playedAtMs)
 		) {
-			scrobbles.push({ playedAtMs: candidate.playedAtMs, trackId: candidate.trackId });
+			scrobbles.push({
+				playedAtMs: candidate.playedAtMs,
+				playedMs: typeof candidate.playedMs === 'number' ? candidate.playedMs : 0,
+				trackId: candidate.trackId,
+			});
 		}
 	}
 	return scrobbles;

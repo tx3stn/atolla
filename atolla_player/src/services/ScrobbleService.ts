@@ -3,6 +3,7 @@ import { TransportErrors } from 'atolla_core/src/transports/Errors';
 
 export interface PendingScrobble {
 	playedAtMs: number;
+	playedMs: number;
 	trackId: string;
 }
 
@@ -18,7 +19,7 @@ export interface ScrobbleServiceOptions {
 	maxAgeMs?: number;
 	now?: () => number;
 	queue: NativeScrobbleQueue;
-	reportPlay: (trackId: string, playedAtIso: string) => Promise<void>;
+	reportPlay: (trackId: string, startedAtIso: string, playDurationSeconds: number) => Promise<void>;
 }
 
 const defaultMaxAgeMs = 30 * 24 * 60 * 60 * 1000;
@@ -35,7 +36,11 @@ export class ScrobbleService {
 	private readonly queue: NativeScrobbleQueue;
 	private readonly maxAgeMs: number;
 	private readonly now: () => number;
-	private readonly reportPlay: (trackId: string, playedAtIso: string) => Promise<void>;
+	private readonly reportPlay: (
+		trackId: string,
+		startedAtIso: string,
+		playDurationSeconds: number,
+	) => Promise<void>;
 	private drainInFlight: Promise<void> | null = null;
 
 	constructor(options: ScrobbleServiceOptions) {
@@ -72,9 +77,10 @@ export class ScrobbleService {
 				continue;
 			}
 
+			const startedAtIso = new Date(entry.playedAtMs - entry.playedMs).toISOString();
 			const playedAtIso = new Date(entry.playedAtMs).toISOString();
 			try {
-				await this.reportPlay(entry.trackId, playedAtIso);
+				await this.reportPlay(entry.trackId, startedAtIso, Math.round(entry.playedMs / 1000));
 				await this.deliverScrobble(entry.trackId, playedAtIso);
 			} catch (error) {
 				if (error === TransportErrors.LIVE_NOT_FOUND) {

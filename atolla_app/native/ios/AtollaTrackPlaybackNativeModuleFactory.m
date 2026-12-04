@@ -5,6 +5,7 @@
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
 #import "atolla_app/native/ios/AtollaPlaybackGuards.h"
+#import "atolla_app/native/ios/AtollaScrobbleQueueLine.h"
 #import "atolla_app/native/ios/AtollaTrackCacheRetention.h"
 #import "atolla_app/native/ios/AtollaAuthRedirectGuard.h"
 #import "atolla_app/native/ios/AtollaDownloadGuards.h"
@@ -785,9 +786,9 @@ static BOOL sCommandsRegistered = NO;
 // Durable, kill-safe pending-scrobble queue. The engine appends one line the instant a track is
 // left past threshold or reaches its natural end; the entry survives backgrounding and process
 // death because it lives in the Documents dir (unlike the in-memory playback event queue). JS reads
-// the pending list, delivers each to Jellyfin, and acks it. Line format: "<trackId>\t<epochMs>".
+// the pending list, delivers each to Jellyfin, and acks it. Line format: "<trackId>\t<epochMs>\t<playedMs>".
 @interface AtollaScrobbleQueue : NSObject
-+ (void)appendTrackId:(NSString *)trackId playedAtMs:(long long)playedAtMs;
++ (void)appendTrackId:(NSString *)trackId playedAtMs:(long long)playedAtMs playedMs:(long long)playedMs;
 + (NSString *)readPendingJson;
 + (void)ackTrackId:(NSString *)trackId playedAtMs:(long long)playedAtMs;
 @end
@@ -816,22 +817,19 @@ static NSLock *sScrobbleQueueLock;
     if (contents.length == 0) return @[];
     NSMutableArray<NSDictionary *> *entries = [NSMutableArray array];
     for (NSString *line in [contents componentsSeparatedByString:@"\n"]) {
-        NSRange tab = [line rangeOfString:@"\t"];
-        if (tab.location == NSNotFound || tab.location == 0) continue;
-        long long ms = [[line substringFromIndex:tab.location + 1] longLongValue];
-        if (ms <= 0) continue;
-        [entries addObject:@{@"trackId": [line substringToIndex:tab.location], @"playedAtMs": @(ms)}];
+        NSDictionary *entry = AtollaScrobbleQueueLineParse(line);
+        if (entry) [entries addObject:entry];
     }
     return entries;
 }
 
-+ (void)appendTrackId:(NSString *)trackId playedAtMs:(long long)playedAtMs {
++ (void)appendTrackId:(NSString *)trackId playedAtMs:(long long)playedAtMs playedMs:(long long)playedMs {
     if (trackId.length == 0) return;
     [sScrobbleQueueLock lock];
     @try {
         NSString *path = [self filePath];
         if (!path) return;
-        NSString *line = [NSString stringWithFormat:@"%@\t%lld\n", trackId, playedAtMs];
+        NSString *line = AtollaScrobbleQueueLineFormat(trackId, playedAtMs, playedMs);
         NSFileHandle *handle = [NSFileHandle fileHandleForWritingAtPath:path];
         if (handle) {
             [handle seekToEndOfFile];
@@ -867,7 +865,9 @@ static NSLock *sScrobbleQueueLock;
                 [entry[@"playedAtMs"] longLongValue] == playedAtMs) {
                 continue;
             }
-            [remaining appendFormat:@"%@\t%lld\n", entry[@"trackId"], [entry[@"playedAtMs"] longLongValue]];
+            [remaining appendString:AtollaScrobbleQueueLineFormat(entry[@"trackId"],
+                                                                  [entry[@"playedAtMs"] longLongValue],
+                                                                  [entry[@"playedMs"] longLongValue])];
         }
         if (remaining.length == 0) {
             [[NSFileManager defaultManager] removeItemAtPath:path error:nil];
@@ -1038,7 +1038,7 @@ static void *kAtollaItemStatusContext = &kAtollaItemStatusContext;
                                          thresholdRatio:0.8f
                                            isNaturalEnd:isNaturalEnd]) {
         long long playedAtMs = (long long)([[NSDate date] timeIntervalSince1970] * 1000.0);
-        [AtollaScrobbleQueue appendTrackId:trackId playedAtMs:playedAtMs];
+        [AtollaScrobbleQueue appendTrackId:trackId playedAtMs:playedAtMs playedMs:positionMs];
     }
 }
 
@@ -1548,7 +1548,16 @@ static void *kAtollaItemStatusContext = &kAtollaItemStatusContext;
 
         // the finished item played to its natural end and counts as played (a user skip is instead
         // an in-app reconfigure, handled at its leave point in configure)
-        [self maybeAppendScrobble:finishedTrackId positionMs:0 durationMs:0 isNaturalEnd:YES];
+        CMTime finishedDuration = [note.object isKindOfClass:[AVPlayerItem class]]
+                                      ? ((AVPlayerItem *)note.object).duration
+                                      : kCMTimeInvalid;
+        long finishedDurationMs = CMTIME_IS_NUMERIC(finishedDuration)
+                                      ? (long)(CMTimeGetSeconds(finishedDuration) * 1000.0)
+                                      : 0;
+        [self maybeAppendScrobble:finishedTrackId
+                       positionMs:finishedDurationMs
+                       durationMs:finishedDurationMs
+                     isNaturalEnd:YES];
 
         // carry the finished trackId so JS can reconcile deterministically after being
         // frozen across several background transitions

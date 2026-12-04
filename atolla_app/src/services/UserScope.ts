@@ -161,8 +161,8 @@ export class UserScope {
 				ack: (trackId, playedAtMs) => ackAtollaScrobble(trackId, playedAtMs),
 				read: () => parseNativePendingScrobbles(readAtollaPendingScrobbles()),
 			},
-			reportPlay: (trackId, playedAtIso) =>
-				this.deps.playbackReporting.reportPlay(trackId, playedAtIso, 0),
+			reportPlay: (trackId, startedAtIso, playDurationSeconds) =>
+				this.deps.playbackReporting.reportPlay(trackId, startedAtIso, playDurationSeconds),
 		});
 		const waveformService = new WaveformService({
 			clear: clearAtollaWaveforms,

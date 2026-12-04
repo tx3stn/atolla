@@ -43,7 +43,7 @@ export class PlaybackReportingConnection {
 
 	async reportPlay(
 		trackId: string,
-		playedAtIso: string,
+		startedAtIso: string,
 		playDurationSeconds: number,
 	): Promise<void> {
 		if (!this.enabled) {
@@ -54,10 +54,10 @@ export class PlaybackReportingConnection {
 		try {
 			results = await this.deps
 				.createClient()
-				.reportPlays([{ date: playedAtIso, itemId: trackId, playDurationSeconds }]);
+				.reportPlays([{ date: startedAtIso, itemId: trackId, playDurationSeconds }]);
 		} catch (error) {
 			if (error === IntegrationErrors.PLUGIN_MISSING) {
-				log.warn('play not reported, plugin missing', { playedAtIso, trackId });
+				log.warn('play not reported, plugin missing', { startedAtIso, trackId });
 				return;
 			}
 			throw error;
@@ -67,7 +67,7 @@ export class PlaybackReportingConnection {
 		if (result?.status !== 'Added' && result?.status !== 'Skipped') {
 			log.warn('play not reported', {
 				message: result?.message,
-				playedAtIso,
+				startedAtIso,
 				status: result?.status,
 				trackId,
 			});

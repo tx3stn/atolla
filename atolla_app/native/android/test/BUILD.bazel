@@ -13,6 +13,18 @@ kt_jvm_test(
 )
 
 kt_jvm_test(
+    name = "AtollaScrobbleQueueLineTest",
+    size = "small",
+    srcs = ["AtollaScrobbleQueueLineTest.kt"],
+    jvm_flags = ["-Djava.security.manager=allow"],
+    test_class = "atolla.native.android.AtollaScrobbleQueueLineTest",
+    deps = [
+        "//atolla_app/native:atolla_scrobble_queue_line",
+        "@test_mvn//:junit_junit",
+    ],
+)
+
+kt_jvm_test(
     name = "AtollaTrackCacheRetentionTest",
     size = "small",
     srcs = ["AtollaTrackCacheRetentionTest.kt"],
