@@ -30,12 +30,12 @@
 ## Features
 
 * Seamless offline experience, everything that works online also works offline (search, scrobbling, playlist creation and editing, mixes)
-* Gap-less playback
+* Gapless playback
+* Integrations with: [Lidarr](https://lidarr.audio/), [Playback Reporting](https://github.com/tx3stn/jellyfin-plugin-playbackreporting)
 * Dynamic colour palettes generated from album artwork
 * Local waveform generation for fancy progress bars
 * Image focussed UI (featuring artist logos)
 * Playlist creation & editing
-* Integrations with: [Lidarr](https://lidarr.audio/)
 
 ## Screenshots
 
@@ -115,6 +115,23 @@ There is currently no App store release, but you can install with your sideloade
 * [SideStore](https://sidestore.io)
 * [AltStore](https://altstore.io)
 * [Sideloadly](https://sideloadly.io)
+
+## Integrations
+
+Integrations can be enabled on the settings tab.
+
+### Lidarr
+
+View upcoming releases on your home tab powered by [Lidarr](https://lidarr.audio/).
+
+### Playback Reporting
+
+Capture your playback data with the Playback Reporting plugin.
+
+> [!WARNING]
+> It currently requires my fork of the playback reporting plugin <https://github.com/tx3stn/jellyfin-plugin-playbackreporting>
+>
+> I raised [a PR to add support for recording offline playback](https://github.com/jellyfin/jellyfin-plugin-playbackreporting/pull/145) a couple of months ago which is pending review. To align with atolla's "offline as a first class citizen" approach we need that functionality in place.
 
 ## Why?
 
