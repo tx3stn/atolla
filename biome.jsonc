@@ -23,6 +23,7 @@
 			"!**/assets",
 			"!atolla_sync/src/api/generated.ts",
 			"!tools/mock-server/spec",
+			"!!bazel-*",
 			"!!**/build",
 			"!!**/coverage",
 			"!!**/dist"
