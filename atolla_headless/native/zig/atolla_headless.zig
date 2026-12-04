@@ -29,6 +29,7 @@ comptime {
     _ = @import("rate_limit.zig");
     _ = @import("replay_guard.zig");
     _ = @import("router.zig");
+    _ = @import("sealed_body.zig");
     _ = @import("socket_reader.zig");
     _ = @import("state.zig");
     _ = @import("wav.zig");

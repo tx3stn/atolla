@@ -55,6 +55,7 @@ cli:server)
 		--test-filter "hello.test." \
 		--test-filter "rate_limit.test." \
 		--test-filter "replay_guard.test." \
+		--test-filter "sealed_body.test." \
 		--test-filter "log.test." \
 		--dep wire_crypto -Mroot="$ATOLLA_HEADLESS" -Mwire_crypto="$WIRE_CRYPTO"
 	;;

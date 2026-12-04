@@ -221,9 +221,11 @@ describe('PlayerClient', () => {
 		]);
 	});
 
-	it('puts the credential to /media-server as json bytes, signed with the controller token', async () => {
+	it('puts the credential to /media-server sealed for that route, then signed', async () => {
 		const { calls, transport } = createTransport([answered(200, { version: 413 })]);
-		const body = JSON.stringify(MEDIA_SERVER);
+		const body = JSON.stringify({
+			sealed: sealedFor('tok', 'PUT /media-server', JSON.stringify(MEDIA_SERVER)),
+		});
 
 		await new PlayerClient(BASE_URL, transport, signer(), sealing).mediaServer('tok', MEDIA_SERVER);
 

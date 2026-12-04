@@ -16,6 +16,7 @@ const problem = @import("problem.zig");
 const rate_limit = @import("rate_limit.zig");
 const replay_guard = @import("replay_guard.zig");
 const router = @import("router.zig");
+const sealed_body = @import("sealed_body.zig");
 const socket_reader = @import("socket_reader.zig");
 const state = @import("state.zig");
 const wire_crypto = @import("wire_crypto");
@@ -334,7 +335,7 @@ pub const Server = struct {
                     if (route == .pair) return self.servePair(request, key, body);
                     if (route == .pair_confirm) return self.servePairConfirm(request, key, target, body);
                     if (route == .command) return self.serveCommand(request, target, body);
-                    if (route == .media_server) return self.serveMediaServer(request, target, body);
+                    if (route == .media_server) return self.serveMediaServer(request, target, body, verified_request.?);
                     if (route == .cache_window) return self.serveCacheWindow(request, target, body);
                     if (route == .stream_key) return self.serveStreamKey(request, target, body, verified_request.?);
 
@@ -514,14 +515,22 @@ pub const Server = struct {
         request: *std.http.Server.Request,
         target: []const u8,
         body: []const u8,
+        verified: credentials.Verified,
     ) !u16 {
-        var scratch: [media_server.max_body_bytes]u8 = undefined;
+        var opening: [2 * sealed_body.bodyBytes(media_server.max_body_bytes)]u8 = undefined;
+        var plaintext_buffer: [media_server.max_body_bytes]u8 = undefined;
 
-        _ = media_server.parse(&scratch, body) catch {
+        const plaintext = sealed_body.open(&opening, &plaintext_buffer, body, "PUT /media-server", verified.token) catch {
             return problem.response(request, problem.malformed_body, .{});
         };
 
-        return self.crossBridge(request, .media_server, target, body, null);
+        var scratch: [media_server.max_body_bytes]u8 = undefined;
+
+        _ = media_server.parse(&scratch, plaintext) catch {
+            return problem.response(request, problem.malformed_body, .{});
+        };
+
+        return self.crossBridge(request, .media_server, target, plaintext, null);
     }
 
     fn serveMedia(
@@ -727,7 +736,7 @@ fn bodyLimit(route: router.Route) usize {
         .pair => pair.max_body_bytes,
         .command => command.max_body_bytes,
         .state => unrouted_body_bytes,
-        .media_server => media_server.max_body_bytes,
+        .media_server => sealed_body.bodyBytes(media_server.max_body_bytes),
         .stream_key => unrouted_body_bytes,
         .media => 0,
         .cache_window => cache_window.max_body_bytes,
@@ -1188,6 +1197,20 @@ const valid_command_body =
 const valid_media_server_body =
     \\{"accessToken":"t","baseUrl":"http://x","deviceId":"d","serverId":"s","userId":"u"}
 ;
+
+const max_test_sealed_plaintext_bytes = 512;
+
+fn sealedFor(buffer: []u8, plaintext: []const u8, ad: []const u8) []const u8 {
+    var raw: [max_test_sealed_plaintext_bytes + wire_crypto.seal_overhead]u8 = undefined;
+    const sealed = raw[0 .. plaintext.len + wire_crypto.seal_overhead];
+    wire_crypto.seal(sealed, plaintext, ad, @splat(7), test_token.*);
+
+    var encoded: [std.base64.standard.Encoder.calcSize(raw.len)]u8 = undefined;
+
+    return std.mem.print(buffer, "{{\"sealed\":\"{s}\"}}", .{
+        std.base64.standard.Encoder.encode(&encoded, sealed),
+    }) catch unreachable;
+}
 
 /// No route will ever match this, so these tests keep asserting 404 as routes are added.
 const unrouted = "/no-such-route";
@@ -1716,12 +1739,61 @@ test "http_server: hands a media server push to the handler that stores it" {
     const connection = try Connection.open(server.port());
     defer connection.close();
 
+    var body: [sealed_body.bodyBytes(max_test_sealed_plaintext_bytes)]u8 = undefined;
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(signedRequest(&request, &server, "PUT", "/media-server", sealedFor(
+        &body,
+        valid_media_server_body,
+        "PUT /media-server",
+    )));
+
+    try testing.expectEqual(200, try connection.status());
+    try testing.expectEqualStrings(valid_media_server_body, stub.seen[0..stub.seen_len]);
+}
+
+test "http_server: never dispatches a media server push sent in plain text" {
+    var stub: StubHandler = .{ .status = 200, .body = "{}", .seen_len = never_dispatched };
+
+    var server: Server = undefined;
+    try testServer(&server, .{ .handler = stub.handler(), .head_timeout_ms = 1_000 });
+    defer server.deinit();
+
+    var harness = try Harness.start(&server);
+    defer harness.stop();
+
+    const connection = try Connection.open(server.port());
+    defer connection.close();
+
     var request: [request_bytes]u8 = undefined;
     try connection.send(signedRequest(&request, &server, "PUT", "/media-server", valid_media_server_body));
 
-    try testing.expectEqual(200, try connection.status());
-    try testing.expectEqual(@min(valid_media_server_body.len, stub.seen.len), stub.seen_len);
-    try testing.expectEqualStrings(valid_media_server_body[0..stub.seen_len], stub.seen[0..stub.seen_len]);
+    try testing.expect(try connection.contains("\"code\":\"malformed_body\""));
+    try testing.expectEqual(never_dispatched, stub.seen_len);
+}
+
+test "http_server: never dispatches a media server push sealed for another route" {
+    var stub: StubHandler = .{ .status = 200, .body = "{}", .seen_len = never_dispatched };
+
+    var server: Server = undefined;
+    try testServer(&server, .{ .handler = stub.handler(), .head_timeout_ms = 1_000 });
+    defer server.deinit();
+
+    var harness = try Harness.start(&server);
+    defer harness.stop();
+
+    const connection = try Connection.open(server.port());
+    defer connection.close();
+
+    var body: [sealed_body.bodyBytes(max_test_sealed_plaintext_bytes)]u8 = undefined;
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(signedRequest(&request, &server, "PUT", "/media-server", sealedFor(
+        &body,
+        valid_media_server_body,
+        "POST /command",
+    )));
+
+    try testing.expect(try connection.contains("\"code\":\"malformed_body\""));
+    try testing.expectEqual(never_dispatched, stub.seen_len);
 }
 
 test "http_server: never dispatches a media server push it cannot parse" {
@@ -1737,10 +1809,14 @@ test "http_server: never dispatches a media server push it cannot parse" {
     const connection = try Connection.open(server.port());
     defer connection.close();
 
+    var body: [sealed_body.bodyBytes(max_test_sealed_plaintext_bytes)]u8 = undefined;
     var request: [request_bytes]u8 = undefined;
-    try connection.send(signedRequest(&request, &server, "PUT", "/media-server",
+    try connection.send(signedRequest(&request, &server, "PUT", "/media-server", sealedFor(
+        &body,
         \\{"baseUrl":"http://x","deviceId":"d","serverId":"s","userId":"u"}
-    ));
+    ,
+        "PUT /media-server",
+    )));
 
     try testing.expect(try connection.contains("400 Bad Request"));
     try testing.expect(try connection.contains("\"code\":\"malformed_body\""));

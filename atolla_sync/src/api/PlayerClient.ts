@@ -76,7 +76,11 @@ export class PlayerClient {
 		token: string,
 		body: MediaServer,
 	): PendingRequest<PlayerAnswer<MediaServerAccepted | Problem>> {
-		return this.signed('PUT', '/media-server', token, JSON.stringify(body));
+		const sealed: Sealed = {
+			sealed: this.crypto.seal(token, 'PUT /media-server', JSON.stringify(body)),
+		};
+
+		return this.signed('PUT', '/media-server', token, JSON.stringify(sealed));
 	}
 
 	pairConfirm(body: PairConfirmRequest): PendingRequest<PlayerAnswer<PairConfirmed | Problem>> {

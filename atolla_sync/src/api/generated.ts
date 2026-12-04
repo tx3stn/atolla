@@ -119,7 +119,8 @@ export interface paths {
          *     A different `baseUrl` isn't refused, because each credential keeps the address its
          *     controller uses.
          *
-         *     Bodies are capped at 4 KiB and must declare a `Content-Length`.
+         *     The body is sealed, so nobody else on the network can read the token. Opened, it's at most
+         *     4 KiB. It must declare a `Content-Length`.
          */
         put: operations["pushMediaServer"];
         post?: never;
@@ -1119,9 +1120,9 @@ export interface components {
             };
         };
         /**
-         * @description As `BadRequest`, plus `malformed_body` for a body that is not JSON, is missing a member, or
-         *     carries one past its cap. Nothing is stored, and the credential the player already holds for
-         *     this account is left as it was.
+         * @description As `BadRequest`, plus `malformed_body` for a body that isn't sealed for this route, or that
+         *     once opened is not JSON, is missing a member, or carries one past its cap. Nothing is
+         *     stored, and the credential the player already holds for this account is left as it was.
          */
         MediaServerBadRequest: {
             headers: {
@@ -1355,9 +1356,9 @@ export interface components {
         };
         /**
          * @description The declared `Content-Length` is over the route's cap, so the body was never read.
-         *     `GET /hello` takes no body. `/pair`, `/pair/confirm`, `/media-server`, `/state` and
-         *     `/stream-key` take up to 4 KiB, and `PUT /media` 8 KiB. `/command` takes 1 MiB, because a `setQueue` carries the
-         *     whole queue. `PUT /media/{trackId}` is capped by the media cache size instead.
+         *     `GET /hello` takes no body. `/pair`, `/pair/confirm`, `/state` and `/stream-key` take up to
+         *     4 KiB, `/media-server` a sealed body that opens to 4 KiB, and `PUT /media` 8 KiB.
+         *     `/command` takes 1 MiB, because a `setQueue` carries the whole queue. `PUT /media/{trackId}` is capped by the media cache size instead.
          */
         BodyTooLarge: {
             headers: {
@@ -1699,19 +1700,18 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        /** @description The credential the player should use for this account. */
+        /**
+         * @description The credential, sealed with `PUT /media-server` as the associated data. Opened, it's a
+         *     `MediaServer`.
+         */
         requestBody: {
             content: {
                 /**
                  * @example {
-                 *       "accessToken": "3d9f0c1b7a5e4826",
-                 *       "baseUrl": "http://jellyfin.local:8096",
-                 *       "deviceId": "atolla-4f3c9a1de8b27065-8b1f2c3d4e5f6071",
-                 *       "serverId": "7e0a5b9c2d4f8613",
-                 *       "userId": "8b1f2c3d4e5f6071"
+                 *       "sealed": "3q2+7wAAAAAAAAAAAAAAAAAAAAAAAAAAqmVzc2FnZSBzZWFsZWQgZm9yIG9uZSByZXF1ZXN0"
                  *     }
                  */
-                "application/json": components["schemas"]["MediaServer"];
+                "application/json": components["schemas"]["Sealed"];
             };
         };
         responses: {
