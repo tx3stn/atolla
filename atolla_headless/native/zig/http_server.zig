@@ -334,7 +334,7 @@ pub const Server = struct {
 
                     if (route == .pair) return self.servePair(request, key, body);
                     if (route == .pair_confirm) return self.servePairConfirm(request, key, target, body);
-                    if (route == .command) return self.serveCommand(request, target, body);
+                    if (route == .command) return self.serveCommand(request, target, body, verified_request.?);
                     if (route == .media_server) return self.serveMediaServer(request, target, body, verified_request.?);
                     if (route == .cache_window) return self.serveCacheWindow(request, target, body);
                     if (route == .stream_key) return self.serveStreamKey(request, target, body, verified_request.?);
@@ -498,14 +498,22 @@ pub const Server = struct {
         request: *std.http.Server.Request,
         target: []const u8,
         body: []const u8,
+        verified: credentials.Verified,
     ) !u16 {
-        var scratch: [command.parse_bytes]u8 = undefined;
+        var opening: [2 * sealed_body.bodyBytes(command.max_body_bytes)]u8 = undefined;
+        var plaintext_buffer: [command.max_body_bytes]u8 = undefined;
 
-        _ = command.parse(&scratch, body) catch {
+        const plaintext = sealed_body.open(&opening, &plaintext_buffer, body, "POST /command", verified.token) catch {
             return problem.response(request, problem.malformed_body, .{});
         };
 
-        return self.crossBridge(request, .command, target, body, null);
+        var scratch: [command.parse_bytes]u8 = undefined;
+
+        _ = command.parse(&scratch, plaintext) catch {
+            return problem.response(request, problem.malformed_body, .{});
+        };
+
+        return self.crossBridge(request, .command, target, plaintext, null);
     }
 
     /// As `serveCommand`, the parsed shape is not carried across the bridge: TypeScript needs the
@@ -734,7 +742,7 @@ fn bodyLimit(route: router.Route) usize {
     return switch (route) {
         .hello => 0,
         .pair => pair.max_body_bytes,
-        .command => command.max_body_bytes,
+        .command => sealed_body.bodyBytes(command.max_body_bytes),
         .state => unrouted_body_bytes,
         .media_server => sealed_body.bodyBytes(media_server.max_body_bytes),
         .stream_key => unrouted_body_bytes,
@@ -1212,6 +1220,12 @@ fn sealedFor(buffer: []u8, plaintext: []const u8, ad: []const u8) []const u8 {
     }) catch unreachable;
 }
 
+fn sealedCommandRequest(buffer: *[request_bytes]u8, server: *Server, plaintext: []const u8) []const u8 {
+    var body: [sealed_body.bodyBytes(max_test_sealed_plaintext_bytes)]u8 = undefined;
+
+    return signedRequest(buffer, server, "POST", "/command", sealedFor(&body, plaintext, "POST /command"));
+}
+
 /// No route will ever match this, so these tests keep asserting 404 as routes are added.
 const unrouted = "/no-such-route";
 
@@ -1658,7 +1672,7 @@ test "http_server: renders a malformed body problem when a handler answers 400" 
     defer connection.close();
 
     var request: [request_bytes]u8 = undefined;
-    try connection.send(signedRequest(&request, &server, "POST", "/command", valid_command_body));
+    try connection.send(sealedCommandRequest(&request, &server, valid_command_body));
 
     try testing.expect(try connection.contains("400 Bad Request"));
     try testing.expect(try connection.contains("\"code\":\"malformed_body\""));
@@ -1678,7 +1692,7 @@ test "http_server: renders a problem when a handler answers 501" {
     defer connection.close();
 
     var request: [request_bytes]u8 = undefined;
-    try connection.send(signedRequest(&request, &server, "POST", "/command", valid_command_body));
+    try connection.send(sealedCommandRequest(&request, &server, valid_command_body));
 
     try testing.expect(try connection.contains("501 Not Implemented"));
     try testing.expect(try connection.contains("content-type: application/problem+json"));
@@ -1700,7 +1714,7 @@ test "http_server: renders an internal problem when a handler answers another er
     defer connection.close();
 
     var request: [request_bytes]u8 = undefined;
-    try connection.send(signedRequest(&request, &server, "POST", "/command", valid_command_body));
+    try connection.send(sealedCommandRequest(&request, &server, valid_command_body));
 
     try testing.expect(try connection.contains("\"code\":\"internal\""));
     try testing.expect(!(try connection.contains("internalError")));
@@ -1720,10 +1734,55 @@ test "http_server: hands the handler the body it was sent" {
     defer connection.close();
 
     var request: [request_bytes]u8 = undefined;
-    try connection.send(signedRequest(&request, &server, "POST", "/command", valid_command_body));
+    try connection.send(sealedCommandRequest(&request, &server, valid_command_body));
 
     try testing.expectEqual(200, try connection.status());
     try testing.expectEqualStrings(valid_command_body, stub.seen[0..stub.seen_len]);
+}
+
+test "http_server: never dispatches a command sent in plain text" {
+    var stub: StubHandler = .{ .status = 200, .body = "{}", .seen_len = never_dispatched };
+
+    var server: Server = undefined;
+    try testServer(&server, .{ .handler = stub.handler(), .head_timeout_ms = 1_000 });
+    defer server.deinit();
+
+    var harness = try Harness.start(&server);
+    defer harness.stop();
+
+    const connection = try Connection.open(server.port());
+    defer connection.close();
+
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(signedRequest(&request, &server, "POST", "/command", valid_command_body));
+
+    try testing.expect(try connection.contains("\"code\":\"malformed_body\""));
+    try testing.expectEqual(never_dispatched, stub.seen_len);
+}
+
+test "http_server: never dispatches a command sealed for another route" {
+    var stub: StubHandler = .{ .status = 200, .body = "{}", .seen_len = never_dispatched };
+
+    var server: Server = undefined;
+    try testServer(&server, .{ .handler = stub.handler(), .head_timeout_ms = 1_000 });
+    defer server.deinit();
+
+    var harness = try Harness.start(&server);
+    defer harness.stop();
+
+    const connection = try Connection.open(server.port());
+    defer connection.close();
+
+    var body: [sealed_body.bodyBytes(max_test_sealed_plaintext_bytes)]u8 = undefined;
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(signedRequest(&request, &server, "POST", "/command", sealedFor(
+        &body,
+        valid_command_body,
+        "PUT /media-server",
+    )));
+
+    try testing.expect(try connection.contains("\"code\":\"malformed_body\""));
+    try testing.expectEqual(never_dispatched, stub.seen_len);
 }
 
 test "http_server: hands a media server push to the handler that stores it" {
@@ -1881,12 +1940,14 @@ test "http_server: hands the handler a body that was announced with an expectati
     const connection = try Connection.open(server.port());
     defer connection.close();
 
+    var body: [sealed_body.bodyBytes(max_test_sealed_plaintext_bytes)]u8 = undefined;
+    const sealed = sealedFor(&body, valid_command_body, "POST /command");
     var line: [signature_line_bytes]u8 = undefined;
     var request: [request_bytes]u8 = undefined;
     try connection.send(try std.mem.print(
         &request,
-        "POST /command HTTP/1.1\r\nHost: t\r\n{s}content-length: 19\r\nExpect: 100-continue\r\n\r\n{s}",
-        .{ signedFor(&line, &server, "POST", "/command", valid_command_body), valid_command_body },
+        "POST /command HTTP/1.1\r\nHost: t\r\n{s}content-length: {d}\r\nExpect: 100-continue\r\n\r\n{s}",
+        .{ signedFor(&line, &server, "POST", "/command", sealed), sealed.len, sealed },
     ));
 
     try testing.expectEqual(100, try connection.status());
@@ -1912,7 +1973,7 @@ test "http_server: refuses a bridged body larger than it can hold" {
     try connection.send(try std.mem.print(
         &request,
         "POST /command HTTP/1.1\r\nHost: t\r\n{s}content-length: {d}\r\n\r\n",
-        .{ signedFor(&line, &server, "POST", "/command", ""), command.max_body_bytes + 1 },
+        .{ signedFor(&line, &server, "POST", "/command", ""), sealed_body.bodyBytes(command.max_body_bytes) + 1 },
     ));
 
     try testing.expectEqual(413, try connection.status());
@@ -2089,7 +2150,7 @@ test "http_server: refuses a command sent a second time" {
     defer harness.stop();
 
     var request: [request_bytes]u8 = undefined;
-    const signed = signedRequest(&request, &server, "POST", "/command", valid_command_body);
+    const signed = sealedCommandRequest(&request, &server, valid_command_body);
 
     const first = try Connection.open(server.port());
     defer first.close();
@@ -2193,7 +2254,7 @@ test "http_server: refuses a command whose shape is not one it serves" {
     defer connection.close();
 
     var request: [request_bytes]u8 = undefined;
-    try connection.send(signedRequest(&request, &server, "POST", "/command", "{\"command\":\"selfDestruct\"}\r\n"));
+    try connection.send(sealedCommandRequest(&request, &server, "{\"command\":\"selfDestruct\"}\r\n"));
 
     try testing.expect(try connection.contains("\"code\":\"malformed_body\""));
     try testing.expectEqual(never_dispatched, stub.seen_len);
@@ -2295,7 +2356,7 @@ test "http_server: takes a request that names no version as the current one" {
     defer connection.close();
 
     var request: [request_bytes]u8 = undefined;
-    try connection.send(signedRequest(&request, &server, "POST", "/command", valid_command_body));
+    try connection.send(sealedCommandRequest(&request, &server, valid_command_body));
 
     try testing.expectEqual(200, try connection.status());
 }
@@ -2572,7 +2633,7 @@ test "http_server: answers every refusal with a problem, whatever refused it" {
     defer harness.stop();
 
     var signed: [request_bytes]u8 = undefined;
-    const signed_command = signedRequest(&signed, &server, "POST", "/command", valid_command_body);
+    const signed_command = sealedCommandRequest(&signed, &server, valid_command_body);
 
     const refusals = [_]struct { request: []const u8, code: []const u8 }{
         .{ .request = "GET /no-such-route HTTP/1.1\r\nHost: t\r\n\r\n", .code = "not_found" },
@@ -2628,7 +2689,7 @@ test "http_server: answers 504 when the handler never does" {
     defer connection.close();
 
     var request: [request_bytes]u8 = undefined;
-    try connection.send(signedRequest(&request, &server, "POST", "/command", valid_command_body));
+    try connection.send(sealedCommandRequest(&request, &server, valid_command_body));
 
     try testing.expectEqual(504, try connection.status());
 }
@@ -2645,7 +2706,7 @@ test "http_server: answers 503 when nothing is attached to answer" {
     defer connection.close();
 
     var request: [request_bytes]u8 = undefined;
-    try connection.send(signedRequest(&request, &server, "POST", "/command", valid_command_body));
+    try connection.send(sealedCommandRequest(&request, &server, valid_command_body));
 
     try testing.expectEqual(503, try connection.status());
 }
@@ -2714,7 +2775,7 @@ test "http_server: a refusal before the body answers with its own status, not 10
     try connection.send(try std.mem.print(
         &request,
         "POST /command HTTP/1.1\r\nHost: t\r\n{s}content-length: {d}\r\nExpect: 100-continue\r\n\r\n",
-        .{ signedFor(&line, &server, "POST", "/command", ""), command.max_body_bytes + 1 },
+        .{ signedFor(&line, &server, "POST", "/command", ""), sealed_body.bodyBytes(command.max_body_bytes) + 1 },
     ));
 
     try testing.expectEqual(413, try connection.status());

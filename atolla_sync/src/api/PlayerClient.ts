@@ -59,7 +59,11 @@ export class PlayerClient {
 	}
 
 	command(token: string, body: Command): PendingRequest<PlayerAnswer<CommandAccepted | Problem>> {
-		return this.signed('POST', '/command', token, JSON.stringify(body));
+		const sealed: Sealed = {
+			sealed: this.crypto.seal(token, 'POST /command', JSON.stringify(body)),
+		};
+
+		return this.signed('POST', '/command', token, JSON.stringify(sealed));
 	}
 
 	hello(): PendingRequest<PlayerAnswer<Hello | Problem>> {

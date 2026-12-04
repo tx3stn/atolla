@@ -221,6 +221,29 @@ describe('PlayerClient', () => {
 		]);
 	});
 
+	it('posts a command to /command sealed for that route, then signed', async () => {
+		const { calls, transport } = createTransport([answered(202, { version: 412 })]);
+		const body = JSON.stringify({
+			sealed: sealedFor('tok', 'POST /command', JSON.stringify({ command: 'pause' })),
+		});
+
+		await new PlayerClient(BASE_URL, transport, signer(), sealing).command('tok', {
+			command: 'pause',
+		});
+
+		expect(calls).toEqual([
+			{
+				body,
+				headers: {
+					'Atolla-Signature': `tok POST /command ${body} ${UNKNOWN_BOOT} 0`,
+					'Content-Type': 'application/json',
+				},
+				method: 'POST',
+				url: `${BASE_URL}/command`,
+			},
+		]);
+	});
+
 	it('puts the credential to /media-server sealed for that route, then signed', async () => {
 		const { calls, transport } = createTransport([answered(200, { version: 413 })]);
 		const body = JSON.stringify({

@@ -156,7 +156,8 @@ export interface paths {
          *     paired the queue can move under it, so an index alone can point at a track the user never
          *     chose. When the id doesn't match, the player drops the command.
          *
-         *     Bodies are capped at 1 MiB and must declare a `Content-Length`.
+         *     The body is sealed, so nobody else on the network can read it, including the stream key a
+         *     `joinSource` carries. Opened, it's at most 1 MiB. It must declare a `Content-Length`.
          */
         post: operations["sendCommand"];
         delete?: never;
@@ -828,6 +829,45 @@ export interface components {
          *     A member that belongs to no command is ignored, as in `PairRequest`, so a v1 daemon keeps
          *     accepting a body a newer controller added a field to. That's why each variant allows extra
          *     members.
+         * @example {
+         *       "command": "pause"
+         *     }
+         * @example {
+         *       "command": "seek",
+         *       "positionMs": 91234
+         *     }
+         * @example {
+         *       "album": {
+         *         "artistId": "1c4e7a09",
+         *         "artistName": "Aphex Twin",
+         *         "id": "6f2b8c4d1e9a3705",
+         *         "name": "Selected Ambient Works"
+         *       },
+         *       "command": "setQueue",
+         *       "trackIndex": 2,
+         *       "tracks": [
+         *         {
+         *           "duration": 293.4,
+         *           "id": "1a2b3c4d5e6f7081",
+         *           "name": "Xtal"
+         *         },
+         *         {
+         *           "duration": 568.1,
+         *           "id": "2b3c4d5e6f708192",
+         *           "name": "Tha"
+         *         },
+         *         {
+         *           "duration": 231.7,
+         *           "id": "3c4d5e6f708192a3",
+         *           "name": "Pulsewidth"
+         *         }
+         *       ]
+         *     }
+         * @example {
+         *       "command": "removeAt",
+         *       "trackId": "3c4d5e6f708192a3",
+         *       "trackIndex": 3
+         *     }
          */
         Command: components["schemas"]["CommandBare"] | components["schemas"]["CommandPlay"] | components["schemas"]["CommandSeek"] | components["schemas"]["CommandJumpToIndex"] | components["schemas"]["CommandSetQueue"] | components["schemas"]["CommandAddToQueue"] | components["schemas"]["CommandPlayNext"] | components["schemas"]["CommandRemoveAt"] | components["schemas"]["CommandMove"] | components["schemas"]["CommandSetLoopMode"] | components["schemas"]["CommandJoinSource"];
         /**
@@ -1107,9 +1147,9 @@ export interface components {
             };
         };
         /**
-         * @description As `BadRequest`, plus `malformed_body` for a body that is not JSON, does not name a command
-         *     this player accepts, or omits a member the named command requires. A member belonging to no
-         *     command is ignored rather than refused.
+         * @description As `BadRequest`, plus `malformed_body` for a body that isn't sealed for this route, or that
+         *     once opened is not JSON, does not name a command this player accepts, or omits a member the
+         *     named command requires. A member belonging to no command is ignored rather than refused.
          */
         CommandBadRequest: {
             headers: {
@@ -1358,7 +1398,8 @@ export interface components {
          * @description The declared `Content-Length` is over the route's cap, so the body was never read.
          *     `GET /hello` takes no body. `/pair`, `/pair/confirm`, `/state` and `/stream-key` take up to
          *     4 KiB, `/media-server` a sealed body that opens to 4 KiB, and `PUT /media` 8 KiB.
-         *     `/command` takes 1 MiB, because a `setQueue` carries the whole queue. `PUT /media/{trackId}` is capped by the media cache size instead.
+         *     `/command` takes a sealed body that opens to 1 MiB, because a `setQueue` carries the whole
+         *     queue. `PUT /media/{trackId}` is capped by the media cache size instead.
          */
         BodyTooLarge: {
             headers: {
@@ -1759,10 +1800,18 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        /** @description One command, named by its `command` member. */
+        /**
+         * @description One command, sealed with `POST /command` as the associated data. Opened, it's a
+         *     `Command`.
+         */
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Command"];
+                /**
+                 * @example {
+                 *       "sealed": "3q2+7wAAAAAAAAAAAAAAAAAAAAAAAAAAqmVzc2FnZSBzZWFsZWQgZm9yIG9uZSByZXF1ZXN0"
+                 *     }
+                 */
+                "application/json": components["schemas"]["Sealed"];
             };
         };
         responses: {
