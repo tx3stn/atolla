@@ -145,6 +145,13 @@
 	"errors_auth_session_expired": {
 		"defaultMessage": "session expired"
 	},
+	"errors_integration_offline": {
+		"defaultMessage": "can't verify plugin while offline"
+	},
+	"errors_integration_plugin_missing": {
+		"defaultMessage": "couldn't find the {name%s} plugin on your server",
+		"example": "couldn't find the playback reporting plugin on your server"
+	},
 	"errors_integration_request_failed": {
 		"defaultMessage": "{name%s} couldn't answer the request",
 		"example": "lidarr couldn't answer the request"
@@ -254,8 +261,18 @@
 		"defaultMessage": "connect {name%s}",
 		"example": "connect lidarr"
 	},
+	"integration_enable": {
+		"defaultMessage": "enable"
+	},
+	"integration_enable_title": {
+		"defaultMessage": "enable {name%s}",
+		"example": "enable playback reporting"
+	},
 	"integration_http_warning": {
 		"defaultMessage": "this address uses HTTP\nthe API key is sent unencrypted"
+	},
+	"integration_playback_reporting_description": {
+		"defaultMessage": "needs the playback reporting plugin on your jellyfin server"
 	},
 	"integration_url_placeholder": {
 		"defaultMessage": "server address"
@@ -593,6 +610,9 @@
 	},
 	"settings_play_queue_cached_tracks": {
 		"defaultMessage": "play queue cached tracks"
+	},
+	"settings_playback_reporting": {
+		"defaultMessage": "playback reporting"
 	},
 	"settings_section_appearance": {
 		"defaultMessage": "APPEARANCE"

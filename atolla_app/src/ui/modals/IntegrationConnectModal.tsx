@@ -7,6 +7,7 @@ import { IntegrationErrors } from '../../integrations/IntegrationErrors';
 import { theme, withAlpha } from '../../theme';
 import { LoadingSpinner } from '../animations/LoadingSpinner';
 import { Button, ButtonType } from '../components/Button';
+import { integrationErrorMessage } from './integrationErrorMessage';
 import { ModalBase, modalStyles } from './ModalBase';
 import { normalizeInputValue } from './modalInput';
 
@@ -115,7 +116,11 @@ export class IntegrationConnectModal extends StatefulComponent<
 			<view style={styles.statusSlot}>
 				{busy && <LoadingSpinner accessibilityId='integration-connecting' size={30} />}
 				{error !== null && (
-					<label numberOfLines={0} style={styles.errorLabel} value={errorMessage(error, name)} />
+					<label
+						numberOfLines={0}
+						style={styles.errorLabel}
+						value={integrationErrorMessage(error, name)}
+					/>
 				)}
 			</view>
 			<layout style={modalStyles.actions}>
@@ -177,18 +182,3 @@ const styles = {
 		width: '100%',
 	}),
 };
-
-function errorMessage(error: InternalError<string>, name: string): string {
-	switch (error.err) {
-		case IntegrationErrors.TIMED_OUT.err:
-			return Strings.errorsIntegrationTimedOut(name);
-		case IntegrationErrors.UNAUTHORIZED.err:
-			return Strings.errorsIntegrationUnauthorized(name);
-		case IntegrationErrors.UNREACHABLE.err:
-			return Strings.errorsIntegrationUnreachable(name);
-		case IntegrationErrors.WRONG_SERVICE.err:
-			return Strings.errorsIntegrationWrongService(name);
-		default:
-			return Strings.errorsIntegrationRequestFailed(name);
-	}
-}

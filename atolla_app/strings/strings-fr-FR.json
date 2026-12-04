@@ -145,6 +145,13 @@
 	"errors_auth_session_expired": {
 		"defaultMessage": "session expirée"
 	},
+	"errors_integration_offline": {
+		"defaultMessage": "impossible de vérifier le plugin hors ligne"
+	},
+	"errors_integration_plugin_missing": {
+		"defaultMessage": "plugin {name%s} introuvable sur votre serveur",
+		"example": "plugin rapports de lecture introuvable sur votre serveur"
+	},
 	"errors_integration_request_failed": {
 		"defaultMessage": "{name%s} n'a pas pu répondre à la demande",
 		"example": "lidarr n'a pas pu répondre à la demande"
@@ -254,8 +261,18 @@
 		"defaultMessage": "connecter {name%s}",
 		"example": "connecter lidarr"
 	},
+	"integration_enable": {
+		"defaultMessage": "activer"
+	},
+	"integration_enable_title": {
+		"defaultMessage": "activer {name%s}",
+		"example": "activer rapports de lecture"
+	},
 	"integration_http_warning": {
 		"defaultMessage": "cette adresse utilise HTTP\nla clé API est envoyée sans chiffrement"
+	},
+	"integration_playback_reporting_description": {
+		"defaultMessage": "nécessite le plugin playback reporting sur votre serveur jellyfin"
 	},
 	"integration_url_placeholder": {
 		"defaultMessage": "adresse du serveur"
@@ -593,6 +610,9 @@
 	},
 	"settings_play_queue_cached_tracks": {
 		"defaultMessage": "titres en cache de la file de lecture"
+	},
+	"settings_playback_reporting": {
+		"defaultMessage": "rapports de lecture"
 	},
 	"settings_section_appearance": {
 		"defaultMessage": "APPARENCE"

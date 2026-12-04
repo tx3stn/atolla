@@ -5,9 +5,11 @@ import { Style } from 'valdi_core/src/Style';
 import type { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
 import type { Label, View } from 'valdi_tsx/src/NativeTemplateElements';
 import type { LidarrConnection } from '../../integrations/lidarr/Connection';
+import type { PlaybackReportingConnection } from '../../integrations/playbackReporting/Connection';
 import { theme } from '../../theme';
 import { closeSlot, openSlot } from '../flows/ModalSlotFlow';
 import { IntegrationConnectModal } from '../modals/IntegrationConnectModal';
+import { IntegrationEnableModal } from '../modals/IntegrationEnableModal';
 import { Toggle } from './Toggle';
 
 export interface IntegrationsSectionViewModel {
@@ -15,6 +17,7 @@ export interface IntegrationsSectionViewModel {
 	language: LanguageCode;
 	lidarr: LidarrConnection;
 	modalSlot: DetachedSlot;
+	playbackReporting: PlaybackReportingConnection;
 }
 
 interface IntegrationsSectionState {
@@ -29,6 +32,7 @@ export class IntegrationsSection extends StatefulComponent<
 
 	onCreate(): void {
 		this.registerDisposable(this.viewModel.lidarr.subscribe(this.bump));
+		this.registerDisposable(this.viewModel.playbackReporting.subscribe(this.bump));
 	}
 
 	onRender(): void {
@@ -41,6 +45,14 @@ export class IntegrationsSection extends StatefulComponent<
 						accessibilityId='settings-lidarr-toggle'
 						enabled={this.viewModel.lidarr.connected() !== null}
 						onToggle={this.handleLidarrToggle}
+					/>
+				</view>
+				<view style={styles.settingRow}>
+					<label style={styles.settingLabel} value={Strings.settingsPlaybackReporting()} />
+					<Toggle
+						accessibilityId='settings-playback-reporting-toggle'
+						enabled={this.viewModel.playbackReporting.connected()}
+						onToggle={this.handlePlaybackReportingToggle}
 					/>
 				</view>
 			</view>
@@ -73,6 +85,28 @@ export class IntegrationsSection extends StatefulComponent<
 				onCancel={this.handleClose}
 				onConnect={this.handleLidarrConnect}
 				url={lidarr.savedUrl()}
+			/>;
+		});
+	};
+
+	private handlePlaybackReportingEnable = (): Promise<void> => {
+		return this.viewModel.playbackReporting.connect();
+	};
+
+	private handlePlaybackReportingToggle = (enabled: boolean): void => {
+		const { animationsEnabled, modalSlot, playbackReporting } = this.viewModel;
+		if (!enabled) {
+			void playbackReporting.disconnect();
+			return;
+		}
+
+		openSlot(modalSlot, () => {
+			<IntegrationEnableModal
+				animationsEnabled={animationsEnabled}
+				description={Strings.integrationPlaybackReportingDescription()}
+				name={Strings.settingsPlaybackReporting()}
+				onCancel={this.handleClose}
+				onEnable={this.handlePlaybackReportingEnable}
 			/>;
 		});
 	};

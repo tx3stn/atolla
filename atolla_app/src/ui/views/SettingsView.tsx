@@ -23,6 +23,7 @@ import {
 	setAtollaImageLoaderDiskCacheMaxBytes,
 } from '../../ImageLoaderBootstrap';
 import type { LidarrConnection } from '../../integrations/lidarr/Connection';
+import type { PlaybackReportingConnection } from '../../integrations/playbackReporting/Connection';
 import { type CardSize, CardSizes } from '../../models/App';
 import type { ArtworkPaletteService } from '../../services/ArtworkPaletteService';
 import type { LyricsService } from '../../services/LyricsService';
@@ -67,6 +68,7 @@ export interface SettingsViewModel {
 	modalSlot: DetachedSlot;
 	paletteService: ArtworkPaletteService;
 	playbackOrchestrator: PlaybackOrchestrator;
+	playbackReporting: PlaybackReportingConnection;
 	preferences: Preferences;
 	sessionController: SessionController;
 	toastService: ToastService;
@@ -330,6 +332,7 @@ export class SettingsView extends StatefulComponent<SettingsViewModel, SettingsV
 						language={selectedLanguage}
 						lidarr={this.viewModel.lidarr}
 						modalSlot={this.viewModel.modalSlot}
+						playbackReporting={this.viewModel.playbackReporting}
 					/>
 
 					<label style={styles.sectionTitle} value={Strings.settingsSectionLanguage()} />

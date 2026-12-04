@@ -2,6 +2,8 @@ import 'jasmine/src/jasmine';
 import { LidarrClient } from 'atolla_app/src/integrations/lidarr/Client';
 import { LidarrConnection } from 'atolla_app/src/integrations/lidarr/Connection';
 import { UpcomingService } from 'atolla_app/src/integrations/lidarr/UpcomingService';
+import { PlaybackReportingClient } from 'atolla_app/src/integrations/playbackReporting/Client';
+import { PlaybackReportingConnection } from 'atolla_app/src/integrations/playbackReporting/Connection';
 import { CardSizes, type ConnectionMode, ConnectionModes } from 'atolla_app/src/models/App';
 import type { ArtworkPaletteService } from 'atolla_app/src/services/ArtworkPaletteService';
 import type { LyricsService } from 'atolla_app/src/services/LyricsService';
@@ -132,6 +134,26 @@ function makeLidarr(): LidarrConnection {
 	});
 }
 
+const playbackReportingServer: HttpTransport = {
+	get: () => Promise.reject(new Error('unused')),
+	post: () =>
+		Promise.resolve({ body: new TextEncoder().encode('[]'), headers: {}, statusCode: 200 }),
+	put: () => Promise.reject(new Error('unused')),
+};
+
+function makePlaybackReporting(): PlaybackReportingConnection {
+	return new PlaybackReportingConnection({
+		createClient: () =>
+			new PlaybackReportingClient(
+				playbackReportingServer,
+				'http://jellyfin.local:8096',
+				'auth',
+				() => true,
+			),
+		store: new InMemoryKeyValueStore(),
+	});
+}
+
 function makeViewModel(overrides?: Partial<SettingsViewModel>): SettingsViewModel {
 	return {
 		downloadService: makeDownloadService(),
@@ -140,6 +162,7 @@ function makeViewModel(overrides?: Partial<SettingsViewModel>): SettingsViewMode
 		modalSlot: new DetachedSlot(),
 		paletteService: paletteServiceStub,
 		playbackOrchestrator: makePlaybackOrchestrator(),
+		playbackReporting: makePlaybackReporting(),
 		preferences: mockPreferences(),
 		sessionController: makeSessionController().controller,
 		toastService: new ToastService(),
@@ -356,6 +379,36 @@ describe('SettingsView', () => {
 			?.getAttribute('onTap')?.(touchEvent);
 
 		expect(lidarr.connected()).toBeNull();
+	});
+
+	valdiIt('turning playback reporting on asks to enable it', async (driver) => {
+		const component = driver.renderComponent(SettingsViewWithSlot, makeViewModel(), undefined);
+
+		elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View)
+			.find((v) => v.getAttribute('accessibilityLabel') === 'settings-playback-reporting-toggle')
+			?.getAttribute('onTap')?.(touchEvent);
+
+		expect(
+			elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View).some(
+				(v) => v.getAttribute('accessibilityId') === 'integration-enable-modal',
+			),
+		).toBe(true);
+	});
+
+	valdiIt('turning playback reporting off disconnects it', async (driver) => {
+		const playbackReporting = makePlaybackReporting();
+		await playbackReporting.connect();
+		const component = driver.renderComponent(
+			SettingsViewWithSlot,
+			makeViewModel({ playbackReporting }),
+			undefined,
+		);
+
+		elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View)
+			.find((v) => v.getAttribute('accessibilityLabel') === 'settings-playback-reporting-toggle')
+			?.getAttribute('onTap')?.(touchEvent);
+
+		expect(playbackReporting.connected()).toBe(false);
 	});
 
 	valdiIt('logout confirm routes to the session controller', async (driver) => {

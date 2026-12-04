@@ -54,6 +54,8 @@ import { IntegrationErrors } from './integrations/IntegrationErrors';
 import { LidarrClient } from './integrations/lidarr/Client';
 import { LidarrConnection } from './integrations/lidarr/Connection';
 import { UpcomingService } from './integrations/lidarr/UpcomingService';
+import { PlaybackReportingClient } from './integrations/playbackReporting/Client';
+import { PlaybackReportingConnection } from './integrations/playbackReporting/Connection';
 import { reportAtollaFullyDrawn } from './LaunchNative';
 import { clearAtollaLog, shareAtollaLog, writeAtollaLog } from './LoggerNative';
 import { type ConnectionMode, ConnectionModes } from './models/App';
@@ -208,6 +210,18 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 			enableEncryption: true,
 		}),
 		upcoming: this.upcoming,
+	});
+	private readonly playbackReporting = new PlaybackReportingConnection({
+		createClient: () =>
+			new PlaybackReportingClient(
+				new TimedTransport(new HTTPClient(), { timedOut: IntegrationErrors.TIMED_OUT }),
+				this.sessionManager.getSession()?.serverUrl ?? '',
+				this.sessionManager.getAuthHeader(),
+				() => this.connectivity.isLive(),
+			),
+		store: new PersistentStore('atolla/integrations/playback-reporting/connection', {
+			deviceGlobal: true,
+		}),
 	});
 	private sessionController = new SessionController();
 	private toastService = new ToastService();
@@ -541,6 +555,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 				modalSlot={this.modalSlot}
 				paletteService={this.userScope.getPaletteService()}
 				playbackOrchestrator={this.playbackOrchestrator}
+				playbackReporting={this.playbackReporting}
 				playbackStore={this.playbackStore}
 				playersStore={this.playersStore}
 				preferences={this.preferences}
@@ -810,6 +825,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 		await Promise.all([
 			this.preferences.load().then(() => this.logBootPhase('preferences')),
 			this.lidarr.load().then(() => this.logBootPhase('lidarr')),
+			this.playbackReporting.load().then(() => this.logBootPhase('playback-reporting')),
 		]);
 		this.applyLoadedSettingsEffects();
 		this.logBootPhase('settings');

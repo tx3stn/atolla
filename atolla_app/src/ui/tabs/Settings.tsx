@@ -13,6 +13,7 @@ export class SettingsTab extends Component<SettingsTabViewModel> {
 			modalSlot={this.viewModel.modalSlot}
 			paletteService={this.viewModel.paletteService}
 			playbackOrchestrator={this.viewModel.playbackOrchestrator}
+			playbackReporting={this.viewModel.playbackReporting}
 			preferences={this.viewModel.preferences}
 			sessionController={this.viewModel.sessionController}
 			toastService={this.viewModel.toastService}

@@ -11,6 +11,7 @@ import type { View } from 'valdi_tsx/src/NativeTemplateElements';
 import type { DevTools } from './dev/DevTools';
 import type { FeatureFlags } from './FeatureFlags';
 import type { LidarrConnection } from './integrations/lidarr/Connection';
+import type { PlaybackReportingConnection } from './integrations/playbackReporting/Connection';
 import { type ConnectionMode, type FooterTab, FooterTabs } from './models/App';
 import type { ArtworkPaletteService } from './services/ArtworkPaletteService';
 import { backNavRouter } from './services/BackNavRouter';
@@ -45,6 +46,7 @@ export interface AuthedAppViewModel {
 	modalSlot: DetachedSlot;
 	paletteService: ArtworkPaletteService;
 	playbackOrchestrator: PlaybackOrchestrator;
+	playbackReporting: PlaybackReportingConnection;
 	playbackStore: PlaybackStore;
 	playersStore: PlayersStore;
 	preferences: Preferences;
@@ -194,6 +196,7 @@ export class AuthedApp extends StatefulComponent<AuthedAppViewModel, AuthedAppSt
 							modalSlot={this.viewModel.modalSlot}
 							paletteService={this.viewModel.paletteService}
 							playbackOrchestrator={this.viewModel.playbackOrchestrator}
+							playbackReporting={this.viewModel.playbackReporting}
 							preferences={this.viewModel.preferences}
 							sessionController={this.viewModel.sessionController}
 							toastService={this.viewModel.toastService}
