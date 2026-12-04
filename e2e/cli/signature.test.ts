@@ -53,7 +53,7 @@ describe('signed requests', () => {
 		daemon = await cli.run();
 
 		signer = new SpeakerSigner(controllerCrypto, Date.now);
-		client = new PlayerClient(BASE_URL, new FetchTransport(), signer);
+		client = new PlayerClient(BASE_URL, new FetchTransport(), signer, controllerCrypto);
 
 		token = await pairedToken(client, code);
 

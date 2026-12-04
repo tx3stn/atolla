@@ -497,15 +497,20 @@ paths:
         member in `joinSource`. The source streams only to a member that presents it, so a device
         that only reaches the audio port hears nothing. The player makes a new key each time it
         starts, so a controller fetches it again after a restart.
+
+        The answer is sealed for the request that asked, so nobody else on the network can read
+        it, and an old answer can't be passed off as a new one.
       parameters:
         - $ref: '#/components/parameters/ApiVersion'
       responses:
         '200':
-          description: The key this player's audio stream admits members with.
+          description: |
+            The key, sealed with `GET /stream-key ` and the request's nonce in hex as the
+            associated data. Opened, it's a `StreamKeyAnswer`.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/StreamKeyAnswer'
+                $ref: '#/components/schemas/Sealed'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -1044,6 +1049,23 @@ components:
       properties:
         key:
           $ref: '#/components/schemas/StreamKey'
+
+    Sealed:
+      type: object
+      description: |
+        Encrypted so only the controller and this player can read it. The key is
+        `HMAC-SHA256(token, "atolla-seal-1")`.
+      required: [sealed]
+      additionalProperties: false
+      properties:
+        sealed:
+          type: string
+          maxLength: 396
+          pattern: '^[A-Za-z0-9+/]+=*$'
+          description: |
+            Base64 of a random 24-byte nonce, then the XChaCha20-Poly1305 ciphertext and its tag.
+          examples:
+            - 3q2+7wAAAAAAAAAAAAAAAAAAAAAAAAAAqmVzc2FnZSBzZWFsZWQgZm9yIG9uZSByZXF1ZXN0
 
     TrackId:
       type: string

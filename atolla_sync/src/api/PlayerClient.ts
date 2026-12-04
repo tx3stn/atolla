@@ -1,3 +1,4 @@
+import type { ControllerCrypto } from './ControllerCrypto';
 import type {
 	ApiVersion,
 	CacheWindow,
@@ -12,17 +13,25 @@ import type {
 	PairRequest,
 	PairStarted,
 	Problem,
+	Sealed,
 	StateSnapshot,
 	StreamKeyAnswer,
 } from './generated';
 import type { SpeakerSigner } from './SpeakerSigner';
 import type { HttpHeaders, HttpResponse, HttpTransport, PendingRequest } from './Transport';
 
+export const ANSWER_NOT_OPENED = 'answer could not be opened';
+
 export const REQUEST_CANCELLED = 'request cancelled';
 
 const SIGNATURE_HEADER = 'Atolla-Signature';
 
 type SignedMethod = 'GET' | 'POST' | 'PUT';
+
+interface SignedResponse {
+	nonce: string;
+	response: HttpResponse;
+}
 
 function decode(body?: Uint8Array): unknown {
 	if (body === undefined || body.length === 0) {
@@ -43,6 +52,7 @@ export class PlayerClient {
 		private readonly baseUrl: string,
 		private readonly transport: HttpTransport,
 		private readonly signer: SpeakerSigner,
+		private readonly crypto: ControllerCrypto,
 		private readonly apiVersion?: ApiVersion,
 	) {
 		this.baseUrl = baseUrl.replace(/\/+$/, '');
@@ -88,7 +98,12 @@ export class PlayerClient {
 	}
 
 	streamKey(token: string): PendingRequest<PlayerAnswer<StreamKeyAnswer | Problem>> {
-		return this.signed('GET', '/stream-key', token);
+		const { answered, cancel } = this.exchange('GET', '/stream-key', token);
+		const opened = answered.then(({ nonce, response }) =>
+			this.opened(token, `GET /stream-key ${nonce}`, response),
+		);
+
+		return this.settled(opened, cancel);
 	}
 
 	private adoptedStaleRefusal(token: string, nonce: string, response: HttpResponse): boolean {
@@ -116,6 +131,44 @@ export class PlayerClient {
 		);
 	}
 
+	private exchange(
+		method: SignedMethod,
+		path: string,
+		token: string,
+		body?: string,
+	): { answered: Promise<SignedResponse>; cancel: () => void } {
+		let inFlight: PendingRequest<HttpResponse> | undefined;
+		let cancelled = false;
+
+		const attempt = (): Promise<SignedResponse> => {
+			const signature = this.signer.sign(this.baseUrl, token, method, path, body ?? '');
+			const headers = this.headers();
+			headers[SIGNATURE_HEADER] = signature.header;
+			if (body !== undefined) {
+				headers['Content-Type'] = 'application/json';
+			}
+
+			inFlight = this.send(method, path, body, headers);
+
+			return Promise.resolve(inFlight).then((response) => ({ nonce: signature.nonce, response }));
+		};
+
+		const answered = attempt().then((first) => {
+			if (cancelled || !this.adoptedStaleRefusal(token, first.nonce, first.response)) {
+				return first;
+			}
+
+			return attempt();
+		});
+
+		const cancel = () => {
+			cancelled = true;
+			inFlight?.cancel?.();
+		};
+
+		return { answered, cancel };
+	}
+
 	private headers(): HttpHeaders {
 		const headers: HttpHeaders = {};
 
@@ -124,6 +177,21 @@ export class PlayerClient {
 		}
 
 		return headers;
+	}
+
+	private opened(token: string, ad: string, response: HttpResponse): HttpResponse {
+		if (response.statusCode !== 200) {
+			return response;
+		}
+
+		const { sealed } = decode(response.body) as Partial<Sealed>;
+		const plaintext =
+			typeof sealed === 'string' ? this.crypto.unseal(token, ad, sealed) : undefined;
+		if (plaintext === undefined) {
+			throw new Error(ANSWER_NOT_OPENED);
+		}
+
+		return { ...response, body: new TextEncoder().encode(plaintext) };
 	}
 
 	private send(
@@ -177,34 +245,12 @@ export class PlayerClient {
 		token: string,
 		body?: string,
 	): PendingRequest<PlayerAnswer<T>> {
-		let inFlight: PendingRequest<HttpResponse> | undefined;
-		let cancelled = false;
+		const { answered, cancel } = this.exchange(method, path, token, body);
 
-		const attempt = () => {
-			const signature = this.signer.sign(this.baseUrl, token, method, path, body ?? '');
-			const headers = this.headers();
-			headers[SIGNATURE_HEADER] = signature.header;
-			if (body !== undefined) {
-				headers['Content-Type'] = 'application/json';
-			}
-
-			inFlight = this.send(method, path, body, headers);
-
-			return Promise.resolve(inFlight).then((response) => ({ nonce: signature.nonce, response }));
-		};
-
-		const answered = attempt().then(({ nonce, response }) => {
-			if (cancelled || !this.adoptedStaleRefusal(token, nonce, response)) {
-				return response;
-			}
-
-			return attempt().then((retried) => retried.response);
-		});
-
-		return this.settled(answered, () => {
-			cancelled = true;
-			inFlight?.cancel?.();
-		});
+		return this.settled(
+			answered.then(({ response }) => response),
+			cancel,
+		);
 	}
 
 	private unsignedPost<T>(path: string, body: string): PendingRequest<PlayerAnswer<T>> {

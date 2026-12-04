@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { ControllerCrypto } from './ControllerCrypto';
 import type { MediaServer, PairConfirmRequest, PairRequest } from './generated';
-import { PlayerClient, REQUEST_CANCELLED } from './PlayerClient';
+import { ANSWER_NOT_OPENED, PlayerClient, REQUEST_CANCELLED } from './PlayerClient';
 import { SpeakerSigner } from './SpeakerSigner';
 import type { HttpHeaders, HttpResponse, HttpTransport, PendingRequest } from './Transport';
 
@@ -36,6 +36,25 @@ function signer(): SpeakerSigner {
 
 	return new SpeakerSigner(crypto, () => 1_000);
 }
+
+function sealedFor(token: string, ad: string, plaintext: string): string {
+	return `${token}|${ad}|${plaintext}`;
+}
+
+const sealing: ControllerCrypto = {
+	finishPairing: () => undefined,
+	seal: sealedFor,
+	signRequest: () => {
+		throw new Error('the client signs through its signer');
+	},
+	startPairing: () => ({ secret: '', sessionId: '', share: '' }),
+	unseal: (token, ad, sealed) => {
+		const prefix = sealedFor(token, ad, '');
+
+		return sealed.startsWith(prefix) ? sealed.slice(prefix.length) : undefined;
+	},
+	verifyStaleRefusal: () => false,
+};
 
 function staleRefusal(nonce: string, mac = staleMac(nonce, BOOT, PLAYER_TIME_MS)): HttpResponse {
 	return answered(401, {
@@ -144,7 +163,7 @@ describe('PlayerClient', () => {
 	it('gets /hello from the base url', async () => {
 		const { calls, transport } = createTransport([answered(200, {})]);
 
-		await new PlayerClient(BASE_URL, transport, signer()).hello();
+		await new PlayerClient(BASE_URL, transport, signer(), sealing).hello();
 
 		expect(calls).toEqual([{ headers: undefined, method: 'GET', url: `${BASE_URL}/hello` }]);
 	});
@@ -152,7 +171,7 @@ describe('PlayerClient', () => {
 	it('starts pairing by posting to /pair as json bytes, unsigned', async () => {
 		const { calls, transport } = createTransport([answered(200, {})]);
 
-		await new PlayerClient(BASE_URL, transport, signer()).pairStart(PAIR_REQUEST);
+		await new PlayerClient(BASE_URL, transport, signer(), sealing).pairStart(PAIR_REQUEST);
 
 		expect(calls).toEqual([
 			{
@@ -167,7 +186,9 @@ describe('PlayerClient', () => {
 	it('confirms pairing by posting to /pair/confirm as json bytes, unsigned', async () => {
 		const { calls, transport } = createTransport([answered(200, {})]);
 
-		await new PlayerClient(BASE_URL, transport, signer()).pairConfirm(PAIR_CONFIRM_REQUEST);
+		await new PlayerClient(BASE_URL, transport, signer(), sealing).pairConfirm(
+			PAIR_CONFIRM_REQUEST,
+		);
 
 		expect(calls).toEqual([
 			{
@@ -183,7 +204,9 @@ describe('PlayerClient', () => {
 		const { calls, transport } = createTransport([answered(200, { held: [] })]);
 		const body = JSON.stringify({ trackIds: ['track-1'] });
 
-		await new PlayerClient(BASE_URL, transport, signer()).media('tok', { trackIds: ['track-1'] });
+		await new PlayerClient(BASE_URL, transport, signer(), sealing).media('tok', {
+			trackIds: ['track-1'],
+		});
 
 		expect(calls).toEqual([
 			{
@@ -202,7 +225,7 @@ describe('PlayerClient', () => {
 		const { calls, transport } = createTransport([answered(200, { version: 413 })]);
 		const body = JSON.stringify(MEDIA_SERVER);
 
-		await new PlayerClient(BASE_URL, transport, signer()).mediaServer('tok', MEDIA_SERVER);
+		await new PlayerClient(BASE_URL, transport, signer(), sealing).mediaServer('tok', MEDIA_SERVER);
 
 		expect(calls).toEqual([
 			{
@@ -220,7 +243,7 @@ describe('PlayerClient', () => {
 	it('signs a get over an empty body, with its query as part of the target', async () => {
 		const { calls, transport } = createTransport([answered(304, undefined)]);
 
-		await new PlayerClient(BASE_URL, transport, signer()).state('tok', 5);
+		await new PlayerClient(BASE_URL, transport, signer(), sealing).state('tok', 5);
 
 		expect(calls).toEqual([
 			{
@@ -234,19 +257,50 @@ describe('PlayerClient', () => {
 	it("retries once with the player's clock after a stale refusal it can verify", async () => {
 		const { calls, transport } = createTransport([staleRefusal('nonce-1'), answered(200, {})]);
 
-		const answer = await new PlayerClient(BASE_URL, transport, signer()).streamKey('tok');
+		const answer = await new PlayerClient(BASE_URL, transport, signer(), sealing).state('tok');
 
 		expect(answer.status).toBe(200);
 		expect(calls.map((call) => call.headers?.['Atolla-Signature'])).toEqual([
-			`tok GET /stream-key  ${UNKNOWN_BOOT} 0`,
-			`tok GET /stream-key  ${BOOT} ${PLAYER_TIME_MS}`,
+			`tok GET /state  ${UNKNOWN_BOOT} 0`,
+			`tok GET /state  ${BOOT} ${PLAYER_TIME_MS}`,
 		]);
+	});
+
+	it('opens the stream key answer sealed for the request that asked', async () => {
+		const { transport } = createTransport([
+			answered(200, { sealed: sealedFor('tok', 'GET /stream-key nonce-1', '{"key":"k1"}') }),
+		]);
+
+		const answer = await new PlayerClient(BASE_URL, transport, signer(), sealing).streamKey('tok');
+
+		expect(answer).toMatchObject({ json: { key: 'k1' }, status: 200 });
+	});
+
+	it('opens the stream key answer with the retried request after a stale refusal', async () => {
+		const { transport } = createTransport([
+			staleRefusal('nonce-1'),
+			answered(200, { sealed: sealedFor('tok', 'GET /stream-key nonce-2', '{"key":"k1"}') }),
+		]);
+
+		const answer = await new PlayerClient(BASE_URL, transport, signer(), sealing).streamKey('tok');
+
+		expect(answer.json).toEqual({ key: 'k1' });
+	});
+
+	it('rejects a stream key answer sealed for another request', async () => {
+		const { transport } = createTransport([
+			answered(200, { sealed: sealedFor('tok', 'GET /stream-key nonce-9', '{"key":"k1"}') }),
+		]);
+
+		await expect(
+			new PlayerClient(BASE_URL, transport, signer(), sealing).streamKey('tok'),
+		).rejects.toThrow(ANSWER_NOT_OPENED);
 	});
 
 	it('answers with a stale refusal it cannot verify, without retrying', async () => {
 		const { calls, transport } = createTransport([staleRefusal('nonce-1', 'forged')]);
 
-		const answer = await new PlayerClient(BASE_URL, transport, signer()).streamKey('tok');
+		const answer = await new PlayerClient(BASE_URL, transport, signer(), sealing).streamKey('tok');
 
 		expect(answer.status).toBe(401);
 		expect(calls).toHaveLength(1);
@@ -257,7 +311,7 @@ describe('PlayerClient', () => {
 			answered(401, { code: 'replayed_request', status: 401, title: 'replayed request' }),
 		]);
 
-		const answer = await new PlayerClient(BASE_URL, transport, signer()).streamKey('tok');
+		const answer = await new PlayerClient(BASE_URL, transport, signer(), sealing).streamKey('tok');
 
 		expect(answer.status).toBe(401);
 		expect(calls).toHaveLength(1);
@@ -269,7 +323,7 @@ describe('PlayerClient', () => {
 			staleRefusal('nonce-2'),
 		]);
 
-		const answer = await new PlayerClient(BASE_URL, transport, signer()).streamKey('tok');
+		const answer = await new PlayerClient(BASE_URL, transport, signer(), sealing).streamKey('tok');
 
 		expect(answer.status).toBe(401);
 		expect(calls).toHaveLength(2);
@@ -278,7 +332,7 @@ describe('PlayerClient', () => {
 	it('trims a trailing slash from the base url', async () => {
 		const { calls, transport } = createTransport([answered(200, {})]);
 
-		await new PlayerClient(`${BASE_URL}/`, transport, signer()).hello();
+		await new PlayerClient(`${BASE_URL}/`, transport, signer(), sealing).hello();
 
 		expect(calls[0]?.url).toBe(`${BASE_URL}/hello`);
 	});
@@ -286,7 +340,7 @@ describe('PlayerClient', () => {
 	it('sends the api version header when the client was given one', async () => {
 		const { calls, transport } = createTransport([answered(200, {})]);
 
-		await new PlayerClient(BASE_URL, transport, signer(), 1).pairStart(PAIR_REQUEST);
+		await new PlayerClient(BASE_URL, transport, signer(), sealing, 1).pairStart(PAIR_REQUEST);
 
 		expect(calls[0]?.headers?.['Atolla-API-Version']).toBe('1');
 	});
@@ -294,7 +348,7 @@ describe('PlayerClient', () => {
 	it('sends no api version header by default', async () => {
 		const { calls, transport } = createTransport([answered(200, {})]);
 
-		await new PlayerClient(BASE_URL, transport, signer()).pairStart(PAIR_REQUEST);
+		await new PlayerClient(BASE_URL, transport, signer(), sealing).pairStart(PAIR_REQUEST);
 
 		expect(calls[0]?.headers?.['Atolla-API-Version']).toBeUndefined();
 	});
@@ -303,7 +357,7 @@ describe('PlayerClient', () => {
 		const cargo = { anything: ['at', 'all'] };
 		const { transport } = createTransport([answered(418, cargo, { 'x-kept': 'yes' })]);
 
-		const answer = await new PlayerClient(BASE_URL, transport, signer()).hello();
+		const answer = await new PlayerClient(BASE_URL, transport, signer(), sealing).hello();
 
 		expect(answer.status).toBe(418);
 		expect(answer.headers).toEqual({ 'x-kept': 'yes' });
@@ -317,7 +371,7 @@ describe('PlayerClient', () => {
 			{ body: new TextEncoder().encode('<html>'), headers: {}, statusCode: 200 },
 		]);
 
-		const request = new PlayerClient(BASE_URL, transport, signer()).hello();
+		const request = new PlayerClient(BASE_URL, transport, signer(), sealing).hello();
 
 		await expect(request).rejects.toThrow();
 	});
@@ -327,7 +381,7 @@ describe('PlayerClient cancellation', () => {
 	it('forwards cancel to the in-flight request', () => {
 		const { cancels, transport } = createSilentTransport();
 
-		const request = new PlayerClient(BASE_URL, transport, signer()).hello();
+		const request = new PlayerClient(BASE_URL, transport, signer(), sealing).hello();
 		request.cancel?.();
 
 		expect(cancels).toEqual(['cancelled']);
@@ -336,7 +390,7 @@ describe('PlayerClient cancellation', () => {
 	it('settles its own promise when cancelled rather than hanging', async () => {
 		const { transport } = createSilentTransport();
 
-		const request = new PlayerClient(BASE_URL, transport, signer()).hello();
+		const request = new PlayerClient(BASE_URL, transport, signer(), sealing).hello();
 		request.cancel?.();
 
 		await expect(request).rejects.toThrow(REQUEST_CANCELLED);
@@ -347,7 +401,7 @@ describe('PlayerClient cancellation', () => {
 			throw new Error('cancel failed');
 		});
 
-		const request = new PlayerClient(BASE_URL, transport, signer()).hello();
+		const request = new PlayerClient(BASE_URL, transport, signer(), sealing).hello();
 		expect(() => request.cancel?.()).toThrow('cancel failed');
 
 		await expect(request).rejects.toThrow(REQUEST_CANCELLED);
@@ -374,7 +428,7 @@ describe('PlayerClient cancellation', () => {
 			put: unused,
 		};
 
-		const request = new PlayerClient(BASE_URL, transport, signer()).streamKey('tok');
+		const request = new PlayerClient(BASE_URL, transport, signer(), sealing).streamKey('tok');
 		request.cancel?.();
 		answer(staleRefusal('nonce-1'));
 
@@ -386,7 +440,7 @@ describe('PlayerClient cancellation', () => {
 	it('returns a real promise so callers keep catch and finally', () => {
 		const { transport } = createSilentTransport();
 
-		const request = new PlayerClient(BASE_URL, transport, signer()).hello();
+		const request = new PlayerClient(BASE_URL, transport, signer(), sealing).hello();
 		request.cancel?.();
 
 		expect(request).toBeInstanceOf(Promise);

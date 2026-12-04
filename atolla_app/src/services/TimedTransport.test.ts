@@ -226,20 +226,19 @@ describe('TimedTransport', () => {
 		const unsigned = (): never => {
 			throw new Error('hello is never signed');
 		};
+		const crypto = {
+			finishPairing: unsigned,
+			seal: unsigned,
+			signRequest: unsigned,
+			startPairing: unsigned,
+			unseal: unsigned,
+			verifyStaleRefusal: unsigned,
+		};
 		const answer = await new PlayerClient(
 			'http://192.168.1.42:45889',
 			new TimedTransport(client, { timedOut: TIMED_OUT }),
-			new SpeakerSigner(
-				{
-					finishPairing: unsigned,
-					seal: unsigned,
-					signRequest: unsigned,
-					startPairing: unsigned,
-					unseal: unsigned,
-					verifyStaleRefusal: unsigned,
-				},
-				Date.now,
-			),
+			new SpeakerSigner(crypto, Date.now),
+			crypto,
 		).hello();
 
 		expect(calls[0]?.url).toBe('http://192.168.1.42:45889/hello');

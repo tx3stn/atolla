@@ -55,6 +55,7 @@ describe('media cache', () => {
 			BASE_URL,
 			new FetchTransport(),
 			new SpeakerSigner(controllerCrypto, Date.now),
+			controllerCrypto,
 		);
 		token = await pairedToken(client, code);
 	});

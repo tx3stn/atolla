@@ -73,6 +73,7 @@ describe('joining a source', () => {
 			`http://127.0.0.1:${speaker.port}`,
 			new FetchTransport(),
 			new SpeakerSigner(controllerCrypto, Date.now),
+			controllerCrypto,
 		);
 		return { client, daemon, token: await pairedToken(client, code) };
 	}

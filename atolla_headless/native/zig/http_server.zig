@@ -38,6 +38,13 @@ const max_route_body_bytes = blk: {
 
 const json_content_type: std.http.Header = .{ .name = "content-type", .value = "application/json" };
 
+const max_sealed_answer_bytes = 256;
+
+const AnswerSeal = struct {
+    ad: []const u8,
+    token: credentials.Token,
+};
+
 const reject_timeout_ms = 1_000;
 
 const max_logged_target_bytes = 128;
@@ -170,6 +177,7 @@ pub const Server = struct {
         route: router.Route,
         target: []const u8,
         body: []const u8,
+        answer_seal: ?AnswerSeal,
     ) !u16 {
         const dispatch = self.options.handler.dispatch orelse {
             log.err(log_name, "no handler attached {f}", .{log.fields(.{ .route = @tagName(route) })});
@@ -213,6 +221,8 @@ pub const Server = struct {
 
             return problem.response(request, failure, .{});
         }
+
+        if (answer_seal) |seal| return self.respondSealed(request, answer.status, answer.body, seal);
 
         try request.respond(answer.body, .{
             .status = @fromBackingInt(@intCast(answer.status)),
@@ -278,7 +288,7 @@ pub const Server = struct {
                         return problem.response(request, api_version.unsupported, .{ .keep_alive = false });
                     }
 
-                    var signed_body: ?wire_crypto.BodyHash = null;
+                    var verified_request: ?credentials.Verified = null;
 
                     if (router.requiresToken(route)) {
                         const verified = credentials.verify(self.io, request) orelse {
@@ -293,10 +303,10 @@ pub const Server = struct {
                             .full => return problem.response(request, problem.busy, .{ .keep_alive = false }),
                         }
 
-                        signed_body = verified.signature.body;
+                        verified_request = verified;
                     }
 
-                    if (route == .media) return self.serveMedia(request, reader, signed_body.?);
+                    if (route == .media) return self.serveMedia(request, reader, verified_request.?.signature.body);
 
                     const limit = bodyLimit(route);
                     if ((request.head.content_length orelse 0) > limit) {
@@ -312,11 +322,11 @@ pub const Server = struct {
                         return problem.response(request, problem.incomplete_body, .{ .keep_alive = false });
                     };
 
-                    if (signed_body) |expected| {
+                    if (verified_request) |verified| {
                         var digest: wire_crypto.BodyHash = undefined;
                         std.crypto.hash.sha2.Sha256.hash(body, &digest, .{});
 
-                        if (!std.mem.eql(u8, &digest, &expected)) {
+                        if (!std.mem.eql(u8, &digest, &verified.signature.body)) {
                             return problem.response(request, problem.invalid_token, .{});
                         }
                     }
@@ -326,6 +336,7 @@ pub const Server = struct {
                     if (route == .command) return self.serveCommand(request, target, body);
                     if (route == .media_server) return self.serveMediaServer(request, target, body);
                     if (route == .cache_window) return self.serveCacheWindow(request, target, body);
+                    if (route == .stream_key) return self.serveStreamKey(request, target, body, verified_request.?);
 
                     if (route == .state) {
                         _ = state.since(target) catch {
@@ -333,12 +344,47 @@ pub const Server = struct {
                         };
                     }
 
-                    return self.crossBridge(request, route, target, body);
+                    return self.crossBridge(request, route, target, body, null);
                 },
             },
             .method_not_allowed => return problem.response(request, problem.method_not_allowed, .{ .keep_alive = false }),
             .not_found => return problem.response(request, problem.not_found, .{ .keep_alive = false }),
         }
+    }
+
+    fn respondSealed(
+        self: *Server,
+        request: *std.http.Server.Request,
+        status: u16,
+        plaintext: []const u8,
+        seal: AnswerSeal,
+    ) !u16 {
+        if (plaintext.len > max_sealed_answer_bytes) {
+            log.warn(log_name, "answer too large to seal {f}", .{log.fields(.{ .bytes = plaintext.len })});
+            return problem.response(request, problem.internal, .{});
+        }
+
+        var nonce: wire_crypto.SealNonce = undefined;
+        self.io.randomSecure(&nonce) catch return problem.response(request, problem.internal, .{});
+
+        var sealed_buffer: [max_sealed_answer_bytes + wire_crypto.seal_overhead]u8 = undefined;
+        const sealed = sealed_buffer[0 .. plaintext.len + wire_crypto.seal_overhead];
+        wire_crypto.seal(sealed, plaintext, seal.ad, nonce, seal.token);
+
+        var encoded: [std.base64.standard.Encoder.calcSize(sealed_buffer.len)]u8 = undefined;
+        var answer_buffer: [encoded.len + "{\"sealed\":\"\"}".len]u8 = undefined;
+        const answer = std.mem.print(
+            &answer_buffer,
+            "{{\"sealed\":\"{s}\"}}",
+            .{std.base64.standard.Encoder.encode(&encoded, sealed)},
+        ) catch unreachable;
+
+        try request.respond(answer, .{
+            .status = @fromBackingInt(@intCast(status)),
+            .extra_headers = &.{json_content_type},
+        });
+
+        return status;
     }
 
     fn serve(self: *Server, stream: net.Stream) void {
@@ -458,7 +504,7 @@ pub const Server = struct {
             return problem.response(request, problem.malformed_body, .{});
         };
 
-        return self.crossBridge(request, .command, target, body);
+        return self.crossBridge(request, .command, target, body, null);
     }
 
     /// As `serveCommand`, the parsed shape is not carried across the bridge: TypeScript needs the
@@ -475,7 +521,7 @@ pub const Server = struct {
             return problem.response(request, problem.malformed_body, .{});
         };
 
-        return self.crossBridge(request, .media_server, target, body);
+        return self.crossBridge(request, .media_server, target, body, null);
     }
 
     fn serveMedia(
@@ -619,6 +665,23 @@ pub const Server = struct {
         try request.respond(answer, .{ .extra_headers = &.{json_content_type} });
 
         return 200;
+    }
+
+    fn serveStreamKey(
+        self: *Server,
+        request: *std.http.Server.Request,
+        target: []const u8,
+        body: []const u8,
+        verified: credentials.Verified,
+    ) !u16 {
+        var ad_buffer: [64]u8 = undefined;
+        const ad = std.mem.print(
+            &ad_buffer,
+            "GET /stream-key {s}",
+            .{&std.fmt.bytesToHex(verified.signature.nonce, .lower)},
+        ) catch unreachable;
+
+        return self.crossBridge(request, .stream_key, target, body, .{ .ad = ad, .token = verified.token });
     }
 
     fn takeConnection(self: *Server, peer: admission.Peer) admission.Taken {
@@ -2264,6 +2327,56 @@ test "http_server: withholds the confirmation when the record cannot be written"
 
     try testing.expect(try confirmed.contains("\"internal\""));
     try testing.expect(!try confirmed.contains("\"confirmation\""));
+}
+
+test "http_server: seals the stream key answer so only the request that asked can open it" {
+    const stream_key_answer = "{\"key\":\"3e9d1f7a5c0b8246e1d3f5a7c9b0e2d4f6a8c1e3b5d7f9a0c2e4b6d8f1a3c5e7\"}";
+    var stub: StubHandler = .{ .status = 200, .body = stream_key_answer };
+
+    var server: Server = undefined;
+    try testServer(&server, .{ .handler = stub.handler(), .head_timeout_ms = 1_000 });
+    defer server.deinit();
+
+    var harness = try Harness.start(&server);
+    defer harness.stop();
+
+    var line: [signature_line_bytes]u8 = undefined;
+    const signature_line = signedFor(&line, &server, "GET", "/stream-key", "");
+    const header_value = signature_line[credentials.signature_header.len + ": ".len .. signature_line.len - "\r\n".len];
+    const nonce = wire_crypto.parseSignature(header_value).?.nonce;
+
+    const connection = try Connection.open(server.port());
+    defer connection.close();
+
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(try std.mem.print(&request, "GET /stream-key HTTP/1.1\r\nHost: t\r\n{s}\r\n", .{signature_line}));
+
+    const body = try connection.body();
+    try testing.expect(std.mem.startsWith(u8, body, "{\"sealed\":\""));
+    try testing.expect(std.mem.endsWith(u8, body, "\"}"));
+
+    const encoded = body["{\"sealed\":\"".len .. body.len - "\"}".len];
+    var sealed_buffer: [256]u8 = undefined;
+    const sealed = sealed_buffer[0..try std.base64.standard.Decoder.calcSizeForSlice(encoded)];
+    try std.base64.standard.Decoder.decode(sealed, encoded);
+
+    var ad: [64]u8 = undefined;
+    var opened: [256]u8 = undefined;
+    try testing.expectEqualStrings(stream_key_answer, try wire_crypto.unseal(
+        &opened,
+        sealed,
+        try std.mem.print(&ad, "GET /stream-key {s}", .{&std.fmt.bytesToHex(nonce, .lower)}),
+        test_token.*,
+    ));
+
+    var other_nonce = nonce;
+    other_nonce[0] ^= 1;
+    try testing.expectError(error.AuthenticationFailed, wire_crypto.unseal(
+        &opened,
+        sealed,
+        try std.mem.print(&ad, "GET /stream-key {s}", .{&std.fmt.bytesToHex(other_nonce, .lower)}),
+        test_token.*,
+    ));
 }
 
 test "http_server: refuses to confirm a pairing it never started, without crossing" {

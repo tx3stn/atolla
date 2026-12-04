@@ -92,6 +92,7 @@ describe('POST /pair', () => {
 			`http://127.0.0.1:${PORT}`,
 			new FetchTransport(),
 			new SpeakerSigner(controllerCrypto, Date.now),
+			controllerCrypto,
 		);
 		playerId = ((await client.hello()).json as Hello).id;
 	});

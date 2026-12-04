@@ -169,6 +169,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 				baseUrl,
 				new TimedTransport(new HTTPClient(), { timedOut: PlayerErrors.PLAYER_TIMED_OUT }),
 				this.speakerSigner,
+				controllerCrypto,
 			),
 		createStatusClient: (baseUrl) =>
 			new PlayerClient(
@@ -178,6 +179,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 					timeoutMs: 30_000,
 				}),
 				this.speakerSigner,
+				controllerCrypto,
 			),
 		crypto: controllerCrypto,
 		deviceName: () => this.sessionManager.getEffectiveDeviceName(),
@@ -228,6 +230,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 				baseUrl,
 				new TimedTransport(new HTTPClient(), { timedOut: PlayerErrors.PLAYER_TIMED_OUT }),
 				this.speakerSigner,
+				controllerCrypto,
 			),
 		isOffline: () => this.connectivity.getMode() === ConnectionModes.offline,
 		playbackStore: this.playbackStore,

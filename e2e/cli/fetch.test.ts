@@ -99,6 +99,7 @@ describe('fetching the cache window from the media server', () => {
 			BASE_URL,
 			new FetchTransport(),
 			new SpeakerSigner(controllerCrypto, Date.now),
+			controllerCrypto,
 		);
 
 		token = await pairedToken(client, code);

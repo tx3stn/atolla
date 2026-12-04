@@ -209,6 +209,9 @@ export interface paths {
          *     member in `joinSource`. The source streams only to a member that presents it, so a device
          *     that only reaches the audio port hears nothing. The player makes a new key each time it
          *     starts, so a controller fetches it again after a restart.
+         *
+         *     The answer is sealed for the request that asked, so nobody else on the network can read
+         *     it, and an old answer can't be passed off as a new one.
          */
         get: operations["getStreamKey"];
         put?: never;
@@ -530,6 +533,17 @@ export interface components {
         /** @description The key a controller passes to each member it sends to join this player. */
         StreamKeyAnswer: {
             key: components["schemas"]["StreamKey"];
+        };
+        /**
+         * @description Encrypted so only the controller and this player can read it. The key is
+         *     `HMAC-SHA256(token, "atolla-seal-1")`.
+         */
+        Sealed: {
+            /**
+             * @description Base64 of a random 24-byte nonce, then the XChaCha20-Poly1305 ciphertext and its tag.
+             * @example 3q2+7wAAAAAAAAAAAAAAAAAAAAAAAAAAqmVzc2FnZSBzZWFsZWQgZm9yIG9uZSByZXF1ZXN0
+             */
+            sealed: string;
         };
         /**
          * @description The media server's id for a track, also the name of the player's copy on disk.
@@ -1465,6 +1479,7 @@ export type PairingSessionId = components['schemas']['PairingSessionId'];
 export type PairingShare = components['schemas']['PairingShare'];
 export type StreamKey = components['schemas']['StreamKey'];
 export type StreamKeyAnswer = components['schemas']['StreamKeyAnswer'];
+export type Sealed = components['schemas']['Sealed'];
 export type TrackId = components['schemas']['TrackId'];
 export type CacheWindow = components['schemas']['CacheWindow'];
 export type CacheWindowHeld = components['schemas']['CacheWindowHeld'];
@@ -1898,13 +1913,16 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The key this player's audio stream admits members with. */
+            /**
+             * @description The key, sealed with `GET /stream-key ` and the request's nonce in hex as the
+             *     associated data. Opened, it's a `StreamKeyAnswer`.
+             */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["StreamKeyAnswer"];
+                    "application/json": components["schemas"]["Sealed"];
                 };
             };
             400: components["responses"]["BadRequest"];

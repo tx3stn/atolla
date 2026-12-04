@@ -77,6 +77,7 @@ describe('PUT /media-server', () => {
 			`http://127.0.0.1:${PORT}`,
 			new FetchTransport(),
 			new SpeakerSigner(controllerCrypto, Date.now),
+			controllerCrypto,
 		);
 
 		token = await pairedToken(client, code);

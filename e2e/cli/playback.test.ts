@@ -105,6 +105,7 @@ describe('playback', () => {
 			BASE_URL,
 			new FetchTransport(),
 			new SpeakerSigner(controllerCrypto, Date.now),
+			controllerCrypto,
 		);
 
 		token = await pairedToken(client, code);
