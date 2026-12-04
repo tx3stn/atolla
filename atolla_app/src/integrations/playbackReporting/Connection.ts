@@ -1,7 +1,12 @@
+import { getLogger } from 'atolla_core/src/services/Logger';
 import type { KeyValueStore } from 'atolla_core/src/stores/KeyValueStore';
+import { IntegrationErrors } from '../IntegrationErrors';
 import type { PlaybackReportingClient } from './Client';
+import type { PlayReportResult } from './Models';
 
 const ENABLED_KEY = 'enabled';
+
+const log = getLogger('playback-reporting');
 
 interface PlaybackReportingConnectionDeps {
 	createClient: () => PlaybackReportingClient;
@@ -34,6 +39,39 @@ export class PlaybackReportingConnection {
 			return;
 		}
 		this.notify();
+	}
+
+	async reportPlay(
+		trackId: string,
+		playedAtIso: string,
+		playDurationSeconds: number,
+	): Promise<void> {
+		if (!this.enabled) {
+			return;
+		}
+
+		let results: Array<PlayReportResult>;
+		try {
+			results = await this.deps
+				.createClient()
+				.reportPlays([{ date: playedAtIso, itemId: trackId, playDurationSeconds }]);
+		} catch (error) {
+			if (error === IntegrationErrors.PLUGIN_MISSING) {
+				log.warn('play not reported, plugin missing', { playedAtIso, trackId });
+				return;
+			}
+			throw error;
+		}
+
+		const [result] = results;
+		if (result?.status !== 'Added' && result?.status !== 'Skipped') {
+			log.warn('play not reported', {
+				message: result?.message,
+				playedAtIso,
+				status: result?.status,
+				trackId,
+			});
+		}
 	}
 
 	subscribe(listener: () => void): () => void {

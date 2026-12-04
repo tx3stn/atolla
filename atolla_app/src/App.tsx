@@ -361,6 +361,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 		getConnectionMode: () => this.state.connectionMode,
 		getTransport: () => this.connectivity.getTransport(),
 		playbackOrchestrator: this.playbackOrchestrator,
+		playbackReporting: this.playbackReporting,
 		playbackStore: this.playbackStore,
 		playlistCreateService: this.playlistCreateService,
 		playlistEditService: this.playlistEditService,

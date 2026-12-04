@@ -11,6 +11,7 @@ import type { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import { RecentlyPlayedStore } from 'atolla_player/src/stores/RecentlyPlayed';
 import { PersistentStore } from 'persistence/src/PersistentStore';
 import { setAtollaImageCachedObserver } from '../ImageLoaderBootstrap';
+import type { PlaybackReportingConnection } from '../integrations/playbackReporting/Connection';
 import type { ConnectionMode } from '../models/App';
 import { LyricsStore } from '../stores/LyricsStore';
 import { PaletteStore } from '../stores/PaletteStore';
@@ -49,6 +50,7 @@ export interface UserScopeDeps {
 	getConnectionMode(): ConnectionMode;
 	getTransport(): Transport;
 	playbackOrchestrator: PlaybackOrchestrator;
+	playbackReporting: PlaybackReportingConnection;
 	playbackStore: PlaybackStore;
 	playlistCreateService: PlaylistCreateService;
 	playlistEditService: PlaylistEditService;
@@ -159,6 +161,8 @@ export class UserScope {
 				ack: (trackId, playedAtMs) => ackAtollaScrobble(trackId, playedAtMs),
 				read: () => parseNativePendingScrobbles(readAtollaPendingScrobbles()),
 			},
+			reportPlay: (trackId, playedAtIso) =>
+				this.deps.playbackReporting.reportPlay(trackId, playedAtIso, 0),
 		});
 		const waveformService = new WaveformService({
 			clear: clearAtollaWaveforms,

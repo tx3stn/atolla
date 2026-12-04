@@ -26,6 +26,7 @@ function createService(
 		maxAgeMs?: number;
 		now?: () => number;
 		queue?: FakeQueue;
+		reportPlay?: (trackId: string, playedAtIso: string) => Promise<void>;
 	} = {},
 ): {
 	delivered: Array<{ playedAtIso: string; trackId: string }>;
@@ -45,6 +46,7 @@ function createService(
 		maxAgeMs: options.maxAgeMs,
 		now: options.now ?? (() => TEST_NOW),
 		queue,
+		reportPlay: options.reportPlay ?? (() => Promise.resolve()),
 	});
 	return { delivered, queue, service };
 }
@@ -213,6 +215,79 @@ describe('ScrobbleService', () => {
 			await service.syncFromNative();
 
 			expect(delivered).toEqual(['kept']);
+			expect(queue.entries).toHaveLength(0);
+		} finally {
+			warnSpy.mockRestore();
+		}
+	});
+
+	it('reports each play before scrobbling it', async () => {
+		const queue = createQueue([
+			{ playedAtMs: TEST_NOW - 2000, trackId: 'a' },
+			{ playedAtMs: TEST_NOW - 1000, trackId: 'b' },
+		]);
+		const steps: Array<string> = [];
+		const { service } = createService({
+			deliverScrobble: (trackId) => {
+				steps.push(`scrobble ${trackId}`);
+				return Promise.resolve();
+			},
+			queue,
+			reportPlay: (trackId) => {
+				steps.push(`report ${trackId}`);
+				return Promise.resolve();
+			},
+		});
+
+		await service.syncFromNative();
+
+		expect(steps).toEqual(['report a', 'scrobble a', 'report b', 'scrobble b']);
+		expect(queue.entries).toHaveLength(0);
+	});
+
+	it('keeps a play queued without scrobbling it when reporting fails', async () => {
+		const warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
+		try {
+			const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, trackId: 'a' }]);
+			const { delivered, service } = createService({
+				queue,
+				reportPlay: () => Promise.reject(new Error('offline')),
+			});
+
+			await service.syncFromNative();
+
+			expect(delivered).toEqual([]);
+			expect(queue.entries).toHaveLength(1);
+		} finally {
+			warnSpy.mockRestore();
+		}
+	});
+
+	it('reports the same play again when its scrobble failed', async () => {
+		const warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
+		try {
+			const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, trackId: 'a' }]);
+			const reported: Array<string> = [];
+			let failNext = true;
+			const { service } = createService({
+				deliverScrobble: () => {
+					if (failNext) {
+						failNext = false;
+						return Promise.reject(new Error('server error'));
+					}
+					return Promise.resolve();
+				},
+				queue,
+				reportPlay: (_trackId, playedAtIso) => {
+					reported.push(playedAtIso);
+					return Promise.resolve();
+				},
+			});
+
+			await service.syncFromNative();
+			await service.syncFromNative();
+
+			expect(reported).toEqual(['2026-01-14T23:59:59.000Z', '2026-01-14T23:59:59.000Z']);
 			expect(queue.entries).toHaveLength(0);
 		} finally {
 			warnSpy.mockRestore();
