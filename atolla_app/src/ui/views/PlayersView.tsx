@@ -200,7 +200,6 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 				body={Strings.playersForgetBody(player.name)}
 				cancelAccessibilityId='players-forget-cancel'
 				confirmAccessibilityId='players-forget-confirm'
-				confirmLabel={Strings.playersForgetConfirm()}
 				modalAccessibilityId='players-forget-modal'
 				onClose={this.handleForgetCancel}
 				onConfirm={this.handleForgetConfirm}

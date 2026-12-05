@@ -371,10 +371,13 @@
 		"defaultMessage": "continuer"
 	},
 	"players_add_failed": {
-		"defaultMessage": "code d'association invalide"
+		"defaultMessage": "impossible d'ajouter le lecteur"
 	},
 	"players_add_invalid_address": {
 		"defaultMessage": "cela ne ressemble pas à une adresse"
+	},
+	"players_add_invalid_code": {
+		"defaultMessage": "code d'association invalide"
 	},
 	"players_add_not_a_player": {
 		"defaultMessage": "quelque chose a répondu, mais ce n'est pas un lecteur atolla"
@@ -397,9 +400,6 @@
 	},
 	"players_forget_body": {
 		"defaultMessage": "oublier {name%s} ?\n\nil faudra son code d'association pour le reconnecter."
-	},
-	"players_forget_confirm": {
-		"defaultMessage": "supprimer"
 	},
 	"players_forget_title": {
 		"defaultMessage": "OUBLIER LE LECTEUR ?"
@@ -476,7 +476,7 @@
 		"defaultMessage": "ANNÉE ALÉATOIRE"
 	},
 	"remove_download_body": {
-		"defaultMessage": "Cela supprimera ce téléchargement de votre appareil.\n\nSi ces titres font partie d'une playlist, ils ne seront pas supprimés à moins que vous ne supprimiez la playlist."
+		"defaultMessage": "cela supprimera ce téléchargement de votre appareil\n\nsi ces titres font partie d'une playlist, ils ne seront pas supprimés à moins que vous ne supprimiez la playlist"
 	},
 	"remove_download_title": {
 		"defaultMessage": "SUPPRIMER LE TÉLÉCHARGEMENT ?"
@@ -489,16 +489,16 @@
 		"defaultMessage": "RETIRER DE LA PLAYLIST ?"
 	},
 	"search_could_not_search": {
-		"defaultMessage": "Impossible de rechercher pour l'instant."
+		"defaultMessage": "impossible de rechercher pour l'instant"
 	},
 	"search_empty": {
 		"defaultMessage": "rien à voir ici"
 	},
 	"search_failed": {
-		"defaultMessage": "Recherche échouée"
+		"defaultMessage": "recherche échouée"
 	},
 	"search_loading": {
-		"defaultMessage": "Recherche dans votre bibliothèque..."
+		"defaultMessage": "recherche dans votre bibliothèque..."
 	},
 	"search_no_recent": {
 		"defaultMessage": "aucune recherche récente"
@@ -507,7 +507,7 @@
 		"defaultMessage": "rechercher"
 	},
 	"search_retry": {
-		"defaultMessage": "Réessayer"
+		"defaultMessage": "réessayer"
 	},
 	"search_section_albums": {
 		"defaultMessage": "ALBUMS"
@@ -609,7 +609,7 @@
 		"defaultMessage": "jours en cache pour ce jour-là"
 	},
 	"settings_play_queue_cached_tracks": {
-		"defaultMessage": "titres en cache de la file de lecture"
+		"defaultMessage": "nombre de titres à mettre en cache à l'avance"
 	},
 	"settings_playback_reporting": {
 		"defaultMessage": "rapports de lecture"
@@ -618,7 +618,7 @@
 		"defaultMessage": "APPARENCE"
 	},
 	"settings_section_auth": {
-		"defaultMessage": "AUTH"
+		"defaultMessage": "CONNEXION"
 	},
 	"settings_section_cache": {
 		"defaultMessage": "CACHE"

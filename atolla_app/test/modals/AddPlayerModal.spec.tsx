@@ -181,8 +181,21 @@ describe('AddPlayerModal', () => {
 		tapConnect(component);
 		await untilRenderComplete(component);
 
-		expect(labelValues(component)).toContain(Strings.playersAddFailed());
+		expect(labelValues(component)).toContain(Strings.playersAddInvalidCode());
 		expect(cancelled).toBe(0);
+	});
+
+	valdiIt('falls back to a general failure for a refusal it has no message for', async (driver) => {
+		const component = await atCodeStep(driver, {
+			onPair: () => Promise.reject(new InternalError('internal')),
+		});
+
+		type(component, '12345678');
+		tapConnect(component);
+		await untilRenderComplete(component);
+
+		expect(labelValues(component)).toContain(Strings.playersAddFailed());
+		expect(labelValues(component)).not.toContain(Strings.playersAddInvalidCode());
 	});
 
 	valdiIt('tells the user how long to wait when the daemon throttles', async (driver) => {
@@ -221,7 +234,7 @@ describe('AddPlayerModal', () => {
 
 		type(component, '1234567');
 
-		expect(labelValues(component)).not.toContain(Strings.playersAddFailed());
+		expect(labelValues(component)).not.toContain(Strings.playersAddInvalidCode());
 	});
 });
 

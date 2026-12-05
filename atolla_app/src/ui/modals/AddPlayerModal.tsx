@@ -203,6 +203,8 @@ function errorMessage(refusal: Refusal | null): string {
 	switch (refusal?.code) {
 		case 'invalid_address':
 			return Strings.playersAddInvalidAddress();
+		case 'invalid_pairing_code':
+			return Strings.playersAddInvalidCode();
 		case 'not_an_atolla_player':
 			return Strings.playersAddNotAPlayer();
 		case 'pairing_locked':

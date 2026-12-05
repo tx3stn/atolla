@@ -41,6 +41,7 @@ CLAUDE.md
 specs/
 openapi.json
 .planning/
+PRODUCT.md
 
 generated/
 TODO*.md

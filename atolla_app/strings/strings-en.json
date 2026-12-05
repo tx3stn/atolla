@@ -371,10 +371,13 @@
 		"defaultMessage": "continue"
 	},
 	"players_add_failed": {
-		"defaultMessage": "invalid pairing code"
+		"defaultMessage": "couldn't add the player"
 	},
 	"players_add_invalid_address": {
 		"defaultMessage": "that does not look like an address"
+	},
+	"players_add_invalid_code": {
+		"defaultMessage": "invalid pairing code"
 	},
 	"players_add_not_a_player": {
 		"defaultMessage": "something answered, but it is not an atolla player"
@@ -397,9 +400,6 @@
 	},
 	"players_forget_body": {
 		"defaultMessage": "forget {name%s}?\n\nyou'll need the pairing code to connect again"
-	},
-	"players_forget_confirm": {
-		"defaultMessage": "remove"
 	},
 	"players_forget_title": {
 		"defaultMessage": "FORGET PLAYER?"
@@ -476,7 +476,7 @@
 		"defaultMessage": "RANDOM YEAR"
 	},
 	"remove_download_body": {
-		"defaultMessage": "This will remove this download from your device.\n\nIf these tracks are part of a playlist they will not be removed unless you remove the playlist."
+		"defaultMessage": "this will remove this download from your device\n\nif these tracks are part of a playlist they will not be removed unless you remove the playlist"
 	},
 	"remove_download_title": {
 		"defaultMessage": "REMOVE DOWNLOAD?"
@@ -489,16 +489,16 @@
 		"defaultMessage": "REMOVE FROM PLAYLIST?"
 	},
 	"search_could_not_search": {
-		"defaultMessage": "Could not search right now."
+		"defaultMessage": "couldn't search right now"
 	},
 	"search_empty": {
 		"defaultMessage": "nothing to see here"
 	},
 	"search_failed": {
-		"defaultMessage": "Search failed"
+		"defaultMessage": "search failed"
 	},
 	"search_loading": {
-		"defaultMessage": "Searching your library..."
+		"defaultMessage": "searching your library..."
 	},
 	"search_no_recent": {
 		"defaultMessage": "no recent searches"
@@ -507,7 +507,7 @@
 		"defaultMessage": "search"
 	},
 	"search_retry": {
-		"defaultMessage": "Retry"
+		"defaultMessage": "retry"
 	},
 	"search_section_albums": {
 		"defaultMessage": "ALBUMS"
@@ -600,7 +600,7 @@
 		"defaultMessage": "lidarr"
 	},
 	"settings_logout_button": {
-		"defaultMessage": "logout"
+		"defaultMessage": "log out"
 	},
 	"settings_logout_confirm": {
 		"defaultMessage": "are you sure you want to log out?"
@@ -609,7 +609,7 @@
 		"defaultMessage": "on this day lookahead"
 	},
 	"settings_play_queue_cached_tracks": {
-		"defaultMessage": "play queue cached tracks"
+		"defaultMessage": "how many tracks to cache ahead"
 	},
 	"settings_playback_reporting": {
 		"defaultMessage": "playback reporting"
