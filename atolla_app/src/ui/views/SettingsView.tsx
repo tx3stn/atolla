@@ -167,7 +167,7 @@ export class SettingsView extends StatefulComponent<SettingsViewModel, SettingsV
 						)}
 						<view style={styles.settingRow}>
 							<label style={styles.authFieldLabel} value={Strings.settingsServerName()} />
-							<view style={styles.authFieldInputContainer}>
+							<view style={styles.authFieldInputContainerReadOnly}>
 								<textfield
 									accessibilityId='settings-jellyfin-server-name-input'
 									accessibilityLabel='settings-jellyfin-server-name-input'
@@ -180,7 +180,7 @@ export class SettingsView extends StatefulComponent<SettingsViewModel, SettingsV
 						</view>
 						<view style={styles.settingRow}>
 							<label style={styles.authFieldLabel} value={Strings.settingsDeviceId()} />
-							<view style={styles.authFieldInputContainer}>
+							<view style={styles.authFieldInputContainerReadOnly}>
 								<textfield
 									accessibilityId='settings-jellyfin-device-id-input'
 									accessibilityLabel='settings-jellyfin-device-id-input'
@@ -750,23 +750,28 @@ function normalizeInputValue(value: unknown): string {
 	return String(value);
 }
 
+function authFieldContainer(backgroundColor: string): Style<View> {
+	return new Style<View>({
+		backgroundColor,
+		borderRadius: theme.radius.pill,
+		flexBasis: 0,
+		flexGrow: 65,
+		marginLeft: theme.scale(10),
+		padding: theme.padding.pill,
+	});
+}
+
 const styles = {
 	authFieldInput: new Style<TextField>({
 		...theme.text.main,
 		marginLeft: theme.scale(10),
 		width: '100%',
 	}),
-	authFieldInputContainer: new Style<View>({
-		backgroundColor: theme.colors.bgAccent,
-		borderRadius: theme.radius.pill,
-		flexBasis: 0,
-		flexGrow: 65,
-		marginLeft: theme.scale(10),
-		padding: theme.padding.pill,
-	}),
+	authFieldInputContainer: authFieldContainer(theme.colors.bgAccent),
+	authFieldInputContainerReadOnly: authFieldContainer(theme.colors.bgRaised),
 	authFieldInputReadOnly: new Style<TextField>({
 		...theme.text.main,
-		color: theme.colors.grey,
+		color: theme.colors.muted,
 		marginLeft: theme.scale(10),
 		width: '100%',
 	}),
