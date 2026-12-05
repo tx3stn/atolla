@@ -1187,6 +1187,7 @@ export class NowPlayingSurface extends StatefulComponent<
 												>
 													<LyricsPanel
 														accessibilityId='now-playing-lyrics'
+														animationsEnabled={this.viewModel.animationsEnabled}
 														bottomPadding={LYRICS_PAGE_BOTTOM_PADDING}
 														horizontalPadding={LYRICS_PAGE_HORIZONTAL_PADDING}
 														lyrics={this.state.lyrics}

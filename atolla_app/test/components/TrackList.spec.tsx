@@ -6,7 +6,7 @@ import { componentGetElements } from 'foundation/test/util/componentGetElements'
 import { elementTypeFind } from 'foundation/test/util/elementTypeFind';
 import { RenderedElementUtils } from 'valdi_core/src/utils/RenderedElementUtils';
 import { IRenderedElementViewClass } from 'valdi_test/test/IRenderedElementViewClass';
-import { valdiIt } from 'valdi_test/test/JSXTestUtils';
+import { InstrumentedComponentJSX, valdiIt } from 'valdi_test/test/JSXTestUtils';
 import { dragEvent, styleAttribute, touchEvent, touchEventWith } from '../util/testEvents';
 
 describe('TrackList', () => {
@@ -1164,4 +1164,34 @@ describe('TrackList', () => {
 		const row = views.find((view) => view.getAttribute('accessibilityLabel') === 'track-row-a-0');
 		expect(styleAttribute(row, 'backgroundColor')).toBe(theme.colors.bg);
 	});
+});
+
+describe('TrackList removing a track', () => {
+	const tracks = [
+		{ id: 'a', meta: '3:00', title: 'Song One' },
+		{ id: 'b', meta: '4:30', title: 'Song Two' },
+		{ id: 'c', meta: '2:15', title: 'Song Three' },
+	];
+
+	valdiIt('slides the rows below into place when animations are on', async () => {
+		expect(await animationsAfterRemovingFirst(true)).toBeGreaterThan(0);
+	});
+
+	valdiIt('lets the rows below land in place when animations are off', async () => {
+		expect(await animationsAfterRemovingFirst(false)).toBe(0);
+	});
+
+	async function animationsAfterRemovingFirst(animationsEnabled: boolean): Promise<number> {
+		const instrumented = InstrumentedComponentJSX.create(
+			TrackList,
+			{ animationsEnabled, tracks },
+			undefined,
+		);
+		const animate = spyOn(instrumented.getComponent(), 'animate').and.callThrough();
+
+		instrumented.setViewModel({ animationsEnabled, tracks: tracks.slice(1) });
+		await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+		return animate.calls.count();
+	}
 });

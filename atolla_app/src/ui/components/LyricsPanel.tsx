@@ -28,6 +28,7 @@ const FOLLOW_RESUME_SECONDS = 5;
 
 export interface LyricsPanelViewModel {
 	accessibilityId: string;
+	animationsEnabled?: boolean;
 	bottomPadding: number;
 	horizontalPadding: number;
 	lyrics: Lyrics | null;
@@ -211,7 +212,7 @@ export class LyricsPanel extends StatefulComponent<LyricsPanelViewModel, LyricsP
 			return;
 		}
 
-		this.scrollRef.setAttribute('contentOffsetAnimated', true);
+		this.scrollRef.setAttribute('contentOffsetAnimated', this.viewModel.animationsEnabled ?? false);
 		this.scrollRef.setAttribute(
 			'contentOffsetY',
 			Math.max(0, lineTop - this.viewportHeight * ACTIVE_LINE_ANCHOR),

@@ -5,7 +5,7 @@ import type { Lyrics } from 'atolla_core/src/models/Lyrics';
 import type { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import { elementTypeFind } from 'foundation/test/util/elementTypeFind';
 import { IRenderedElementViewClass } from 'valdi_test/test/IRenderedElementViewClass';
-import { valdiIt } from 'valdi_test/test/JSXTestUtils';
+import { type IComponentTestDriver, valdiIt } from 'valdi_test/test/JSXTestUtils';
 import { scrollEvent, styleAttribute } from '../util/testEvents';
 
 const lyrics: Lyrics = {
@@ -61,13 +61,17 @@ function scrollElement(all: Elements) {
 	return elementTypeFind(all, IRenderedElementViewClass.ScrollView)[0];
 }
 
-// contentOffsetY lives on ScrollViewInteractive (programmatic-only), which the element's
-// getAttribute typing doesn't cover
-function scrollOffset(all: Elements): unknown {
+// contentOffsetY and contentOffsetAnimated live on ScrollViewInteractive (programmatic-only),
+// which the element's getAttribute typing doesn't cover
+function scrollAttribute(all: Elements, name: string): unknown {
 	const scroll = scrollElement(all) as unknown as
 		| { getAttribute: (name: string) => unknown }
 		| undefined;
-	return scroll?.getAttribute('contentOffsetY');
+	return scroll?.getAttribute(name);
+}
+
+function scrollOffset(all: Elements): unknown {
+	return scrollAttribute(all, 'contentOffsetY');
 }
 
 function layoutPanel(all: Elements, viewportHeight: number, lineTops: Array<number>): void {
@@ -84,6 +88,33 @@ function layoutPanel(all: Elements, viewportHeight: number, lineTops: Array<numb
 			.find((label) => label.getAttribute('accessibilityLabel') === `lyrics-line-${index}`)
 			?.getAttribute('onLayout')?.({ height: 20, width: 300, x: 0, y: top });
 	}
+}
+
+function followToLastLine(
+	driver: IComponentTestDriver,
+	animationsEnabled: boolean,
+): () => Elements {
+	const playback = fakePlayback();
+	const component = driver.renderComponent(
+		LyricsPanel,
+		{
+			accessibilityId: 'lyrics',
+			animationsEnabled,
+			bottomPadding: 0,
+			horizontalPadding: 14,
+			lyrics: syncedLyrics,
+			playbackStore: playback.store,
+			status: LyricsStatuses.loaded,
+			topPadding: 0,
+		},
+		undefined,
+	);
+	const all = () => component.renderer.getComponentRootElements(component, true);
+	layoutPanel(all(), 200, [0, 100, 200, 300]);
+
+	playback.advanceTo(9);
+
+	return all;
 }
 
 describe('LyricsPanel', () => {
@@ -321,6 +352,19 @@ describe('LyricsPanel', () => {
 
 		// line 3 sits at 300; the anchor puts it 0.4 of the viewport down from the top
 		expect(scrollOffset(component.renderer.getComponentRootElements(component, true))).toBe(220);
+	});
+
+	valdiIt('animates the scroll to the active line when animations are on', async (driver) => {
+		const all = followToLastLine(driver, true);
+
+		expect(scrollAttribute(all(), 'contentOffsetAnimated')).toBe(true);
+	});
+
+	valdiIt('jumps to the active line when animations are off', async (driver) => {
+		const all = followToLastLine(driver, false);
+
+		expect(scrollAttribute(all(), 'contentOffsetAnimated')).toBe(false);
+		expect(scrollOffset(all())).toBe(220);
 	});
 
 	valdiIt('does not scroll above the top of the lyrics', async (driver) => {

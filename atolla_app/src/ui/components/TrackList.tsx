@@ -202,6 +202,7 @@ export class TrackList extends Component<TrackListViewModel> {
 			this.pulseOverlayStyle = buildPulseOverlayStyle(this.viewModel.tapPulseColor);
 		}
 
+		if (!this.viewModel.animationsEnabled) return;
 		if (!prevViewModel || prevViewModel.tracks.length <= this.viewModel.tracks.length) return;
 
 		const prevTracks = prevViewModel.tracks;
