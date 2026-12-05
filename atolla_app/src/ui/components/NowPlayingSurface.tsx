@@ -1103,17 +1103,19 @@ export class NowPlayingSurface extends StatefulComponent<
 						style={paletteStyles.trackNameStyle}
 						value={track.name}
 					/>
-					<label
-						numberOfLines={1}
-						style={paletteStyles.artistNameStyle}
-						value={track.artistName ?? ''}
-					/>
+					<layout style={styles.artistTimeRow}>
+						<label
+							numberOfLines={1}
+							style={paletteStyles.artistNameStyle}
+							value={track.artistName ?? ''}
+						/>
+						<label
+							ref={this.compactTimeLabelRef}
+							style={paletteStyles.timeStyle}
+							value={`${elapsedText} / ${totalText}`}
+						/>
+					</layout>
 				</layout>
-				<label
-					ref={this.compactTimeLabelRef}
-					style={paletteStyles.timeStyle}
-					value={`${elapsedText} / ${totalText}`}
-				/>
 			</view>
 
 			<view id='now-playing-surface-overlay' ref={this.overlayRef} style={styles.overlayRoot}>
@@ -1504,7 +1506,7 @@ function getPaletteStyles(onSurfaceColor: string, mutedOnSurfaceColor: string): 
 		artistNameStyle: new Style<Label>({
 			...theme.text.sub,
 			color: mutedOnSurfaceColor,
-			marginTop: theme.scale(4),
+			flexShrink: 1,
 		}),
 		expandedAlbumLineStyle: new Style<Label>({
 			...theme.text.playerAlbum,
@@ -1533,7 +1535,7 @@ function getPaletteStyles(onSurfaceColor: string, mutedOnSurfaceColor: string): 
 			...theme.text.sub,
 			color: mutedOnSurfaceColor,
 			flexShrink: 0,
-			marginRight: theme.scale(10),
+			marginLeft: theme.scale(10),
 		}),
 		trackNameStyle: new Style<Label>({
 			...theme.text.title,
@@ -1561,6 +1563,12 @@ function getTopInsetBarStyle(surfaceColor: string): Style<View> {
 }
 
 const styles = {
+	artistTimeRow: new Style<Layout>({
+		alignItems: 'center',
+		flexDirection: 'row',
+		justifyContent: 'space-between',
+		marginTop: theme.scale(4),
+	}),
 	artwork: new Style<ImageView>({
 		borderRadius: theme.radius.default,
 		flexShrink: 0,
