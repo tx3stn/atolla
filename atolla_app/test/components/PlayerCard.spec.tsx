@@ -1,4 +1,5 @@
 import 'jasmine/src/jasmine';
+import res from 'atolla_app/res';
 import {
 	DEFAULT_PLAYER_GROUP,
 	type Player,
@@ -62,22 +63,21 @@ describe('PlayerCard', () => {
 		expect(labelValues(component)).toContain(Strings.playersStatusPaused());
 	});
 
-	valdiIt('shows the source a member plays from while its audio arrives', async (driver) => {
+	valdiIt('shows playing while audio reaches a follower', async (driver) => {
 		const component = driver.renderComponent(
 			PlayerCard,
 			{
 				onToggle: () => {},
 				player: makePlayer({ source: KITCHEN_SOURCE, state: PlayerStates.paused }),
-				sourceName: 'Kitchen',
 			},
 			undefined,
 		);
 
-		expect(labelValues(component)).toContain(Strings.playersStatusPlayingFrom('Kitchen'));
+		expect(labelValues(component)).toContain(Strings.playersStatusPlaying());
 		expect(labelValues(component)).not.toContain(Strings.playersStatusPaused());
 	});
 
-	valdiIt('shows the source a member follows while nothing arrives', async (driver) => {
+	valdiIt('shows connected while nothing reaches a follower', async (driver) => {
 		const component = driver.renderComponent(
 			PlayerCard,
 			{
@@ -86,28 +86,48 @@ describe('PlayerCard', () => {
 					source: { ...KITCHEN_SOURCE, receiving: false },
 					state: PlayerStates.paused,
 				}),
-				sourceName: 'Kitchen',
 			},
 			undefined,
 		);
 
-		expect(labelValues(component)).toContain(Strings.playersStatusFollowing('Kitchen'));
+		expect(labelValues(component)).toContain(Strings.playersStatusConnected());
 		expect(labelValues(component)).not.toContain(Strings.playersStatusPaused());
 	});
 
-	valdiIt('prefers unreachable over the source a member last reported', async (driver) => {
+	valdiIt('prefers unreachable over the source a follower last reported', async (driver) => {
 		const component = driver.renderComponent(
 			PlayerCard,
 			{
 				onToggle: () => {},
 				player: makePlayer({ reachable: false, source: KITCHEN_SOURCE }),
-				sourceName: 'Kitchen',
 			},
 			undefined,
 		);
 
 		expect(labelValues(component)).toContain(Strings.playersStatusUnreachable());
-		expect(labelValues(component)).not.toContain(Strings.playersStatusPlayingFrom('Kitchen'));
+		expect(labelValues(component)).not.toContain(Strings.playersStatusPlaying());
+	});
+
+	valdiIt('shows a phone for this device', async (driver) => {
+		const component = driver.renderComponent(
+			PlayerCard,
+			{ onToggle: () => {}, player: makePlayer({ id: 'this-device', isThisDevice: true }) },
+			undefined,
+		);
+
+		expect(imageSources(component)).toContain(res.phone);
+		expect(imageSources(component)).not.toContain(res.players);
+	});
+
+	valdiIt('shows a speaker for a player', async (driver) => {
+		const component = driver.renderComponent(
+			PlayerCard,
+			{ onToggle: () => {}, player: makePlayer() },
+			undefined,
+		);
+
+		expect(imageSources(component)).toContain(res.players);
+		expect(imageSources(component)).not.toContain(res.phone);
 	});
 
 	valdiIt('prefers unreachable over the last state it reported', async (driver) => {
@@ -412,6 +432,12 @@ function dotColor(component: RenderedComponent): unknown {
 function elementById(component: RenderedComponent, id: string): IRenderedElement | undefined {
 	return elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View).find(
 		(element) => element.getAttribute('accessibilityId') === id,
+	);
+}
+
+function imageSources(component: RenderedComponent): Array<unknown> {
+	return elementTypeFind(componentGetElements(component), IRenderedElementViewClass.Image).map(
+		(image) => image.getAttribute('src'),
 	);
 }
 

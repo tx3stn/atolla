@@ -382,25 +382,6 @@ describe('PlayersStore', () => {
 
 		expect(ids(store)).toEqual(['this-device', 'a']);
 	});
-
-	it('names the paired speaker at a host', () => {
-		const store = new PlayersStore({
-			seed: [
-				makePlayer('a', { baseUrl: 'http://192.168.1.42:45889', name: 'Kitchen' }),
-				makePlayer('b', { baseUrl: 'http://192.168.1.43:45889', name: 'Lounge' }),
-			],
-		});
-
-		expect(store.nameAtHost('192.168.1.43')).toBe('Lounge');
-	});
-
-	it('names nothing at a host no paired speaker is at', () => {
-		const store = new PlayersStore({
-			seed: [makePlayer('a', { baseUrl: 'http://192.168.1.42:45889' })],
-		});
-
-		expect(store.nameAtHost('192.168.1.99')).toBeNull();
-	});
 });
 
 describe('PlayersStore reorder', () => {

@@ -13,7 +13,6 @@ import type {
 import type { PlayerClient } from 'atolla_sync/src/api/PlayerClient';
 import {
 	DEFAULT_PLAYER_GROUP,
-	hostOf,
 	type Player,
 	type PlayerSection,
 	PlayerStates,
@@ -183,14 +182,6 @@ export class PlayersStore {
 
 	markNotPaired(id: string): void {
 		this.updateStatus(id, { paired: false });
-	}
-
-	nameAtHost(host: string): string | null {
-		const player = this.players.find(
-			(candidate) => candidate.baseUrl !== null && hostOf(candidate.baseUrl) === host,
-		);
-
-		return player?.name ?? null;
 	}
 
 	onUnassigned(listener: (id: string) => void): () => void {

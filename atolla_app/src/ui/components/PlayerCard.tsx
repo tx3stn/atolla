@@ -17,7 +17,6 @@ export interface PlayerCardViewModel {
 	onPairAgain?: () => void;
 	onToggle: (enabled: boolean) => void;
 	player: Player;
-	sourceName?: string;
 }
 
 const TILE_SIZE = 72;
@@ -64,11 +63,7 @@ export class PlayerCard extends Component<PlayerCardViewModel> {
 						/>
 					)}
 					{showsStatus && (
-						<label
-							numberOfLines={2}
-							style={statusStyleFor(player)}
-							value={statusText(player, this.viewModel.sourceName)}
-						/>
+						<label numberOfLines={2} style={statusStyleFor(player)} value={statusText(player)} />
 					)}
 				</layout>
 				<label style={styles.meta} value={metaText(player)} />
@@ -162,6 +157,10 @@ function dotStyle(backgroundColor: string): Style<View> {
 }
 
 function iconFor(player: Player): typeof res.players {
+	if (player.isThisDevice) {
+		return res.phone;
+	}
+
 	return (player.icon != null ? PLAYER_ICONS[player.icon] : undefined) ?? res.players;
 }
 
@@ -189,7 +188,7 @@ function statusStyleFor(player: Player): Style<Label> {
 	return isUnhealthy(player) ? styles.statusBad : styles.status;
 }
 
-function statusText(player: Player, sourceName: string | undefined): string {
+function statusText(player: Player): string {
 	if (!player.paired) {
 		return Strings.playersStatusNotPaired();
 	}
@@ -197,10 +196,9 @@ function statusText(player: Player, sourceName: string | undefined): string {
 		return Strings.playersStatusUnreachable();
 	}
 	if (player.source !== null) {
-		const name = sourceName ?? player.source.host;
 		return player.source.receiving
-			? Strings.playersStatusPlayingFrom(name)
-			: Strings.playersStatusFollowing(name);
+			? Strings.playersStatusPlaying()
+			: Strings.playersStatusConnected();
 	}
 	if (player.state === PlayerStates.playing) {
 		return Strings.playersStatusPlaying();

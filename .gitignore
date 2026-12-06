@@ -42,6 +42,7 @@ specs/
 openapi.json
 .planning/
 PRODUCT.md
+.impeccable/
 
 generated/
 TODO*.md
