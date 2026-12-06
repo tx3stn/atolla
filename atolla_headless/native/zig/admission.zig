@@ -41,6 +41,39 @@ pub fn Connections(comptime capacity: usize) type {
     };
 }
 
+pub const Refusal = enum { first, repeat };
+
+pub fn Refused(comptime capacity: usize) type {
+    return struct {
+        const Self = @This();
+
+        peers: [capacity]Peer = undefined,
+        len: usize = 0,
+
+        pub fn forget(self: *Self, peer: Peer) void {
+            const index = std.mem.findScalar(Peer, self.peers[0..self.len], peer) orelse return;
+
+            self.forgetAt(index);
+        }
+
+        pub fn refuse(self: *Self, peer: Peer) Refusal {
+            if (std.mem.findScalar(Peer, self.peers[0..self.len], peer) != null) return .repeat;
+
+            if (self.len == capacity) self.forgetAt(0);
+
+            self.peers[self.len] = peer;
+            self.len += 1;
+
+            return .first;
+        }
+
+        fn forgetAt(self: *Self, index: usize) void {
+            std.mem.copyForwards(Peer, self.peers[index .. self.len - 1], self.peers[index + 1 .. self.len]);
+            self.len -= 1;
+        }
+    };
+}
+
 pub fn victim(waiting: []const Peer) usize {
     var chosen: usize = 0;
     var chosen_count: usize = 0;
@@ -141,4 +174,39 @@ test "admission: between peers holding as many, the victim is the oldest connect
 
 test "admission: a newcomer from a peer with nothing else waiting is never the victim" {
     try testing.expect(victim(&.{ kitchen, lounge, study }) != 2);
+}
+
+test "admission: a refusal from an address already refused is a repeat" {
+    var refused: Refused(4) = .{};
+
+    try testing.expectEqual(Refusal.first, refused.refuse(kitchen));
+    try testing.expectEqual(Refusal.repeat, refused.refuse(kitchen));
+}
+
+test "admission: a refusal from another address is a first" {
+    var refused: Refused(4) = .{};
+
+    _ = refused.refuse(kitchen);
+
+    try testing.expectEqual(Refusal.first, refused.refuse(lounge));
+}
+
+test "admission: a refusal after its address was forgotten is a first again" {
+    var refused: Refused(4) = .{};
+
+    _ = refused.refuse(kitchen);
+    refused.forget(kitchen);
+
+    try testing.expectEqual(Refusal.first, refused.refuse(kitchen));
+}
+
+test "admission: refusals forget their oldest address to make room for a new one" {
+    var refused: Refused(2) = .{};
+
+    _ = refused.refuse(kitchen);
+    _ = refused.refuse(lounge);
+    _ = refused.refuse(study);
+
+    try testing.expectEqual(Refusal.repeat, refused.refuse(lounge));
+    try testing.expectEqual(Refusal.first, refused.refuse(kitchen));
 }

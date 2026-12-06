@@ -30,6 +30,8 @@ pub const key_timeout_ms = 5_000;
 
 const max_waiting = 32;
 
+const max_refused = 32;
+
 const member_head = "appsrc name=source format=time ! audioconvert ! audioresample name=resample";
 
 const not_pushed = std.math.maxInt(u64);
@@ -624,6 +626,7 @@ pub const Listener = struct {
     thread: ?std.Thread = null,
     waiting: [max_waiting]Waiting = undefined,
     waiting_len: usize = 0,
+    refused: admission.Refused(max_refused) = .{},
 
     pub fn init(
         self: *Listener,
@@ -692,6 +695,8 @@ pub const Listener = struct {
 
         if (self.format) |format| try self.sizeSendBuffer(stream, format);
         try self.members.append(std.heap.c_allocator, stream);
+
+        self.refused.forget(admission.peerOf(stream.socket.address));
     }
 
     fn awakeMs(self: *const Listener) i64 {
@@ -767,11 +772,16 @@ pub const Listener = struct {
         self.waiting_len = kept;
     }
 
-    fn refuse(self: *const Listener, stream: net.Stream) void {
+    fn refuse(self: *Listener, stream: net.Stream) void {
         var host_buffer: [64]u8 = undefined;
         const host = hostOf(&host_buffer, stream.socket.address) catch "an unknown address";
+        const where = log.fields(.{ .host = host });
 
-        log.warn("audio", "refused a member without the stream key {f}", .{log.fields(.{ .host = host })});
+        switch (self.refused.refuse(admission.peerOf(stream.socket.address))) {
+            .first => log.warn("audio", "refused a member without the stream key {f}", .{where}),
+            .repeat => log.debug("audio", "refused a member without the stream key {f}", .{where}),
+        }
+
         stream.close(self.io);
     }
 
