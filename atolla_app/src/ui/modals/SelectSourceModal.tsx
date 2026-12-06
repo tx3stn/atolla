@@ -43,7 +43,7 @@ export class SelectSourceModal extends Component<SelectSourceModalViewModel> {
 						style={selected ? styles.optionSelected : styles.option}
 					>
 						<view style={selected ? styles.tileSelected : styles.tile}>
-							<image src={iconFor(player)} style={styles.icon} />
+							<image src={iconFor(player)} style={styles.icon} tint={theme.colors.active} />
 						</view>
 						<layout style={styles.details}>
 							<label

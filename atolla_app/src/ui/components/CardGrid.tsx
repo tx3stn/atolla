@@ -112,7 +112,7 @@ export class CardGrid extends Component<CardGridViewModel> {
 									style={entry.icon ? styles.artworkTileIcon : styles.artworkTile}
 								>
 									{entry.icon ? (
-										<image src={entry.icon} style={styles.artworkIcon} />
+										<image src={entry.icon} style={styles.artworkIcon} tint={theme.colors.active} />
 									) : artworkKey ? (
 										<CachedImage
 											cacheVersion={cacheVersion}

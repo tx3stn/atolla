@@ -72,7 +72,7 @@ export class PlayerGroupCard extends Component<PlayerGroupCardViewModel> {
 						<image objectFit='cover' src={artwork} style={styles.leadArtwork} />
 					) : (
 						<view style={styles.leadTile}>
-							<image src={iconFor(source)} style={styles.leadIcon} />
+							<image src={iconFor(source)} style={styles.leadIcon} tint={theme.colors.active} />
 						</view>
 					)}
 					<layout style={artwork ? styles.leadDetailsFlush : styles.leadDetails}>

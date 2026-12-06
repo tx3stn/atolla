@@ -1,21 +1,19 @@
 <svg fill="none" viewBox="92 25 880 880" xmlns="http://www.w3.org/2000/svg" >
   <defs>
-    <linearGradient gradientUnits="userSpaceOnUse" id="atolla-gradient" x1="590" x2="478" y1="84" y2="914" >
-      <stop offset="0%" stop-color="#AA5CC3" />
-      <stop offset="22%" stop-color="#8B62D3" />
-      <stop offset="50%" stop-color="#3159BD" />
-      <stop offset="76%" stop-color="#2D78CE" />
-      <stop offset="100%" stop-color="#57B3E8" />
+    <linearGradient gradientUnits="userSpaceOnUse" id="atolla-gradient" x1="512" x2="512" y1="164" y2="562" >
+      <stop offset="0%" stop-color="#12DDB9" />
+      <stop offset="50%" stop-color="#00A892" />
+      <stop offset="100%" stop-color="#005A57" />
     </linearGradient>
     <linearGradient gradientUnits="userSpaceOnUse" id="atolla-tentacle-gradient" x1="512" x2="512" y1="536" y2="720" >
-      <stop offset="0%" stop-color="#0F2A66" />
-      <stop offset="58%" stop-color="#2E62C6" />
-      <stop offset="94%" stop-color="#2B8DD8" />
-      <stop offset="100%" stop-color="#00A4DC" />
+      <stop offset="0%" stop-color="#00403F" />
+      <stop offset="100%" stop-color="#00917F" />
     </linearGradient>
     <mask height="430" id="wave-cutout-mask" maskUnits="userSpaceOnUse" width="604" x="220" y="160" >
       <rect fill="white" height="430" width="604" x="220" y="160" />
-      <path d="M360 414L402 414L436 346L472 484L509 284L545 472L583 352L620 414L668 414" fill="none" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="22" />
+      <g transform="translate(514 384) scale(1.08) translate(-514 -384)" >
+        <path d="M360 414L402 414L436 346L472 484L509 284L545 472L583 352L620 414L668 414" fill="none" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="28" />
+      </g>
     </mask>
   </defs>
 

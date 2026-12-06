@@ -38,7 +38,11 @@ export class PlayerRow extends Component<PlayerRowViewModel> {
 				style={styles.row}
 			>
 				<view backgroundColor={tileColor ?? theme.colors.bgAccent} style={styles.tile}>
-					<image src={iconFor(player)} style={styles.icon} tint={palette?.accent.hex} />
+					<image
+						src={iconFor(player)}
+						style={styles.icon}
+						tint={palette?.accent.hex ?? theme.colors.active}
+					/>
 				</view>
 				<layout style={styles.details}>
 					<label

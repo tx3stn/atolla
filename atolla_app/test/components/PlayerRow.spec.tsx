@@ -307,7 +307,7 @@ describe('PlayerRow', () => {
 		);
 	});
 
-	valdiIt('keeps the icon untinted with no palette', async (driver) => {
+	valdiIt('tints the icon with the accent with no palette', async (driver) => {
 		const component = driver.renderComponent(
 			PlayerRow,
 			{ onToggle: () => {}, player: makePlayer() },
@@ -315,7 +315,7 @@ describe('PlayerRow', () => {
 		);
 
 		const icon = elementTypeFind(rootElements(component), IRenderedElementViewClass.Image)[0];
-		expect(icon?.getAttribute('tint')).toBe(undefined);
+		expect(icon?.getAttribute('tint')).toBe(theme.colors.active);
 	});
 
 	valdiIt('asks to forget the player once swiped away', async (driver) => {

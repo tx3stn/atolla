@@ -8,6 +8,7 @@ import {
 	PlayerTiers,
 } from 'atolla_app/src/models/Player';
 import Strings from 'atolla_app/src/Strings';
+import { theme } from 'atolla_app/src/theme';
 import {
 	type NowPlaying,
 	PlayerGroupCard,
@@ -61,6 +62,16 @@ describe('PlayerGroupCard', () => {
 		const component = render(driver, { source: makePlayer('kitchen') });
 
 		expect(imageSources(component)).toContain(res.players);
+	});
+
+	valdiIt('tints the icon with the accent while nothing plays', async (driver) => {
+		const component = render(driver, { source: makePlayer('kitchen') });
+
+		const icon = elementTypeFind(
+			componentGetElements(component),
+			IRenderedElementViewClass.Image,
+		).find((image) => image.getAttribute('src') === res.players);
+		expect(icon?.getAttribute('tint')).toBe(theme.colors.active);
 	});
 
 	valdiIt("names the source in the palette's text colour", async (driver) => {

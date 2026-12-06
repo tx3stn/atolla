@@ -1,7 +1,6 @@
-import res from 'atolla_app/res';
 import { Component } from 'valdi_core/src/Component';
 import { Style } from 'valdi_core/src/Style';
-import type { ImageView, Label, Layout, View } from 'valdi_tsx/src/NativeTemplateElements';
+import type { Label, Layout, View } from 'valdi_tsx/src/NativeTemplateElements';
 import { theme } from '../../theme';
 
 const ALPHA_TOP = '0ABCDEFGHIJKLM'.split('');
@@ -44,9 +43,6 @@ export class SortNavPanel extends Component<SortNavPanelViewModel> {
 								activeLetterFilter === letter ? styles.letterButtonActive : styles.letterButton
 							}
 						>
-							{activeLetterFilter === letter && (
-								<image src={res.headertabgradient} style={styles.letterGradient} />
-							)}
 							<label
 								style={
 									activeLetterFilter === letter ? styles.letterLabelActive : styles.letterLabel
@@ -67,9 +63,6 @@ export class SortNavPanel extends Component<SortNavPanelViewModel> {
 								activeLetterFilter === letter ? styles.letterButtonActive : styles.letterButton
 							}
 						>
-							{activeLetterFilter === letter && (
-								<image src={res.headertabgradient} style={styles.letterGradient} />
-							)}
 							<label
 								style={
 									activeLetterFilter === letter ? styles.letterLabelActive : styles.letterLabel
@@ -104,22 +97,13 @@ const styles = {
 	}),
 	letterButtonActive: new Style<View>({
 		alignItems: 'center' as const,
+		backgroundColor: theme.colors.active,
 		borderRadius: theme.radius.pill,
 		height: theme.scale(24),
 		justifyContent: 'center' as const,
 		marginLeft: theme.scale(1),
 		marginRight: theme.scale(1),
-		position: 'relative' as const,
-		slowClipping: true,
 		width: theme.scale(24),
-	}),
-	letterGradient: new Style<ImageView>({
-		borderRadius: theme.radius.pill,
-		bottom: 0,
-		left: 0,
-		position: 'absolute' as const,
-		right: 0,
-		top: 0,
 	}),
 	letterLabel: new Style<Label>({
 		...theme.text.mainMuted,

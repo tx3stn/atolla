@@ -11,6 +11,7 @@ export interface FooterColors {
 }
 
 export const defaultFooterColors: FooterColors = {
+	activeIconColor: theme.colors.active,
 	background: theme.colors.bgFrosted,
 	inactiveIconColor: theme.colors.grey,
 };

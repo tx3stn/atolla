@@ -35,6 +35,15 @@ describe('SelectSourceModal', () => {
 		expect(icons).toEqual([res.players, res.players]);
 	});
 
+	valdiIt("tints each player's icon with the accent", async (driver) => {
+		const component = render(driver, {});
+
+		const tints = elementTypeFind(elements(component), IRenderedElementViewClass.Image).map(
+			(image) => image.getAttribute('tint'),
+		);
+		expect(tints).toEqual([theme.colors.active, theme.colors.active]);
+	});
+
 	valdiIt('marks the player that leads now', async (driver) => {
 		const component = render(driver, {});
 

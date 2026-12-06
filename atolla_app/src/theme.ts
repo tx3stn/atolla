@@ -14,18 +14,18 @@ import {
 const isAndroid = Device.isAndroid();
 
 const colors = {
-	active: '#2184ED',
+	active: '#00BFA0',
 	bg: '#000000',
-	bgAccent: '#111a2b',
+	bgAccent: '#0c1f1d',
 	bgFrosted: 'rgba(0,0,0,0.8)',
 	bgRaised: '#0c0c0c',
 	bgRaisedFrosted: 'rgba(11,11,11,0.8)',
-	destructive: '#ef4444',
+	destructive: '#F75851',
 	disabled: 'rgba(102,112,133,0.4)',
 	grey: '#98a2b3',
 	muted: '#667085',
 	separator: 'rgba(255,255,255,0.08)',
-	success: '#22c55e',
+	success: '#00BFA0',
 	transparent: 'rgba(0,0,0,0)',
 	warning: '#f5a623',
 	white: '#d8dee9',

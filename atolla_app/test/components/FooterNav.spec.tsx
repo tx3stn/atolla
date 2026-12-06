@@ -43,7 +43,7 @@ describe('FooterNav', () => {
 		expect(getRootView(component).getAttribute('backgroundColor')).toBe(theme.colors.bgFrosted);
 
 		const tints = getIconTints(component);
-		expect(tints[0]).toBe(undefined);
+		expect(tints[0]).toBe(theme.colors.active);
 		expect(tints[1]).toBe(theme.colors.grey);
 	});
 

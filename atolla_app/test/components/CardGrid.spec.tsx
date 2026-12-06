@@ -1,4 +1,6 @@
 import 'jasmine/src/jasmine';
+import res from 'atolla_app/res';
+import { theme } from 'atolla_app/src/theme';
 import { CardGrid } from 'atolla_app/src/ui/components/CardGrid';
 import { componentGetElements } from 'foundation/test/util/componentGetElements';
 import { elementTypeFind } from 'foundation/test/util/elementTypeFind';
@@ -151,6 +153,24 @@ describe('CardGrid', () => {
 		);
 		expect(images.length).toBe(1);
 		expect(images[0].getAttribute('src')).toContain('c=album_art_thumb&id=1');
+	});
+
+	valdiIt("tints an icon card's icon with the accent", async (driver) => {
+		const cards = [{ ...makeCard('1'), icon: res.shufflelibrary }];
+		const viewModel = {
+			accessibilityId: 'grid',
+			cards,
+			columnCount: 3,
+			onCardTap: () => {},
+			resolveArtworkSource: () => null,
+		};
+		const component = driver.renderComponent(CardGrid, viewModel, undefined);
+
+		const images = elementTypeFind(
+			componentGetElements(component),
+			IRenderedElementViewClass.Image,
+		);
+		expect(images[0].getAttribute('tint')).toBe(theme.colors.active);
 	});
 
 	valdiIt('auto-loads more when prefetch trigger scrolls into view', async (driver) => {
