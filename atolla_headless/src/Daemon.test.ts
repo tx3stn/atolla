@@ -105,7 +105,7 @@ function fakeHttpServer(started: Array<string> = []): HttpServer {
 describe('filterLogWriter', () => {
 	it('writes entries at or above the configured level', () => {
 		const entries: Array<string> = [];
-		const write = filterLogWriter('warn', (entry) => entries.push(entry));
+		const write = filterLogWriter('warn', (_level, entry) => entries.push(entry));
 
 		write('warn', 'a');
 		write('error', 'b');
@@ -115,7 +115,7 @@ describe('filterLogWriter', () => {
 
 	it('drops entries below the configured level', () => {
 		const entries: Array<string> = [];
-		const write = filterLogWriter('warn', (entry) => entries.push(entry));
+		const write = filterLogWriter('warn', (_level, entry) => entries.push(entry));
 
 		write('debug', 'a');
 		write('info', 'b');

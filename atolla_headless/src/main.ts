@@ -27,6 +27,7 @@ import {
 	atollaHttpSetFetchList,
 	atollaHttpSetHandler,
 	atollaHttpSetHelloBody,
+	atollaHttpSetLogColour,
 	atollaHttpSetLogLevel,
 	atollaHttpSetMedia,
 	atollaHttpSetPairingCodePath,
@@ -259,7 +260,9 @@ function parseInvocation(argv: Array<string>): Invocation {
 
 function main(): void {
 	const argv = valdiStandalone.arguments.slice(1);
-	const terminal = makeTerminal(stdout, !argv.includes(FLAG_NO_COLOR));
+	const colour = !argv.includes(FLAG_NO_COLOR);
+	const terminal = makeTerminal(stdout, colour);
+	atollaHttpSetLogColour(colour);
 
 	applyLanguage(DEFAULT_LANGUAGE, Strings);
 

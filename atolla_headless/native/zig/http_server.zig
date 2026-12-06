@@ -828,6 +828,10 @@ export fn atolla_http_start(
     return hosted;
 }
 
+export fn atolla_http_set_log_colour(on: bool) void {
+    log.setColour(on);
+}
+
 export fn atolla_http_set_log_level(level: u8) void {
     log.setLevel(log.Level.fromInt(level) orelse return);
 }

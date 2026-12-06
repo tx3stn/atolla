@@ -7,6 +7,7 @@ import { loadPairing, type Pairing } from '../Pairing';
 import { type PlayerConfig, secretsDir, stateDir } from '../PlayerConfig';
 import { loadPlayerIdentity, type PlayerIdentity } from '../PlayerIdentity';
 import { beside, fields } from '../terminal/Layout';
+import { colourLogEntry } from '../terminal/LogEntry';
 import { LOGO_WIDTH, logoLines } from '../terminal/Logo';
 import type { Terminal } from '../terminal/Terminal';
 import type { Cmd, CommandContext } from './Command';
@@ -49,7 +50,9 @@ export const CmdRun = {
 			files,
 			httpServer,
 			identity,
-			log: filterLogWriter(logLevel, terminal.write),
+			log: filterLogWriter(logLevel, (level, entry) =>
+				terminal.write(colourLogEntry(terminal, level, entry)),
+			),
 			logLevel,
 			makeHttpClient,
 			now: Date.now,

@@ -11,6 +11,8 @@ export function atollaHttpSetHandler(
 // its timeout looks like.
 export function atollaHttpRespond(requestId: number, status: number, body: string): boolean;
 
+export function atollaHttpSetLogColour(on: boolean): void;
+
 // An index into LOG_LEVELS. The server logs its own requests rather than crossing the bridge.
 export function atollaHttpSetLogLevel(level: number): void;
 

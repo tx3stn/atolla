@@ -83,6 +83,18 @@ public:
                                      reinterpret_cast<const unsigned char*>(bytes.data()),
                                      bytes.size()));
                              })))
+            .setMapValue("atollaHttpSetLogColour",
+                         Valdi::Value(Valdi::makeShared<Valdi::ValueFunctionWithCallable>(
+                             [](const Valdi::ValueFunctionCallContext& callContext) -> Valdi::Value {
+                                 const bool on = callContext.getParameterAsBool(0);
+                                 if (!callContext.getExceptionTracker()) {
+                                     return Valdi::Value::undefined();
+                                 }
+
+                                 atolla_http_set_log_colour(on);
+
+                                 return Valdi::Value::undefined();
+                             })))
             .setMapValue("atollaHttpSetLogLevel",
                          Valdi::Value(Valdi::makeShared<Valdi::ValueFunctionWithCallable>(
                              [](const Valdi::ValueFunctionCallContext& callContext) -> Valdi::Value {

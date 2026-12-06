@@ -41,12 +41,12 @@ export interface DaemonDeps {
 	randomBytes: RandomBytes;
 }
 
-export function filterLogWriter(minimum: LogLevel, write: (entry: string) => void): LogWriter {
+export function filterLogWriter(minimum: LogLevel, write: LogWriter): LogWriter {
 	const floor = LOG_LEVELS.indexOf(minimum);
 
 	return (level, entry) => {
 		if (LOG_LEVELS.indexOf(level) >= floor) {
-			write(entry);
+			write(level, entry);
 		}
 	};
 }

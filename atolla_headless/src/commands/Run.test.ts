@@ -165,6 +165,19 @@ describe('CmdRun', () => {
 		expect(lines.some((line) => /fieldControllers\s+0$/.test(line))).toBe(true);
 	});
 
+	it('colours the log lines when the terminal has colour', async () => {
+		const lines: Array<string> = [];
+
+		void CmdRun.run({
+			...context(() => CONFIG),
+			terminal: makeTerminal((text) => lines.push(text), true),
+		});
+		await flush();
+
+		const level = '\x1b[0m \x1b[38;2;0;191;160m[INFO]\x1b[0m [daemon] ';
+		expect(lines.some((line) => line.startsWith('\x1b[2m') && line.includes(level))).toBe(true);
+	});
+
 	it('reuses the player id persisted under the configured data directory', async () => {
 		const first: Array<string> = [];
 		const second: Array<string> = [];

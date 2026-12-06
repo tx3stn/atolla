@@ -10,6 +10,9 @@ const epoch = std.time.epoch;
 /// A line longer than this is truncated rather than dropped.
 const max_line_bytes = 1024;
 
+const dim = "\x1b[2m";
+const reset = "\x1b[0m";
+
 pub const Level = enum(u8) {
     debug = 0,
     info = 1,
@@ -34,9 +37,23 @@ pub const Level = enum(u8) {
             .@"error" => "ERROR",
         };
     }
+
+    fn colour(self: Level) []const u8 {
+        return switch (self) {
+            .debug => dim,
+            .info => "\x1b[38;2;0;191;160m",
+            .warn => "\x1b[38;2;245;166;35m",
+            .@"error" => "\x1b[38;2;247;88;81m",
+        };
+    }
 };
 
+var coloured = false;
 var minimum: Level = .info;
+
+pub fn setColour(on: bool) void {
+    coloured = on;
+}
 
 pub fn setLevel(level: Level) void {
     minimum = level;
@@ -76,7 +93,7 @@ fn write(level: Level, scope: []const u8, comptime format: []const u8, args: any
     const now: std.Io.Timestamp = .now(io, .real);
 
     var buffer: [max_line_bytes]u8 = undefined;
-    const line = compose(&buffer, now.toMilliseconds(), level, scope, format, args);
+    const line = compose(&buffer, now.toMilliseconds(), level, coloured, scope, format, args);
 
     std.Io.File.stdout().writeStreamingAll(io, line) catch {};
 }
@@ -86,14 +103,20 @@ fn compose(
     buffer: []u8,
     now_ms: i64,
     level: Level,
+    in_colour: bool,
     scope: []const u8,
     comptime format: []const u8,
     args: anytype,
 ) []const u8 {
     var writer = std.Io.Writer.fixed(buffer[0 .. buffer.len - 1]);
 
+    const timestamp_style: []const u8 = if (in_colour) dim else "";
+    const level_style: []const u8 = if (in_colour) level.colour() else "";
+    const end_style: []const u8 = if (in_colour) reset else "";
+
+    writer.writeAll(timestamp_style) catch {};
     writeTimestamp(&writer, now_ms) catch {};
-    writer.print(" [{s}] [{s}] ", .{ level.label(), scope }) catch {};
+    writer.print("{s} {s}[{s}]{s} [{s}] ", .{ end_style, level_style, level.label(), end_style, scope }) catch {};
     writer.print(format, args) catch {};
 
     const length = writer.buffered().len;
@@ -128,7 +151,7 @@ const testing = std.testing;
 var test_buffer: [max_line_bytes]u8 = undefined;
 
 fn composed(now_ms: i64, level: Level, comptime format: []const u8, args: anytype) []const u8 {
-    return compose(&test_buffer, now_ms, level, "server", format, args);
+    return compose(&test_buffer, now_ms, level, false, "server", format, args);
 }
 
 test "log: writes the same line shape as the JavaScript logger" {
@@ -142,6 +165,13 @@ test "log: renders structured fields as the JSON suffix" {
     try testing.expectEqualStrings(
         "1970-01-01T00:00:00.000Z [WARN] [server] refused {\"status\":405}\n",
         composed(0, .warn, "refused {f}", .{fields(.{ .status = 405 })}),
+    );
+}
+
+test "log: dims the timestamp and colours the level when asked" {
+    try testing.expectEqualStrings(
+        "\x1b[2m1970-01-01T00:00:00.000Z\x1b[0m \x1b[38;2;245;166;35m[WARN]\x1b[0m [server] x\n",
+        compose(&test_buffer, 0, .warn, true, "server", "x", .{}),
     );
 }
 

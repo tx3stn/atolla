@@ -31,6 +31,8 @@ bool atolla_http_respond(uint64_t request_id,
 // threads without locking, on the understanding that nothing writes it again. False if too large.
 bool atolla_http_set_hello_body(const unsigned char *bytes, size_t len);
 
+void atolla_http_set_log_colour(bool on);
+
 // 0 debug, 1 info, 2 warn, 3 error, matching LOG_LEVELS. Anything else is ignored. The server
 // writes its own lines, so a stalled JavaScript thread does not take the log with it.
 void atolla_http_set_log_level(uint8_t level);
