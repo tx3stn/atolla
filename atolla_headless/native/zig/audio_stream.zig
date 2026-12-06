@@ -20,6 +20,8 @@ pub const max_chunk_bytes = 192_000;
 
 const poll_interval_ms = 100;
 
+const retry_interval_ms = 1_000;
+
 const no_lead = std.math.maxInt(u64);
 
 const tally_interval_ms = 60 * std.time.ms_per_s;
@@ -996,11 +998,7 @@ pub const Receiver = struct {
         self.key = key;
 
         self.stopping.store(false, .release);
-        self.play_until_ns.store(0, .release);
-        self.received.store(0, .release);
-        self.late.store(0, .release);
-        self.skipped.store(0, .release);
-        self.smallest_lead_ns.store(no_lead, .release);
+        self.reset();
 
         self.thread = try std.Thread.spawn(.{}, run, .{self});
     }
@@ -1012,7 +1010,7 @@ pub const Receiver = struct {
         thread.join();
         self.thread = null;
 
-        if (self.clock.swap(null, .acq_rel)) |clock| self.member.pipeline.gst.gstreamer.gst_object_unref(clock);
+        self.releaseClock();
     }
 
     pub fn clockFollowed(self: *const Receiver) ?*gst.Object {
@@ -1029,96 +1027,76 @@ pub const Receiver = struct {
         return std.Io.Timestamp.now(self.io, .awake).toMilliseconds();
     }
 
-    fn hear(self: *Receiver, now_ns: u64, piece: audio_wire.Chunk) void {
-        _ = self.received.fetchAdd(1, .acq_rel);
+    fn couldNotReach(self: *const Receiver, repeat: bool, err: anyerror) void {
+        const where = log.fields(.{ .host = self.host[0..self.host_len], .port = self.port, .err = @errorName(err) });
 
-        if (piece.play_at_ns <= now_ns) {
-            _ = self.late.fetchAdd(1, .acq_rel);
-
-            return;
-        }
-
-        _ = self.smallest_lead_ns.fetchMin(piece.play_at_ns - now_ns, .acq_rel);
-        _ = self.member.play(piece.play_at_ns, piece.format, piece.bytes);
-        self.play_until_ns.store(piece.play_at_ns +| durationNs(piece.format, piece.bytes.len), .release);
-    }
-
-    fn report(self: *Receiver) void {
-        const received = self.received.swap(0, .acq_rel);
-        const late = self.late.swap(0, .acq_rel);
-        const skipped = self.skipped.swap(0, .acq_rel);
-        const smallest_lead_ns = self.smallest_lead_ns.swap(no_lead, .acq_rel);
-
-        const tally = log.fields(.{
-            .chunks = received + skipped,
-            .late = late,
-            .skipped = skipped,
-            .headroomMs = if (smallest_lead_ns == no_lead) null else smallest_lead_ns / std.time.ns_per_ms,
-        });
-
-        if (late > 0 or skipped > 0) {
-            log.warn("audio", "audio from the source in the last minute {f}", .{tally});
+        if (repeat) {
+            log.debug("audio", "could not reach the source {f}", .{where});
         } else {
-            log.debug("audio", "audio from the source in the last minute {f}", .{tally});
+            log.warn("audio", "could not reach the source {f}", .{where});
         }
     }
 
-    fn run(self: *Receiver) void {
-        const stream = connect(self.io, self.host[0..self.host_len], self.port, &self.stopping) catch |err| {
-            if (err != error.Stopped) log.warn("audio", "could not reach the source: {s}", .{@errorName(err)});
-
-            return;
-        };
+    fn follow(self: *Receiver, failing: bool) !void {
+        const stream = try connect(self.io, self.host[0..self.host_len], self.port, &self.stopping);
         defer stream.close(self.io);
 
         var read_buffer: [4 * 1024]u8 = undefined;
         var reader: socket_reader.Reader = .initUntilStopped(stream.socket.handle, &read_buffer, poll_interval_ms, &self.stopping);
         var chunk_buffer: [max_chunk_bytes]u8 = undefined;
 
-        const hello = switch (audio_wire.read(&reader.interface, &chunk_buffer) catch return) {
+        const hello = switch (try audio_wire.read(&reader.interface, &chunk_buffer)) {
             .hello => |given| given,
-            .chunk, .flush, .key => return,
+            .chunk, .flush, .key => return error.NoHello,
         };
 
-        if (hello.version != audio_wire.version) {
-            log.warn("audio", "the source speaks wire version {d} and this speaker speaks {d}", .{
-                hello.version,
-                audio_wire.version,
-            });
-
-            return;
-        }
+        if (hello.version != audio_wire.version) return error.OtherWireVersion;
 
         var write_buffer: [audio_wire.header_bytes + audio_wire.key_bytes]u8 = undefined;
         var writer = stream.writer(self.io, &write_buffer);
 
-        audio_wire.writeKey(&writer.interface, self.key) catch return;
-        writer.interface.flush() catch return;
+        try audio_wire.writeKey(&writer.interface, self.key);
+        try writer.interface.flush();
 
         var clock_host_buffer: [64]u8 = undefined;
-        const clock_host = hostOf(&clock_host_buffer, stream.socket.address) catch return;
-        const clock = self.sync.clientClock(clock_host, hello.clock_port) orelse return;
+        const clock_host = try hostOf(&clock_host_buffer, stream.socket.address);
+        const clock = self.sync.clientClock(clock_host, hello.clock_port) orelse return error.NoClock;
         self.clock.store(clock, .release);
         self.member.playOn(clock);
 
-        log.info("audio", "following a source {f}", .{log.fields(.{ .host = self.host[0..self.host_len], .port = self.port })});
+        const following = log.fields(.{ .host = self.host[0..self.host_len], .port = self.port });
+
+        // A source refuses a stale key by closing the stream after the hello, so a refused member gets
+        // this far on every attempt. Logging at debug while attempts are failing keeps that from printing
+        // a line a second.
+        if (failing) {
+            log.debug("audio", "following a source {f}", .{following});
+        } else {
+            log.info("audio", "following a source {f}", .{following});
+        }
 
         var synced = false;
         var unsynced_since_ms = self.awakeMs();
         var skipped_until_synced: u32 = 0;
         var tally_started_ms = self.awakeMs();
         var last_frame_ms = self.awakeMs();
+        var heard = false;
 
         while (!self.stopping.load(.acquire)) {
             const frame = audio_wire.read(&reader.interface, &chunk_buffer) catch {
-                if (!self.stopping.load(.acquire)) {
-                    log.warn("audio", "source closed the stream {f}", .{log.fields(.{ .quietMs = self.awakeMs() - last_frame_ms })});
-                }
+                if (self.stopping.load(.acquire)) return;
+
+                // A source closes a member it refuses before sending it anything, so this counts as a
+                // failed attempt.
+                if (!heard) return error.ClosedBeforeAudio;
+
+                log.warn("audio", "source closed the stream {f}", .{log.fields(.{ .quietMs = self.awakeMs() - last_frame_ms })});
 
                 return;
             };
 
             last_frame_ms = self.awakeMs();
+            heard = true;
 
             switch (frame) {
                 .hello, .key => return,
@@ -1156,6 +1134,82 @@ pub const Receiver = struct {
                 },
             }
         }
+    }
+
+    fn hear(self: *Receiver, now_ns: u64, piece: audio_wire.Chunk) void {
+        _ = self.received.fetchAdd(1, .acq_rel);
+
+        if (piece.play_at_ns <= now_ns) {
+            _ = self.late.fetchAdd(1, .acq_rel);
+
+            return;
+        }
+
+        _ = self.smallest_lead_ns.fetchMin(piece.play_at_ns - now_ns, .acq_rel);
+        _ = self.member.play(piece.play_at_ns, piece.format, piece.bytes);
+        self.play_until_ns.store(piece.play_at_ns +| durationNs(piece.format, piece.bytes.len), .release);
+    }
+
+    fn releaseClock(self: *Receiver) void {
+        if (self.clock.swap(null, .acq_rel)) |clock| self.member.pipeline.gst.gstreamer.gst_object_unref(clock);
+    }
+
+    fn report(self: *Receiver) void {
+        const received = self.received.swap(0, .acq_rel);
+        const late = self.late.swap(0, .acq_rel);
+        const skipped = self.skipped.swap(0, .acq_rel);
+        const smallest_lead_ns = self.smallest_lead_ns.swap(no_lead, .acq_rel);
+
+        const tally = log.fields(.{
+            .chunks = received + skipped,
+            .late = late,
+            .skipped = skipped,
+            .headroomMs = if (smallest_lead_ns == no_lead) null else smallest_lead_ns / std.time.ns_per_ms,
+        });
+
+        if (late > 0 or skipped > 0) {
+            log.warn("audio", "audio from the source in the last minute {f}", .{tally});
+        } else {
+            log.debug("audio", "audio from the source in the last minute {f}", .{tally});
+        }
+    }
+
+    fn reset(self: *Receiver) void {
+        self.play_until_ns.store(0, .release);
+        self.received.store(0, .release);
+        self.late.store(0, .release);
+        self.skipped.store(0, .release);
+        self.smallest_lead_ns.store(no_lead, .release);
+    }
+
+    fn run(self: *Receiver) void {
+        var failing = false;
+
+        while (true) {
+            if (self.follow(failing)) {
+                failing = false;
+            } else |err| {
+                if (self.stopping.load(.acquire)) return;
+
+                self.couldNotReach(failing, err);
+                failing = true;
+            }
+
+            self.releaseClock();
+            self.reset();
+
+            if (!self.waitToRetry()) return;
+        }
+    }
+
+    fn waitToRetry(self: *const Receiver) bool {
+        for (0..retry_interval_ms / poll_interval_ms) |_| {
+            if (self.stopping.load(.acquire)) return false;
+
+            self.io.sleep(.fromMilliseconds(poll_interval_ms), .awake) catch {};
+        }
+
+        return !self.stopping.load(.acquire);
     }
 };
 
@@ -1458,6 +1512,8 @@ const TestWireSource = struct {
     }
 
     fn accept(self: *TestWireSource) !void {
+        if (!socket_reader.waitReadable(self.server.socket.handle, 5_000)) return error.TestExpectedMember;
+
         self.stream = try self.server.accept(io_context());
 
         var buffer: [64]u8 = undefined;
@@ -1465,6 +1521,11 @@ const TestWireSource = struct {
 
         try audio_wire.writeHello(&writer.interface, .{ .version = audio_wire.version, .clock_port = self.clock_port });
         try writer.interface.flush();
+    }
+
+    fn drop(self: *TestWireSource) void {
+        if (self.stream) |stream| stream.close(io_context());
+        self.stream = null;
     }
 
     fn write(self: *TestWireSource, bytes: []const u8) !void {
@@ -2211,6 +2272,75 @@ test "audio_stream: a connect that gets no answer gives up within a step of bein
 
     try testing.expectEqual(error.Stopped, attempt.failed.?);
     try testing.expect(stopped_in.toMilliseconds() < 2 * poll_interval_ms);
+}
+
+test "audio_stream: a member its source drops reconnects and plays what the source sends next" {
+    var runtime = try loaded();
+
+    var source: TestWireSource = undefined;
+    try source.open(&runtime);
+    defer source.close();
+
+    var member = try Member.init(&runtime, watched_output, source.clock.system);
+    defer member.deinit();
+
+    var rendered: Rendered = .{ .clock = &source.clock };
+    try watch(&member, &rendered);
+
+    var receiver: Receiver = .{ .io = io_context(), .sync = source.clock.net, .member = &member };
+    try receiver.start("127.0.0.1", source.port(), test_key);
+    defer receiver.stop();
+
+    const silence: [test_format.bytesPerSecond() / 10]u8 = @splat(0);
+
+    try source.accept();
+    try untilSynced(&receiver);
+
+    const before_drop = source.clock.net.now(source.clock.system) + 300 * std.time.ns_per_ms;
+    try source.writeChunk(before_drop, &silence);
+    try untilRenderedAt(&rendered, before_drop);
+
+    source.drop();
+    try source.accept();
+    try untilSynced(&receiver);
+
+    const after_drop = source.clock.net.now(source.clock.system) + 300 * std.time.ns_per_ms;
+    try source.writeChunk(after_drop, &silence);
+    try untilRenderedAt(&rendered, after_drop);
+}
+
+test "audio_stream: a member started before its source listens plays once the source listens" {
+    var runtime = try loaded();
+
+    var source: TestWireSource = undefined;
+    try source.open(&runtime);
+    defer source.close();
+
+    const port = source.port();
+    source.server.deinit(io_context());
+
+    var member = try Member.init(&runtime, watched_output, source.clock.system);
+    defer member.deinit();
+
+    var rendered: Rendered = .{ .clock = &source.clock };
+    try watch(&member, &rendered);
+
+    var receiver: Receiver = .{ .io = io_context(), .sync = source.clock.net, .member = &member };
+    try receiver.start("127.0.0.1", port, test_key);
+    defer receiver.stop();
+
+    sleep(300);
+
+    const loopback: net.IpAddress = .{ .ip4 = .loopback(port) };
+    source.server = try net.IpAddress.listen(&loopback, io_context(), .{ .mode = .stream, .reuse_address = true });
+
+    try source.accept();
+    try untilSynced(&receiver);
+
+    const silence: [test_format.bytesPerSecond() / 10]u8 = @splat(0);
+    const at = source.clock.net.now(source.clock.system) + 300 * std.time.ns_per_ms;
+    try source.writeChunk(at, &silence);
+    try untilRenderedAt(&rendered, at);
 }
 
 test "audio_stream: a member plays each chunk in the format it came with" {
