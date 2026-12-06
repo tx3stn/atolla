@@ -32,21 +32,21 @@ describe('logoLines', () => {
 		expect(new Set(colours).size).toBe(colours.length);
 	});
 
-	it('runs the bell from purple down to blue', () => {
+	it('runs the bell from bright teal down to deep teal', () => {
 		const bell = logoLines(coloured).slice(0, BELL_ROWS).map(channelsOf);
 		const first = bell[0];
 		const last = bell[bell.length - 1];
-		expect(first[0]).toBeGreaterThan(last[0]);
-		expect(first[2]).toBeGreaterThan(100);
-		expect(last[2]).toBeGreaterThan(last[0]);
+		expect(first[1]).toBeGreaterThan(last[1]);
+		expect(first[2]).toBeGreaterThan(last[2]);
+		expect(first[0]).toBeLessThan(first[1]);
 	});
 
-	it('runs the tentacles from navy into cyan', () => {
+	it('runs the tentacles from deep teal up into teal', () => {
 		const tentacles = logoLines(coloured).slice(BELL_ROWS).map(channelsOf);
 		const first = tentacles[0];
 		const last = tentacles[tentacles.length - 1];
 		expect(last[1]).toBeGreaterThan(first[1]);
 		expect(last[2]).toBeGreaterThan(first[2]);
-		expect(last[0]).toBeLessThan(last[2]);
+		expect(last[0]).toBeLessThan(last[1]);
 	});
 });

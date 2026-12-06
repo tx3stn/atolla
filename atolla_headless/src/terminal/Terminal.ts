@@ -14,7 +14,7 @@ export type Writer = (text: string) => void;
 const DIM = '\x1b[2m';
 const RESET = '\x1b[0m';
 // amber rather than a bright yellow, so it stays legible on light and dark terminals alike
-const WARNING = '#D79921';
+const WARNING = '#f5a623';
 
 export const stdout: Writer = (text) => {
 	process.stdout.write(text);
