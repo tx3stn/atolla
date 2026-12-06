@@ -903,6 +903,15 @@ fn sendBufferBytes(format: Format, latency_ns: u64) c_int {
     return std.math.cast(c_int, bytes) orelse std.math.maxInt(c_int);
 }
 
+/// The member writes through `std.Io.net.Stream.Writer`, which panics on `EAGAIN`.
+fn blocking(handle: posix.socket_t) !void {
+    const flags = posix.system.fcntl(handle, posix.F.GETFL);
+    if (flags < 0) return error.Unexpected;
+
+    const non_blocking = @as(c_int, 1) << @bitOffsetOf(posix.O, "NONBLOCK");
+    if (posix.system.fcntl(handle, posix.F.SETFL, flags & ~non_blocking) < 0) return error.Unexpected;
+}
+
 fn nonBlocking(handle: posix.socket_t) !void {
     const flags = posix.system.fcntl(handle, posix.F.GETFL);
     if (flags < 0) return error.Unexpected;
@@ -1055,12 +1064,11 @@ pub const Receiver = struct {
     }
 
     fn run(self: *Receiver) void {
-        const connected = connect(self.io, self.host[0..self.host_len], self.port) catch |err| {
-            log.warn("audio", "could not reach the source: {s}", .{@errorName(err)});
+        const stream = connect(self.io, self.host[0..self.host_len], self.port, &self.stopping) catch |err| {
+            if (err != error.Stopped) log.warn("audio", "could not reach the source: {s}", .{@errorName(err)});
 
             return;
         };
-        const stream = connected.stream;
         defer stream.close(self.io);
 
         var read_buffer: [4 * 1024]u8 = undefined;
@@ -1088,7 +1096,7 @@ pub const Receiver = struct {
         writer.interface.flush() catch return;
 
         var clock_host_buffer: [64]u8 = undefined;
-        const clock_host = hostOf(&clock_host_buffer, connected.address) catch return;
+        const clock_host = hostOf(&clock_host_buffer, stream.socket.address) catch return;
         const clock = self.sync.clientClock(clock_host, hello.clock_port) orelse return;
         self.clock.store(clock, .release);
         self.member.playOn(clock);
@@ -1151,14 +1159,9 @@ pub const Receiver = struct {
     }
 };
 
-const Connected = struct {
-    stream: net.Stream,
-    address: net.IpAddress,
-};
-
-fn connect(io: std.Io, host: []const u8, port: u16) !Connected {
+fn connect(io: std.Io, host: []const u8, port: u16, stopping: *const std.atomic.Value(bool)) !net.Stream {
     if (net.IpAddress.resolve(io, host, port)) |address| {
-        return .{ .stream = try net.IpAddress.connect(&address, io, .{ .mode = .stream }), .address = address };
+        return connectUntilStopped(io, address, stopping);
     } else |_| {}
 
     const name = try net.HostName.init(host);
@@ -1169,14 +1172,69 @@ fn connect(io: std.Io, host: []const u8, port: u16) !Connected {
 
     while (resolved.getOne(io)) |result| switch (result) {
         .address => |address| {
-            const stream = net.IpAddress.connect(&address, io, .{ .mode = .stream }) catch continue;
+            const stream = connectUntilStopped(io, address, stopping) catch |err| switch (err) {
+                error.Stopped => return err,
+                else => continue,
+            };
 
-            return .{ .stream = stream, .address = address };
+            return stream;
         },
         .canonical_name => {},
     } else |_| {}
 
     return error.UnknownHostName;
+}
+
+/// `std.Io.Threaded` panics when a connect is given a timeout, so this one is written by hand.
+fn connectUntilStopped(io: std.Io, address: net.IpAddress, stopping: *const std.atomic.Value(bool)) !net.Stream {
+    const stream = try startConnect(io, address);
+    errdefer stream.close(io);
+
+    try untilConnected(stream, stopping);
+    try blocking(stream.socket.handle);
+
+    return stream;
+}
+
+fn startConnect(io: std.Io, address: net.IpAddress) !net.Stream {
+    const opened = posix.system.socket(std.Io.Threaded.posixAddressFamily(&address), posix.SOCK.STREAM, posix.IPPROTO.TCP);
+    if (posix.errno(opened) != .SUCCESS) return error.SystemResources;
+
+    const stream: net.Stream = .{ .socket = .{ .handle = @intCast(opened), .address = address } };
+    errdefer stream.close(io);
+
+    try nonBlocking(stream.socket.handle);
+
+    var storage: std.Io.Threaded.PosixAddress = undefined;
+    const storage_len = std.Io.Threaded.addressToPosix(&address, &storage);
+
+    switch (posix.errno(posix.system.connect(stream.socket.handle, &storage.any, storage_len))) {
+        .SUCCESS, .INPROGRESS, .INTR => return stream,
+        else => |errno| return connectError(errno),
+    }
+}
+
+fn untilConnected(stream: net.Stream, stopping: *const std.atomic.Value(bool)) !void {
+    var fds = [_]posix.pollfd{.{ .fd = stream.socket.handle, .events = posix.POLL.OUT, .revents = 0 }};
+    while (try posix.poll(&fds, poll_interval_ms) == 0) {
+        if (stopping.load(.acquire)) return error.Stopped;
+    }
+
+    var failure: c_int = 0;
+    var failure_len: posix.socklen_t = @sizeOf(c_int);
+    const asked = posix.system.getsockopt(stream.socket.handle, posix.SOL.SOCKET, posix.SO.ERROR, std.mem.asBytes(&failure), &failure_len);
+    if (posix.errno(asked) != .SUCCESS) return error.Unexpected;
+    if (failure != 0) return connectError(@fromBackingInt(@intCast(failure)));
+}
+
+fn connectError(errno: posix.E) error{ ConnectionRefused, HostUnreachable, NetworkUnreachable, Timeout, Unexpected } {
+    return switch (errno) {
+        .CONNREFUSED => error.ConnectionRefused,
+        .HOSTUNREACH => error.HostUnreachable,
+        .NETUNREACH => error.NetworkUnreachable,
+        .TIMEDOUT => error.Timeout,
+        else => error.Unexpected,
+    };
 }
 
 fn hostOf(buffer: []u8, address: net.IpAddress) ![:0]const u8 {
@@ -2113,6 +2171,46 @@ test "audio_stream: a send to a member that has disconnected says it disconnecte
     const bytes: [1024]u8 = @splat(0);
 
     try testing.expectEqual(.disconnected, untilNotWhole(accepted.socket.handle, &header, &bytes));
+}
+
+const Attempt = struct {
+    port: u16,
+    stopping: std.atomic.Value(bool) = .init(false),
+    failed: ?anyerror = null,
+
+    fn run(self: *Attempt) void {
+        const stream = connect(io_context(), "127.0.0.1", self.port, &self.stopping) catch |err| {
+            self.failed = err;
+            return;
+        };
+
+        stream.close(io_context());
+    }
+};
+
+test "audio_stream: a connect that gets no answer gives up within a step of being stopped" {
+    const loopback: net.IpAddress = .{ .ip4 = .loopback(0) };
+    var server = try net.IpAddress.listen(&loopback, io_context(), .{ .mode = .stream, .kernel_backlog = 1 });
+    defer server.deinit(io_context());
+
+    const queued_address: net.IpAddress = .{ .ip4 = .loopback(server.socket.address.getPort()) };
+    const queued = [_]net.Stream{
+        try startConnect(io_context(), queued_address),
+        try startConnect(io_context(), queued_address),
+    };
+    defer for (queued) |stream| stream.close(io_context());
+
+    var attempt: Attempt = .{ .port = server.socket.address.getPort() };
+    const thread = try std.Thread.spawn(.{}, Attempt.run, .{&attempt});
+
+    sleep(300);
+    const stopped_at = std.Io.Timestamp.now(io_context(), .awake);
+    attempt.stopping.store(true, .release);
+    thread.join();
+    const stopped_in = stopped_at.untilNow(io_context(), .awake);
+
+    try testing.expectEqual(error.Stopped, attempt.failed.?);
+    try testing.expect(stopped_in.toMilliseconds() < 2 * poll_interval_ms);
 }
 
 test "audio_stream: a member plays each chunk in the format it came with" {
