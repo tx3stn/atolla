@@ -18,6 +18,7 @@ import { DragReorderEngine } from './DragReorderEngine';
 import type { RowSlot } from './listReorder';
 import { ReorderGestures } from './ReorderGestures';
 import type { DragAutoScroller } from './ScrollDragAutoScroller';
+import { MAX_SWIPE_DISTANCE, REMOVE_SWIPE_DISTANCE, REMOVE_SWIPE_VELOCITY } from './SwipeToRemove';
 import { TouchEventState } from './TouchEventState';
 
 export interface TrackListEntry {
@@ -72,9 +73,6 @@ const defaultColors: TrackListColors = {
 	title: theme.text.main.color,
 };
 
-const MAX_SWIPE_DISTANCE = theme.scaleGesture(88);
-const REMOVE_SWIPE_DISTANCE = theme.scaleGesture(64);
-const REMOVE_SWIPE_VELOCITY = 700;
 // fallback slot height, used only when live row geometry is unavailable (before the
 // first layout pass or in tests); real drags measure each row's frame
 const ROW_SLOT_HEIGHT = 72;

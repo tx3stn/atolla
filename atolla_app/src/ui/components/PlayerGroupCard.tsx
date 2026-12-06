@@ -5,9 +5,9 @@ import type { ImageView, Label, Layout, View } from 'valdi_tsx/src/NativeTemplat
 import type { Palette } from '../../models/Color';
 import type { Player } from '../../models/Player';
 import { paletteDefaults, theme, withAlpha } from '../../theme';
-import { hapticFeedback } from '../../utils/Haptics';
 import { iconFor, PlayerRow } from './PlayerRow';
 import { PlayerStatus } from './PlayerStatus';
+import { SwipeToRemove } from './SwipeToRemove';
 import { Toggle } from './Toggle';
 
 export interface NowPlaying {
@@ -22,7 +22,7 @@ export interface PlayerGroupCardViewModel {
 	accessibilityId: string;
 	followers: Array<Player>;
 	nowPlaying: NowPlaying | null;
-	onLongPress?: (player: Player) => void;
+	onForget?: (player: Player) => void;
 	onPairAgain: (player: Player) => void;
 	onToggle: (player: Player, enabled: boolean) => void;
 	source: Player;
@@ -34,7 +34,7 @@ const LEAD_ICON_SIZE = 46;
 
 export class PlayerGroupCard extends Component<PlayerGroupCardViewModel> {
 	onRender(): void {
-		const { accessibilityId, followers, nowPlaying, onLongPress, onPairAgain, onToggle, source } =
+		const { accessibilityId, followers, nowPlaying, onForget, onPairAgain, onToggle, source } =
 			this.viewModel;
 		const palette = nowPlaying?.palette;
 		const surface = palette?.surface.hex ?? paletteDefaults.surface;
@@ -55,61 +55,65 @@ export class PlayerGroupCard extends Component<PlayerGroupCardViewModel> {
 					style={styles.backdrop}
 				/>
 			)}
-			<view
-				accessibilityId={`player-${source.id}`}
-				accessibilityLabel={`player-${source.id}`}
-				onLongPress={onLongPress ? this.handleLeadLongPress : undefined}
-				onTap={source.paired ? undefined : this.handleLeadTap}
-				style={artwork ? styles.leadFlush : styles.lead}
+			<SwipeToRemove
+				accessibilityId={`player-${source.id}-swipe`}
+				onRemove={onForget ? this.handleLeadForget : undefined}
 			>
-				{artwork ? (
-					<image objectFit='cover' src={artwork} style={styles.leadArtwork} />
-				) : (
-					<view style={styles.leadTile}>
-						<image src={iconFor(source)} style={styles.leadIcon} />
-					</view>
-				)}
-				<layout style={artwork ? styles.leadDetailsFlush : styles.leadDetails}>
-					<layout style={styles.nameRow}>
-						<label
-							color={palette?.on_surface.hex}
-							numberOfLines={1}
-							style={styles.name}
-							value={source.name}
-						/>
-						<Toggle
-							accessibilityId={`player-${source.id}-toggle`}
-							enabled={source.enabled}
-							onToggle={this.handleLeadToggle}
-						/>
+				<view
+					accessibilityId={`player-${source.id}`}
+					accessibilityLabel={`player-${source.id}`}
+					onTap={source.paired ? undefined : this.handleLeadTap}
+					style={artwork ? styles.leadFlush : styles.lead}
+				>
+					{artwork ? (
+						<image objectFit='cover' src={artwork} style={styles.leadArtwork} />
+					) : (
+						<view style={styles.leadTile}>
+							<image src={iconFor(source)} style={styles.leadIcon} />
+						</view>
+					)}
+					<layout style={artwork ? styles.leadDetailsFlush : styles.leadDetails}>
+						<layout style={styles.nameRow}>
+							<label
+								color={palette?.on_surface.hex}
+								numberOfLines={1}
+								style={styles.name}
+								value={source.name}
+							/>
+							<Toggle
+								accessibilityId={`player-${source.id}-toggle`}
+								enabled={source.enabled}
+								onToggle={this.handleLeadToggle}
+							/>
+						</layout>
+						{nowPlaying && (
+							<label
+								color={palette?.on_surface.hex}
+								numberOfLines={2}
+								style={styles.track}
+								value={nowPlaying.trackName}
+							/>
+						)}
+						{nowPlaying && (
+							<label
+								color={palette?.muted_on_surface.hex}
+								numberOfLines={1}
+								style={styles.artist}
+								value={nowPlaying.artistName}
+							/>
+						)}
+						<PlayerStatus color={palette?.muted_on_surface.hex} player={source} />
 					</layout>
-					{nowPlaying && (
-						<label
-							color={palette?.on_surface.hex}
-							numberOfLines={2}
-							style={styles.track}
-							value={nowPlaying.trackName}
-						/>
-					)}
-					{nowPlaying && (
-						<label
-							color={palette?.muted_on_surface.hex}
-							numberOfLines={1}
-							style={styles.artist}
-							value={nowPlaying.artistName}
-						/>
-					)}
-					<PlayerStatus color={palette?.muted_on_surface.hex} player={source} />
-				</layout>
-			</view>
+				</view>
+			</SwipeToRemove>
 			{followers.map((follower) => (
 				<layout key={follower.id} style={styles.follower}>
 					<view style={styles.divider} />
 					<PlayerRow
-						onLongPress={
-							onLongPress
+						onForget={
+							onForget
 								? createReusableCallback(() => {
-										onLongPress(follower);
+										onForget(follower);
 									})
 								: undefined
 						}
@@ -128,9 +132,8 @@ export class PlayerGroupCard extends Component<PlayerGroupCardViewModel> {
 		</view>;
 	}
 
-	private handleLeadLongPress = (): void => {
-		hapticFeedback();
-		this.viewModel.onLongPress?.(this.viewModel.source);
+	private handleLeadForget = (): void => {
+		this.viewModel.onForget?.(this.viewModel.source);
 	};
 
 	private handleLeadTap = (): void => {

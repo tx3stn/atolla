@@ -116,7 +116,7 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 								accessibilityId='players-group'
 								followers={on.filter((player) => player !== source)}
 								nowPlaying={nowPlaying}
-								onLongPress={this.handleForgetTap}
+								onForget={this.handleForget}
 								onPairAgain={this.handlePairAgainTap}
 								onToggle={this.handleToggle}
 								source={source}
@@ -139,8 +139,8 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 							<layout key={player.id} style={styles.otherRow}>
 								{index > 0 && <view style={styles.divider} />}
 								<PlayerRow
-									onLongPress={createReusableCallback(() => {
-										this.handleForgetTap(player);
+									onForget={createReusableCallback(() => {
+										this.handleForget(player);
 									})}
 									onPairAgain={createReusableCallback(() => {
 										this.handlePairAgainTap(player);
@@ -180,21 +180,7 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 		closeSlot(this.viewModel.modalSlot);
 	};
 
-	private handleForgetCancel = (): void => {
-		this.forgetTarget = null;
-		closeSlot(this.viewModel.modalSlot);
-	};
-
-	private handleForgetConfirm = (): void => {
-		const target = this.forgetTarget;
-		this.forgetTarget = null;
-		closeSlot(this.viewModel.modalSlot);
-		if (target) {
-			this.viewModel.playersStore.forget(target.id);
-		}
-	};
-
-	private handleForgetTap = (player: Player): void => {
+	private handleForget = (player: Player): void => {
 		this.forgetTarget = player;
 		openSlot(this.viewModel.modalSlot, () => {
 			<Modal
@@ -208,6 +194,20 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 				title={Strings.playersForgetTitle()}
 			/>;
 		});
+	};
+
+	private handleForgetCancel = (): void => {
+		this.forgetTarget = null;
+		closeSlot(this.viewModel.modalSlot);
+	};
+
+	private handleForgetConfirm = (): void => {
+		const target = this.forgetTarget;
+		this.forgetTarget = null;
+		closeSlot(this.viewModel.modalSlot);
+		if (target) {
+			this.viewModel.playersStore.forget(target.id);
+		}
 	};
 
 	private handlePair = (player: ProbedPlayer, code: string): Promise<Player> =>

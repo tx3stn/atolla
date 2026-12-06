@@ -19,7 +19,7 @@ import type { IRenderedElement } from 'valdi_core/src/IRenderedElement';
 import { IRenderedElementViewClass } from 'valdi_test/test/IRenderedElementViewClass';
 import type { IComponentTestDriver } from 'valdi_test/test/JSXTestUtils';
 import { valdiIt } from 'valdi_test/test/JSXTestUtils';
-import { touchEvent } from '../util/testEvents';
+import { dragEvent, touchEvent } from '../util/testEvents';
 
 const PALETTE: Palette = {
 	accent: { hex: '#e0b23a' },
@@ -71,10 +71,10 @@ describe('PlayerGroupCard', () => {
 		);
 	});
 
-	valdiIt('listens for no long press when nothing wants one', async (driver) => {
-		const component = render(driver, { onLongPress: undefined, source: makePlayer('kitchen') });
+	valdiIt('cannot swipe the source away when nothing forgets it', async (driver) => {
+		const component = render(driver, { onForget: undefined, source: makePlayer('kitchen') });
 
-		expect(elementById(component, 'player-kitchen')?.getAttribute('onLongPress')).toBe(undefined);
+		expect(elementById(component, 'player-kitchen-swipe')?.getAttribute('onDrag')).toBe(undefined);
 	});
 
 	valdiIt("leads with the source's name and status", async (driver) => {
@@ -126,33 +126,33 @@ describe('PlayerGroupCard', () => {
 		expect(toggled).toEqual([['study', false]]);
 	});
 
-	valdiIt('forwards a long press on the source', async (driver) => {
-		const pressed: Array<string> = [];
+	valdiIt('asks to forget the source once it is swiped away', async (driver) => {
+		const forgotten: Array<string> = [];
 		const component = render(driver, {
-			onLongPress: (player) => {
-				pressed.push(player.id);
+			onForget: (player) => {
+				forgotten.push(player.id);
 			},
 			source: makePlayer('kitchen'),
 		});
 
-		elementById(component, 'player-kitchen')?.getAttribute('onLongPress')?.(touchEvent);
+		swipeAway(component, 'player-kitchen-swipe');
 
-		expect(pressed).toEqual(['kitchen']);
+		expect(forgotten).toEqual(['kitchen']);
 	});
 
-	valdiIt('forwards a long press on a follower', async (driver) => {
-		const pressed: Array<string> = [];
+	valdiIt('asks to forget a follower once it is swiped away', async (driver) => {
+		const forgotten: Array<string> = [];
 		const component = render(driver, {
 			followers: [makePlayer('study')],
-			onLongPress: (player) => {
-				pressed.push(player.id);
+			onForget: (player) => {
+				forgotten.push(player.id);
 			},
 			source: makePlayer('kitchen'),
 		});
 
-		elementById(component, 'player-study')?.getAttribute('onLongPress')?.(touchEvent);
+		swipeAway(component, 'player-study-swipe');
 
-		expect(pressed).toEqual(['study']);
+		expect(forgotten).toEqual(['study']);
 	});
 
 	valdiIt('offers pairing again when a source that is not paired is tapped', async (driver) => {
@@ -227,6 +227,16 @@ function makePlayer(id: string, overrides: Partial<Player> = {}): Player {
 	};
 }
 
+function swipeAway(component: RenderedComponent, id: string): void {
+	const region = elementById(component, id);
+	region?.getAttribute('onDrag')?.(
+		dragEvent({ deltaX: -70, deltaY: 0, state: 1, velocityX: -100 }),
+	);
+	region?.getAttribute('onDrag')?.(
+		dragEvent({ deltaX: -70, deltaY: 0, state: 2, velocityX: -100 }),
+	);
+}
+
 function render(
 	driver: IComponentTestDriver,
 	overrides: Partial<PlayerGroupCardViewModel> & Pick<PlayerGroupCardViewModel, 'source'>,
@@ -237,7 +247,7 @@ function render(
 			accessibilityId: 'players-group',
 			followers: [],
 			nowPlaying: null,
-			onLongPress: () => {},
+			onForget: () => {},
 			onPairAgain: () => {},
 			onToggle: () => {},
 			...overrides,

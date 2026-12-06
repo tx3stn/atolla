@@ -26,7 +26,7 @@ import { DetachedSlotRenderer } from 'valdi_core/src/slot/DetachedSlotRenderer';
 import { IRenderedElementViewClass } from 'valdi_test/test/IRenderedElementViewClass';
 import type { IComponentTestDriver } from 'valdi_test/test/JSXTestUtils';
 import { InstrumentedComponentJSX, valdiIt } from 'valdi_test/test/JSXTestUtils';
-import { editTextEvent, touchEvent } from '../util/testEvents';
+import { dragEvent, editTextEvent, touchEvent } from '../util/testEvents';
 
 interface PlayersViewHostViewModel {
 	playersStore: PlayersStore;
@@ -72,7 +72,7 @@ describe('PlayersView', () => {
 		const component = render(driver, new PlayersStore({ seed: [] }));
 
 		const players = accessibilityIds(component).filter(
-			(id) => id.startsWith('player-') && !/-(status-dot|toggle)$/.test(id),
+			(id) => id.startsWith('player-') && !/-(status-dot|swipe|swipe-remove|toggle)$/.test(id),
 		);
 		expect(players).toEqual(['player-this-device']);
 		expect(accessibilityIds(component)).toContain('players-add-btn');
@@ -490,22 +490,22 @@ describe('PlayersView', () => {
 		},
 	);
 
-	valdiIt('opens the forget modal from a long press', async (driver) => {
+	valdiIt('opens the forget modal once a player is swiped away', async (driver) => {
 		const component = renderWithModals(driver, new PlayersStore({ seed: [makePlayer('a')] }));
 		expect(accessibilityIds(component)).not.toContain('players-forget-confirm-btn');
 
-		holdPlayer(component, 'a');
+		swipeAway(component, 'a');
 
 		expect(accessibilityIds(component)).toContain('players-forget-confirm-btn');
 	});
 
-	valdiIt('opens the forget modal from a long press on a player that is off', async (driver) => {
+	valdiIt('opens the forget modal once a player that is off is swiped away', async (driver) => {
 		const component = renderWithModals(
 			driver,
 			new PlayersStore({ seed: [makePlayer('a', { enabled: false })] }),
 		);
 
-		holdPlayer(component, 'a');
+		swipeAway(component, 'a');
 
 		expect(accessibilityIds(component)).toContain('players-forget-confirm-btn');
 	});
@@ -514,7 +514,7 @@ describe('PlayersView', () => {
 		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
 		const component = renderWithModals(driver, store);
 
-		holdPlayer(component, 'a');
+		swipeAway(component, 'a');
 		elementById(component, 'players-forget-confirm-btn')?.getAttribute('onTap')?.(touchEvent);
 
 		expect(store.sections()[0].players.map((player) => player.id)).toEqual(['this-device', 'b']);
@@ -525,7 +525,7 @@ describe('PlayersView', () => {
 		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
 		const component = renderWithModals(driver, store);
 
-		holdPlayer(component, 'a');
+		swipeAway(component, 'a');
 		elementById(component, 'players-forget-cancel-btn')?.getAttribute('onTap')?.(touchEvent);
 
 		expect(store.sections()[0].players.map((player) => player.id)).toEqual([
@@ -536,10 +536,20 @@ describe('PlayersView', () => {
 		expect(accessibilityIds(component)).not.toContain('players-forget-confirm-btn');
 	});
 
-	valdiIt('will not long press this device', async (driver) => {
+	valdiIt('will not swipe this device away while it is on', async (driver) => {
 		const component = renderWithModals(driver, new PlayersStore({ seed: [] }));
 
-		holdPlayer(component, 'this-device');
+		swipeAway(component, 'this-device');
+
+		expect(accessibilityIds(component)).not.toContain('players-forget-confirm-btn');
+	});
+
+	valdiIt('will not swipe this device away while it is off', async (driver) => {
+		const store = new PlayersStore({ seed: [] });
+		store.setEnabled('this-device', false);
+		const component = renderWithModals(driver, store);
+
+		swipeAway(component, 'this-device');
 
 		expect(accessibilityIds(component)).not.toContain('players-forget-confirm-btn');
 	});
@@ -580,8 +590,14 @@ function elementById(component: RenderedComponent, id: string): IRenderedElement
 	);
 }
 
-function holdPlayer(component: RenderedComponent, id: string): void {
-	elementById(component, `player-${id}`)?.getAttribute('onLongPress')?.(touchEvent);
+function swipeAway(component: RenderedComponent, id: string): void {
+	const region = elementById(component, `player-${id}-swipe`);
+	region?.getAttribute('onDrag')?.(
+		dragEvent({ deltaX: -70, deltaY: 0, state: 1, velocityX: -100 }),
+	);
+	region?.getAttribute('onDrag')?.(
+		dragEvent({ deltaX: -70, deltaY: 0, state: 2, velocityX: -100 }),
+	);
 }
 
 function labelValues(component: RenderedComponent): Array<unknown> {
@@ -757,7 +773,7 @@ function playerIdsWithin(component: RenderedComponent, id: string): Array<string
 			(found): found is string =>
 				typeof found === 'string' &&
 				found.startsWith('player-') &&
-				!/-(status-dot|toggle)$/.test(found),
+				!/-(status-dot|swipe|swipe-remove|toggle)$/.test(found),
 		);
 }
 

@@ -10,12 +10,11 @@ import {
 import Strings from 'atolla_app/src/Strings';
 import { theme } from 'atolla_app/src/theme';
 import { PlayerRow } from 'atolla_app/src/ui/components/PlayerRow';
-import { componentGetElements } from 'foundation/test/util/componentGetElements';
 import { elementTypeFind } from 'foundation/test/util/elementTypeFind';
 import type { IRenderedElement } from 'valdi_core/src/IRenderedElement';
 import { IRenderedElementViewClass } from 'valdi_test/test/IRenderedElementViewClass';
 import { valdiIt } from 'valdi_test/test/JSXTestUtils';
-import { styleAttribute, touchEvent } from '../util/testEvents';
+import { dragEvent, styleAttribute, touchEvent } from '../util/testEvents';
 
 const KITCHEN_SOURCE = { host: '192.168.1.42', port: 45891, receiving: true };
 
@@ -301,10 +300,7 @@ describe('PlayerRow', () => {
 			undefined,
 		);
 
-		const icon = elementTypeFind(
-			componentGetElements(component),
-			IRenderedElementViewClass.Image,
-		)[0];
+		const icon = elementTypeFind(rootElements(component), IRenderedElementViewClass.Image)[0];
 		expect(icon?.getAttribute('tint')).toBe(PALETTE.accent.hex);
 		expect(labelWithValue(component, 'Kitchen')?.getAttribute('color')).toBe(
 			PALETTE.on_surface.hex,
@@ -318,20 +314,17 @@ describe('PlayerRow', () => {
 			undefined,
 		);
 
-		const icon = elementTypeFind(
-			componentGetElements(component),
-			IRenderedElementViewClass.Image,
-		)[0];
+		const icon = elementTypeFind(rootElements(component), IRenderedElementViewClass.Image)[0];
 		expect(icon?.getAttribute('tint')).toBe(undefined);
 	});
 
-	valdiIt('forwards a long press', async (driver) => {
-		let pressed = 0;
+	valdiIt('asks to forget the player once swiped away', async (driver) => {
+		let forgotten = 0;
 		const component = driver.renderComponent(
 			PlayerRow,
 			{
-				onLongPress: () => {
-					pressed += 1;
+				onForget: () => {
+					forgotten += 1;
 				},
 				onToggle: () => {},
 				player: makePlayer(),
@@ -339,48 +332,54 @@ describe('PlayerRow', () => {
 			undefined,
 		);
 
-		row(component)?.getAttribute('onLongPress')?.(touchEvent);
+		const region = elementById(component, 'player-kitchen-swipe');
+		region?.getAttribute('onDrag')?.(
+			dragEvent({ deltaX: -70, deltaY: 0, state: 1, velocityX: -100 }),
+		);
+		region?.getAttribute('onDrag')?.(
+			dragEvent({ deltaX: -70, deltaY: 0, state: 2, velocityX: -100 }),
+		);
 
-		expect(pressed).toBe(1);
+		expect(forgotten).toBe(1);
 	});
 
-	valdiIt('listens for no long press when nothing wants one', async (driver) => {
+	valdiIt('cannot be swiped away when nothing forgets it', async (driver) => {
 		const component = driver.renderComponent(
 			PlayerRow,
 			{ onToggle: () => {}, player: makePlayer() },
 			undefined,
 		);
 
-		expect(row(component)?.getAttribute('onLongPress')).toBe(undefined);
+		expect(elementById(component, 'player-kitchen-swipe')?.getAttribute('onDrag')).toBe(undefined);
 	});
 });
 
-type RenderedComponent = Parameters<typeof componentGetElements>[0];
+type RenderedComponent = PlayerRow;
 
 function dotColor(component: RenderedComponent): unknown {
 	return styleAttribute(elementById(component, 'player-kitchen-status-dot'), 'backgroundColor');
 }
 
 function elementById(component: RenderedComponent, id: string): IRenderedElement | undefined {
-	return elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View).find(
+	return elementTypeFind(rootElements(component), IRenderedElementViewClass.View).find(
 		(element) => element.getAttribute('accessibilityId') === id,
 	);
 }
 
 function imageSources(component: RenderedComponent): Array<unknown> {
-	return elementTypeFind(componentGetElements(component), IRenderedElementViewClass.Image).map(
-		(image) => image.getAttribute('src'),
+	return elementTypeFind(rootElements(component), IRenderedElementViewClass.Image).map((image) =>
+		image.getAttribute('src'),
 	);
 }
 
 function labelValues(component: RenderedComponent): Array<unknown> {
-	return elementTypeFind(componentGetElements(component), IRenderedElementViewClass.Label).map(
-		(label) => label.getAttribute('value'),
+	return elementTypeFind(rootElements(component), IRenderedElementViewClass.Label).map((label) =>
+		label.getAttribute('value'),
 	);
 }
 
 function labelWithValue(component: RenderedComponent, value: string): IRenderedElement | undefined {
-	return elementTypeFind(componentGetElements(component), IRenderedElementViewClass.Label).find(
+	return elementTypeFind(rootElements(component), IRenderedElementViewClass.Label).find(
 		(label) => label.getAttribute('value') === value,
 	);
 }
@@ -402,6 +401,10 @@ function makePlayer(overrides: Partial<Player> = {}): Player {
 		tier: PlayerTiers.tight,
 		...overrides,
 	};
+}
+
+function rootElements(component: RenderedComponent): Array<IRenderedElement> {
+	return component.renderer.getComponentRootElements(component, true);
 }
 
 function row(component: RenderedComponent): IRenderedElement | undefined {

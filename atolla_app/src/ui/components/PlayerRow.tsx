@@ -6,12 +6,12 @@ import type { ImageView, Label, Layout, View } from 'valdi_tsx/src/NativeTemplat
 import type { Palette } from '../../models/Color';
 import type { Player } from '../../models/Player';
 import { theme } from '../../theme';
-import { hapticFeedback } from '../../utils/Haptics';
 import { PlayerStatus } from './PlayerStatus';
+import { SwipeToRemove } from './SwipeToRemove';
 import { Toggle } from './Toggle';
 
 export interface PlayerRowViewModel {
-	onLongPress?: () => void;
+	onForget?: () => void;
 	onPairAgain?: () => void;
 	onToggle: (enabled: boolean) => void;
 	palette?: Palette;
@@ -28,48 +28,44 @@ const PLAYER_ICONS: Record<string, typeof res.players> = {
 
 export class PlayerRow extends Component<PlayerRowViewModel> {
 	onRender(): void {
-		const { onToggle, palette, player, tileColor } = this.viewModel;
+		const { onForget, onToggle, palette, player, tileColor } = this.viewModel;
 
-		<view
-			accessibilityId={`player-${player.id}`}
-			accessibilityLabel={`player-${player.id}`}
-			onLongPress={this.viewModel.onLongPress ? this.handleLongPress : undefined}
-			onTap={player.paired ? undefined : this.viewModel.onPairAgain}
-			style={styles.row}
-		>
-			<view backgroundColor={tileColor ?? theme.colors.bgAccent} style={styles.tile}>
-				<image src={iconFor(player)} style={styles.icon} tint={palette?.accent.hex} />
-			</view>
-			<layout style={styles.details}>
-				<label
-					color={palette?.on_surface.hex}
-					numberOfLines={1}
-					style={styles.name}
-					value={player.name}
-				/>
-				{showsStatus(player) ? (
-					<PlayerStatus color={palette?.muted_on_surface.hex} player={player} />
-				) : (
+		<SwipeToRemove accessibilityId={`player-${player.id}-swipe`} onRemove={onForget}>
+			<view
+				accessibilityId={`player-${player.id}`}
+				accessibilityLabel={`player-${player.id}`}
+				onTap={player.paired ? undefined : this.viewModel.onPairAgain}
+				style={styles.row}
+			>
+				<view backgroundColor={tileColor ?? theme.colors.bgAccent} style={styles.tile}>
+					<image src={iconFor(player)} style={styles.icon} tint={palette?.accent.hex} />
+				</view>
+				<layout style={styles.details}>
 					<label
-						color={palette?.muted_on_surface.hex}
+						color={palette?.on_surface.hex}
 						numberOfLines={1}
-						style={styles.meta}
-						value={metaText(player)}
+						style={styles.name}
+						value={player.name}
 					/>
-				)}
-			</layout>
-			<Toggle
-				accessibilityId={`player-${player.id}-toggle`}
-				enabled={player.enabled}
-				onToggle={onToggle}
-			/>
-		</view>;
+					{showsStatus(player) ? (
+						<PlayerStatus color={palette?.muted_on_surface.hex} player={player} />
+					) : (
+						<label
+							color={palette?.muted_on_surface.hex}
+							numberOfLines={1}
+							style={styles.meta}
+							value={metaText(player)}
+						/>
+					)}
+				</layout>
+				<Toggle
+					accessibilityId={`player-${player.id}-toggle`}
+					enabled={player.enabled}
+					onToggle={onToggle}
+				/>
+			</view>
+		</SwipeToRemove>;
 	}
-
-	private handleLongPress = (): void => {
-		hapticFeedback();
-		this.viewModel.onLongPress?.();
-	};
 }
 
 export function iconFor(player: Player): typeof res.players {
