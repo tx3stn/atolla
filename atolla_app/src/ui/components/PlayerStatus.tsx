@@ -6,6 +6,7 @@ import { type Player, PlayerStates } from '../../models/Player';
 import { theme } from '../../theme';
 
 export interface PlayerStatusViewModel {
+	color?: string;
 	player: Player;
 }
 
@@ -14,7 +15,7 @@ const LINE_HEIGHT = 20;
 
 export class PlayerStatus extends Component<PlayerStatusViewModel> {
 	onRender(): void {
-		const { player } = this.viewModel;
+		const { color, player } = this.viewModel;
 		const unhealthy = isUnhealthy(player);
 
 		<layout style={styles.row}>
@@ -24,6 +25,7 @@ export class PlayerStatus extends Component<PlayerStatusViewModel> {
 				style={unhealthy ? styles.dotBad : styles.dotOn}
 			/>
 			<label
+				color={unhealthy ? undefined : color}
 				numberOfLines={1}
 				style={unhealthy ? styles.labelBad : styles.label}
 				value={statusText(player)}

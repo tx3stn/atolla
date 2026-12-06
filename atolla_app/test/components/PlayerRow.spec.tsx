@@ -1,5 +1,6 @@
 import 'jasmine/src/jasmine';
 import res from 'atolla_app/res';
+import type { Palette } from 'atolla_app/src/models/Color';
 import {
 	DEFAULT_PLAYER_GROUP,
 	type Player,
@@ -17,6 +18,13 @@ import { valdiIt } from 'valdi_test/test/JSXTestUtils';
 import { styleAttribute, touchEvent } from '../util/testEvents';
 
 const KITCHEN_SOURCE = { host: '192.168.1.42', port: 45891, receiving: true };
+
+const PALETTE: Palette = {
+	accent: { hex: '#e0b23a' },
+	muted_on_surface: { hex: '#c9b27f' },
+	on_surface: { hex: '#f4ecd8' },
+	surface: { hex: '#2a2317' },
+};
 
 describe('PlayerRow', () => {
 	valdiIt('shows unreachable when the player did not answer', async (driver) => {
@@ -286,6 +294,37 @@ describe('PlayerRow', () => {
 		expect(labelValues(component)).not.toContain(Strings.playersStatusUnreachable());
 	});
 
+	valdiIt("draws the icon and name in the palette's colours", async (driver) => {
+		const component = driver.renderComponent(
+			PlayerRow,
+			{ onToggle: () => {}, palette: PALETTE, player: makePlayer() },
+			undefined,
+		);
+
+		const icon = elementTypeFind(
+			componentGetElements(component),
+			IRenderedElementViewClass.Image,
+		)[0];
+		expect(icon?.getAttribute('tint')).toBe(PALETTE.accent.hex);
+		expect(labelWithValue(component, 'Kitchen')?.getAttribute('color')).toBe(
+			PALETTE.on_surface.hex,
+		);
+	});
+
+	valdiIt('keeps the icon untinted with no palette', async (driver) => {
+		const component = driver.renderComponent(
+			PlayerRow,
+			{ onToggle: () => {}, player: makePlayer() },
+			undefined,
+		);
+
+		const icon = elementTypeFind(
+			componentGetElements(component),
+			IRenderedElementViewClass.Image,
+		)[0];
+		expect(icon?.getAttribute('tint')).toBe(undefined);
+	});
+
 	valdiIt('forwards a long press', async (driver) => {
 		let pressed = 0;
 		const component = driver.renderComponent(
@@ -337,6 +376,12 @@ function imageSources(component: RenderedComponent): Array<unknown> {
 function labelValues(component: RenderedComponent): Array<unknown> {
 	return elementTypeFind(componentGetElements(component), IRenderedElementViewClass.Label).map(
 		(label) => label.getAttribute('value'),
+	);
+}
+
+function labelWithValue(component: RenderedComponent, value: string): IRenderedElement | undefined {
+	return elementTypeFind(componentGetElements(component), IRenderedElementViewClass.Label).find(
+		(label) => label.getAttribute('value') === value,
 	);
 }
 

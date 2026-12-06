@@ -9,6 +9,8 @@ export class PlayersTab extends Component<PlayersTabViewModel> {
 			active={this.viewModel.active}
 			language={this.viewModel.language}
 			modalSlot={this.viewModel.modalSlot}
+			paletteService={this.viewModel.paletteService}
+			playbackStore={this.viewModel.playbackStore}
 			playersStore={this.viewModel.playersStore}
 			preferences={this.viewModel.preferences}
 			toastService={this.viewModel.toastService}

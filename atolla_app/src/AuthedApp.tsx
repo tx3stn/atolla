@@ -178,6 +178,8 @@ export class AuthedApp extends StatefulComponent<AuthedAppViewModel, AuthedAppSt
 								active={appShellStore.activeFooterTab === FooterTabs.players}
 								language={this.viewModel.preferences.language}
 								modalSlot={this.viewModel.modalSlot}
+								paletteService={this.viewModel.paletteService}
+								playbackStore={this.viewModel.playbackStore}
 								playersStore={this.viewModel.playersStore}
 								preferences={this.viewModel.preferences}
 								toastService={this.viewModel.toastService}

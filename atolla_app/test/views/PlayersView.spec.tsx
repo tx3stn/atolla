@@ -6,11 +6,14 @@ import {
 	PlayerTiers,
 } from 'atolla_app/src/models/Player';
 import Strings from 'atolla_app/src/Strings';
+import { ArtworkPaletteService } from 'atolla_app/src/services/ArtworkPaletteService';
 import { ToastService } from 'atolla_app/src/services/ToastService';
 import type { PlayerClientPort } from 'atolla_app/src/stores/Players';
 import { PlayersStore } from 'atolla_app/src/stores/Players';
 import { Preferences } from 'atolla_app/src/stores/Preferences';
 import { PlayersView, type PlayersViewModel } from 'atolla_app/src/ui/views/PlayersView';
+import type { Track } from 'atolla_core/src/models/Track';
+import { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import type { ControllerCrypto } from 'atolla_sync/src/api/ControllerCrypto';
 import type { PlayerAnswer } from 'atolla_sync/src/api/PlayerClient';
 import { componentGetElements } from 'foundation/test/util/componentGetElements';
@@ -40,6 +43,8 @@ class PlayersViewHost extends Component<PlayersViewHostViewModel> {
 				active={true}
 				language='en'
 				modalSlot={this.slot}
+				paletteService={makePaletteService()}
+				playbackStore={new PlaybackStore()}
 				playersStore={this.viewModel.playersStore}
 				preferences={this.viewModel.preferences}
 				toastService={this.viewModel.toastService}
@@ -52,6 +57,15 @@ class PlayersViewHost extends Component<PlayersViewHostViewModel> {
 const KITCHEN = { baseUrl: 'http://192.168.1.42:45889', id: 'a', name: 'Kitchen' };
 const STUDY = { baseUrl: 'http://192.168.1.51:45889', id: 'b', name: 'Study' };
 const PAIRABLE = [KITCHEN, STUDY];
+
+const DARK_HORSE: Track = {
+	albumId: 'album-1',
+	albumImageUrl: 'http://jellyfin.local/Items/album-1/Images/Primary',
+	artistName: 'Converge',
+	duration: 200,
+	id: 'track-1',
+	name: 'Dark Horse',
+};
 
 describe('PlayersView', () => {
 	valdiIt('offers this phone and nothing else before anything is paired', async (driver) => {
@@ -148,6 +162,69 @@ describe('PlayersView', () => {
 
 		expect(accessibilityIds(component)).toContain('player-this-device');
 		expect(playerIdsWithin(component, 'players-group')).toEqual(['player-a']);
+	});
+
+	valdiIt('shows this device as a card while it is on', async (driver) => {
+		const component = render(driver, new PlayersStore({ seed: [] }));
+
+		expect(playerIdsWithin(component, 'players-this-device')).toEqual(['player-this-device']);
+	});
+
+	valdiIt('shows this device as a row while it is off', async (driver) => {
+		const store = new PlayersStore({ seed: [] });
+		store.setEnabled('this-device', false);
+
+		const component = render(driver, store);
+
+		expect(accessibilityIds(component)).not.toContain('players-this-device');
+		expect(accessibilityIds(component)).toContain('player-this-device');
+	});
+
+	valdiIt('shows the playing track on the group card', async (driver) => {
+		const store = new PlayersStore({ seed: [makePlayer('a')] });
+		store.setEnabled('this-device', false);
+		const playbackStore = new PlaybackStore();
+		playbackStore.playTracks([DARK_HORSE], 0);
+
+		const component = renderPlaying(driver, store, playbackStore);
+
+		expect(labelValuesWithin(component, 'players-group')).toContain('Dark Horse');
+		expect(labelValuesWithin(component, 'players-group')).toContain('Converge');
+	});
+
+	valdiIt('picks up the track once playback starts', async (driver) => {
+		const store = new PlayersStore({ seed: [makePlayer('a')] });
+		const playbackStore = new PlaybackStore();
+		const component = renderPlaying(driver, store, playbackStore);
+		expect(labelValuesWithin(component, 'players-group')).not.toContain('Dark Horse');
+
+		playbackStore.playTracks([DARK_HORSE], 0);
+
+		expect(labelValuesWithin(component, 'players-group')).toContain('Dark Horse');
+	});
+
+	valdiIt('shows this device playing while the phone plays', async (driver) => {
+		const playbackStore = new PlaybackStore();
+		playbackStore.playTracks([DARK_HORSE], 0);
+
+		const component = renderPlaying(driver, new PlayersStore({ seed: [] }), playbackStore);
+
+		expect(labelValuesWithin(component, 'players-this-device')).toContain('Dark Horse');
+		expect(labelValuesWithin(component, 'players-this-device')).toContain(
+			Strings.playersStatusPlaying(),
+		);
+	});
+
+	valdiIt('shows this device paused while the phone is paused', async (driver) => {
+		const playbackStore = new PlaybackStore();
+		playbackStore.playTracks([DARK_HORSE], 0);
+		playbackStore.setPlaying(false);
+
+		const component = renderPlaying(driver, new PlayersStore({ seed: [] }), playbackStore);
+
+		expect(labelValuesWithin(component, 'players-this-device')).toContain(
+			Strings.playersStatusPaused(),
+		);
 	});
 
 	valdiIt('titles this device with the configured device name', async (driver) => {
@@ -645,6 +722,25 @@ function recordToasts() {
 	return { shown, toastService };
 }
 
+function labelValuesWithin(component: RenderedComponent, id: string): Array<unknown> {
+	const container = elementById(component, id);
+	if (container === undefined) {
+		return [];
+	}
+
+	return elementTypeFind([container], IRenderedElementViewClass.Label).map((label) =>
+		label.getAttribute('value'),
+	);
+}
+
+function makePaletteService(): ArtworkPaletteService {
+	return new ArtworkPaletteService({
+		clearAll: async () => {},
+		loadPalette: async () => null,
+		savePalette: async () => {},
+	});
+}
+
 function makePreferences(): Preferences {
 	return new Preferences({ fetchString: async () => '', storeString: async () => {} });
 }
@@ -673,6 +769,8 @@ function playersViewModel(
 		active: true,
 		language: 'en',
 		modalSlot: new DetachedSlot(),
+		paletteService: makePaletteService(),
+		playbackStore: new PlaybackStore(),
 		playersStore,
 		preferences: makePreferences(),
 		toastService: new ToastService(),
@@ -689,6 +787,18 @@ function render(
 	return driver.renderComponent(
 		PlayersView,
 		playersViewModel(playersStore, { preferences, toastService }),
+		undefined,
+	);
+}
+
+function renderPlaying(
+	driver: IComponentTestDriver,
+	playersStore: PlayersStore,
+	playbackStore: PlaybackStore,
+) {
+	return driver.renderComponent(
+		PlayersView,
+		playersViewModel(playersStore, { playbackStore }),
 		undefined,
 	);
 }

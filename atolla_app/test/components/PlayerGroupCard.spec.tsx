@@ -1,4 +1,6 @@
 import 'jasmine/src/jasmine';
+import res from 'atolla_app/res';
+import type { Palette } from 'atolla_app/src/models/Color';
 import {
 	DEFAULT_PLAYER_GROUP,
 	type Player,
@@ -7,6 +9,7 @@ import {
 } from 'atolla_app/src/models/Player';
 import Strings from 'atolla_app/src/Strings';
 import {
+	type NowPlaying,
 	PlayerGroupCard,
 	type PlayerGroupCardViewModel,
 } from 'atolla_app/src/ui/components/PlayerGroupCard';
@@ -18,7 +21,62 @@ import type { IComponentTestDriver } from 'valdi_test/test/JSXTestUtils';
 import { valdiIt } from 'valdi_test/test/JSXTestUtils';
 import { touchEvent } from '../util/testEvents';
 
+const PALETTE: Palette = {
+	accent: { hex: '#e0b23a' },
+	muted_on_surface: { hex: '#c9b27f' },
+	on_surface: { hex: '#f4ecd8' },
+	surface: { hex: '#2a2317' },
+};
+
+const NOW_PLAYING: NowPlaying = {
+	artistName: 'Converge',
+	artworkSource: 'atolla-cache://image?c=album_art&id=album-1',
+	blurredArtworkSource: 'atolla-cache://image?c=album_art_blurred&id=album-1',
+	palette: PALETTE,
+	trackName: 'Dark Horse',
+};
+
 describe('PlayerGroupCard', () => {
+	valdiIt('shows the track and its artist while something plays', async (driver) => {
+		const component = render(driver, { nowPlaying: NOW_PLAYING, source: makePlayer('kitchen') });
+
+		expect(labelValues(component)).toContain('Dark Horse');
+		expect(labelValues(component)).toContain('Converge');
+	});
+
+	valdiIt('lets a long track name run onto a second line', async (driver) => {
+		const component = render(driver, { nowPlaying: NOW_PLAYING, source: makePlayer('kitchen') });
+
+		expect(labelWithValue(component, 'Dark Horse')?.getAttribute('numberOfLines')).toBe(2);
+	});
+
+	valdiIt('shows the artwork in place of the icon while something plays', async (driver) => {
+		const component = render(driver, { nowPlaying: NOW_PLAYING, source: makePlayer('kitchen') });
+
+		expect(imageSources(component)).toContain(NOW_PLAYING.artworkSource);
+		expect(imageSources(component)).not.toContain(res.players);
+	});
+
+	valdiIt('shows the icon while nothing plays', async (driver) => {
+		const component = render(driver, { source: makePlayer('kitchen') });
+
+		expect(imageSources(component)).toContain(res.players);
+	});
+
+	valdiIt("names the source in the palette's text colour", async (driver) => {
+		const component = render(driver, { nowPlaying: NOW_PLAYING, source: makePlayer('kitchen') });
+
+		expect(labelWithValue(component, 'Kitchen')?.getAttribute('color')).toBe(
+			PALETTE.on_surface.hex,
+		);
+	});
+
+	valdiIt('listens for no long press when nothing wants one', async (driver) => {
+		const component = render(driver, { onLongPress: undefined, source: makePlayer('kitchen') });
+
+		expect(elementById(component, 'player-kitchen')?.getAttribute('onLongPress')).toBe(undefined);
+	});
+
 	valdiIt("leads with the source's name and status", async (driver) => {
 		const component = render(driver, {
 			source: makePlayer('kitchen', { state: PlayerStates.playing }),
@@ -132,9 +190,21 @@ function elementById(component: RenderedComponent, id: string): IRenderedElement
 	);
 }
 
+function imageSources(component: RenderedComponent): Array<unknown> {
+	return elementTypeFind(componentGetElements(component), IRenderedElementViewClass.Image).map(
+		(image) => image.getAttribute('src'),
+	);
+}
+
 function labelValues(component: RenderedComponent): Array<unknown> {
 	return elementTypeFind(componentGetElements(component), IRenderedElementViewClass.Label).map(
 		(label) => label.getAttribute('value'),
+	);
+}
+
+function labelWithValue(component: RenderedComponent, value: string): IRenderedElement | undefined {
+	return elementTypeFind(componentGetElements(component), IRenderedElementViewClass.Label).find(
+		(label) => label.getAttribute('value') === value,
 	);
 }
 
@@ -164,7 +234,9 @@ function render(
 	return driver.renderComponent(
 		PlayerGroupCard,
 		{
+			accessibilityId: 'players-group',
 			followers: [],
+			nowPlaying: null,
 			onLongPress: () => {},
 			onPairAgain: () => {},
 			onToggle: () => {},

@@ -94,6 +94,9 @@ export const theme = {
 	headerHeight: headerAndFooter,
 	modalBackdropColor: isAndroid ? 'rgba(0,0,0,0.72)' : colors.transparent,
 	modalBlurStyle: 'regular',
+	opacity: {
+		artworkTint: 0.6,
+	},
 	padding: {
 		deviceInset: topInset,
 		headerTop: topInset + 16,

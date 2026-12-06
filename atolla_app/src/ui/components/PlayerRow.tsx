@@ -3,6 +3,7 @@ import Strings from 'atolla_app/src/Strings';
 import { Component } from 'valdi_core/src/Component';
 import { Style } from 'valdi_core/src/Style';
 import type { ImageView, Label, Layout, View } from 'valdi_tsx/src/NativeTemplateElements';
+import type { Palette } from '../../models/Color';
 import type { Player } from '../../models/Player';
 import { theme } from '../../theme';
 import { hapticFeedback } from '../../utils/Haptics';
@@ -13,6 +14,7 @@ export interface PlayerRowViewModel {
 	onLongPress?: () => void;
 	onPairAgain?: () => void;
 	onToggle: (enabled: boolean) => void;
+	palette?: Palette;
 	player: Player;
 	tileColor?: string;
 }
@@ -26,7 +28,7 @@ const PLAYER_ICONS: Record<string, typeof res.players> = {
 
 export class PlayerRow extends Component<PlayerRowViewModel> {
 	onRender(): void {
-		const { onToggle, player, tileColor } = this.viewModel;
+		const { onToggle, palette, player, tileColor } = this.viewModel;
 
 		<view
 			accessibilityId={`player-${player.id}`}
@@ -36,14 +38,24 @@ export class PlayerRow extends Component<PlayerRowViewModel> {
 			style={styles.row}
 		>
 			<view backgroundColor={tileColor ?? theme.colors.bgAccent} style={styles.tile}>
-				<image src={iconFor(player)} style={styles.icon} />
+				<image src={iconFor(player)} style={styles.icon} tint={palette?.accent.hex} />
 			</view>
 			<layout style={styles.details}>
-				<label numberOfLines={1} style={styles.name} value={player.name} />
+				<label
+					color={palette?.on_surface.hex}
+					numberOfLines={1}
+					style={styles.name}
+					value={player.name}
+				/>
 				{showsStatus(player) ? (
-					<PlayerStatus player={player} />
+					<PlayerStatus color={palette?.muted_on_surface.hex} player={player} />
 				) : (
-					<label numberOfLines={1} style={styles.meta} value={metaText(player)} />
+					<label
+						color={palette?.muted_on_surface.hex}
+						numberOfLines={1}
+						style={styles.meta}
+						value={metaText(player)}
+					/>
 				)}
 			</layout>
 			<Toggle

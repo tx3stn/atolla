@@ -189,7 +189,10 @@ export class NowPlayingSurface extends StatefulComponent<
 	private cachedCompactProgressFillStyle = createCompactProgressFillStyle(paletteDefaults.accent);
 	private cachedCompactSolidBgStyle = getOverlayTintStyle(paletteDefaults.surface, 1);
 	private cachedExpandedSolidBgStyle = getOverlayTintStyle(paletteDefaults.surface, 1, 0);
-	private cachedCompactBgOverlayStyle = getOverlayTintStyle(paletteDefaults.surface, 0.6);
+	private cachedCompactBgOverlayStyle = getOverlayTintStyle(
+		paletteDefaults.surface,
+		theme.opacity.artworkTint,
+	);
 	private cachedExpandedBgOverlayStyle = getOverlayTintStyle(paletteDefaults.surface, 0.45, 0);
 	private cachedPaletteStyles = getPaletteStyles(
 		paletteDefaults.onSurface,
@@ -439,7 +442,7 @@ export class NowPlayingSurface extends StatefulComponent<
 		this.cachedCompactProgressFillStyle = createCompactProgressFillStyle(accentColor);
 		this.cachedCompactSolidBgStyle = getOverlayTintStyle(surfaceColor, 1);
 		this.cachedExpandedSolidBgStyle = getOverlayTintStyle(surfaceColor, 1, 0);
-		this.cachedCompactBgOverlayStyle = getOverlayTintStyle(surfaceColor, 0.6);
+		this.cachedCompactBgOverlayStyle = getOverlayTintStyle(surfaceColor, theme.opacity.artworkTint);
 		this.cachedExpandedBgOverlayStyle = getOverlayTintStyle(surfaceColor, 0.45, 0);
 		this.cachedPaletteStyles = getPaletteStyles(onSurfaceColor, mutedOnSurfaceColor);
 		this.cachedBackToLabelStyle = getQueueTabLabelStyle(

@@ -1,19 +1,22 @@
 import Strings from 'atolla_app/src/Strings';
 import type { LanguageCode } from 'atolla_core/src/Language';
+import { buildImageSource } from 'atolla_core/src/services/ImageSource';
 import { isErrorConst } from 'atolla_core/src/utils/Errors';
+import type { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import { StatefulComponent } from 'valdi_core/src/Component';
 import { Style } from 'valdi_core/src/Style';
 import type { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
 import { createReusableCallback } from 'valdi_core/src/utils/Callback';
 import type { Label, Layout, ScrollView, View } from 'valdi_tsx/src/NativeTemplateElements';
-import type { Player, ProbedPlayer } from '../../models/Player';
+import { type Player, PlayerStates, type ProbedPlayer } from '../../models/Player';
+import type { ArtworkPaletteService } from '../../services/ArtworkPaletteService';
 import { type ToastService, ToastTypes } from '../../services/ToastService';
 import type { PlayersStore } from '../../stores/Players';
 import type { Preferences } from '../../stores/Preferences';
 import { theme } from '../../theme';
 import { Button } from '../components/Button';
 import { HomeSectionHeader } from '../components/HomeSectionHeader';
-import { PlayerGroupCard } from '../components/PlayerGroupCard';
+import { type NowPlaying, PlayerGroupCard } from '../components/PlayerGroupCard';
 import { PlayerRow } from '../components/PlayerRow';
 import { closeSlot, openSlot } from '../flows/ModalSlotFlow';
 import { AddPlayerModal } from '../modals/AddPlayerModal';
@@ -23,6 +26,8 @@ export interface PlayersViewModel {
 	active: boolean;
 	language: LanguageCode;
 	modalSlot: DetachedSlot;
+	paletteService: ArtworkPaletteService;
+	playbackStore: PlaybackStore;
 	playersStore: PlayersStore;
 	preferences: Preferences;
 	toastService: ToastService;
@@ -36,10 +41,14 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 	state: PlayersViewState = { revision: 0 };
 	private destroyed = false;
 	private forgetTarget: Player | null = null;
+	private playbackSignature = '';
 	private stopWatchingStatus: (() => void) | null = null;
 
 	onCreate(): void {
+		this.playbackSignature = playbackSignatureOf(this.viewModel.playbackStore);
 		this.registerDisposable(this.viewModel.playersStore.subscribe(this.bump));
+		this.registerDisposable(this.viewModel.playbackStore.subscribe(this.handlePlaybackChange));
+		this.registerDisposable(this.viewModel.paletteService.subscribe(this.handlePaletteChange));
 		if (this.viewModel.active) {
 			void this.provisionPaired();
 			this.stopWatchingStatus = this.viewModel.playersStore.watchStatus();
@@ -74,6 +83,7 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 		// speaker output plays from the first paired player that's on, so the card leads with
 		// that one too
 		const source = on.find((player) => player.paired) ?? on[0];
+		const nowPlaying = nowPlayingOf(this.viewModel.playbackStore, this.viewModel.paletteService);
 
 		<layout style={styles.root}>
 			<scroll style={styles.scroll}>
@@ -82,7 +92,17 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 					accessibilityLabel='players-view'
 					style={styles.content}
 				>
-					{thisDevice && (
+					{thisDevice?.enabled && (
+						<PlayerGroupCard
+							accessibilityId='players-this-device'
+							followers={[]}
+							nowPlaying={nowPlaying}
+							onPairAgain={this.handlePairAgainTap}
+							onToggle={this.handleToggle}
+							source={{ ...thisDevice, state: phoneStateOf(this.viewModel.playbackStore) }}
+						/>
+					)}
+					{thisDevice && !thisDevice.enabled && (
 						<PlayerRow
 							onToggle={createReusableCallback((enabled: boolean) => {
 								this.handleToggle(thisDevice, enabled);
@@ -93,7 +113,9 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 					{source && (
 						<layout style={styles.group}>
 							<PlayerGroupCard
+								accessibilityId='players-group'
 								followers={on.filter((player) => player !== source)}
+								nowPlaying={nowPlaying}
 								onLongPress={this.handleForgetTap}
 								onPairAgain={this.handlePairAgainTap}
 								onToggle={this.handleToggle}
@@ -203,6 +225,24 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 		this.openAddModal({ baseUrl: player.baseUrl, id: player.id, name: player.name });
 	};
 
+	private handlePaletteChange = (imageUrl?: string): void => {
+		if (imageUrl !== undefined && imageUrl !== artworkUrlOf(this.viewModel.playbackStore)) {
+			return;
+		}
+
+		this.bump();
+	};
+
+	private handlePlaybackChange = (): void => {
+		const signature = playbackSignatureOf(this.viewModel.playbackStore);
+		if (signature === this.playbackSignature) {
+			return;
+		}
+
+		this.playbackSignature = signature;
+		this.bump();
+	};
+
 	private handleProbe = (address: string): Promise<ProbedPlayer> =>
 		this.viewModel.playersStore.probe(address);
 
@@ -256,6 +296,44 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 			/>;
 		});
 	}
+}
+
+function artworkUrlOf(playbackStore: PlaybackStore): string | null {
+	return playbackStore.track?.albumImageUrl ?? playbackStore.album?.imageUrl ?? null;
+}
+
+function nowPlayingOf(
+	playbackStore: PlaybackStore,
+	paletteService: ArtworkPaletteService,
+): NowPlaying | null {
+	const track = playbackStore.track;
+	if (track === null) {
+		return null;
+	}
+
+	const url = artworkUrlOf(playbackStore);
+	const id = track.albumId ?? playbackStore.album?.id ?? url;
+
+	return {
+		artistName: track.artistName ?? '',
+		artworkSource: id === null ? null : buildImageSource({ category: 'album_art', id, url }),
+		blurredArtworkSource:
+			id === null ? null : buildImageSource({ category: 'album_art_blurred', id, url }),
+		palette: paletteService.getPalette(url),
+		trackName: track.name,
+	};
+}
+
+function phoneStateOf(playbackStore: PlaybackStore): Player['state'] {
+	if (playbackStore.track === null) {
+		return PlayerStates.idle;
+	}
+
+	return playbackStore.isPlaying ? PlayerStates.playing : PlayerStates.paused;
+}
+
+function playbackSignatureOf(playbackStore: PlaybackStore): string {
+	return `${playbackStore.track?.id ?? ''}|${playbackStore.album?.id ?? ''}|${playbackStore.isPlaying}`;
 }
 
 function provisionMessage(error: unknown, name: string): string | null {
