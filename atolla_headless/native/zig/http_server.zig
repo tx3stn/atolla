@@ -6,6 +6,7 @@ const bridge = @import("bridge.zig");
 const cache_window = @import("cache_window.zig");
 const command = @import("command.zig");
 const credentials = @import("credentials.zig");
+const driver = @import("driver.zig");
 const hello = @import("hello.zig");
 const log = @import("log.zig");
 const media_fetcher = @import("media_fetcher.zig");
@@ -77,6 +78,7 @@ pub const ListenError = net.IpAddress.ListenError;
 pub const Server = struct {
     connections: admission.Connections(connections_total),
     connections_mutex: std.Io.Mutex,
+    driver: driver.Driver,
     io: std.Io,
     listener: net.Server,
     options: Options,
@@ -91,6 +93,7 @@ pub const Server = struct {
         return .{
             .connections = .{},
             .connections_mutex = .init,
+            .driver = .{},
             .io = io,
             // Without reuse_address the previous run's sockets hold the port through TIME_WAIT,
             // so a restarted daemon cannot rebind for about a minute.
@@ -307,6 +310,13 @@ pub const Server = struct {
                         verified_request = verified;
                     }
 
+                    if (route == .cache_window or route == .media) {
+                        switch (self.driver.check(self.io, &verified_request.?.controller)) {
+                            .admitted => {},
+                            .in_use => |driving| return problem.response(request, problem.playerTaken(driving.name()), .{ .keep_alive = false }),
+                        }
+                    }
+
                     if (route == .media) return self.serveMedia(request, reader, verified_request.?.signature.body);
 
                     const limit = bodyLimit(route);
@@ -509,9 +519,19 @@ pub const Server = struct {
 
         var scratch: [command.parse_bytes]u8 = undefined;
 
-        _ = command.parse(&scratch, plaintext) catch {
+        const parsed = command.parse(&scratch, plaintext) catch {
             return problem.response(request, problem.malformed_body, .{});
         };
+
+        const decision = switch (parsed.command) {
+            .joinSource, .setQueue => self.driver.claim(self.io, &verified.controller, parsed.takeOver),
+            else => self.driver.check(self.io, &verified.controller),
+        };
+
+        switch (decision) {
+            .admitted => {},
+            .in_use => |driving| return problem.response(request, problem.playerTaken(driving.name()), .{}),
+        }
 
         return self.crossBridge(request, .command, target, plaintext, null);
     }
@@ -3168,6 +3188,122 @@ test "http_server: answers 503 for a cache window when no cache was set up" {
     ));
 
     try testing.expectEqual(503, try connection.status());
+}
+
+const lounge_tablet = credentials.Controller.init("tablet-1", "Lounge tablet").?;
+
+test "http_server: refuses a command from a controller that isn't driving the player, naming the one that is" {
+    var stub: StubHandler = .{ .status = 202, .body = "{}", .seen_len = never_dispatched };
+
+    var server: Server = undefined;
+    try testServer(&server, .{ .handler = stub.handler(), .head_timeout_ms = 1_000 });
+    defer server.deinit();
+
+    var harness = try Harness.start(&server);
+    defer harness.stop();
+
+    _ = server.driver.claim(testIo(), &lounge_tablet, false);
+
+    const connection = try Connection.open(server.port());
+    defer connection.close();
+
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(sealedCommandRequest(&request, &server, valid_command_body));
+
+    try testing.expect(try connection.contains("HTTP/1.1 409 "));
+    try testing.expect(try connection.contains("\"controllerName\":\"Lounge tablet\""));
+    try testing.expectEqual(never_dispatched, stub.seen_len);
+}
+
+test "http_server: refuses a claim from a controller that isn't driving the player unless it takes the player over" {
+    var stub: StubHandler = .{ .status = 202, .body = "{}", .seen_len = never_dispatched };
+
+    var server: Server = undefined;
+    try testServer(&server, .{ .handler = stub.handler(), .head_timeout_ms = 1_000 });
+    defer server.deinit();
+
+    var harness = try Harness.start(&server);
+    defer harness.stop();
+
+    _ = server.driver.claim(testIo(), &lounge_tablet, false);
+
+    const claim = try Connection.open(server.port());
+    defer claim.close();
+
+    var request: [request_bytes]u8 = undefined;
+    try claim.send(sealedCommandRequest(&request, &server,
+        \\{"command":"setQueue"}
+    ));
+
+    try testing.expect(try claim.contains("\"code\":\"player_taken\""));
+    try testing.expectEqual(never_dispatched, stub.seen_len);
+
+    const take_over = try Connection.open(server.port());
+    defer take_over.close();
+
+    try take_over.send(sealedCommandRequest(&request, &server,
+        \\{"command":"setQueue","takeOver":true}
+    ));
+
+    try testing.expectEqual(202, try take_over.status());
+    try testing.expect(server.driver.check(testIo(), &lounge_tablet) == .in_use);
+}
+
+test "http_server: refuses a cache window from a controller that isn't driving the player" {
+    var cache: MediaCache = undefined;
+    try cache.open(100, &.{});
+    defer cache.close();
+
+    try cache.tmp.dir.writeFile(testing.io, .{ .sub_path = "track-1", .data = "x" });
+
+    var server: Server = undefined;
+    try testServer(&server, .{ .head_timeout_ms = 1_000, .media = &cache.store });
+    defer server.deinit();
+
+    var harness = try Harness.start(&server);
+    defer harness.stop();
+
+    _ = server.driver.claim(testIo(), &lounge_tablet, false);
+
+    const connection = try Connection.open(server.port());
+    defer connection.close();
+
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(signedRequest(&request, &server, "PUT", "/media",
+        \\{"trackIds":[]}
+    ));
+
+    try testing.expect(try connection.contains("\"code\":\"player_taken\""));
+    _ = try cache.tmp.dir.statFile(testing.io, "track-1", .{});
+}
+
+test "http_server: refuses an upload from a controller that isn't driving the player before inviting the body" {
+    var cache: MediaCache = undefined;
+    try cache.open(100, &.{"track-1"});
+    defer cache.close();
+
+    var server: Server = undefined;
+    try testServer(&server, .{ .head_timeout_ms = 1_000, .media = &cache.store });
+    defer server.deinit();
+
+    var harness = try Harness.start(&server);
+    defer harness.stop();
+
+    _ = server.driver.claim(testIo(), &lounge_tablet, false);
+
+    const connection = try Connection.open(server.port());
+    defer connection.close();
+
+    var line: [signature_line_bytes]u8 = undefined;
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(try std.mem.print(
+        &request,
+        "PUT /media/track-1 HTTP/1.1\r\nHost: t\r\n{s}content-length: 5\r\nExpect: 100-continue\r\n\r\n",
+        .{signedFor(&line, &server, "PUT", "/media/track-1", "")},
+    ));
+
+    try testing.expect(try connection.contains("\"code\":\"player_taken\""));
+    try testing.expect(try cache.isEmpty());
 }
 
 test "http_server: refuses a host it cannot parse rather than binding something else" {

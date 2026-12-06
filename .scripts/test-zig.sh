@@ -65,6 +65,7 @@ cli:control)
 		--test-filter "state.test." \
 		--test-filter "pair.test." \
 		--test-filter "credentials.test." \
+		--test-filter "driver.test." \
 		--test-filter "media_server.test." \
 		--test-filter "random_bytes.test." \
 		--dep wire_crypto -Mroot="$ATOLLA_HEADLESS" -Mwire_crypto="$WIRE_CRYPTO"

@@ -55,6 +55,7 @@ pub const Body = struct {
     loopMode: ?LoopMode = null,
     port: ?u16 = null,
     positionMs: ?u64 = null,
+    takeOver: bool = false,
     toIndex: ?u32 = null,
     trackId: ?[]const u8 = null,
     trackIndex: ?u32 = null,
@@ -72,6 +73,7 @@ const Wire = struct {
     loopMode: ?[]const u8 = null,
     port: ?u16 = null,
     positionMs: ?u64 = null,
+    takeOver: bool = false,
     toIndex: ?u32 = null,
     trackId: ?[]const u8 = null,
     trackIndex: ?u32 = null,
@@ -103,6 +105,7 @@ pub fn parse(scratch: []u8, body: []const u8) ParseError!Body {
             null,
         .port = wire.port,
         .positionMs = wire.positionMs,
+        .takeOver = wire.takeOver,
         .toIndex = wire.toIndex,
         .trackId = wire.trackId,
         .trackIndex = wire.trackIndex,
@@ -388,6 +391,15 @@ test "command: a queue command without an account is legal" {
     try testing.expectEqual(null, (try decoded(
         \\{"command":"setQueue"}
     )).userId);
+}
+
+test "command: reads whether a claim takes the player over, and takes it as not when unsaid" {
+    try testing.expect((try decoded(
+        \\{"command":"setQueue","takeOver":true}
+    )).takeOver);
+    try testing.expect(!(try decoded(
+        \\{"command":"joinSource"}
+    )).takeOver);
 }
 
 test "command: refuses an account that cannot be a user id" {

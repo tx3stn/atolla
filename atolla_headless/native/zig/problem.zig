@@ -8,6 +8,7 @@
 //! beats a generic merge while there are two of them.
 
 const std = @import("std");
+const credentials = @import("credentials.zig");
 
 pub const content_type: std.http.Header = .{
     .name = "content-type",
@@ -15,11 +16,12 @@ pub const content_type: std.http.Header = .{
 };
 
 /// Long enough for any problem here with its extensions, and every caller holds it on the stack.
-pub const max_bytes = 256;
+pub const max_bytes = 512;
 
 pub const Problem = struct {
     boot: ?[]const u8 = null,
     code: []const u8,
+    controllerName: ?[]const u8 = null,
     /// Left null by default: naming the field that failed tells an unauthenticated caller which
     /// field to fix, and `/pair` is the one body a stranger on the LAN can post.
     detail: ?[]const u8 = null,
@@ -160,6 +162,15 @@ pub const not_in_window: Problem = .{
     .title = "not in window",
 };
 
+pub fn playerTaken(controller_name: []const u8) Problem {
+    return .{
+        .code = "player_taken",
+        .controllerName = controller_name,
+        .status = 409,
+        .title = "player taken",
+    };
+}
+
 pub const pairing_unknown: Problem = .{
     .code = "pairing_unknown",
     .status = 409,
@@ -288,6 +299,23 @@ test "problem: renders a stale refusal with the boot, time and mac a controller 
             "\",\"status\":401,\"time\":18446744073709551615,\"title\":\"stale request\"}",
         render(&buffer, staleRequest(boot, std.math.maxInt(u64), mac)),
     );
+}
+
+test "problem: names the controller that has taken a player" {
+    var buffer: [max_bytes]u8 = undefined;
+
+    try testing.expectEqualStrings(
+        \\{"code":"player_taken","controllerName":"pixel 9","status":409,"title":"player taken"}
+    ,
+        render(&buffer, playerTaken("pixel 9")),
+    );
+}
+
+test "problem: names a controller with the longest name pairing allows, escaped in full" {
+    var buffer: [max_bytes]u8 = undefined;
+    const name: [credentials.max_controller_name_bytes]u8 = @splat('"');
+
+    try testing.expect(!std.mem.eql(u8, unrenderable, render(&buffer, playerTaken(&name))));
 }
 
 test "problem: renders a detail when one is given" {

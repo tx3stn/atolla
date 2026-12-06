@@ -156,6 +156,10 @@ export interface paths {
          *     paired the queue can move under it, so an index alone can point at a track the user never
          *     chose. When the id doesn't match, the player drops the command.
          *
+         *     The controller whose `setQueue` or `joinSource` the player accepted last drives it until the
+         *     player restarts. The player refuses every other controller's commands with `player_taken`,
+         *     except a `setQueue` or `joinSource` that carries `takeOver`.
+         *
          *     The body is sealed, so nobody else on the network can read it, including the stream key a
          *     `joinSource` carries. Opened, it's at most 1 MiB. It must declare a `Content-Length`.
          */
@@ -282,8 +286,8 @@ export interface paths {
          *     arrived and reached the disk, so it never plays a track from part of a file. It deletes an
          *     upload that stops short or goes quiet for 30 seconds.
          *
-         *     Every refusal that doesn't need the body (the token, the track id, the window, the length)
-         *     is answered before `100 Continue`, so a controller sending `Expect: 100-continue` never
+         *     Every refusal that doesn't need the body (the token, the driver, the track id, the window,
+         *     the length) is answered before `100 Continue`, so a controller sending `Expect: 100-continue` never
          *     uploads a file the player would refuse.
          *
          *     The body's cap is the player's media cache size, `mediaCacheGb` in its config file, instead
@@ -335,11 +339,16 @@ export interface components {
              * @example invalid_pairing_code
              * @enum {string}
              */
-            code: "body_too_large" | "busy" | "expectation_failed" | "handler_timeout" | "headers_too_large" | "incomplete_body" | "insufficient_storage" | "internal" | "invalid_pairing_code" | "invalid_token" | "length_required" | "malformed_body" | "media_server_id_mismatch" | "media_server_user_mismatch" | "method_not_allowed" | "not_found" | "not_implemented" | "not_in_window" | "pairing_locked" | "pairing_unknown" | "replayed_request" | "stale_request" | "too_many_attempts" | "unavailable" | "unsupported_api_version";
+            code: "body_too_large" | "busy" | "expectation_failed" | "handler_timeout" | "headers_too_large" | "incomplete_body" | "insufficient_storage" | "internal" | "invalid_pairing_code" | "invalid_token" | "length_required" | "malformed_body" | "media_server_id_mismatch" | "media_server_user_mismatch" | "method_not_allowed" | "not_found" | "not_implemented" | "not_in_window" | "pairing_locked" | "pairing_unknown" | "player_taken" | "replayed_request" | "stale_request" | "too_many_attempts" | "unavailable" | "unsupported_api_version";
+            /**
+             * @description `player_taken` only. The name of the controller driving the player.
+             * @example pixel 9
+             */
+            controllerName?: string;
             /**
              * @description Rarely sent, because naming the field that failed would tell a stranger on the LAN
              *     posting to `/pair` what to fix. Printable ASCII, and short: the whole rendered problem
-             *     has to fit in 256 bytes, or the daemon sends `internal` instead.
+             *     has to fit in 512 bytes, or the daemon sends `internal` instead.
              * @example try later
              */
             detail?: string;
@@ -689,6 +698,8 @@ export interface components {
          *     in it. Leaving `userId` out leaves the queue unowned, which is what a controller sends
          *     offline or before it has provisioned anything. A `setQueue` with no tracks clears the owner
          *     along with the queue.
+         *
+         *     A player following a source stops following it before the queue starts.
          */
         CommandSetQueue: {
             /**
@@ -706,6 +717,7 @@ export interface components {
              * @enum {string}
              */
             command: "setQueue";
+            takeOver?: components["schemas"]["TakeOver"];
             trackIndex?: components["schemas"]["TrackIndex"];
             tracks: components["schemas"]["Tracks"];
             userId?: components["schemas"]["UserId"];
@@ -810,9 +822,17 @@ export interface components {
             /** @description The source's `GET /stream-key`, which the source admits this player with. */
             key?: components["schemas"]["StreamKey"];
             port?: components["schemas"]["AudioPort"];
+            takeOver?: components["schemas"]["TakeOver"];
         } & {
             [key: string]: unknown;
         };
+        /**
+         * @description Takes the player from the controller driving it. Without it, the player refuses a
+         *     `setQueue` or `joinSource` from any other controller with `player_taken`. Send it only after
+         *     the user confirms.
+         * @default false
+         */
+        TakeOver: boolean;
         /**
          * @description The track the controller expects to find at the position it named. It's optional, but worth
          *     sending: the player drops the command when the id doesn't match, so a stale mirror can't
@@ -1225,10 +1245,12 @@ export interface components {
             };
         };
         /**
-         * @description The player's cache window doesn't list this track, or no window has arrived since the player
-         *     started. The body was not read. Send the window with `PUT /media` first.
+         * @description The body was not read.
+         *     - `not_in_window`: the player's cache window doesn't list this track, or no window has
+         *       arrived since the player started. Send the window with `PUT /media` first.
+         *     - `player_taken`: another controller drives the player.
          */
-        MediaNotInWindow: {
+        MediaConflict: {
             headers: {
                 [name: string]: unknown;
             };
@@ -1358,6 +1380,18 @@ export interface components {
          *     account is left as it was.
          */
         MediaServerIdMismatch: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /**
+         * @description Another controller drives the player, and `controllerName` says which. The player changed
+         *     nothing. A `setQueue` or `joinSource` with `takeOver` takes the player from it.
+         */
+        PlayerTaken: {
             headers: {
                 [name: string]: unknown;
             };
@@ -1539,6 +1573,7 @@ export type CommandRemoveAt = components['schemas']['CommandRemoveAt'];
 export type CommandMove = components['schemas']['CommandMove'];
 export type CommandSetLoopMode = components['schemas']['CommandSetLoopMode'];
 export type CommandJoinSource = components['schemas']['CommandJoinSource'];
+export type TakeOver = components['schemas']['TakeOver'];
 export type CommandTrackId = components['schemas']['CommandTrackId'];
 export type Command = components['schemas']['Command'];
 export type CommandAccepted = components['schemas']['CommandAccepted'];
@@ -1559,7 +1594,7 @@ export type ResponseCacheWindowBadRequest = components['responses']['CacheWindow
 export type ResponseCacheWindowFailed = components['responses']['CacheWindowFailed'];
 export type ResponseMediaBadRequest = components['responses']['MediaBadRequest'];
 export type ResponseMediaTrackIdRefused = components['responses']['MediaTrackIdRefused'];
-export type ResponseMediaNotInWindow = components['responses']['MediaNotInWindow'];
+export type ResponseMediaConflict = components['responses']['MediaConflict'];
 export type ResponseMediaLargerThanCache = components['responses']['MediaLargerThanCache'];
 export type ResponseMediaCacheFull = components['responses']['MediaCacheFull'];
 export type ResponseMediaWriteFailed = components['responses']['MediaWriteFailed'];
@@ -1571,6 +1606,7 @@ export type ResponseInvalidToken = components['responses']['InvalidToken'];
 export type ResponseNotFound = components['responses']['NotFound'];
 export type ResponseMethodNotAllowed = components['responses']['MethodNotAllowed'];
 export type ResponseMediaServerIdMismatch = components['responses']['MediaServerIdMismatch'];
+export type ResponsePlayerTaken = components['responses']['PlayerTaken'];
 export type ResponseMediaServerUserMismatch = components['responses']['MediaServerUserMismatch'];
 export type ResponseLengthRequired = components['responses']['LengthRequired'];
 export type ResponseBodyTooLarge = components['responses']['BodyTooLarge'];
@@ -1831,6 +1867,7 @@ export interface operations {
             };
             400: components["responses"]["CommandBadRequest"];
             401: components["responses"]["InvalidToken"];
+            409: components["responses"]["PlayerTaken"];
             411: components["responses"]["LengthRequired"];
             413: components["responses"]["BodyTooLarge"];
             417: components["responses"]["ExpectationFailed"];
@@ -2017,6 +2054,7 @@ export interface operations {
             };
             400: components["responses"]["CacheWindowBadRequest"];
             401: components["responses"]["InvalidToken"];
+            409: components["responses"]["PlayerTaken"];
             411: components["responses"]["LengthRequired"];
             413: components["responses"]["BodyTooLarge"];
             417: components["responses"]["ExpectationFailed"];
@@ -2065,7 +2103,7 @@ export interface operations {
             400: components["responses"]["MediaBadRequest"];
             401: components["responses"]["InvalidToken"];
             404: components["responses"]["MediaTrackIdRefused"];
-            409: components["responses"]["MediaNotInWindow"];
+            409: components["responses"]["MediaConflict"];
             411: components["responses"]["LengthRequired"];
             413: components["responses"]["MediaLargerThanCache"];
             417: components["responses"]["ExpectationFailed"];

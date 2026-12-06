@@ -12,6 +12,10 @@ pub const Token = [token_digits]u8;
 /// What `addController` keeps, so a file this parser refuses is one nothing here wrote.
 pub const max_controllers = 32;
 
+pub const max_controller_id_bytes = 64;
+
+pub const max_controller_name_bytes = 128;
+
 const max_file_bytes = 64;
 
 /// A record is a 64-character token, a 64-byte id, a 128-byte name and a timestamp, plus the JSON
@@ -24,18 +28,52 @@ const max_controllers_bytes = max_controllers * max_controller_bytes;
 /// `std.json` needs an allocator for the record slice and its own scanner stack. Both are bounded
 /// by the cap above, and the buffers are per call rather than shared: 32 connection threads reach
 /// this concurrently, so one buffer between them would be a data race.
-const parse_bytes = 8 * 1024;
+const parse_bytes = 16 * 1024;
 
 pub const SetPathError = error{PathTooLong};
 
 pub const signature_header = "atolla-signature";
 
+pub const Controller = struct {
+    id_buffer: [max_controller_id_bytes]u8 = undefined,
+    id_len: usize = 0,
+    name_buffer: [max_controller_name_bytes]u8 = undefined,
+    name_len: usize = 0,
+
+    pub fn id(self: *const Controller) []const u8 {
+        return self.id_buffer[0..self.id_len];
+    }
+
+    pub fn name(self: *const Controller) []const u8 {
+        return self.name_buffer[0..self.name_len];
+    }
+
+    pub fn init(id_text: []const u8, name_text: []const u8) ?Controller {
+        if (id_text.len == 0 or id_text.len > max_controller_id_bytes) return null;
+        if (name_text.len > max_controller_name_bytes) return null;
+
+        var controller: Controller = .{ .id_len = id_text.len, .name_len = name_text.len };
+        @memcpy(controller.id_buffer[0..id_text.len], id_text);
+        @memcpy(controller.name_buffer[0..name_text.len], name_text);
+
+        return controller;
+    }
+};
+
+pub const Signer = struct {
+    controller: Controller,
+    token: Token,
+};
+
 pub const Verified = struct {
+    controller: Controller,
     signature: wire_crypto.Signature,
     token: Token,
 };
 
 const Held = struct {
+    controllerId: []const u8 = "",
+    controllerName: []const u8 = "",
     token: []const u8,
 };
 
@@ -55,7 +93,7 @@ pub fn setControllersPath(path: []const u8) SetPathError!void {
 /// `atolla pair --reset` takes effect without a restart.
 pub fn verify(io: std.Io, request: *const std.http.Server.Request) ?Verified {
     const signature = signatureOf(request) orelse return null;
-    const token = tokenFor(
+    const signer = signerOf(
         io,
         controllers_path[0..controllers_path_len],
         @tagName(request.head.method),
@@ -63,7 +101,7 @@ pub fn verify(io: std.Io, request: *const std.http.Server.Request) ?Verified {
         signature,
     ) orelse return null;
 
-    return .{ .signature = signature, .token = token };
+    return .{ .controller = signer.controller, .signature = signature, .token = signer.token };
 }
 
 pub fn read(io: std.Io, path: []const u8) ?Code {
@@ -81,16 +119,16 @@ pub fn matches(submitted: []const u8, stored: Code) bool {
     return std.crypto.timing_safe.eql(Code, code, stored);
 }
 
-/// Which paired token made the signature's mac. Every way of failing to read or parse the file
-/// refuses it, so a credential store that has been corrupted locks the daemon rather than opening
-/// it: `atolla pair --reset` is the way back.
-pub fn tokenFor(
+/// Which paired controller's token made the signature's mac. Every way of failing to read or parse
+/// the file refuses it, so a credential store that has been corrupted locks the daemon rather than
+/// opening it: `atolla pair --reset` is the way back.
+pub fn signerOf(
     io: std.Io,
     path: []const u8,
     method: []const u8,
     target: []const u8,
     signature: wire_crypto.Signature,
-) ?Token {
+) ?Signer {
     var contents: [max_controllers_bytes]u8 = undefined;
     const bytes = std.Io.Dir.cwd().readFile(io, path, &contents) catch return null;
 
@@ -122,7 +160,11 @@ pub fn tokenFor(
             signature.body,
         );
 
-        if (std.crypto.timing_safe.eql(wire_crypto.Mac, mac, signature.mac)) return token;
+        if (std.crypto.timing_safe.eql(wire_crypto.Mac, mac, signature.mac)) {
+            const paired = Controller.init(controller.controllerId, controller.controllerName) orelse return null;
+
+            return .{ .controller = paired, .token = token };
+        }
     }
 
     return null;
@@ -235,14 +277,14 @@ fn readFixture(contents: []const u8) !?Code {
     return read(testing.io, try fixture(&tmp, &buffer, "pairing", contents));
 }
 
-fn tokenForFixture(contents: []const u8, signature: wire_crypto.Signature) !?Token {
+fn signerOfFixture(contents: []const u8, signature: wire_crypto.Signature) !?Signer {
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
 
     var buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
     const path = try fixture(&tmp, &buffer, "controllers", contents);
 
-    return tokenFor(testing.io, path, "POST", "/command", signature);
+    return signerOf(testing.io, path, "POST", "/command", signature);
 }
 
 /// The shape `addController` writes, so a fixture cannot drift from the file the daemon produces.
@@ -354,39 +396,97 @@ test "credentials: finds the paired token that signed a request" {
     var buffer: [max_controllers_bytes]u8 = undefined;
     const contents = try controllers(&buffer, 1, minted);
 
-    try testing.expectEqual(minted, try tokenForFixture(contents, signedBy(minted, "POST", "/command")));
+    try testing.expectEqual(minted, (try signerOfFixture(contents, signedBy(minted, "POST", "/command"))).?.token);
 }
 
 test "credentials: finds the signing token in any record, not just the first" {
     var buffer: [max_controllers_bytes]u8 = undefined;
     const contents = try controllers(&buffer, max_controllers, minted);
 
-    try testing.expectEqual(minted, try tokenForFixture(contents, signedBy(minted, "POST", "/command")));
+    try testing.expectEqual(minted, (try signerOfFixture(contents, signedBy(minted, "POST", "/command"))).?.token);
+}
+
+test "credentials: names the paired controller that signed a request" {
+    var buffer: [max_controllers_bytes]u8 = undefined;
+    const contents = try controllers(&buffer, 3, minted);
+
+    const signer = (try signerOfFixture(contents, signedBy(minted, "POST", "/command"))).?;
+
+    try testing.expectEqualStrings("phone-2", signer.controller.id());
+    try testing.expectEqualStrings("pixel 2", signer.controller.name());
+}
+
+test "credentials: finds the signer in a full file of the longest ids and names pairing allows" {
+    var buffer: [max_controllers_bytes]u8 = undefined;
+    var writer = std.Io.Writer.fixed(&buffer);
+    const id: [max_controller_id_bytes]u8 = @splat('i');
+    const name: [max_controller_name_bytes]u8 = @splat('"');
+
+    try writer.writeByte('[');
+    for (0..max_controllers) |index| {
+        if (index != 0) try writer.writeByte(',');
+
+        var filler: Token = undefined;
+        _ = try std.mem.print(&filler, "{d:0>64}", .{index + 1});
+        const token = if (index + 1 == max_controllers) minted else filler;
+
+        try writer.print("{f}", .{std.json.fmt(.{
+            .controllerId = &id,
+            .controllerName = &name,
+            .pairedAt = 1758000000000,
+            .token = &token,
+        }, .{})});
+    }
+    try writer.writeByte(']');
+
+    const signer = (try signerOfFixture(writer.buffered(), signedBy(minted, "POST", "/command"))).?;
+
+    try testing.expectEqualStrings(&name, signer.controller.name());
+}
+
+test "credentials: refuses a signer whose id or name is longer than pairing allows" {
+    const long_id: [max_controller_id_bytes + 1]u8 = @splat('i');
+    const long_name: [max_controller_name_bytes + 1]u8 = @splat('n');
+    var buffer: [max_controller_bytes]u8 = undefined;
+
+    const id_record = try std.mem.print(&buffer, "{f}", .{std.json.fmt(.{.{
+        .controllerId = &long_id,
+        .controllerName = "pixel",
+        .token = minted_text,
+    }}, .{})});
+    try testing.expectEqual(null, try signerOfFixture(id_record, signedBy(minted, "POST", "/command")));
+
+    const name_record = try std.mem.print(&buffer, "{f}", .{std.json.fmt(.{.{
+        .controllerId = "phone-0",
+        .controllerName = &long_name,
+        .token = minted_text,
+    }}, .{})});
+    try testing.expectEqual(null, try signerOfFixture(name_record, signedBy(minted, "POST", "/command")));
 }
 
 test "credentials: refuses a signature no paired token made" {
     var buffer: [max_controllers_bytes]u8 = undefined;
     const contents = try controllers(&buffer, 4, minted);
 
-    try testing.expectEqual(null, try tokenForFixture(contents, signedBy(unknown, "POST", "/command")));
+    try testing.expectEqual(null, try signerOfFixture(contents, signedBy(unknown, "POST", "/command")));
 }
 
 test "credentials: refuses a signature made for another method or target" {
     var buffer: [max_controllers_bytes]u8 = undefined;
     const contents = try controllers(&buffer, 1, minted);
 
-    try testing.expectEqual(null, try tokenForFixture(contents, signedBy(minted, "GET", "/command")));
-    try testing.expectEqual(null, try tokenForFixture(contents, signedBy(minted, "POST", "/state")));
+    try testing.expectEqual(null, try signerOfFixture(contents, signedBy(minted, "GET", "/command")));
+    try testing.expectEqual(null, try signerOfFixture(contents, signedBy(minted, "POST", "/state")));
 }
 
 test "credentials: refuses every signature when nothing is paired" {
-    try testing.expectEqual(null, try tokenForFixture("[]", signedBy(minted, "POST", "/command")));
+    try testing.expectEqual(null, try signerOfFixture("[]", signedBy(minted, "POST", "/command")));
 }
 
 test "credentials: refuses a signature when the file is not there" {
     const signature = signedBy(minted, "POST", "/command");
 
-    try testing.expectEqual(null, tokenFor(testing.io, "/nonexistent/atolla/controllers", "POST", "/command", signature));
+    try testing.expectEqual(null, signerOf(testing.io, "/nonexistent/atolla/controllers", "POST", "/command", signature));
 }
 
 test "credentials: refuses a signature when a directory is where the file should be" {
@@ -396,33 +496,33 @@ test "credentials: refuses a signature when a directory is where the file should
     var buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
     const path = try std.mem.print(&buffer, ".zig-cache/tmp/{s}", .{tmp.sub_path});
 
-    try testing.expectEqual(null, tokenFor(testing.io, path, "POST", "/command", signedBy(minted, "POST", "/command")));
+    try testing.expectEqual(null, signerOf(testing.io, path, "POST", "/command", signedBy(minted, "POST", "/command")));
 }
 
 test "credentials: refuses a signature when the file is not json" {
     const signature = signedBy(minted, "POST", "/command");
 
-    try testing.expectEqual(null, try tokenForFixture("", signature));
-    try testing.expectEqual(null, try tokenForFixture("[{", signature));
-    try testing.expectEqual(null, try tokenForFixture("not json at all", signature));
+    try testing.expectEqual(null, try signerOfFixture("", signature));
+    try testing.expectEqual(null, try signerOfFixture("[{", signature));
+    try testing.expectEqual(null, try signerOfFixture("not json at all", signature));
 }
 
 test "credentials: refuses a signature when the file is not an array of records" {
     const signature = signedBy(minted, "POST", "/command");
 
-    try testing.expectEqual(null, try tokenForFixture("{}", signature));
-    try testing.expectEqual(null, try tokenForFixture("[\"token\"]", signature));
+    try testing.expectEqual(null, try signerOfFixture("{}", signature));
+    try testing.expectEqual(null, try signerOfFixture("[\"token\"]", signature));
 }
 
 test "credentials: refuses a record carrying no token" {
-    try testing.expectEqual(null, try tokenForFixture(
+    try testing.expectEqual(null, try signerOfFixture(
         "[{\"controllerId\":\"phone-1\"}]",
         signedBy(minted, "POST", "/command"),
     ));
 }
 
 test "credentials: skips a record holding a token of the wrong length" {
-    try testing.expectEqual(null, try tokenForFixture(
+    try testing.expectEqual(null, try signerOfFixture(
         "[{\"token\":\"7c1e5a9b\"}]",
         signedBy(minted, "POST", "/command"),
     ));
@@ -432,7 +532,7 @@ test "credentials: refuses a file holding more controllers than the cap" {
     var buffer: [max_controllers_bytes * 2]u8 = undefined;
     const over = try controllers(&buffer, max_controllers + 1, minted);
 
-    try testing.expectEqual(null, try tokenForFixture(over, signedBy(minted, "POST", "/command")));
+    try testing.expectEqual(null, try signerOfFixture(over, signedBy(minted, "POST", "/command")));
 }
 
 test "credentials: refuses a file too large to be the controllers list" {
@@ -441,7 +541,7 @@ test "credentials: refuses a file too large to be the controllers list" {
     buffer[0] = '[';
     buffer[buffer.len - 1] = ']';
 
-    try testing.expectEqual(null, try tokenForFixture(&buffer, signedBy(minted, "POST", "/command")));
+    try testing.expectEqual(null, try signerOfFixture(&buffer, signedBy(minted, "POST", "/command")));
 }
 
 test "credentials: takes a token of 64 lowercase hex digits" {

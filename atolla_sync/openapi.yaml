@@ -319,6 +319,10 @@ paths:
         paired the queue can move under it, so an index alone can point at a track the user never
         chose. When the id doesn't match, the player drops the command.
 
+        The controller whose `setQueue` or `joinSource` the player accepted last drives it until the
+        player restarts. The player refuses every other controller's commands with `player_taken`,
+        except a `setQueue` or `joinSource` that carries `takeOver`.
+
         The body is sealed, so nobody else on the network can read it, including the stream key a
         `joinSource` carries. Opened, it's at most 1 MiB. It must declare a `Content-Length`.
       parameters:
@@ -348,6 +352,8 @@ paths:
           $ref: '#/components/responses/CommandBadRequest'
         '401':
           $ref: '#/components/responses/InvalidToken'
+        '409':
+          $ref: '#/components/responses/PlayerTaken'
         '411':
           $ref: '#/components/responses/LengthRequired'
         '413':
@@ -539,6 +545,8 @@ paths:
           $ref: '#/components/responses/CacheWindowBadRequest'
         '401':
           $ref: '#/components/responses/InvalidToken'
+        '409':
+          $ref: '#/components/responses/PlayerTaken'
         '411':
           $ref: '#/components/responses/LengthRequired'
         '413':
@@ -569,8 +577,8 @@ paths:
         arrived and reached the disk, so it never plays a track from part of a file. It deletes an
         upload that stops short or goes quiet for 30 seconds.
 
-        Every refusal that doesn't need the body (the token, the track id, the window, the length)
-        is answered before `100 Continue`, so a controller sending `Expect: 100-continue` never
+        Every refusal that doesn't need the body (the token, the driver, the track id, the window,
+        the length) is answered before `100 Continue`, so a controller sending `Expect: 100-continue` never
         uploads a file the player would refuse.
 
         The body's cap is the player's media cache size, `mediaCacheGb` in its config file, instead
@@ -608,7 +616,7 @@ paths:
         '404':
           $ref: '#/components/responses/MediaTrackIdRefused'
         '409':
-          $ref: '#/components/responses/MediaNotInWindow'
+          $ref: '#/components/responses/MediaConflict'
         '411':
           $ref: '#/components/responses/LengthRequired'
         '413':
@@ -735,12 +743,20 @@ components:
             - not_in_window
             - pairing_locked
             - pairing_unknown
+            - player_taken
             - replayed_request
             - stale_request
             - too_many_attempts
             - unavailable
             - unsupported_api_version
           examples: [invalid_pairing_code]
+        controllerName:
+          type: string
+          maxLength: 128
+          pattern: '^[^\u0000-\u001F\u007F-\u009F]*$'
+          description: |
+            `player_taken` only. The name of the controller driving the player.
+          examples: ['pixel 9']
         detail:
           type: string
           maxLength: 128
@@ -748,7 +764,7 @@ components:
           description: |
             Rarely sent, because naming the field that failed would tell a stranger on the LAN
             posting to `/pair` what to fix. Printable ASCII, and short: the whole rendered problem
-            has to fit in 256 bytes, or the daemon sends `internal` instead.
+            has to fit in 512 bytes, or the daemon sends `internal` instead.
           examples: ['try later']
         mac:
           type: string
@@ -1203,6 +1219,8 @@ components:
         in it. Leaving `userId` out leaves the queue unowned, which is what a controller sends
         offline or before it has provisioned anything. A `setQueue` with no tracks clears the owner
         along with the queue.
+
+        A player following a source stops following it before the queue starts.
       required: [command, tracks]
       additionalProperties: true
       properties:
@@ -1219,6 +1237,8 @@ components:
         command:
           type: string
           const: setQueue
+        takeOver:
+          $ref: '#/components/schemas/TakeOver'
         trackIndex:
           $ref: '#/components/schemas/TrackIndex'
         tracks:
@@ -1338,6 +1358,16 @@ components:
           description: The source's `GET /stream-key`, which the source admits this player with.
         port:
           $ref: '#/components/schemas/AudioPort'
+        takeOver:
+          $ref: '#/components/schemas/TakeOver'
+
+    TakeOver:
+      type: boolean
+      default: false
+      description: |
+        Takes the player from the controller driving it. Without it, the player refuses a
+        `setQueue` or `joinSource` from any other controller with `player_taken`. Send it only after
+        the user confirms.
 
     CommandTrackId:
       type: string
@@ -1772,6 +1802,13 @@ components:
         code: not_in_window
         status: 409
         title: not in window
+    playerTaken:
+      description: Another controller drives the player.
+      value:
+        code: player_taken
+        controllerName: pixel 9
+        status: 409
+        title: player taken
     pairingUnknown:
       description: No pairing attempt with this session id is waiting for this address.
       value:
@@ -2022,10 +2059,12 @@ components:
             notFound:
               $ref: '#/components/examples/notFound'
 
-    MediaNotInWindow:
+    MediaConflict:
       description: |
-        The player's cache window doesn't list this track, or no window has arrived since the player
-        started. The body was not read. Send the window with `PUT /media` first.
+        The body was not read.
+        - `not_in_window`: the player's cache window doesn't list this track, or no window has
+          arrived since the player started. Send the window with `PUT /media` first.
+        - `player_taken`: another controller drives the player.
       content:
         application/problem+json:
           schema:
@@ -2033,6 +2072,8 @@ components:
           examples:
             notInWindow:
               $ref: '#/components/examples/notInWindow'
+            playerTaken:
+              $ref: '#/components/examples/playerTaken'
 
     MediaLargerThanCache:
       description: |
@@ -2170,6 +2211,18 @@ components:
           examples:
             mediaServerIdMismatch:
               $ref: '#/components/examples/mediaServerIdMismatch'
+
+    PlayerTaken:
+      description: |
+        Another controller drives the player, and `controllerName` says which. The player changed
+        nothing. A `setQueue` or `joinSource` with `takeOver` takes the player from it.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            playerTaken:
+              $ref: '#/components/examples/playerTaken'
 
     MediaServerUserMismatch:
       description: |

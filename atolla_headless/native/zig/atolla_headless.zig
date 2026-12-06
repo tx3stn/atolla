@@ -12,6 +12,7 @@ comptime {
     _ = @import("clock.zig");
     _ = @import("command.zig");
     _ = @import("credentials.zig");
+    _ = @import("driver.zig");
     _ = @import("dscp.zig");
     _ = @import("fuzz_corpus.zig");
     _ = @import("gst.zig");

@@ -9,8 +9,8 @@ const rate_limit = @import("rate_limit.zig");
 
 pub const max_body_bytes = 4 * 1024;
 
-const max_id_bytes = 64;
-const max_name_bytes = 128;
+const max_id_bytes = credentials.max_controller_id_bytes;
+const max_name_bytes = credentials.max_controller_name_bytes;
 
 const pending_capacity = rate_limit.lockout_failures;
 const pending_lifetime_ms: i64 = 60_000;
