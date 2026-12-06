@@ -23,7 +23,7 @@ import { DetachedSlotRenderer } from 'valdi_core/src/slot/DetachedSlotRenderer';
 import { IRenderedElementViewClass } from 'valdi_test/test/IRenderedElementViewClass';
 import type { IComponentTestDriver } from 'valdi_test/test/JSXTestUtils';
 import { InstrumentedComponentJSX, valdiIt } from 'valdi_test/test/JSXTestUtils';
-import { editTextEvent, touchEvent, touchEventWith } from '../util/testEvents';
+import { editTextEvent, touchEvent } from '../util/testEvents';
 
 interface PlayersViewHostViewModel {
 	playersStore: PlayersStore;
@@ -57,39 +57,97 @@ describe('PlayersView', () => {
 	valdiIt('offers this phone and nothing else before anything is paired', async (driver) => {
 		const component = render(driver, new PlayersStore({ seed: [] }));
 
-		const cards = accessibilityIds(component).filter(
-			(id) => id.startsWith('player-card-') && !/-(drag|status-dot|toggle)$/.test(id),
+		const players = accessibilityIds(component).filter(
+			(id) => id.startsWith('player-') && !/-(status-dot|toggle)$/.test(id),
 		);
-		expect(cards).toEqual(['player-card-this-device']);
+		expect(players).toEqual(['player-this-device']);
 		expect(accessibilityIds(component)).toContain('players-add-btn');
 	});
 
-	valdiIt('renders a card per player', async (driver) => {
+	valdiIt('renders a row per player', async (driver) => {
 		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
 
 		const component = render(driver, store);
 
-		expect(accessibilityIds(component)).toContain('player-card-a');
-		expect(accessibilityIds(component)).toContain('player-card-b');
+		expect(accessibilityIds(component)).toContain('player-a');
+		expect(accessibilityIds(component)).toContain('player-b');
 	});
 
-	valdiIt('hides the group header while everything is in one group', async (driver) => {
-		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
-
-		const component = render(driver, store);
-
-		expect(accessibilityIds(component)).not.toContain(`players-group-${DEFAULT_PLAYER_GROUP}`);
-	});
-
-	valdiIt('shows a group header once there is more than one group', async (driver) => {
+	valdiIt('groups the players that are on, led by the first of them', async (driver) => {
 		const store = new PlayersStore({
-			seed: [makePlayer('a'), makePlayer('b', { group: 'upstairs' })],
+			seed: [makePlayer('a', { enabled: false }), makePlayer('b'), makePlayer('c')],
 		});
 
 		const component = render(driver, store);
 
-		expect(accessibilityIds(component)).toContain(`players-group-${DEFAULT_PLAYER_GROUP}`);
-		expect(accessibilityIds(component)).toContain('players-group-upstairs');
+		expect(playerIdsWithin(component, 'players-group')).toEqual(['player-b', 'player-c']);
+	});
+
+	valdiIt('lists the players that are off under other players', async (driver) => {
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a', { enabled: false }),
+				makePlayer('b'),
+				makePlayer('c', { enabled: false }),
+			],
+		});
+
+		const component = render(driver, store);
+
+		expect(playerIdsWithin(component, 'players-other')).toEqual(['player-a', 'player-c']);
+	});
+
+	valdiIt('shows no group while every player is off', async (driver) => {
+		const store = new PlayersStore({ seed: [makePlayer('a', { enabled: false })] });
+
+		const component = render(driver, store);
+
+		expect(accessibilityIds(component)).not.toContain('players-group');
+	});
+
+	valdiIt('keeps the other players heading while no player is off', async (driver) => {
+		const store = new PlayersStore({ seed: [makePlayer('a')] });
+
+		const component = render(driver, store);
+
+		expect(labelValues(component)).toContain(Strings.playersOtherPlayers());
+	});
+
+	valdiIt('says there are no other players while every player is on', async (driver) => {
+		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
+
+		const component = render(driver, store);
+
+		expect(labelValues(component)).toContain(Strings.playersNoOtherPlayers());
+	});
+
+	valdiIt('drops the empty message once a player is off', async (driver) => {
+		const store = new PlayersStore({
+			seed: [makePlayer('a'), makePlayer('b', { enabled: false })],
+		});
+
+		const component = render(driver, store);
+
+		expect(labelValues(component)).not.toContain(Strings.playersNoOtherPlayers());
+	});
+
+	valdiIt('leads with the first paired player when the first one on is not', async (driver) => {
+		const store = new PlayersStore({
+			seed: [makePlayer('a', { paired: false }), makePlayer('b')],
+		});
+
+		const component = render(driver, store);
+
+		expect(playerIdsWithin(component, 'players-group')).toEqual(['player-b', 'player-a']);
+	});
+
+	valdiIt('keeps this device out of the group', async (driver) => {
+		const store = new PlayersStore({ seed: [makePlayer('a')] });
+
+		const component = render(driver, store);
+
+		expect(accessibilityIds(component)).toContain('player-this-device');
+		expect(playerIdsWithin(component, 'players-group')).toEqual(['player-a']);
 	});
 
 	valdiIt('titles this device with the configured device name', async (driver) => {
@@ -104,7 +162,7 @@ describe('PlayersView', () => {
 		const store = new PlayersStore({ seed: [makePlayer('a', { enabled: false })] });
 		const component = render(driver, store);
 
-		elementById(component, 'player-card-a-toggle')?.getAttribute('onTap')?.(touchEvent);
+		elementById(component, 'player-a-toggle')?.getAttribute('onTap')?.(touchEvent);
 
 		expect(isEnabled(store, 'a')).toBe(true);
 	});
@@ -113,7 +171,7 @@ describe('PlayersView', () => {
 		const store = new PlayersStore({ seed: [makePlayer('a', { enabled: true })] });
 		const component = render(driver, store);
 
-		elementById(component, 'player-card-a-toggle')?.getAttribute('onTap')?.(touchEvent);
+		elementById(component, 'player-a-toggle')?.getAttribute('onTap')?.(touchEvent);
 
 		expect(isEnabled(store, 'a')).toBe(false);
 	});
@@ -122,7 +180,7 @@ describe('PlayersView', () => {
 		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
 		const component = render(driver, store);
 
-		elementById(component, 'player-card-b-toggle')?.getAttribute('onTap')?.(touchEvent);
+		elementById(component, 'player-b-toggle')?.getAttribute('onTap')?.(touchEvent);
 
 		expect(isEnabled(store, 'a')).toBe(true);
 		expect(isEnabled(store, 'b')).toBe(false);
@@ -319,60 +377,25 @@ describe('PlayersView', () => {
 		expect(asked).toEqual([KITCHEN.baseUrl]);
 	});
 
-	valdiIt('moves a player through the store when a card is dropped', async (driver) => {
-		const store = new PlayersStore({
-			seed: [makePlayer('a'), makePlayer('b'), makePlayer('c')],
-		});
-		const component = render(driver, store);
-		await driver.performLayout({ height: 800, width: 320 });
-
-		const rowHeight = cardRowHeight(component);
-		expect(rowHeight).toBeGreaterThan(0);
-		// the test runtime reports iOS, so the card arms on a handle long-press and the drag is
-		// read off the handle's touch stream
-		const handle = elementById(component, 'player-card-a-drag');
-		expect(handle).toBeDefined();
-		const originY = 200;
-		handle?.getAttribute('onLongPress')?.(touchEventWith({ absoluteY: originY, state: 0 }));
-		handle?.getAttribute('onTouch')?.(
-			touchEventWith({ absoluteY: originY + rowHeight * 2, state: 1 }),
-		);
-		handle?.getAttribute('onTouch')?.(
-			touchEventWith({ absoluteY: originY + rowHeight * 2, state: 2 }),
-		);
-
-		expect(store.sections()[0].players.map((player) => player.id)).toEqual([
-			'this-device',
-			'b',
-			'c',
-			'a',
-		]);
-	});
-
-	valdiIt('gives a lone player no drag handle', async (driver) => {
-		const component = render(driver, new PlayersStore({ seed: [makePlayer('a')] }));
-
-		expect(accessibilityIds(component)).not.toContain('player-card-a-drag');
-	});
-
-	valdiIt('gives every card a drag handle once there is more than one', async (driver) => {
-		const component = render(
-			driver,
-			new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] }),
-		);
-
-		expect(accessibilityIds(component)).toContain('player-card-a-drag');
-		expect(accessibilityIds(component)).toContain('player-card-b-drag');
-	});
-
-	valdiIt('redraws the card once the store reports the change', async (driver) => {
+	valdiIt('moves a player into the group once it is switched on', async (driver) => {
 		const store = new PlayersStore({ seed: [makePlayer('a', { enabled: false })] });
 		const component = render(driver, store);
-		expect(accessibilityIds(component)).not.toContain('player-card-a-status-dot');
+		expect(playerIdsWithin(component, 'players-other')).toEqual(['player-a']);
 
-		elementById(component, 'player-card-a-toggle')?.getAttribute('onTap')?.(touchEvent);
+		elementById(component, 'player-a-toggle')?.getAttribute('onTap')?.(touchEvent);
 
-		expect(accessibilityIds(component)).toContain('player-card-a-status-dot');
+		expect(playerIdsWithin(component, 'players-group')).toEqual(['player-a']);
+		expect(playerIdsWithin(component, 'players-other')).toEqual([]);
+	});
+
+	valdiIt('moves a player out of the group once it is switched off', async (driver) => {
+		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
+		const component = render(driver, store);
+
+		elementById(component, 'player-a-toggle')?.getAttribute('onTap')?.(touchEvent);
+
+		expect(playerIdsWithin(component, 'players-group')).toEqual(['player-b']);
+		expect(playerIdsWithin(component, 'players-other')).toEqual(['player-a']);
 	});
 
 	valdiIt(
@@ -383,7 +406,7 @@ describe('PlayersView', () => {
 				new PlayersStore({ seed: [makePlayer('a', { paired: false })] }),
 			);
 
-			elementById(component, 'player-card-a')?.getAttribute('onTap')?.(touchEvent);
+			elementById(component, 'player-a')?.getAttribute('onTap')?.(touchEvent);
 			await settle(component);
 
 			expect(labelValues(component)).toContain(Strings.playersAddPairWith('Player a'));
@@ -391,104 +414,57 @@ describe('PlayersView', () => {
 	);
 
 	valdiIt('opens the forget modal from a long press', async (driver) => {
-		jasmine.clock().install();
-		try {
-			const component = renderWithModals(driver, new PlayersStore({ seed: [makePlayer('a')] }));
-			expect(accessibilityIds(component)).not.toContain('players-forget-confirm-btn');
+		const component = renderWithModals(driver, new PlayersStore({ seed: [makePlayer('a')] }));
+		expect(accessibilityIds(component)).not.toContain('players-forget-confirm-btn');
 
-			holdCard(component, 'a');
+		holdPlayer(component, 'a');
 
-			expect(accessibilityIds(component)).toContain('players-forget-confirm-btn');
-		} finally {
-			jasmine.clock().uninstall();
-		}
+		expect(accessibilityIds(component)).toContain('players-forget-confirm-btn');
+	});
+
+	valdiIt('opens the forget modal from a long press on a player that is off', async (driver) => {
+		const component = renderWithModals(
+			driver,
+			new PlayersStore({ seed: [makePlayer('a', { enabled: false })] }),
+		);
+
+		holdPlayer(component, 'a');
+
+		expect(accessibilityIds(component)).toContain('players-forget-confirm-btn');
 	});
 
 	valdiIt('forgets the player once the modal is confirmed', async (driver) => {
-		jasmine.clock().install();
-		try {
-			const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
-			const component = renderWithModals(driver, store);
+		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
+		const component = renderWithModals(driver, store);
 
-			holdCard(component, 'a');
-			elementById(component, 'players-forget-confirm-btn')?.getAttribute('onTap')?.(touchEvent);
+		holdPlayer(component, 'a');
+		elementById(component, 'players-forget-confirm-btn')?.getAttribute('onTap')?.(touchEvent);
 
-			expect(store.sections()[0].players.map((player) => player.id)).toEqual(['this-device', 'b']);
-			expect(accessibilityIds(component)).not.toContain('players-forget-confirm-btn');
-		} finally {
-			jasmine.clock().uninstall();
-		}
+		expect(store.sections()[0].players.map((player) => player.id)).toEqual(['this-device', 'b']);
+		expect(accessibilityIds(component)).not.toContain('players-forget-confirm-btn');
 	});
 
 	valdiIt('keeps the player when the modal is cancelled', async (driver) => {
-		jasmine.clock().install();
-		try {
-			const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
-			const component = renderWithModals(driver, store);
+		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
+		const component = renderWithModals(driver, store);
 
-			holdCard(component, 'a');
-			elementById(component, 'players-forget-cancel-btn')?.getAttribute('onTap')?.(touchEvent);
-
-			expect(store.sections()[0].players.map((player) => player.id)).toEqual([
-				'this-device',
-				'a',
-				'b',
-			]);
-			expect(accessibilityIds(component)).not.toContain('players-forget-confirm-btn');
-		} finally {
-			jasmine.clock().uninstall();
-		}
-	});
-
-	valdiIt('leaves this device out of the reorderable list', async (driver) => {
-		const component = render(driver, new PlayersStore({ seed: [makePlayer('a')] }));
-
-		expect(accessibilityIds(component)).toContain('player-card-this-device');
-		expect(accessibilityIds(component)).not.toContain('player-card-this-device-drag');
-		expect(accessibilityIds(component)).not.toContain(
-			'reorderable-row-player-default-this-device-0',
-		);
-	});
-
-	valdiIt('will not long press this device', async (driver) => {
-		jasmine.clock().install();
-		try {
-			const component = renderWithModals(driver, new PlayersStore({ seed: [] }));
-
-			holdCard(component, 'this-device');
-
-			expect(accessibilityIds(component)).not.toContain('players-forget-confirm-btn');
-		} finally {
-			jasmine.clock().uninstall();
-		}
-	});
-
-	valdiIt('moves the right player when this device shares the list', async (driver) => {
-		const store = new PlayersStore({
-			seed: [makePlayer('a'), makePlayer('b'), makePlayer('c')],
-		});
-		const component = render(driver, store);
-		await driver.performLayout({ height: 800, width: 320 });
-
-		const rowHeight = cardRowHeight(component);
-		expect(rowHeight).toBeGreaterThan(0);
-		const handle = elementById(component, 'player-card-a-drag');
-		expect(handle).toBeDefined();
-		const originY = 200;
-		handle?.getAttribute('onLongPress')?.(touchEventWith({ absoluteY: originY, state: 0 }));
-		handle?.getAttribute('onTouch')?.(
-			touchEventWith({ absoluteY: originY + rowHeight * 2, state: 1 }),
-		);
-		handle?.getAttribute('onTouch')?.(
-			touchEventWith({ absoluteY: originY + rowHeight * 2, state: 2 }),
-		);
+		holdPlayer(component, 'a');
+		elementById(component, 'players-forget-cancel-btn')?.getAttribute('onTap')?.(touchEvent);
 
 		expect(store.sections()[0].players.map((player) => player.id)).toEqual([
 			'this-device',
-			'b',
-			'c',
 			'a',
+			'b',
 		]);
+		expect(accessibilityIds(component)).not.toContain('players-forget-confirm-btn');
+	});
+
+	valdiIt('will not long press this device', async (driver) => {
+		const component = renderWithModals(driver, new PlayersStore({ seed: [] }));
+
+		holdPlayer(component, 'this-device');
+
+		expect(accessibilityIds(component)).not.toContain('players-forget-confirm-btn');
 	});
 });
 
@@ -521,23 +497,14 @@ function accessibilityIds(component: RenderedComponent): Array<string> {
 		.filter((id): id is string => typeof id === 'string');
 }
 
-function cardRowHeight(component: RenderedComponent): number {
-	const first = elementById(component, 'reorderable-row-player-default-a-0')?.frame?.y ?? 0;
-	const second = elementById(component, 'reorderable-row-player-default-b-1')?.frame?.y ?? 0;
-	return second - first;
-}
-
 function elementById(component: RenderedComponent, id: string): IRenderedElement | undefined {
 	return elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View).find(
 		(element) => element.getAttribute('accessibilityId') === id,
 	);
 }
 
-function holdCard(component: RenderedComponent, id: string): void {
-	elementById(component, `player-card-${id}`)?.getAttribute('onTouch')?.(
-		touchEventWith({ state: 0 }),
-	);
-	jasmine.clock().tick(500);
+function holdPlayer(component: RenderedComponent, id: string): void {
+	elementById(component, `player-${id}`)?.getAttribute('onLongPress')?.(touchEvent);
 }
 
 function labelValues(component: RenderedComponent): Array<unknown> {
@@ -680,6 +647,22 @@ function recordToasts() {
 
 function makePreferences(): Preferences {
 	return new Preferences({ fetchString: async () => '', storeString: async () => {} });
+}
+
+function playerIdsWithin(component: RenderedComponent, id: string): Array<string> {
+	const container = elementById(component, id);
+	if (container === undefined) {
+		return [];
+	}
+
+	return elementTypeFind([container], IRenderedElementViewClass.View)
+		.map((view) => view.getAttribute('accessibilityId'))
+		.filter(
+			(found): found is string =>
+				typeof found === 'string' &&
+				found.startsWith('player-') &&
+				!/-(status-dot|toggle)$/.test(found),
+		);
 }
 
 function playersViewModel(

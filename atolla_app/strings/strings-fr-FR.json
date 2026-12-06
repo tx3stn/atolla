@@ -404,6 +404,12 @@
 	"players_forget_title": {
 		"defaultMessage": "OUBLIER LE LECTEUR ?"
 	},
+	"players_no_other_players": {
+		"defaultMessage": "aucun autre lecteur"
+	},
+	"players_other_players": {
+		"defaultMessage": "AUTRES LECTEURS"
+	},
 	"players_provision_moved": {
 		"defaultMessage": "{name%s} n'est plus à cette adresse",
 		"example": "cuisine n'est plus à cette adresse"

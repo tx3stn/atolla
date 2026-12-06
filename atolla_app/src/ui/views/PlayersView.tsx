@@ -2,12 +2,10 @@ import Strings from 'atolla_app/src/Strings';
 import type { LanguageCode } from 'atolla_core/src/Language';
 import { isErrorConst } from 'atolla_core/src/utils/Errors';
 import { StatefulComponent } from 'valdi_core/src/Component';
-import { ElementRef } from 'valdi_core/src/ElementRef';
 import { Style } from 'valdi_core/src/Style';
 import type { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
 import { createReusableCallback } from 'valdi_core/src/utils/Callback';
-import type { ContentSizeChangeEvent, ScrollEvent } from 'valdi_tsx/src/GestureEvents';
-import type { Layout, ScrollView, View } from 'valdi_tsx/src/NativeTemplateElements';
+import type { Label, Layout, ScrollView, View } from 'valdi_tsx/src/NativeTemplateElements';
 import type { Player, ProbedPlayer } from '../../models/Player';
 import { type ToastService, ToastTypes } from '../../services/ToastService';
 import type { PlayersStore } from '../../stores/Players';
@@ -15,9 +13,8 @@ import type { Preferences } from '../../stores/Preferences';
 import { theme } from '../../theme';
 import { Button } from '../components/Button';
 import { HomeSectionHeader } from '../components/HomeSectionHeader';
-import { PlayerCard } from '../components/PlayerCard';
-import { ReorderableList, type ReorderableRowHandle } from '../components/ReorderableList';
-import { ScrollDragAutoScroller } from '../components/ScrollDragAutoScroller';
+import { PlayerGroupCard } from '../components/PlayerGroupCard';
+import { PlayerRow } from '../components/PlayerRow';
 import { closeSlot, openSlot } from '../flows/ModalSlotFlow';
 import { AddPlayerModal } from '../modals/AddPlayerModal';
 import { Modal } from '../modals/Modal';
@@ -39,8 +36,6 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 	state: PlayersViewState = { revision: 0 };
 	private destroyed = false;
 	private forgetTarget: Player | null = null;
-	private readonly scrollRef = new ElementRef<ScrollView>();
-	private readonly dragAutoScroller = new ScrollDragAutoScroller(this.scrollRef);
 	private stopWatchingStatus: (() => void) | null = null;
 
 	onCreate(): void {
@@ -71,81 +66,71 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 	}
 
 	onRender(): void {
-		const sections = this.viewModel.playersStore.sections();
-		const all = sections.flatMap((section) => section.players);
-		const thisDevice = all.find((player) => player.isThisDevice);
-		const showGroupHeaders = sections.length > 1;
+		const players = this.viewModel.playersStore.sections().flatMap((section) => section.players);
+		const thisDevice = players.find((player) => player.isThisDevice);
+		const speakers = players.filter((player) => !player.isThisDevice);
+		const on = speakers.filter((player) => player.enabled);
+		const off = speakers.filter((player) => !player.enabled);
+		// speaker output plays from the first paired player that's on, so the card leads with
+		// that one too
+		const source = on.find((player) => player.paired) ?? on[0];
 
 		<layout style={styles.root}>
-			<scroll
-				onContentSizeChange={this.handleContentSizeChange}
-				onScroll={this.handleScroll}
-				ref={this.scrollRef}
-				style={styles.scroll}
-			>
+			<scroll style={styles.scroll}>
 				<view
 					accessibilityId='players-view'
 					accessibilityLabel='players-view'
 					style={styles.content}
 				>
 					{thisDevice && (
-						<layout style={styles.cardSlot}>
-							<PlayerCard
-								onToggle={createReusableCallback((enabled: boolean) => {
-									this.viewModel.playersStore.setEnabled(thisDevice.id, enabled);
-								})}
-								player={thisDevice}
+						<PlayerRow
+							onToggle={createReusableCallback((enabled: boolean) => {
+								this.handleToggle(thisDevice, enabled);
+							})}
+							player={thisDevice}
+						/>
+					)}
+					{source && (
+						<layout style={styles.group}>
+							<PlayerGroupCard
+								followers={on.filter((player) => player !== source)}
+								onLongPress={this.handleForgetTap}
+								onPairAgain={this.handlePairAgainTap}
+								onToggle={this.handleToggle}
+								source={source}
 							/>
 						</layout>
 					)}
-					{sections.map((section) => {
-						const players = reorderable(section.players);
-						if (players.length === 0) {
-							return null;
-						}
-
-						return (
-							<layout key={section.group} style={styles.section}>
-								{showGroupHeaders && (
-									<HomeSectionHeader
-										accessibilityId={`players-group-${section.group}`}
-										title={section.group.toUpperCase()}
-									/>
-								)}
-								<ReorderableList
-									dragScroller={this.dragAutoScroller}
-									ids={players.map((player) => player.id)}
-									onReorder={createReusableCallback((fromIndex: number, toIndex: number) => {
-										this.handleReorder(section.group, fromIndex, toIndex);
+					<view
+						accessibilityId='players-other'
+						accessibilityLabel='players-other'
+						style={styles.other}
+					>
+						<HomeSectionHeader
+							accessibilityId='players-other-heading'
+							title={Strings.playersOtherPlayers()}
+						/>
+						{off.length === 0 && (
+							<label style={styles.empty} value={Strings.playersNoOtherPlayers()} />
+						)}
+						{off.map((player, index) => (
+							<layout key={player.id} style={styles.otherRow}>
+								{index > 0 && <view style={styles.divider} />}
+								<PlayerRow
+									onLongPress={createReusableCallback(() => {
+										this.handleForgetTap(player);
 									})}
-									renderRow={createReusableCallback(
-										(index: number, handle: ReorderableRowHandle) => {
-											const player = players[index];
-											if (!player) {
-												return;
-											}
-											<layout style={styles.cardSlot}>
-												<PlayerCard
-													dragHandle={players.length > 1 ? handle : undefined}
-													onLongPress={createReusableCallback(() => {
-														this.handleForgetTap(player);
-													})}
-													onPairAgain={createReusableCallback(() => {
-														this.handlePairAgainTap(player);
-													})}
-													onToggle={createReusableCallback((enabled: boolean) => {
-														this.viewModel.playersStore.setEnabled(player.id, enabled);
-													})}
-													player={player}
-												/>
-											</layout>;
-										},
-									)}
-									rowIdentityPrefix={`player-${section.group}-`}
+									onPairAgain={createReusableCallback(() => {
+										this.handlePairAgainTap(player);
+									})}
+									onToggle={createReusableCallback((enabled: boolean) => {
+										this.handleToggle(player, enabled);
+									})}
+									player={player}
 								/>
 							</layout>
-						);
-					})}
+						))}
+					</view>
 					<Button
 						accessibilityId='players-add'
 						animationsEnabled={this.viewModel.preferences.animationsEnabled}
@@ -171,10 +156,6 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 
 	private handleAddCancel = (): void => {
 		closeSlot(this.viewModel.modalSlot);
-	};
-
-	private handleContentSizeChange = (size: ContentSizeChangeEvent): void => {
-		this.dragAutoScroller.setContentHeight(size.height);
 	};
 
 	private handleForgetCancel = (): void => {
@@ -207,27 +188,6 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 		});
 	};
 
-	// the store orders players across every group, so a drop inside one section is translated
-	// through the ids either side of it rather than by adding a section offset — groups need
-	// not occupy a contiguous run of that order
-	private handleReorder = (group: string, fromIndex: number, toIndex: number): void => {
-		const store = this.viewModel.playersStore;
-		const sections = store.sections();
-		// the indices come from the rendered list, which leaves this device out
-		const players = reorderable(sections.find((section) => section.group === group)?.players ?? []);
-		const moved = players[fromIndex];
-		const target = players[toIndex];
-		if (!moved || !target) {
-			return;
-		}
-
-		const ordered = sections.flatMap((section) => section.players);
-		store.reorder(
-			ordered.findIndex((player) => player.id === moved.id),
-			ordered.findIndex((player) => player.id === target.id),
-		);
-	};
-
 	private handlePair = (player: ProbedPlayer, code: string): Promise<Player> =>
 		this.viewModel.playersStore.pair(player, code).then((paired) => {
 			void this.provision(paired).then(this.announce);
@@ -246,8 +206,8 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 	private handleProbe = (address: string): Promise<ProbedPlayer> =>
 		this.viewModel.playersStore.probe(address);
 
-	private handleScroll = (event: ScrollEvent): void => {
-		this.dragAutoScroller.setOffset(event.y);
+	private handleToggle = (player: Player, enabled: boolean): void => {
+		this.viewModel.playersStore.setEnabled(player.id, enabled);
 	};
 
 	private async provision(player: Player): Promise<string | null> {
@@ -319,19 +279,32 @@ function provisionMessage(error: unknown, name: string): string | null {
 	}
 }
 
-function reorderable(players: Array<Player>): Array<Player> {
-	return players.filter((player) => !player.isThisDevice);
-}
-
 const styles = {
-	cardSlot: new Style<Layout>({
-		paddingBottom: theme.scale(12),
-		width: '100%',
-	}),
 	content: new Style<View>({
 		marginTop: theme.scale(12),
 		paddingLeft: theme.scale(14),
 		paddingRight: theme.scale(14),
+		width: '100%',
+	}),
+	divider: new Style<View>({
+		backgroundColor: theme.colors.separator,
+		height: 1,
+		width: '100%',
+	}),
+	empty: new Style<Label>({
+		...theme.text.sub,
+		marginTop: theme.scale(6),
+	}),
+	group: new Style<Layout>({
+		marginTop: theme.scale(12),
+		width: '100%',
+	}),
+	other: new Style<View>({
+		marginBottom: theme.scale(12),
+		marginTop: theme.scale(24),
+		width: '100%',
+	}),
+	otherRow: new Style<Layout>({
 		width: '100%',
 	}),
 	root: new Style<Layout>({
@@ -343,10 +316,6 @@ const styles = {
 		flexGrow: 1,
 		paddingBottom: theme.padding.scrollBottom,
 		paddingTop: theme.padding.scrollHeader(null),
-		width: '100%',
-	}),
-	section: new Style<Layout>({
-		marginBottom: theme.scale(24),
 		width: '100%',
 	}),
 };

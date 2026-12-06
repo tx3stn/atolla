@@ -8,24 +8,20 @@ import {
 } from 'atolla_app/src/models/Player';
 import Strings from 'atolla_app/src/Strings';
 import { theme } from 'atolla_app/src/theme';
-import { PlayerCard } from 'atolla_app/src/ui/components/PlayerCard';
-import type { ReorderableRowHandle } from 'atolla_app/src/ui/components/ReorderableList';
+import { PlayerRow } from 'atolla_app/src/ui/components/PlayerRow';
 import { componentGetElements } from 'foundation/test/util/componentGetElements';
 import { elementTypeFind } from 'foundation/test/util/elementTypeFind';
-import { ElementRef } from 'valdi_core/src/ElementRef';
 import type { IRenderedElement } from 'valdi_core/src/IRenderedElement';
 import { IRenderedElementViewClass } from 'valdi_test/test/IRenderedElementViewClass';
-import type { IComponentTestDriver } from 'valdi_test/test/JSXTestUtils';
 import { valdiIt } from 'valdi_test/test/JSXTestUtils';
-import type { TouchEvent } from 'valdi_tsx/src/GestureEvents';
-import { styleAttribute, touchEvent, touchEventWith } from '../util/testEvents';
+import { styleAttribute, touchEvent } from '../util/testEvents';
 
 const KITCHEN_SOURCE = { host: '192.168.1.42', port: 45891, receiving: true };
 
-describe('PlayerCard', () => {
+describe('PlayerRow', () => {
 	valdiIt('shows unreachable when the player did not answer', async (driver) => {
 		const component = driver.renderComponent(
-			PlayerCard,
+			PlayerRow,
 			{ onToggle: () => {}, player: makePlayer({ reachable: false }) },
 			undefined,
 		);
@@ -35,7 +31,7 @@ describe('PlayerCard', () => {
 
 	valdiIt('shows connected when nothing is wrong', async (driver) => {
 		const component = driver.renderComponent(
-			PlayerCard,
+			PlayerRow,
 			{ onToggle: () => {}, player: makePlayer() },
 			undefined,
 		);
@@ -45,7 +41,7 @@ describe('PlayerCard', () => {
 
 	valdiIt('shows playing while the player plays', async (driver) => {
 		const component = driver.renderComponent(
-			PlayerCard,
+			PlayerRow,
 			{ onToggle: () => {}, player: makePlayer({ state: PlayerStates.playing }) },
 			undefined,
 		);
@@ -55,7 +51,7 @@ describe('PlayerCard', () => {
 
 	valdiIt('shows paused while the player holds a paused queue', async (driver) => {
 		const component = driver.renderComponent(
-			PlayerCard,
+			PlayerRow,
 			{ onToggle: () => {}, player: makePlayer({ state: PlayerStates.paused }) },
 			undefined,
 		);
@@ -65,7 +61,7 @@ describe('PlayerCard', () => {
 
 	valdiIt('shows playing while audio reaches a follower', async (driver) => {
 		const component = driver.renderComponent(
-			PlayerCard,
+			PlayerRow,
 			{
 				onToggle: () => {},
 				player: makePlayer({ source: KITCHEN_SOURCE, state: PlayerStates.paused }),
@@ -79,7 +75,7 @@ describe('PlayerCard', () => {
 
 	valdiIt('shows connected while nothing reaches a follower', async (driver) => {
 		const component = driver.renderComponent(
-			PlayerCard,
+			PlayerRow,
 			{
 				onToggle: () => {},
 				player: makePlayer({
@@ -96,7 +92,7 @@ describe('PlayerCard', () => {
 
 	valdiIt('prefers unreachable over the source a follower last reported', async (driver) => {
 		const component = driver.renderComponent(
-			PlayerCard,
+			PlayerRow,
 			{
 				onToggle: () => {},
 				player: makePlayer({ reachable: false, source: KITCHEN_SOURCE }),
@@ -108,31 +104,9 @@ describe('PlayerCard', () => {
 		expect(labelValues(component)).not.toContain(Strings.playersStatusPlaying());
 	});
 
-	valdiIt('shows a phone for this device', async (driver) => {
-		const component = driver.renderComponent(
-			PlayerCard,
-			{ onToggle: () => {}, player: makePlayer({ id: 'this-device', isThisDevice: true }) },
-			undefined,
-		);
-
-		expect(imageSources(component)).toContain(res.phone);
-		expect(imageSources(component)).not.toContain(res.players);
-	});
-
-	valdiIt('shows a speaker for a player', async (driver) => {
-		const component = driver.renderComponent(
-			PlayerCard,
-			{ onToggle: () => {}, player: makePlayer() },
-			undefined,
-		);
-
-		expect(imageSources(component)).toContain(res.players);
-		expect(imageSources(component)).not.toContain(res.phone);
-	});
-
 	valdiIt('prefers unreachable over the last state it reported', async (driver) => {
 		const component = driver.renderComponent(
-			PlayerCard,
+			PlayerRow,
 			{
 				onToggle: () => {},
 				player: makePlayer({ reachable: false, state: PlayerStates.playing }),
@@ -143,20 +117,56 @@ describe('PlayerCard', () => {
 		expect(labelValues(component)).not.toContain(Strings.playersStatusPlaying());
 	});
 
-	valdiIt('shows the address of a networked player without its scheme', async (driver) => {
+	valdiIt('shows a phone for this device', async (driver) => {
 		const component = driver.renderComponent(
-			PlayerCard,
-			{ onToggle: () => {}, player: makePlayer({ baseUrl: 'http://192.168.1.42:45889' }) },
+			PlayerRow,
+			{ onToggle: () => {}, player: makePlayer({ id: 'this-device', isThisDevice: true }) },
 			undefined,
 		);
 
+		expect(imageSources(component)).toContain(res.phone);
+		expect(imageSources(component)).not.toContain(res.players);
+	});
+
+	valdiIt('shows a speaker for a player', async (driver) => {
+		const component = driver.renderComponent(
+			PlayerRow,
+			{ onToggle: () => {}, player: makePlayer() },
+			undefined,
+		);
+
+		expect(imageSources(component)).toContain(res.players);
+		expect(imageSources(component)).not.toContain(res.phone);
+	});
+
+	valdiIt('shows the status instead of the address while the player is on', async (driver) => {
+		const component = driver.renderComponent(
+			PlayerRow,
+			{ onToggle: () => {}, player: makePlayer() },
+			undefined,
+		);
+
+		expect(labelValues(component)).not.toContain('192.168.1.42:45889');
+	});
+
+	valdiIt('shows the address of a player that is off, without its scheme', async (driver) => {
+		const component = driver.renderComponent(
+			PlayerRow,
+			{ onToggle: () => {}, player: makePlayer({ enabled: false }) },
+			undefined,
+		);
+
+		expect(labelValues(component)).toContain('Kitchen');
 		expect(labelValues(component)).toContain('192.168.1.42:45889');
 	});
 
 	valdiIt('names this device instead of showing an address', async (driver) => {
 		const component = driver.renderComponent(
-			PlayerCard,
-			{ onToggle: () => {}, player: makePlayer({ baseUrl: null, isThisDevice: true }) },
+			PlayerRow,
+			{
+				onToggle: () => {},
+				player: makePlayer({ baseUrl: null, enabled: false, isThisDevice: true }),
+			},
 			undefined,
 		);
 
@@ -166,7 +176,7 @@ describe('PlayerCard', () => {
 	valdiIt('forwards a toggle with the value the switch moved to', async (driver) => {
 		let received: boolean | undefined;
 		const component = driver.renderComponent(
-			PlayerCard,
+			PlayerRow,
 			{
 				onToggle: (enabled: boolean) => {
 					received = enabled;
@@ -176,14 +186,14 @@ describe('PlayerCard', () => {
 			undefined,
 		);
 
-		elementById(component, 'player-card-kitchen-toggle')?.getAttribute('onTap')?.(touchEvent);
+		elementById(component, 'player-kitchen-toggle')?.getAttribute('onTap')?.(touchEvent);
 
 		expect(received).toBe(true);
 	});
 
 	valdiIt('marks a healthy player with the success dot', async (driver) => {
 		const component = driver.renderComponent(
-			PlayerCard,
+			PlayerRow,
 			{ onToggle: () => {}, player: makePlayer() },
 			undefined,
 		);
@@ -193,7 +203,7 @@ describe('PlayerCard', () => {
 
 	valdiIt('marks an unreachable player with the destructive dot', async (driver) => {
 		const component = driver.renderComponent(
-			PlayerCard,
+			PlayerRow,
 			{ onToggle: () => {}, player: makePlayer({ reachable: false }) },
 			undefined,
 		);
@@ -205,7 +215,7 @@ describe('PlayerCard', () => {
 		'shows not paired with the destructive dot once the speaker refuses this phone',
 		async (driver) => {
 			const component = driver.renderComponent(
-				PlayerCard,
+				PlayerRow,
 				{ onToggle: () => {}, player: makePlayer({ paired: false }) },
 				undefined,
 			);
@@ -217,7 +227,7 @@ describe('PlayerCard', () => {
 
 	valdiIt('shows not paired even while the speaker is switched off', async (driver) => {
 		const component = driver.renderComponent(
-			PlayerCard,
+			PlayerRow,
 			{ onToggle: () => {}, player: makePlayer({ enabled: false, paired: false }) },
 			undefined,
 		);
@@ -228,7 +238,7 @@ describe('PlayerCard', () => {
 	valdiIt('offers pairing again when a speaker that is not paired is tapped', async (driver) => {
 		let offered = 0;
 		const component = driver.renderComponent(
-			PlayerCard,
+			PlayerRow,
 			{
 				onPairAgain: () => {
 					offered += 1;
@@ -239,194 +249,77 @@ describe('PlayerCard', () => {
 			undefined,
 		);
 
-		card(component)?.getAttribute('onTap')?.(touchEvent);
+		row(component)?.getAttribute('onTap')?.(touchEvent);
 
 		expect(offered).toBe(1);
 	});
 
 	valdiIt('does nothing on a tap while the speaker is paired', async (driver) => {
 		const component = driver.renderComponent(
-			PlayerCard,
+			PlayerRow,
 			{ onPairAgain: () => {}, onToggle: () => {}, player: makePlayer() },
 			undefined,
 		);
 
-		expect(card(component)?.getAttribute('onTap')).toBe(undefined);
+		expect(row(component)?.getAttribute('onTap')).toBe(undefined);
 	});
 
 	valdiIt('says nothing about state while the player is switched off', async (driver) => {
 		const component = driver.renderComponent(
-			PlayerCard,
+			PlayerRow,
 			{ onToggle: () => {}, player: makePlayer({ enabled: false }) },
 			undefined,
 		);
 
-		expect(elementById(component, 'player-card-kitchen-status-dot')).toBe(undefined);
+		expect(elementById(component, 'player-kitchen-status-dot')).toBe(undefined);
 		expect(labelValues(component)).not.toContain(Strings.playersStatusConnected());
-	});
-
-	valdiIt('still names a switched-off player and gives its address', async (driver) => {
-		const component = driver.renderComponent(
-			PlayerCard,
-			{ onToggle: () => {}, player: makePlayer({ enabled: false }) },
-			undefined,
-		);
-
-		expect(labelValues(component)).toContain('Kitchen');
-		expect(labelValues(component)).toContain('192.168.1.42:45889');
 	});
 
 	valdiIt('stays silent about state when a switched-off player is unreachable', async (driver) => {
 		const component = driver.renderComponent(
-			PlayerCard,
+			PlayerRow,
 			{ onToggle: () => {}, player: makePlayer({ enabled: false, reachable: false }) },
 			undefined,
 		);
 
-		expect(elementById(component, 'player-card-kitchen-status-dot')).toBe(undefined);
+		expect(elementById(component, 'player-kitchen-status-dot')).toBe(undefined);
 		expect(labelValues(component)).not.toContain(Strings.playersStatusUnreachable());
 	});
 
-	valdiIt('shows no drag handle when the card is not reorderable', async (driver) => {
+	valdiIt('forwards a long press', async (driver) => {
+		let pressed = 0;
 		const component = driver.renderComponent(
-			PlayerCard,
-			{ onToggle: () => {}, player: makePlayer() },
-			undefined,
-		);
-
-		expect(elementById(component, 'player-card-kitchen-drag')).toBe(undefined);
-	});
-
-	valdiIt('wires the drag handle it is given', async (driver) => {
-		let touches = 0;
-		const component = driver.renderComponent(
-			PlayerCard,
+			PlayerRow,
 			{
-				dragHandle: makeHandle(() => {
-					touches += 1;
-				}),
+				onLongPress: () => {
+					pressed += 1;
+				},
 				onToggle: () => {},
 				player: makePlayer(),
 			},
 			undefined,
 		);
 
-		const handle = elementById(component, 'player-card-kitchen-drag');
-		handle?.getAttribute('onTouch')?.(touchEventWith({ state: 1 }));
+		row(component)?.getAttribute('onLongPress')?.(touchEvent);
 
-		expect(handle).toBeDefined();
-		expect(touches).toBe(1);
+		expect(pressed).toBe(1);
 	});
 
-	valdiIt('calls onLongPress once the press is held', async (driver) => {
-		jasmine.clock().install();
-		try {
-			let pressed = 0;
-			const component = renderWithLongPress(driver, () => {
-				pressed += 1;
-			});
-
-			card(component)?.getAttribute('onTouch')?.(touchEventWith({ state: 0 }));
-			jasmine.clock().tick(500);
-
-			expect(pressed).toBe(1);
-		} finally {
-			jasmine.clock().uninstall();
-		}
-	});
-
-	valdiIt('does not call onLongPress when the press is released early', async (driver) => {
-		jasmine.clock().install();
-		try {
-			let pressed = 0;
-			const component = renderWithLongPress(driver, () => {
-				pressed += 1;
-			});
-
-			card(component)?.getAttribute('onTouch')?.(touchEventWith({ state: 0 }));
-			jasmine.clock().tick(200);
-			card(component)?.getAttribute('onTouch')?.(touchEventWith({ state: 2 }));
-			jasmine.clock().tick(500);
-
-			expect(pressed).toBe(0);
-		} finally {
-			jasmine.clock().uninstall();
-		}
-	});
-
-	valdiIt('abandons the long press once the finger moves', async (driver) => {
-		jasmine.clock().install();
-		try {
-			let pressed = 0;
-			const component = renderWithLongPress(driver, () => {
-				pressed += 1;
-			});
-
-			card(component)?.getAttribute('onTouch')?.(touchEventWith({ state: 0 }));
-			jasmine.clock().tick(200);
-			card(component)?.getAttribute('onTouch')?.(
-				touchEventWith({ deltaX: 0, deltaY: 40, state: 1 }),
-			);
-			jasmine.clock().tick(500);
-
-			expect(pressed).toBe(0);
-		} finally {
-			jasmine.clock().uninstall();
-		}
-	});
-
-	valdiIt('abandons the long press when the drag handle is touched', async (driver) => {
-		jasmine.clock().install();
-		try {
-			let pressed = 0;
-			const component = driver.renderComponent(
-				PlayerCard,
-				{
-					dragHandle: makeHandle(() => {}),
-					onLongPress: () => {
-						pressed += 1;
-					},
-					onToggle: () => {},
-					player: makePlayer(),
-				},
-				undefined,
-			);
-
-			card(component)?.getAttribute('onTouch')?.(touchEventWith({ state: 0 }));
-			jasmine.clock().tick(200);
-			elementById(component, 'player-card-kitchen-drag')?.getAttribute('onTouch')?.(
-				touchEventWith({ state: 0 }),
-			);
-			jasmine.clock().tick(500);
-
-			expect(pressed).toBe(0);
-		} finally {
-			jasmine.clock().uninstall();
-		}
-	});
-
-	valdiIt('listens for no touches when nothing wants a long press', async (driver) => {
+	valdiIt('listens for no long press when nothing wants one', async (driver) => {
 		const component = driver.renderComponent(
-			PlayerCard,
+			PlayerRow,
 			{ onToggle: () => {}, player: makePlayer() },
 			undefined,
 		);
 
-		expect(card(component)?.getAttribute('onTouch')).toBe(undefined);
+		expect(row(component)?.getAttribute('onLongPress')).toBe(undefined);
 	});
 });
 
 type RenderedComponent = Parameters<typeof componentGetElements>[0];
 
-function card(component: RenderedComponent): IRenderedElement | undefined {
-	return elementById(component, 'player-card-kitchen');
-}
-
 function dotColor(component: RenderedComponent): unknown {
-	return styleAttribute(
-		elementById(component, 'player-card-kitchen-status-dot'),
-		'backgroundColor',
-	);
+	return styleAttribute(elementById(component, 'player-kitchen-status-dot'), 'backgroundColor');
 }
 
 function elementById(component: RenderedComponent, id: string): IRenderedElement | undefined {
@@ -447,24 +340,6 @@ function labelValues(component: RenderedComponent): Array<unknown> {
 	);
 }
 
-function makeHandle(onTouch: (event: TouchEvent) => void): ReorderableRowHandle {
-	return {
-		longPressDuration: 0.1,
-		onLongPress: undefined,
-		onLongPressDisabled: true,
-		onTouch,
-		ref: new ElementRef(),
-	};
-}
-
-function renderWithLongPress(driver: IComponentTestDriver, onLongPress: () => void) {
-	return driver.renderComponent(
-		PlayerCard,
-		{ onLongPress, onToggle: () => {}, player: makePlayer() },
-		undefined,
-	);
-}
-
 function makePlayer(overrides: Partial<Player> = {}): Player {
 	return {
 		assigned: null,
@@ -482,4 +357,8 @@ function makePlayer(overrides: Partial<Player> = {}): Player {
 		tier: PlayerTiers.tight,
 		...overrides,
 	};
+}
+
+function row(component: RenderedComponent): IRenderedElement | undefined {
+	return elementById(component, 'player-kitchen');
 }
