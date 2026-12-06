@@ -191,6 +191,30 @@ describe('handleCommand', () => {
 		expect(deps.playback.isPlaying).toBe(false);
 	});
 
+	it('stops following its source when it is sent a queue, before the queue starts', async () => {
+		const order: Array<string> = [];
+		const deps = {
+			...fixture(),
+			stream: {
+				join: (target: SourceTarget | null) => order.push(target === null ? 'left' : 'joined'),
+			},
+		};
+		deps.playback.subscribe(() => order.push('queued'));
+
+		await queued(deps);
+
+		expect(order[0]).toBe('left');
+		expect(order).toContain('queued');
+	});
+
+	it('keeps following its source when it refuses a queue', async () => {
+		const deps = fixture();
+
+		await send(deps, { command: 'setQueue', tracks: [{ id: 't1' }] });
+
+		expect(deps.joined).toEqual([]);
+	});
+
 	it('applies a queue command whose guard still matches', async () => {
 		const deps = fixture();
 		await queued(deps);

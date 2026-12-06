@@ -107,7 +107,10 @@ function apply(deps: CommandDeps, command: Command): boolean {
 			let applied = false;
 
 			playback.runBatched(() => {
-				applied = applyQueue(playback, command.tracks, command.trackIndex ?? 0, command.album);
+				applied = withTracks(command.tracks, (tracks) => {
+					deps.stream.join(null);
+					playQueue(playback, tracks, command.trackIndex ?? 0, command.album);
+				});
 				if (!applied) {
 					return;
 				}
@@ -147,22 +150,6 @@ function claimIfUnowned(deps: CommandDeps, userId: string | undefined): void {
 	}
 }
 
-function applyQueue(
-	playback: PlaybackStore,
-	given: unknown,
-	trackIndex: number,
-	album: unknown,
-): boolean {
-	return withTracks(given, (tracks) => {
-		if (isAlbum(album)) {
-			playback.play(tracks, album, trackIndex);
-			return;
-		}
-
-		playback.playTracks(tracks, trackIndex);
-	});
-}
-
 // A stale mirror names a position that has since moved, so a command carrying the id it expected
 // there is dropped rather than applied to whatever took its place.
 function holds(playback: PlaybackStore, index: number, trackId: string | undefined): boolean {
@@ -172,6 +159,20 @@ function holds(playback: PlaybackStore, index: number, trackId: string | undefin
 
 	log.info('dropped a command whose track had moved', { index, trackId });
 	return false;
+}
+
+function playQueue(
+	playback: PlaybackStore,
+	tracks: Array<Track>,
+	trackIndex: number,
+	album: unknown,
+): void {
+	if (isAlbum(album)) {
+		playback.play(tracks, album, trackIndex);
+		return;
+	}
+
+	playback.playTracks(tracks, trackIndex);
 }
 
 function withTracks(given: unknown, use: (tracks: Array<Track>) => void): boolean {
