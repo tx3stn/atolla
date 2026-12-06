@@ -21,6 +21,7 @@ import { PlayerRow } from '../components/PlayerRow';
 import { closeSlot, openSlot } from '../flows/ModalSlotFlow';
 import { AddPlayerModal } from '../modals/AddPlayerModal';
 import { Modal } from '../modals/Modal';
+import { SelectSourceModal } from '../modals/SelectSourceModal';
 
 export interface PlayersViewModel {
 	active: boolean;
@@ -31,6 +32,11 @@ export interface PlayersViewModel {
 	playersStore: PlayersStore;
 	preferences: Preferences;
 	toastService: ToastService;
+}
+
+interface PlayerGroup {
+	followers: Array<Player>;
+	source: Player;
 }
 
 interface PlayersViewState {
@@ -77,12 +83,8 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 	onRender(): void {
 		const players = this.viewModel.playersStore.sections().flatMap((section) => section.players);
 		const thisDevice = players.find((player) => player.isThisDevice);
-		const speakers = players.filter((player) => !player.isThisDevice);
-		const on = speakers.filter((player) => player.enabled);
-		const off = speakers.filter((player) => !player.enabled);
-		// speaker output plays from the first paired player that's on, so the card leads with
-		// that one too
-		const source = on.find((player) => player.paired) ?? on[0];
+		const off = players.filter((player) => !player.isThisDevice && !player.enabled);
+		const group = groupOf(players);
 		const nowPlaying = nowPlayingOf(this.viewModel.playbackStore, this.viewModel.paletteService);
 
 		<layout style={styles.root}>
@@ -110,16 +112,17 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 							player={thisDevice}
 						/>
 					)}
-					{source && (
+					{group && (
 						<layout style={styles.group}>
 							<PlayerGroupCard
 								accessibilityId='players-group'
-								followers={on.filter((player) => player !== source)}
+								followers={group.followers}
 								nowPlaying={nowPlaying}
 								onForget={this.handleForget}
+								onLongPress={group.followers.length > 0 ? this.handleSelectSource : undefined}
 								onPairAgain={this.handlePairAgainTap}
 								onToggle={this.handleToggle}
-								source={source}
+								source={group.source}
 							/>
 						</layout>
 					)}
@@ -246,6 +249,34 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 	private handleProbe = (address: string): Promise<ProbedPlayer> =>
 		this.viewModel.playersStore.probe(address);
 
+	private handleSelectSource = (): void => {
+		const group = groupOf(
+			this.viewModel.playersStore.sections().flatMap((section) => section.players),
+		);
+		if (group === null) {
+			return;
+		}
+
+		openSlot(this.viewModel.modalSlot, () => {
+			<SelectSourceModal
+				animationsEnabled={this.viewModel.preferences.animationsEnabled}
+				onCancel={this.handleSelectSourceCancel}
+				onPick={this.handleSelectSourcePick}
+				players={[group.source, ...group.followers]}
+				sourceId={group.source.id}
+			/>;
+		});
+	};
+
+	private handleSelectSourceCancel = (): void => {
+		closeSlot(this.viewModel.modalSlot);
+	};
+
+	private handleSelectSourcePick = (player: Player): void => {
+		closeSlot(this.viewModel.modalSlot);
+		this.viewModel.playersStore.makeSource(player.id);
+	};
+
 	private handleToggle = (player: Player, enabled: boolean): void => {
 		this.viewModel.playersStore.setEnabled(player.id, enabled);
 	};
@@ -300,6 +331,18 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 
 function artworkUrlOf(playbackStore: PlaybackStore): string | null {
 	return playbackStore.track?.albumImageUrl ?? playbackStore.album?.imageUrl ?? null;
+}
+
+// speaker output plays from the first paired player that's on, so the card leads with
+// that one too
+function groupOf(players: Array<Player>): PlayerGroup | null {
+	const on = players.filter((player) => !player.isThisDevice && player.enabled);
+	const source = on.find((player) => player.paired) ?? on[0];
+	if (source === undefined) {
+		return null;
+	}
+
+	return { followers: on.filter((player) => player !== source), source };
 }
 
 function nowPlayingOf(

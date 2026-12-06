@@ -429,6 +429,12 @@
 		"defaultMessage": "{name%s} couldn't sign in to your media server",
 		"example": "kitchen couldn't sign in to your media server"
 	},
+	"players_select_source_body": {
+		"defaultMessage": "the group plays in time with the source\npick the one with the steadiest connection\nwired is better"
+	},
+	"players_select_source_title": {
+		"defaultMessage": "SELECT SOURCE"
+	},
 	"players_status_connected": {
 		"defaultMessage": "connected"
 	},

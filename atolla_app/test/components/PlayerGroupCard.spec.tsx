@@ -71,6 +71,26 @@ describe('PlayerGroupCard', () => {
 		);
 	});
 
+	valdiIt('forwards a long press anywhere on the card', async (driver) => {
+		let pressed = 0;
+		const component = render(driver, {
+			onLongPress: () => {
+				pressed += 1;
+			},
+			source: makePlayer('kitchen'),
+		});
+
+		elementById(component, 'players-group')?.getAttribute('onLongPress')?.(touchEvent);
+
+		expect(pressed).toBe(1);
+	});
+
+	valdiIt('listens for no long press when nothing wants one', async (driver) => {
+		const component = render(driver, { source: makePlayer('kitchen') });
+
+		expect(elementById(component, 'players-group')?.getAttribute('onLongPress')).toBe(undefined);
+	});
+
 	valdiIt('cannot swipe the source away when nothing forgets it', async (driver) => {
 		const component = render(driver, { onForget: undefined, source: makePlayer('kitchen') });
 

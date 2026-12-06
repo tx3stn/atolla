@@ -180,6 +180,19 @@ export class PlayersStore {
 		return this.thisDeviceEnabled;
 	}
 
+	makeSource(id: string): void {
+		const ordered = this.orderedPlayers();
+		const from = ordered.findIndex((player) => player.id === id);
+		const to = ordered.findIndex(
+			(player) => !player.isThisDevice && player.enabled && player.paired,
+		);
+		if (from < 0 || to < 0) {
+			return;
+		}
+
+		this.reorder(from, to);
+	}
+
 	markNotPaired(id: string): void {
 		this.updateStatus(id, { paired: false });
 	}

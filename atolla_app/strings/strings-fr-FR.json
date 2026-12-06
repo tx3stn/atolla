@@ -429,6 +429,12 @@
 		"defaultMessage": "{name%s} n'a pas pu se connecter à votre serveur multimédia",
 		"example": "cuisine n'a pas pu se connecter à votre serveur multimédia"
 	},
+	"players_select_source_body": {
+		"defaultMessage": "le groupe joue en même temps que la source\nchoisissez celui qui a la connexion la plus stable\nle filaire est préférable"
+	},
+	"players_select_source_title": {
+		"defaultMessage": "SÉLECTIONNER LA SOURCE"
+	},
 	"players_status_connected": {
 		"defaultMessage": "connecté"
 	},

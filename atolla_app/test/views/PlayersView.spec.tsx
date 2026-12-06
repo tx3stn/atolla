@@ -544,6 +544,53 @@ describe('PlayersView', () => {
 		expect(accessibilityIds(component)).not.toContain('players-forget-confirm-btn');
 	});
 
+	valdiIt('opens the source picker from a long press on the group', async (driver) => {
+		const component = renderWithModals(
+			driver,
+			new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] }),
+		);
+
+		elementById(component, 'players-group')?.getAttribute('onLongPress')?.(touchEvent);
+
+		expect(accessibilityIds(component)).toContain('select-source-modal');
+	});
+
+	valdiIt('makes the picked player the source', async (driver) => {
+		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
+		const component = renderWithModals(driver, store);
+
+		elementById(component, 'players-group')?.getAttribute('onLongPress')?.(touchEvent);
+		elementById(component, 'select-source-b')?.getAttribute('onTap')?.(touchEvent);
+
+		expect(playerIdsWithin(component, 'players-group')).toEqual(['player-b', 'player-a']);
+		expect(accessibilityIds(component)).not.toContain('select-source-modal');
+	});
+
+	valdiIt('keeps the source when the picker is cancelled', async (driver) => {
+		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
+		const component = renderWithModals(driver, store);
+
+		elementById(component, 'players-group')?.getAttribute('onLongPress')?.(touchEvent);
+		elementById(component, 'select-source-cancel-btn')?.getAttribute('onTap')?.(touchEvent);
+
+		expect(playerIdsWithin(component, 'players-group')).toEqual(['player-a', 'player-b']);
+		expect(accessibilityIds(component)).not.toContain('select-source-modal');
+	});
+
+	valdiIt('offers no picker while one player is on', async (driver) => {
+		const component = render(driver, new PlayersStore({ seed: [makePlayer('a')] }));
+
+		expect(elementById(component, 'players-group')?.getAttribute('onLongPress')).toBe(undefined);
+	});
+
+	valdiIt("offers no picker on this device's card", async (driver) => {
+		const component = render(driver, new PlayersStore({ seed: [] }));
+
+		expect(elementById(component, 'players-this-device')?.getAttribute('onLongPress')).toBe(
+			undefined,
+		);
+	});
+
 	valdiIt('will not swipe this device away while it is off', async (driver) => {
 		const store = new PlayersStore({ seed: [] });
 		store.setEnabled('this-device', false);

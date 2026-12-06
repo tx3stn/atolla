@@ -5,6 +5,7 @@ import type { ImageView, Label, Layout, View } from 'valdi_tsx/src/NativeTemplat
 import type { Palette } from '../../models/Color';
 import type { Player } from '../../models/Player';
 import { paletteDefaults, theme, withAlpha } from '../../theme';
+import { hapticFeedback } from '../../utils/Haptics';
 import { iconFor, PlayerRow } from './PlayerRow';
 import { PlayerStatus } from './PlayerStatus';
 import { SwipeToRemove } from './SwipeToRemove';
@@ -23,6 +24,7 @@ export interface PlayerGroupCardViewModel {
 	followers: Array<Player>;
 	nowPlaying: NowPlaying | null;
 	onForget?: (player: Player) => void;
+	onLongPress?: () => void;
 	onPairAgain: (player: Player) => void;
 	onToggle: (player: Player, enabled: boolean) => void;
 	source: Player;
@@ -45,6 +47,7 @@ export class PlayerGroupCard extends Component<PlayerGroupCardViewModel> {
 			accessibilityId={accessibilityId}
 			accessibilityLabel={accessibilityId}
 			backgroundColor={surface}
+			onLongPress={this.viewModel.onLongPress ? this.handleLongPress : undefined}
 			style={styles.card}
 		>
 			{artwork && <image objectFit='cover' src={artwork} style={styles.backdrop} />}
@@ -142,6 +145,11 @@ export class PlayerGroupCard extends Component<PlayerGroupCardViewModel> {
 
 	private handleLeadToggle = (enabled: boolean): void => {
 		this.viewModel.onToggle(this.viewModel.source, enabled);
+	};
+
+	private handleLongPress = (): void => {
+		hapticFeedback();
+		this.viewModel.onLongPress?.();
 	};
 }
 

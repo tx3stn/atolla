@@ -476,6 +476,61 @@ describe('PlayersStore reorder', () => {
 	});
 });
 
+describe('PlayersStore makeSource', () => {
+	it('moves a player ahead of the current source', () => {
+		const store = new PlayersStore({
+			seed: [makePlayer('a'), makePlayer('b'), makePlayer('c')],
+		});
+
+		store.makeSource('c');
+
+		expect(store.enabledSpeakers().map((player) => player.id)).toEqual(['c', 'a', 'b']);
+	});
+
+	it('leaves the players that are off where they are', () => {
+		const store = new PlayersStore({
+			seed: [makePlayer('a', { enabled: false }), makePlayer('b'), makePlayer('c')],
+		});
+
+		store.makeSource('c');
+
+		expect(ids(store)).toEqual(['this-device', 'a', 'c', 'b']);
+	});
+
+	it('moves ahead of the first paired player, which is the one that leads', () => {
+		const store = new PlayersStore({
+			seed: [makePlayer('a', { paired: false }), makePlayer('b'), makePlayer('c')],
+		});
+
+		store.makeSource('c');
+
+		expect(ids(store)).toEqual(['this-device', 'a', 'c', 'b']);
+	});
+
+	it('changes nothing when the player already leads', () => {
+		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
+		let notifications = 0;
+		store.subscribe(() => {
+			notifications += 1;
+		});
+
+		store.makeSource('a');
+
+		expect(ids(store)).toEqual(['this-device', 'a', 'b']);
+		expect(notifications).toBe(0);
+	});
+
+	it('remembers the new order', async () => {
+		const keyValueStore = new InMemoryKeyValueStore();
+		new PlayersStore({
+			seed: [makePlayer('a'), makePlayer('b')],
+			store: keyValueStore,
+		}).makeSource('b');
+
+		expect(await keyValueStore.fetchString(PLAYERS_ORDER_KEY)).toContain('"order":["b","a"]');
+	});
+});
+
 describe('PlayersStore persisted order', () => {
 	it('restores a saved order on reload', async () => {
 		const keyValueStore = new InMemoryKeyValueStore();
