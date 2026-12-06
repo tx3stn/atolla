@@ -1,4 +1,4 @@
-import { copyFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { access, mkdir } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 
@@ -20,6 +20,8 @@ const sourceSvgPath = resolve(process.cwd(), 'atolla_app/res/logo.svg');
 // alongside the released app; its icon swaps the waveform cutout for "DEV" so the
 // two are distinguishable on the home screen. See atolla_app/res/logo-dev.svg.
 const devSourceSvgPath = resolve(process.cwd(), 'atolla_app/res/logo-dev.svg');
+const inAppSizeAttributes = 'height="41" viewBox="92 25 880 880" width="41"';
+const liquidGlassSizeAttributes = 'height="880" viewBox="92 25 880 880" width="880"';
 const androidIconPaddingRatio = 0.28;
 const iosIconPaddingRatio = 0.12;
 const defaultIconPaddingRatio = 0.01;
@@ -368,10 +370,14 @@ async function main(): Promise<void> {
 	await generateIcons(tasks);
 
 	if (selectedPlatforms.has('ios')) {
-		console.log('Copying svg to ios liquid glass directory...');
+		console.log('Writing svg to ios liquid glass directory...');
 		const iosLiquidGlassSvg = 'atolla_app/native/ios/Assets.xcassets/AppIcon.icon/Assets/logo.svg';
+		const svg = readFileSync(sourceSvgPath, 'utf8');
+		if (!svg.includes(inAppSizeAttributes)) {
+			throw new Error(`${sourceSvgPath} no longer declares ${inAppSizeAttributes}`);
+		}
 		await mkdir(dirname(iosLiquidGlassSvg), { recursive: true });
-		copyFileSync('atolla_app/res/logo.svg', iosLiquidGlassSvg);
+		writeFileSync(iosLiquidGlassSvg, svg.replace(inAppSizeAttributes, liquidGlassSizeAttributes));
 	}
 
 	console.log(`Icon generation complete: ${tasks.length} files OK`);
