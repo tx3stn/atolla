@@ -20,6 +20,7 @@ const router = @import("router.zig");
 const sealed_body = @import("sealed_body.zig");
 const socket_reader = @import("socket_reader.zig");
 const state = @import("state.zig");
+const stream_key = @import("stream_key.zig");
 const wire_crypto = @import("wire_crypto");
 
 /// `std.http.Server` caps the head at the reader buffer's size, so this is the header limit and
@@ -74,6 +75,7 @@ pub const Options = struct {
     handler_timeout_ms: u64 = 28_000,
     handler: bridge.Handler = .{},
     media: ?*media_store.Store = null,
+    stream_key: *stream_key.StreamKey = &stream_key.shared,
 };
 
 pub const ListenError = net.IpAddress.ListenError;
@@ -357,7 +359,7 @@ pub const Server = struct {
                     if (route == .driver) return self.serveDriver(request, &verified_request.?.controller);
                     if (route == .media_server) return self.serveMediaServer(request, target, body, verified_request.?);
                     if (route == .cache_window) return self.serveCacheWindow(request, target, body);
-                    if (route == .stream_key) return self.serveStreamKey(request, target, body, verified_request.?);
+                    if (route == .stream_key) return self.serveStreamKey(request, verified_request.?);
 
                     if (route == .state) {
                         _ = state.since(target) catch {
@@ -537,9 +539,15 @@ pub const Server = struct {
     }
 
     fn serveDriver(self: *Server, request: *std.http.Server.Request, controller: *const credentials.Controller) !u16 {
+        const key = stream_key.make(self.io) catch |err| {
+            log.warn(log_name, "could not make a stream key {f}", .{log.fields(.{ .err = @errorName(err) })});
+            return problem.response(request, problem.internal, .{});
+        };
+
         const change = self.driver.takeOver(self.io, controller);
         defer change.release(self.io);
 
+        self.options.stream_key.replace(self.io, key);
         self.tellDriver(controller);
 
         try request.respond("", .{ .status = .no_content, .transfer_encoding = .none });
@@ -715,13 +723,11 @@ pub const Server = struct {
         return 200;
     }
 
-    fn serveStreamKey(
-        self: *Server,
-        request: *std.http.Server.Request,
-        target: []const u8,
-        body: []const u8,
-        verified: credentials.Verified,
-    ) !u16 {
+    fn serveStreamKey(self: *Server, request: *std.http.Server.Request, verified: credentials.Verified) !u16 {
+        const key = self.options.stream_key.get(self.io) orelse {
+            return problem.response(request, problem.unavailable, .{});
+        };
+
         var ad_buffer: [64]u8 = undefined;
         const ad = std.mem.print(
             &ad_buffer,
@@ -729,7 +735,10 @@ pub const Server = struct {
             .{&std.fmt.bytesToHex(verified.signature.nonce, .lower)},
         ) catch unreachable;
 
-        return self.crossBridge(request, .stream_key, target, body, .{ .ad = ad, .token = verified.token });
+        var answer_buffer: [max_sealed_answer_bytes]u8 = undefined;
+        const answer = std.mem.print(&answer_buffer, "{f}", .{std.json.fmt(.{ .key = &key }, .{})}) catch unreachable;
+
+        return self.respondSealed(request, 200, answer, .{ .ad = ad, .token = verified.token });
     }
 
     fn takeConnection(self: *Server, peer: admission.Peer) admission.Taken {
@@ -2520,12 +2529,15 @@ test "http_server: withholds the confirmation when the record cannot be written"
     try testing.expect(!try confirmed.contains("\"confirmation\""));
 }
 
-test "http_server: seals the stream key answer so only the request that asked can open it" {
-    const stream_key_answer = "{\"key\":\"3e9d1f7a5c0b8246e1d3f5a7c9b0e2d4f6a8c1e3b5d7f9a0c2e4b6d8f1a3c5e7\"}";
-    var stub: StubHandler = .{ .status = 200, .body = stream_key_answer };
+const serving_key = "3e9d1f7a5c0b8246e1d3f5a7c9b0e2d4f6a8c1e3b5d7f9a0c2e4b6d8f1a3c5e7";
+
+test "http_server: answers the stream key itself, sealed so only the request that asked can open it" {
+    const stream_key_answer = "{\"key\":\"" ++ serving_key ++ "\"}";
+    var stub: StubHandler = .{ .status = 204, .body = "", .seen_len = never_dispatched };
+    var key: stream_key.StreamKey = .{ .key = serving_key.* };
 
     var server: Server = undefined;
-    try testServer(&server, .{ .handler = stub.handler(), .head_timeout_ms = 1_000 });
+    try testServer(&server, .{ .handler = stub.handler(), .head_timeout_ms = 1_000, .stream_key = &key });
     defer server.deinit();
 
     var harness = try Harness.start(&server);
@@ -2568,6 +2580,28 @@ test "http_server: seals the stream key answer so only the request that asked ca
         try std.mem.print(&ad, "GET /stream-key {s}", .{&std.fmt.bytesToHex(other_nonce, .lower)}),
         test_token.*,
     ));
+    try testing.expectEqual(never_dispatched, stub.seen_len);
+}
+
+test "http_server: answers 503 for the stream key while the player isn't streaming" {
+    var stub: StubHandler = .{ .status = 204, .body = "" };
+    var key: stream_key.StreamKey = .{};
+
+    var server: Server = undefined;
+    try testServer(&server, .{ .handler = stub.handler(), .head_timeout_ms = 1_000, .stream_key = &key });
+    defer server.deinit();
+
+    var harness = try Harness.start(&server);
+    defer harness.stop();
+
+    const connection = try Connection.open(server.port());
+    defer connection.close();
+
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(signedRequest(&request, &server, "GET", "/stream-key", ""));
+
+    try testing.expect(try connection.contains("HTTP/1.1 503 "));
+    try testing.expect(try connection.contains("\"code\":\"unavailable\""));
 }
 
 test "http_server: refuses to confirm a pairing it never started, without crossing" {
@@ -3293,6 +3327,27 @@ test "http_server: hands the player to a controller that takes it over, and tell
     try testing.expectEqualStrings(phone_driver_record, stub.driver_seen[0..stub.driver_seen_len]);
     try testing.expectEqual(never_dispatched, stub.seen_len);
     try testing.expect(server.driver.check(testIo(), &lounge_tablet) == .in_use);
+}
+
+test "http_server: gives the player a new stream key when it's taken over" {
+    var stub: StubHandler = .{ .status = 204, .body = "" };
+    var key: stream_key.StreamKey = .{ .key = serving_key.* };
+
+    var server: Server = undefined;
+    try testServer(&server, .{ .handler = stub.handler(), .head_timeout_ms = 1_000, .stream_key = &key });
+    defer server.deinit();
+
+    var harness = try Harness.start(&server);
+    defer harness.stop();
+
+    const connection = try Connection.open(server.port());
+    defer connection.close();
+
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(signedRequest(&request, &server, "PUT", "/driver", ""));
+
+    try testing.expectEqual(204, try connection.status());
+    try testing.expect(!std.mem.eql(u8, serving_key, &key.get(testIo()).?));
 }
 
 test "http_server: refuses the stream key to a controller that isn't driving the player" {

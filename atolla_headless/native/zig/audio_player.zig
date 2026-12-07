@@ -8,6 +8,7 @@ const gst_net = @import("gst_net.zig");
 const log = @import("log.zig");
 const media_store = @import("media_store.zig");
 const socket_reader = @import("socket_reader.zig");
+const stream_key = @import("stream_key.zig");
 const wav = @import("wav.zig");
 
 pub const max_track_id_bytes = media_store.max_track_id_bytes;
@@ -379,7 +380,7 @@ pub const Player = struct {
         return sought;
     }
 
-    pub fn serve(self: *Player, address: *const std.Io.net.IpAddress, clock_port: u16, key: audio_wire.Key) !u16 {
+    pub fn serve(self: *Player, address: *const std.Io.net.IpAddress, clock_port: u16, key: *stream_key.StreamKey) !u16 {
         if (self.listener != null) return error.AlreadyServing;
 
         self.listener = @as(audio_stream.Listener, undefined);
@@ -589,14 +590,20 @@ export fn atolla_audio_provide_clock(bind_address: [*:0]const u8, port: u16) boo
     return hosted.started and hosted.clock.provide(std.mem.span(bind_address), port) != null;
 }
 
-export fn atolla_audio_serve_stream(bind_address: [*:0]const u8, port: u16, key: [*:0]const u8) bool {
+export fn atolla_audio_serve_stream(bind_address: [*:0]const u8, port: u16) bool {
     if (!hosted.started) return false;
 
     const provider = hosted.clock.provider orelse return false;
     const address = std.Io.net.IpAddress.parse(std.mem.span(bind_address), port) catch return false;
-    const stream_key = credentials.parseToken(std.mem.span(key)) orelse return false;
+    const key = stream_key.make(io_context()) catch |err| {
+        log.warn("audio", "could not make a stream key: {s}", .{@errorName(err)});
 
-    _ = hosted.player.serve(&address, @intCast(hosted.clock.net.portOf(provider)), stream_key) catch |err| {
+        return false;
+    };
+
+    stream_key.shared.set(io_context(), key);
+
+    _ = hosted.player.serve(&address, @intCast(hosted.clock.net.portOf(provider)), &stream_key.shared) catch |err| {
         log.warn("audio", "could not serve the stream: {s}", .{@errorName(err)});
 
         return false;
@@ -615,9 +622,9 @@ export fn atolla_audio_join_source(host: [*:0]const u8, port: u16, key: [*:0]con
         return true;
     }
 
-    const stream_key = credentials.parseToken(std.mem.span(key)) orelse return false;
+    const source_key = credentials.parseToken(std.mem.span(key)) orelse return false;
 
-    hosted.player.join(named, port, stream_key) catch |err| {
+    hosted.player.join(named, port, source_key) catch |err| {
         log.warn("audio", "could not join the source: {s}", .{@errorName(err)});
 
         return false;
@@ -718,6 +725,8 @@ const test_latency_ns = 100 * std.time.ns_per_ms;
 const long_latency_ns = gst.second;
 
 const test_stream_key: audio_wire.Key = @splat('a');
+
+var test_source_key: stream_key.StreamKey = .{ .key = test_stream_key };
 
 fn silentPlayer(runtime: *gst.Gst, player: *Player) !void {
     const clock = try startedClock(runtime);
@@ -1031,7 +1040,7 @@ fn servingSource(runtime: *gst.Gst, source: *Player, latency_ns: u64) !u16 {
 
     const loopback: std.Io.net.IpAddress = .{ .ip4 = .loopback(0) };
 
-    return source.serve(&loopback, clock_port, test_stream_key);
+    return source.serve(&loopback, clock_port, &test_source_key);
 }
 
 fn untilFollowing(player: *const Player) !void {

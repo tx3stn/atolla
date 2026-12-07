@@ -11,7 +11,7 @@ export interface SourceTarget {
 
 export interface AudioStream {
 	join: (target: SourceTarget | null) => void;
-	serve: (bindAddress: string, port: number, key: string) => boolean;
+	serve: (bindAddress: string, port: number) => boolean;
 	served: () => number | null;
 	source: () => MemberSource | undefined;
 	tick: () => void;
@@ -49,8 +49,8 @@ export function makeAudioStream({ audio, version }: AudioStreamDeps): AudioStrea
 			receiving = audio.receiving();
 			version.bump();
 		},
-		serve: (bindAddress, port, key) => {
-			served = audio.serveStream(bindAddress, port, key) ? port : null;
+		serve: (bindAddress, port) => {
+			served = audio.serveStream(bindAddress, port) ? port : null;
 
 			return served !== null;
 		},

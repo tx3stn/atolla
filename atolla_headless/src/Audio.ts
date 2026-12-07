@@ -16,7 +16,7 @@ export interface AudioEngine {
 	provideClock: (bindAddress: string, port: number) => boolean;
 	receiving: () => boolean;
 	seekToMs: (positionMs: number) => boolean;
-	serveStream: (bindAddress: string, port: number, key: string) => boolean;
+	serveStream: (bindAddress: string, port: number) => boolean;
 	setPlaying: (playing: boolean) => void;
 	start: (device: string, streamLatencyMs: number) => boolean;
 }

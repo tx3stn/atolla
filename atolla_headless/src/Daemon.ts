@@ -22,12 +22,9 @@ import { mediaCacheBytes, mediaDir, type PlayerConfig, secretsDir, stateDir } fr
 import { makePlayerDriver } from './PlayerDriver';
 import type { PlayerIdentity } from './PlayerIdentity';
 import { makeQueueOwner } from './QueueOwner';
-import { type RandomBytes, randomHex } from './Random';
 import { attachServer } from './Server';
 import { makeSourceResolver } from './SourceResolver';
 import { makeStateVersion, playbackSignature } from './StateVersion';
-
-const STREAM_KEY_BYTES = 32;
 
 export interface DaemonDeps {
 	audio: AudioEngine;
@@ -39,7 +36,6 @@ export interface DaemonDeps {
 	logLevel: LogLevel;
 	makeHttpClient: MakeHttpClient;
 	now: () => number;
-	randomBytes: RandomBytes;
 }
 
 export function filterLogWriter(minimum: LogLevel, write: LogWriter): LogWriter {
@@ -84,7 +80,6 @@ export async function startDaemon(deps: DaemonDeps): Promise<number> {
 	});
 
 	const stream = makeAudioStream({ audio: deps.audio, version });
-	const streamKey = randomHex(deps.randomBytes, STREAM_KEY_BYTES);
 
 	if (deps.audio.start(deps.config.audioDevice, deps.config.streamLatencyMs)) {
 		audioPlayer.start();
@@ -101,7 +96,7 @@ export async function startDaemon(deps: DaemonDeps): Promise<number> {
 		}
 
 		setInterval(stream.tick, POLL_INTERVAL_MS);
-		if (stream.serve(deps.config.bindAddress, deps.config.audioPort, streamKey)) {
+		if (stream.serve(deps.config.bindAddress, deps.config.audioPort)) {
 			log.info('streaming audio', { port: deps.config.audioPort });
 		} else {
 			log.warn('audio stream unavailable', { port: deps.config.audioPort });
@@ -188,7 +183,6 @@ export async function startDaemon(deps: DaemonDeps): Promise<number> {
 			stream,
 			version,
 		},
-		streamKey,
 	});
 	log.info('listening', {
 		host: deps.config.bindAddress,

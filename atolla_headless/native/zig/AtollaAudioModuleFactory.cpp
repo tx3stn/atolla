@@ -180,7 +180,6 @@ public:
                                  const Valdi::StringBox bindAddress =
                                      callContext.getParameterAsString(0);
                                  const double port = callContext.getParameterAsDouble(1);
-                                 const Valdi::StringBox key = callContext.getParameterAsString(2);
                                  if (!callContext.getExceptionTracker()) {
                                      return Valdi::Value::undefined();
                                  }
@@ -190,10 +189,9 @@ public:
                                  }
 
                                  const std::string copied(bindAddress.toStringView());
-                                 const std::string copiedKey(key.toStringView());
 
                                  return Valdi::Value(atolla_audio_serve_stream(
-                                     copied.c_str(), static_cast<uint16_t>(port), copiedKey.c_str()));
+                                     copied.c_str(), static_cast<uint16_t>(port)));
                              })))
             .setMapValue("atollaAudioJoinSource",
                          Valdi::Value(Valdi::makeShared<Valdi::ValueFunctionWithCallable>(

@@ -12,6 +12,7 @@ zig_binary(
     srcs = [
         "admission.zig",
         "api_version.zig",
+        "audio_wire.zig",
         "bridge.zig",
         "cache_window.zig",
         "command.zig",
@@ -33,6 +34,7 @@ zig_binary(
         "sealed_body.zig",
         "socket_reader.zig",
         "state.zig",
+        "stream_key.zig",
     ],
     main = "dev_serve.zig",
     zigopts = ["-lc"],
@@ -76,6 +78,7 @@ zig_static_library(
         "sealed_body.zig",
         "socket_reader.zig",
         "state.zig",
+        "stream_key.zig",
         "wav.zig",
     ],
     main = "atolla_headless.zig",

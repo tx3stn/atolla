@@ -56,7 +56,6 @@ export const CmdRun = {
 			logLevel,
 			makeHttpClient,
 			now: Date.now,
-			randomBytes,
 		});
 	},
 } satisfies Cmd;

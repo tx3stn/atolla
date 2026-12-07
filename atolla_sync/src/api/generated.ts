@@ -189,6 +189,10 @@ export interface paths {
          *     sends it when the user switches the player on. If the player is playing for another
          *     controller, it asks the user first.
          *
+         *     Each takeover gives a streaming player a new stream key. The next time the player sends
+         *     audio, it drops every member that joined with the old key, so a group the previous driver
+         *     set up goes quiet instead of playing what the new driver chose.
+         *
          *     The player keeps its driver in memory, so a restart forgets it. `GET /state` names the
          *     driver. The request has no body.
          */
@@ -243,8 +247,9 @@ export interface paths {
          * The key a member presents to join this player's audio stream.
          * @description A controller fetches it from the player it picked as a group's source and hands it to each
          *     member in `joinSource`. The source streams only to a member that presents it, so a device
-         *     that only reaches the audio port hears nothing. The player makes a new key each time it
-         *     starts, so a controller fetches it again after a restart.
+         *     that only reaches the audio port hears nothing. The player makes a new key when it starts
+         *     and again each time it's taken over, so a controller fetches the key again after either. A
+         *     player that isn't streaming has no key.
          *
          *     Only the controller driving the player can fetch it. See `PUT /driver`.
          *
@@ -1447,6 +1452,36 @@ export interface components {
             };
         };
         /**
+         * @description The player couldn't get the random bytes for a new stream key. Nothing changed, so the
+         *     previous driver still drives the player.
+         */
+        TakeOverFailed: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The player couldn't get the random bytes to seal the answer. */
+        StreamKeyFailed: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The player isn't streaming audio, so it has no stream key. */
+        NotStreaming: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /**
          * @description The media server says the token isn't valid for the `userId` the push names. The player
          *     checks, because the controller asserts the account and a wrong one would otherwise go
          *     unnoticed. A token Jellyfin has since signed out, because a newer one was minted for the
@@ -1654,6 +1689,9 @@ export type ResponseNotFound = components['responses']['NotFound'];
 export type ResponseMethodNotAllowed = components['responses']['MethodNotAllowed'];
 export type ResponseMediaServerIdMismatch = components['responses']['MediaServerIdMismatch'];
 export type ResponsePlayerTaken = components['responses']['PlayerTaken'];
+export type ResponseTakeOverFailed = components['responses']['TakeOverFailed'];
+export type ResponseStreamKeyFailed = components['responses']['StreamKeyFailed'];
+export type ResponseNotStreaming = components['responses']['NotStreaming'];
 export type ResponseMediaServerUserMismatch = components['responses']['MediaServerUserMismatch'];
 export type ResponseLengthRequired = components['responses']['LengthRequired'];
 export type ResponseBodyTooLarge = components['responses']['BodyTooLarge'];
@@ -1952,6 +1990,7 @@ export interface operations {
             411: components["responses"]["LengthRequired"];
             413: components["responses"]["BodyTooLarge"];
             417: components["responses"]["ExpectationFailed"];
+            500: components["responses"]["TakeOverFailed"];
         };
     };
     getState: {
@@ -2099,9 +2138,8 @@ export interface operations {
             411: components["responses"]["LengthRequired"];
             413: components["responses"]["BodyTooLarge"];
             417: components["responses"]["ExpectationFailed"];
-            500: components["responses"]["HandlerFailed"];
-            503: components["responses"]["Unavailable"];
-            504: components["responses"]["HandlerTimeout"];
+            500: components["responses"]["StreamKeyFailed"];
+            503: components["responses"]["NotStreaming"];
         };
     };
     putCacheWindow: {

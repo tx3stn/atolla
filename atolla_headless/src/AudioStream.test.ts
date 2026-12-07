@@ -104,7 +104,7 @@ describe('makeAudioStream', () => {
 		const { audio, stream } = fixture();
 		audio.listening = false;
 
-		stream.serve('0.0.0.0', 45891, KITCHEN.key);
+		stream.serve('0.0.0.0', 45891);
 
 		expect(stream.served()).toBeNull();
 	});

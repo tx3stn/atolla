@@ -370,8 +370,6 @@ paths:
     put:
       operationId: takeOver
       tags: [control]
-      x-lint-ignore:
-        - owasp-define-error-responses-500
       summary: Make the signing controller the player's driver.
       description: |
         One controller drives a player at a time. Only the driver can send commands, cache windows,
@@ -383,6 +381,10 @@ paths:
         carries on. After that, a controller takes the player over with this request. A controller
         sends it when the user switches the player on. If the player is playing for another
         controller, it asks the user first.
+
+        Each takeover gives a streaming player a new stream key. The next time the player sends
+        audio, it drops every member that joined with the old key, so a group the previous driver
+        set up goes quiet instead of playing what the new driver chose.
 
         The player keeps its driver in memory, so a restart forgets it. `GET /state` names the
         driver. The request has no body.
@@ -401,6 +403,8 @@ paths:
           $ref: '#/components/responses/BodyTooLarge'
         '417':
           $ref: '#/components/responses/ExpectationFailed'
+        '500':
+          $ref: '#/components/responses/TakeOverFailed'
 
   /state:
     get:
@@ -507,8 +511,9 @@ paths:
       description: |
         A controller fetches it from the player it picked as a group's source and hands it to each
         member in `joinSource`. The source streams only to a member that presents it, so a device
-        that only reaches the audio port hears nothing. The player makes a new key each time it
-        starts, so a controller fetches it again after a restart.
+        that only reaches the audio port hears nothing. The player makes a new key when it starts
+        and again each time it's taken over, so a controller fetches the key again after either. A
+        player that isn't streaming has no key.
 
         Only the controller driving the player can fetch it. See `PUT /driver`.
 
@@ -538,11 +543,9 @@ paths:
         '417':
           $ref: '#/components/responses/ExpectationFailed'
         '500':
-          $ref: '#/components/responses/HandlerFailed'
+          $ref: '#/components/responses/StreamKeyFailed'
         '503':
-          $ref: '#/components/responses/Unavailable'
-        '504':
-          $ref: '#/components/responses/HandlerTimeout'
+          $ref: '#/components/responses/NotStreaming'
 
   /media:
     put:
@@ -1966,6 +1969,12 @@ components:
         code: unavailable
         status: 503
         title: unavailable
+    notStreaming:
+      description: The player isn't streaming audio.
+      value:
+        code: unavailable
+        status: 503
+        title: unavailable
     busy:
       description: The connection cap was reached, so the request was refused unread.
       value:
@@ -2282,6 +2291,38 @@ components:
           examples:
             playerTaken:
               $ref: '#/components/examples/playerTaken'
+
+    TakeOverFailed:
+      description: |
+        The player couldn't get the random bytes for a new stream key. Nothing changed, so the
+        previous driver still drives the player.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            internalError:
+              $ref: '#/components/examples/internalError'
+
+    StreamKeyFailed:
+      description: The player couldn't get the random bytes to seal the answer.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            internalError:
+              $ref: '#/components/examples/internalError'
+
+    NotStreaming:
+      description: The player isn't streaming audio, so it has no stream key.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            notStreaming:
+              $ref: '#/components/examples/notStreaming'
 
     MediaServerUserMismatch:
       description: |

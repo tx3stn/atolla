@@ -14,8 +14,6 @@ const PAIR_CONFIRM_BODY = JSON.stringify({
 	token: '7c1e5a9b3d8f204617ca0be9352d8f7461a0c3d95e28b7f4016cad3928bf5e7d',
 });
 
-const STREAM_KEY = '3e9d1f7a5c0b8246e1d3f5a7c9b0e2d4f6a8c1e3b5d7f9a0c2e4b6d8f1a3c5e7';
-
 const verifyingTransports: MediaServerTransports = {
 	forUser: () => null,
 	verify: () => Promise.resolve(VerifyOutcomes.verified),
@@ -49,7 +47,6 @@ function deps(): ServerDeps {
 			stream: { source: () => undefined },
 			version: makeStateVersion(),
 		},
-		streamKey: STREAM_KEY,
 	};
 }
 
@@ -100,19 +97,6 @@ describe('attachServer', () => {
 		await settled();
 
 		expect(answers).toEqual([{ body: '', requestId: 7, status: 204 }]);
-	});
-
-	it('answers the key its audio stream admits members with', async () => {
-		const answers: Array<{ body: string; requestId: number; status: number }> = [];
-		const { dispatch, httpServer } = fakeHttpServer(answers);
-
-		attachServer(httpServer, deps());
-		dispatch(11, ROUTE.streamKey, '/stream-key', '');
-		await settled();
-
-		expect(answers).toEqual([
-			{ body: JSON.stringify({ key: STREAM_KEY }), requestId: 11, status: 200 },
-		]);
 	});
 
 	it('hands the window a controller puts to the fetch list', async () => {

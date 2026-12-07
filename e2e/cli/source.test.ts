@@ -23,8 +23,11 @@ const HI_RES: Track = { duration: 6, id: 'hi-res', name: 'hi-res' };
 
 const STREAM_LATENCY_MS = 3000;
 
+const TABLET = { controllerId: 'tablet-1', controllerName: 'lounge tablet' };
+
 interface Speaker {
 	client: PlayerClient;
+	code: string;
 	daemon: Daemon;
 	token: string;
 }
@@ -69,13 +72,17 @@ describe('joining a source', () => {
 		const cli = new Cli({ config: configPath });
 		const code = pairingCode(cli.pair().stdout);
 		const daemon = await cli.run();
-		const client = new PlayerClient(
+		const client = controller(speaker);
+		return { client, code, daemon, token: await pairedToken(client, code) };
+	}
+
+	function controller(speaker: typeof KITCHEN): PlayerClient {
+		return new PlayerClient(
 			`http://127.0.0.1:${speaker.port}`,
 			new FetchTransport(),
 			new SpeakerSigner(controllerCrypto, Date.now),
 			controllerCrypto,
 		);
-		return { client, daemon, token: await pairedToken(client, code) };
 	}
 
 	async function snapshot(speaker: Speaker): Promise<StateSnapshot> {
@@ -161,6 +168,22 @@ describe('joining a source', () => {
 		);
 
 		expect(Date.now() - pausedAt).toBeLessThan(STREAM_LATENCY_MS / 2);
+	});
+
+	it('stops receiving once another controller takes its source over', async () => {
+		await joinKitchen();
+		await kitchen.client.command(kitchen.token, { command: 'setQueue', tracks: [LONG] });
+		await until(lounge, (state) => state.members[0].source?.receiving === true, 'audio to arrive');
+
+		const tablet = controller(KITCHEN);
+		await tablet.driver(await pairedToken(tablet, kitchen.code, TABLET));
+		await until(
+			lounge,
+			(state) => state.members[0].source?.receiving === false,
+			'the audio to stop',
+		);
+
+		expect((await snapshot(kitchen)).playback.isPlaying).toBe(true);
 	});
 
 	it('stops playing its own queue when it joins a source', async () => {
