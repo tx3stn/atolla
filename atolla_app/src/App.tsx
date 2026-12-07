@@ -249,6 +249,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 		isOffline: () => this.connectivity.getMode() === ConnectionModes.offline,
 		playbackStore: this.playbackStore,
 		playersStore: this.playersStore,
+		showToast: (model) => this.toastService.show(model),
 		trackCacheMaxTracks: () => this.preferences.trackCacheMaxTracks,
 		uploader: new MediaUploaderNativeAdapter(),
 		userId: () => this.sessionManager.getSession()?.userId ?? '',

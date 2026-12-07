@@ -1221,6 +1221,7 @@ describe('PlayersStore status', () => {
 
 	const LOUNGE_SOURCE = { host: '192.168.1.43', port: 45891, receiving: true };
 	const PHONE_DRIVER = { controllerId: 'phone-1', controllerName: 'pixel 8' };
+	const THIS_PHONE = { controllerId: 'atolla-phone-1', controllerName: 'pixel 9 pro' };
 
 	type StatusAnswer = () => PendingRequest<PlayerAnswer<StateSnapshot | Problem | undefined>>;
 
@@ -1276,9 +1277,11 @@ describe('PlayersStore status', () => {
 		);
 		const asked: Array<number | undefined> = [];
 		const pushes: Array<MediaServer> = [];
+		const taken: Array<{ controllerName: string; id: string }> = [];
 		const unassigned: Array<string> = [];
 		let cancelled = 0;
 		const store = new PlayersStore({
+			controllerId: () => THIS_PHONE.controllerId,
 			createClient: () => ({
 				driver: () => {
 					throw new Error('watching does not take the player over');
@@ -1319,6 +1322,7 @@ describe('PlayersStore status', () => {
 			notifications += 1;
 		});
 		store.onUnassigned((id) => unassigned.push(id));
+		store.onTaken((id, controllerName) => taken.push({ controllerName, id }));
 
 		const stop = store.watchStatus();
 		await settle();
@@ -1331,6 +1335,7 @@ describe('PlayersStore status', () => {
 			setEnabled: (enabled: boolean) => store.setEnabled(SPEAKER.id, enabled),
 			speaker: () => store.enabledSpeakers()[0],
 			stop,
+			taken,
 			unassigned,
 			watchAgain: () => store.watchStatus(),
 		};
@@ -1469,6 +1474,38 @@ describe('PlayersStore status', () => {
 		]);
 
 		expect(notifications()).toBe(1);
+	});
+
+	it('tells listeners when another controller drives a speaker that is on', async () => {
+		const { taken } = await watching([answered(200, snapshot({ driver: PHONE_DRIVER }))]);
+
+		expect(taken).toEqual([{ controllerName: PHONE_DRIVER.controllerName, id: SPEAKER.id }]);
+	});
+
+	it('says nothing while this phone drives a speaker', async () => {
+		const { taken } = await watching([answered(200, snapshot({ driver: THIS_PHONE }))]);
+
+		expect(taken).toEqual([]);
+	});
+
+	it('says nothing about a speaker switched off while its poll was out', async () => {
+		const poll = held();
+		const { setEnabled, taken } = await watching([poll.answer]);
+
+		setEnabled(false);
+		poll.release(snapshot({ driver: PHONE_DRIVER }));
+		await settle();
+
+		expect(taken).toEqual([]);
+	});
+
+	it('does not heal a speaker another controller took over', async () => {
+		const { pushes, unassigned } = await watching([
+			answered(200, snapshot({ assigned: false, driver: PHONE_DRIVER })),
+		]);
+
+		expect(unassigned).toEqual([]);
+		expect(pushes).toEqual([]);
 	});
 
 	it('only tells subscribers when the status changed', async () => {

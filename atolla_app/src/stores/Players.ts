@@ -149,6 +149,7 @@ export class PlayersStore {
 	private readonly provisions = new Map<string, Promise<void>>();
 	private readonly store: KeyValueStore;
 	private readonly subscribers = new Set<() => void>();
+	private readonly takenListeners = new Set<(id: string, controllerName: string) => void>();
 	private readonly tokens = new Map<string, string>();
 	private readonly unassignedListeners = new Set<(id: string) => void>();
 	private readonly wait: (ms: number) => Promise<void>;
@@ -229,6 +230,13 @@ export class PlayersStore {
 
 	markNotPaired(id: string): void {
 		this.updateStatus(id, { paired: false });
+	}
+
+	onTaken(listener: (id: string, controllerName: string) => void): () => void {
+		this.takenListeners.add(listener);
+		return () => {
+			this.takenListeners.delete(listener);
+		};
 	}
 
 	onUnassigned(listener: (id: string) => void): () => void {
@@ -419,6 +427,7 @@ export class PlayersStore {
 		const reported = member?.source ?? null;
 		const assigned = member?.assigned ?? null;
 		const lostItsJob = assigned === false && player?.assigned !== false;
+		const taken = reportedDriver !== null && reportedDriver.controllerId !== this.controllerId();
 
 		this.updateStatus(id, {
 			assigned,
@@ -429,7 +438,15 @@ export class PlayersStore {
 			state: member?.state ?? PlayerStates.idle,
 		});
 
-		if (lostItsJob && player?.enabled === true) {
+		if (player?.enabled !== true) {
+			return;
+		}
+
+		if (taken) {
+			for (const listener of [...this.takenListeners]) {
+				listener(id, reportedDriver.controllerName);
+			}
+		} else if (lostItsJob) {
 			this.heal(id);
 		}
 	}

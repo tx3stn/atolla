@@ -1,3 +1,4 @@
+import Strings from 'atolla_app/src/Strings';
 import type { Track } from 'atolla_core/src/models/Track';
 import { getLogger } from 'atolla_core/src/services/Logger';
 import { buildRetainedTrackIds } from 'atolla_player/src/services/TrackPlaybackUpcomingQueue';
@@ -16,6 +17,7 @@ import type {
 import type { PlayerAnswer, PlayerClient } from 'atolla_sync/src/api/PlayerClient';
 import { hostOf, portOf } from '../models/Player';
 import type { PlayersStore } from '../stores/Players';
+import { type ToastModel, ToastTypes } from './ToastService';
 
 const log = getLogger('speaker-output');
 
@@ -33,6 +35,7 @@ export interface SpeakerOutputOptions {
 	isOffline: () => boolean;
 	playbackStore: PlaybackStore;
 	playersStore: PlayersStore;
+	showToast: (model: ToastModel) => void;
 	trackCacheMaxTracks: () => number;
 	uploader: MediaUploader;
 	userId: () => string;
@@ -60,6 +63,14 @@ function forgotThisPhone(answer: PlayerAnswer<unknown>): boolean {
 	return answer.status === 401 && (answer.json as Partial<Problem>).code === 'invalid_token';
 }
 
+function takenBy(answer: PlayerAnswer<unknown>): string | null {
+	const problem = answer.json as Partial<Problem>;
+
+	return answer.status === 409 && problem.code === 'player_taken'
+		? (problem.controllerName ?? '')
+		: null;
+}
+
 export class SpeakerOutput {
 	private lastWindow: string | null = null;
 	private source: Speaker | null = null;
@@ -85,6 +96,7 @@ export class SpeakerOutput {
 			this.options.playbackStore.subscribe(this.sync),
 			this.options.playersStore.subscribe(this.sync),
 			this.options.playersStore.onUnassigned(this.heal),
+			this.options.playersStore.onTaken(this.lost),
 		];
 		void this.options.playersStore.ensureLoaded().then(this.sync);
 	}
@@ -226,6 +238,12 @@ export class SpeakerOutput {
 			return;
 		}
 
+		const driver = keyed === null ? null : takenBy(keyed);
+		if (driver !== null) {
+			this.lost(source.id, driver);
+			return;
+		}
+
 		if (keyed === null || keyed.status !== 200) {
 			log.warn('could not get the stream key from the source, so the speaker cannot join it', {
 				host: source.host,
@@ -252,6 +270,32 @@ export class SpeakerOutput {
 		speaker.driving = true;
 		this.restart(speaker);
 	}
+
+	private lost = (id: string, controllerName: string): void => {
+		if (!this.speakers.has(id)) {
+			return;
+		}
+
+		const { playbackStore, playersStore } = this.options;
+		const name = playersStore.enabledSpeakers().find((player) => player.id === id)?.name ?? '';
+		const wasSource = this.source?.id === id;
+
+		this.speakers.delete(id);
+		if (wasSource) {
+			this.source = null;
+			this.options.uploader.setTarget('', 0, '');
+		}
+
+		playersStore.setEnabled(id, false);
+		if (wasSource && playbackStore.isPlaying) {
+			playbackStore.playPause();
+		}
+
+		this.options.showToast({
+			message: Strings.playersTakenOver(controllerName, name),
+			variant: ToastTypes.info,
+		});
+	};
 
 	private owner(): { userId?: string } {
 		const userId = this.options.userId();
@@ -331,6 +375,10 @@ export class SpeakerOutput {
 			.then((answer) => {
 				if (forgotThisPhone(answer)) {
 					this.options.playersStore.markNotPaired(speaker.id);
+				}
+				const driver = takenBy(answer);
+				if (driver !== null) {
+					this.lost(speaker.id, driver);
 				}
 				if (answer.status >= 300) {
 					log.warn('speaker refused a command', {

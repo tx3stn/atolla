@@ -461,6 +461,10 @@
 	"players_take_over_title": {
 		"defaultMessage": "TAKE OVER PLAYER?"
 	},
+	"players_taken_over": {
+		"defaultMessage": "{controller%s} took over {player%s}",
+		"example": "lounge tablet took over kitchen"
+	},
 	"players_this_device": {
 		"defaultMessage": "this device"
 	},

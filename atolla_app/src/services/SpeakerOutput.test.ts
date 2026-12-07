@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import Strings from 'atolla_app/src/Strings';
 import type { Album } from 'atolla_core/src/models/Album';
 import type { Track } from 'atolla_core/src/models/Track';
 import { InMemoryKeyValueStore } from 'atolla_core/src/stores/KeyValueStore';
@@ -15,6 +16,7 @@ import type { PlayerAnswer } from 'atolla_sync/src/api/PlayerClient';
 import type { PendingRequest } from 'atolla_sync/src/api/Transport';
 import { PLAYERS_KEY, PlayersStore } from '../stores/Players';
 import { SpeakerOutput } from './SpeakerOutput';
+import { type ToastModel, ToastTypes } from './ToastService';
 
 const album = {
 	artistId: 'artist-1',
@@ -88,6 +90,8 @@ interface UploadWindow {
 const TRACK_CACHE_MAX_TRACKS = 20;
 
 const RESTARTED_KITCHEN_KEY = 'e'.repeat(64);
+
+const TABLET = 'lounge tablet';
 
 interface Options {
 	keyRequestFails?: boolean;
@@ -166,6 +170,18 @@ function clockRefused<T>(): PendingRequest<PlayerAnswer<T | Problem>> {
 	});
 }
 
+function playerTaken<T>(): PendingRequest<PlayerAnswer<T | Problem>> {
+	const problem: Problem = {
+		code: 'player_taken',
+		controllerName: TABLET,
+		status: 409,
+		title: 'Player taken',
+	};
+	return Object.assign(Promise.resolve({ headers: {}, json: problem, status: 409 }), {
+		cancel: () => {},
+	});
+}
+
 function tokenRefused<T>(): PendingRequest<PlayerAnswer<T | Problem>> {
 	const problem: Problem = { code: 'invalid_token', status: 401, title: 'Invalid token' };
 	return Object.assign(Promise.resolve({ headers: {}, json: problem, status: 401 }), {
@@ -190,6 +206,8 @@ async function harness(options: Options = {}) {
 	const keyRequests: Array<{ baseUrl: string; token: string }> = [];
 	const mode = { offline: options.offline === true };
 	const targets: Array<Target> = [];
+	const taken = new Set<string>();
+	const toasts: Array<ToastModel> = [];
 	const uploadWindows: Array<UploadWindow> = [];
 	const waited: Array<number> = [];
 	const waiting: Array<() => void> = [];
@@ -197,6 +215,9 @@ async function harness(options: Options = {}) {
 		createClient: (baseUrl) => ({
 			command: (token, body) => {
 				sent.push({ baseUrl, body, token });
+				if (taken.has(baseUrl)) {
+					return playerTaken();
+				}
 				if (options.staleClock === 'command') {
 					return clockRefused();
 				}
@@ -212,6 +233,9 @@ async function harness(options: Options = {}) {
 			},
 			streamKey: (token) => {
 				keyRequests.push({ baseUrl, token });
+				if (taken.has(baseUrl)) {
+					return playerTaken();
+				}
 				if (options.staleClock === 'streamKey') {
 					return clockRefused();
 				}
@@ -223,6 +247,9 @@ async function harness(options: Options = {}) {
 		isOffline: () => mode.offline,
 		playbackStore,
 		playersStore,
+		showToast: (model) => {
+			toasts.push(model);
+		},
 		trackCacheMaxTracks: () => TRACK_CACHE_MAX_TRACKS,
 		uploader: {
 			setTarget: (host, port, token) => {
@@ -243,6 +270,11 @@ async function harness(options: Options = {}) {
 	let unassigned: (id: string) => void = () => {};
 	playersStore.onUnassigned = (listener) => {
 		unassigned = listener;
+		return () => {};
+	};
+	let takenOver: (id: string, controllerName: string) => void = () => {};
+	playersStore.onTaken = (listener) => {
+		takenOver = listener;
 		return () => {};
 	};
 	output.start();
@@ -274,10 +306,15 @@ async function harness(options: Options = {}) {
 		output,
 		playbackStore,
 		playersStore,
+		reportTakenOver: (speaker: typeof KITCHEN) => takenOver(speaker.id, TABLET),
 		restarted: (speaker: typeof KITCHEN) => unassigned(speaker.id),
 		sent,
 		sentWindows,
+		takeOver: (speaker: typeof KITCHEN) => {
+			taken.add(speaker.baseUrl);
+		},
 		targets,
+		toasts,
 		uploadWindows,
 		waited,
 	};
@@ -1028,6 +1065,108 @@ describe('SpeakerOutput', () => {
 				playersStore.enabledSpeakers().find((player) => player.id === KITCHEN.id)?.paired,
 			).toBe(false);
 			expect(keyRequests).toHaveLength(1);
+		});
+	});
+
+	describe('a speaker another controller takes over', () => {
+		function enabledIds(playersStore: PlayersStore): Array<string> {
+			return playersStore.enabledSpeakers().map((player) => player.id);
+		}
+
+		function toastFor(speaker: typeof KITCHEN): ToastModel {
+			return { message: Strings.playersTakenOver(TABLET, speaker.name), variant: ToastTypes.info };
+		}
+
+		it('switches a follower off, sends it nothing and plays on', async () => {
+			const { commandsTo, playbackStore, playersStore, reportTakenOver, toasts } = await grouped([
+				KITCHEN,
+				LOUNGE,
+			]);
+
+			reportTakenOver(LOUNGE);
+			await settle();
+
+			expect(enabledIds(playersStore)).toEqual([KITCHEN.id]);
+			expect(commandsTo(LOUNGE)).toEqual([]);
+			expect(playbackStore.isPlaying).toBe(true);
+			expect(toasts).toEqual([toastFor(LOUNGE)]);
+		});
+
+		it('pauses when its source is taken, and sends the source nothing more', async () => {
+			const { commandsTo, playbackStore, playersStore, reportTakenOver, sentWindows, toasts } =
+				await grouped([KITCHEN, LOUNGE]);
+
+			reportTakenOver(KITCHEN);
+			await settle();
+
+			expect(enabledIds(playersStore)).toEqual([LOUNGE.id]);
+			expect(playbackStore.isPlaying).toBe(false);
+			expect(commandsTo(KITCHEN)).toEqual([]);
+			expect(sentWindows).toEqual([]);
+			expect(toasts).toEqual([toastFor(KITCHEN)]);
+		});
+
+		it('hands the queue to the next speaker, paused, when its source is taken', async () => {
+			const { commandsTo, reportTakenOver } = await grouped([KITCHEN, LOUNGE]);
+
+			reportTakenOver(KITCHEN);
+			await settle();
+
+			const lounge = commandsTo(LOUNGE);
+			expect(lounge).toContainEqual({
+				album,
+				command: 'setQueue',
+				trackIndex: 0,
+				tracks: [track1, track2],
+				userId: 'user-1',
+			});
+			expect(lounge[lounge.length - 1]).toEqual({ command: 'pause' });
+		});
+
+		it('stops uploading to a source another controller took over', async () => {
+			const { reportTakenOver, targets } = await playingThroughKitchen();
+
+			reportTakenOver(KITCHEN);
+			await settle();
+
+			expect(targets).toEqual([{ host: '', port: 0, token: '' }]);
+		});
+
+		it('notices a takeover from a command the speaker refuses', async () => {
+			const { playbackStore, playersStore, takeOver, toasts } = await playingThroughKitchen();
+			takeOver(KITCHEN);
+
+			playbackStore.setLoopMode(LoopModes.track);
+			await settle();
+
+			expect(enabledIds(playersStore)).toEqual([]);
+			expect(playbackStore.isPlaying).toBe(false);
+			expect(toasts).toEqual([toastFor(KITCHEN)]);
+		});
+
+		it('notices a takeover from a stream key the source refuses', async () => {
+			const { keyRequests, playersStore, takeOver, toasts } = await playingThroughKitchen({
+				speakers: [KITCHEN, LOUNGE],
+			});
+			takeOver(KITCHEN);
+
+			playersStore.setEnabled(LOUNGE.id, true);
+			await settle();
+
+			expect(keyRequests.map((request) => request.baseUrl)).toEqual([KITCHEN.baseUrl]);
+			expect(enabledIds(playersStore)).toEqual([LOUNGE.id]);
+			expect(toasts).toEqual([toastFor(KITCHEN)]);
+		});
+
+		it('says so once when it learns of the same takeover more than once', async () => {
+			const { playbackStore, reportTakenOver, takeOver, toasts } = await playingThroughKitchen();
+			takeOver(KITCHEN);
+
+			playbackStore.setLoopMode(LoopModes.track);
+			reportTakenOver(KITCHEN);
+			await settle();
+
+			expect(toasts).toEqual([toastFor(KITCHEN)]);
 		});
 	});
 

@@ -461,6 +461,10 @@
 	"players_take_over_title": {
 		"defaultMessage": "PRENDRE LE CONTRÔLE DU LECTEUR ?"
 	},
+	"players_taken_over": {
+		"defaultMessage": "{controller%s} a pris le contrôle de {player%s}",
+		"example": "tablette du salon a pris le contrôle de cuisine"
+	},
 	"players_this_device": {
 		"defaultMessage": "cet appareil"
 	},
