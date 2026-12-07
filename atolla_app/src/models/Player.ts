@@ -1,4 +1,4 @@
-import type { Member, MemberSource, PlayerState } from 'atolla_sync/src/api/generated';
+import type { Driver, Member, MemberSource, PlayerState } from 'atolla_sync/src/api/generated';
 
 export const DEFAULT_PLAYER_GROUP = 'default';
 
@@ -16,6 +16,7 @@ export const PlayerTiers = {
 export interface Player {
 	assigned: boolean | null;
 	baseUrl: string | null;
+	driver: Driver | null;
 	enabled: boolean;
 	group: string;
 	icon: string | null;

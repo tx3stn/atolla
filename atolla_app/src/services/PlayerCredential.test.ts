@@ -8,6 +8,7 @@ import { type DeviceTokenMinter, mintPlayerCredential } from './PlayerCredential
 const kitchen: Player = {
 	assigned: null,
 	baseUrl: 'http://192.168.1.42:45889',
+	driver: null,
 	enabled: true,
 	group: DEFAULT_PLAYER_GROUP,
 	icon: null,

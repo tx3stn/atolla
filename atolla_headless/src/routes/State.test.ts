@@ -50,6 +50,7 @@ function fixture(): StateDeps {
 	return {
 		assignment: { assign: () => {}, assigned: () => false },
 		credentials: makeMediaServerCredentials(version),
+		driver: { get: () => null },
 		identity: IDENTITY,
 		now: () => NOW,
 		playback,
@@ -106,6 +107,17 @@ describe('handleState', () => {
 		const deps = { ...fixture(), stream: { source: () => joined } };
 
 		expect((await read(deps)).snapshot?.members[0]?.source).toEqual(joined);
+	});
+
+	it('names the controller driving it', async () => {
+		const phone = { controllerId: 'phone-1', controllerName: 'pixel 8' };
+		const deps = { ...fixture(), driver: { get: () => phone } };
+
+		expect((await read(deps)).snapshot?.members[0]?.driver).toEqual(phone);
+	});
+
+	it('leaves the driver out while nobody drives it', async () => {
+		expect((await read(fixture())).snapshot?.members[0]?.driver).toBeUndefined();
 	});
 
 	it('is idle with nothing queued, and paused holding a queue it is not playing', async () => {

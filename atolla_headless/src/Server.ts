@@ -2,6 +2,7 @@ import { getLogger } from 'atolla_core/src/services/Logger';
 import type { StreamKeyAnswer } from 'atolla_sync/src/api/generated';
 import type { Answer, HttpServer } from './Http';
 import { type CommandDeps, handleCommand } from './routes/Command';
+import { type DriverDeps, handleDriver } from './routes/Driver';
 import { handleMedia, type MediaDeps } from './routes/Media';
 import { handleMediaServer, type MediaServerDeps } from './routes/MediaServer';
 import { handlePairConfirm, type PairConfirmDeps } from './routes/PairConfirm';
@@ -9,6 +10,7 @@ import { handleState, type StateDeps } from './routes/State';
 
 export const ROUTE = {
 	command: 2,
+	driver: 10,
 	hello: 0,
 	media: 8,
 	mediaServer: 4,
@@ -19,6 +21,7 @@ export const ROUTE = {
 
 export interface ServerDeps {
 	command: CommandDeps;
+	driver: DriverDeps;
 	media: MediaDeps;
 	mediaServer: MediaServerDeps;
 	pairConfirm: PairConfirmDeps;
@@ -35,6 +38,10 @@ export function attachServer(httpServer: HttpServer, deps: ServerDeps): void {
 		switch (route) {
 			case ROUTE.command:
 				answer = handleCommand(deps.command, body);
+				break;
+
+			case ROUTE.driver:
+				answer = handleDriver(deps.driver, body);
 				break;
 
 			case ROUTE.media:

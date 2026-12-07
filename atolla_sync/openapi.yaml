@@ -319,9 +319,8 @@ paths:
         paired the queue can move under it, so an index alone can point at a track the user never
         chose. When the id doesn't match, the player drops the command.
 
-        The controller whose `setQueue` or `joinSource` the player accepted last drives it until the
-        player restarts. The player refuses every other controller's commands with `player_taken`,
-        except a `setQueue` or `joinSource` that carries `takeOver`.
+        Only the controller driving the player can send commands. The player refuses commands from
+        any other controller with `player_taken`. See `PUT /driver`.
 
         The body is sealed, so nobody else on the network can read it, including the stream key a
         `joinSource` carries. Opened, it's at most 1 MiB. It must declare a `Content-Length`.
@@ -366,6 +365,42 @@ paths:
           $ref: '#/components/responses/Unavailable'
         '504':
           $ref: '#/components/responses/HandlerTimeout'
+
+  /driver:
+    put:
+      operationId: takeOver
+      tags: [control]
+      x-lint-ignore:
+        - owasp-define-error-responses-500
+      summary: Make the signing controller the player's driver.
+      description: |
+        One controller drives a player at a time. Only the driver can send commands, cache windows,
+        uploads and stream key requests. The player refuses them from any other controller with
+        `player_taken`, which names the driver.
+
+        Nobody drives a player when it starts. The first controller to send it one of those
+        requests becomes the driver, so a controller that was using the player before a restart
+        carries on. After that, a controller takes the player over with this request. A controller
+        sends it when the user switches the player on. If the player is playing for another
+        controller, it asks the user first.
+
+        The player keeps its driver in memory, so a restart forgets it. `GET /state` names the
+        driver. The request has no body.
+      parameters:
+        - $ref: '#/components/parameters/ApiVersion'
+      responses:
+        '204':
+          description: The signing controller now drives the player.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/InvalidToken'
+        '411':
+          $ref: '#/components/responses/LengthRequired'
+        '413':
+          $ref: '#/components/responses/BodyTooLarge'
+        '417':
+          $ref: '#/components/responses/ExpectationFailed'
 
   /state:
     get:
@@ -412,6 +447,9 @@ paths:
                 leader: 4f3c9a1de8b27065
                 members:
                   - assigned: true
+                    driver:
+                      controllerId: phone-1
+                      controllerName: pixel 8
                     enabled: true
                     id: 4f3c9a1de8b27065
                     name: Kitchen
@@ -472,6 +510,8 @@ paths:
         that only reaches the audio port hears nothing. The player makes a new key each time it
         starts, so a controller fetches it again after a restart.
 
+        Only the controller driving the player can fetch it. See `PUT /driver`.
+
         The answer is sealed for the request that asked, so nobody else on the network can read
         it, and an old answer can't be passed off as a new one.
       parameters:
@@ -489,6 +529,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/InvalidToken'
+        '409':
+          $ref: '#/components/responses/PlayerTaken'
         '411':
           $ref: '#/components/responses/LengthRequired'
         '413':
@@ -1237,8 +1279,6 @@ components:
         command:
           type: string
           const: setQueue
-        takeOver:
-          $ref: '#/components/schemas/TakeOver'
         trackIndex:
           $ref: '#/components/schemas/TrackIndex'
         tracks:
@@ -1358,16 +1398,6 @@ components:
           description: The source's `GET /stream-key`, which the source admits this player with.
         port:
           $ref: '#/components/schemas/AudioPort'
-        takeOver:
-          $ref: '#/components/schemas/TakeOver'
-
-    TakeOver:
-      type: boolean
-      default: false
-      description: |
-        Takes the player from the controller driving it. Without it, the player refuses a
-        `setQueue` or `joinSource` from any other controller with `player_taken`. Send it only after
-        the user confirms.
 
     CommandTrackId:
       type: string
@@ -1614,6 +1644,30 @@ components:
           type: boolean
           examples: [true]
 
+    Driver:
+      type: object
+      description: |
+        The controller driving the player. The player takes commands, cache windows, uploads and
+        stream key requests only from this controller.
+      required: [controllerId, controllerName]
+      additionalProperties: true
+      properties:
+        controllerId:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: '^[ -~]+$'
+          description: |
+            The id the controller paired with. A controller compares it with its own id to tell
+            whether it drives the player.
+          examples: [phone-1]
+        controllerName:
+          type: string
+          maxLength: 128
+          pattern: '^[^\u0000-\u001F\u007F-\u009F]*$'
+          description: The name the controller paired with.
+          examples: ['pixel 8']
+
     Member:
       type: object
       description: |
@@ -1628,6 +1682,11 @@ components:
             since it started. A restart clears it, so a controller that sees it go false knows to
             send everything again.
           examples: [true]
+        driver:
+          $ref: '#/components/schemas/Driver'
+          description: |
+            Absent while nobody drives the player, which is from when it starts until a controller
+            first uses it. See `PUT /driver`.
         enabled:
           type: boolean
           description: |
@@ -2215,7 +2274,7 @@ components:
     PlayerTaken:
       description: |
         Another controller drives the player, and `controllerName` says which. The player changed
-        nothing. A `setQueue` or `joinSource` with `takeOver` takes the player from it.
+        nothing. `PUT /driver` takes the player over.
       content:
         application/problem+json:
           schema:

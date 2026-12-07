@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import type { Problem, Track } from 'atolla_sync/src/api/generated';
+import type { Problem, StateSnapshot, Track } from 'atolla_sync/src/api/generated';
 import { PlayerClient } from 'atolla_sync/src/api/PlayerClient';
 import { SpeakerSigner } from 'atolla_sync/src/api/SpeakerSigner';
 import { Cli, type Daemon, pairingCode } from './cli';
@@ -75,6 +75,16 @@ describe('a player that is already in use', () => {
 		rmSync(dir, { force: true, recursive: true });
 	});
 
+	it('is driven by nobody once started, then by the first controller to use it', async () => {
+		const started = (await phone.state(phoneToken)).json as StateSnapshot;
+
+		await phone.command(phoneToken, { command: 'setQueue', trackIndex: 0, tracks: TRACKS });
+		const used = (await tablet.state(tabletToken)).json as StateSnapshot;
+
+		expect(started.members[0]?.driver).toBeUndefined();
+		expect(used.members[0]?.driver).toEqual(PHONE);
+	});
+
 	it("refuses another controller's command, naming the one driving it", async () => {
 		await phone.command(phoneToken, { command: 'setQueue', trackIndex: 0, tracks: TRACKS });
 
@@ -87,31 +97,37 @@ describe('a player that is already in use', () => {
 		});
 	});
 
-	it("refuses another controller's queue unless it takes the player over", async () => {
+	it('refuses the stream key to a controller that is not driving it', async () => {
 		await phone.command(phoneToken, { command: 'setQueue', trackIndex: 0, tracks: TRACKS });
 
-		const refused = await tablet.command(tabletToken, {
-			command: 'setQueue',
-			trackIndex: 0,
-			tracks: TRACKS,
-		});
+		const refused = await tablet.streamKey(tabletToken);
 
 		expect(refused.status).toBe(409);
+		expect(refused.json as Problem).toMatchObject({ code: 'player_taken' });
 	});
 
 	it('hands the player to a controller that takes it over, and refuses the one that had it', async () => {
 		await phone.command(phoneToken, { command: 'setQueue', trackIndex: 0, tracks: TRACKS });
 
-		const taken = await tablet.command(tabletToken, {
-			command: 'setQueue',
-			takeOver: true,
-			trackIndex: 0,
-			tracks: TRACKS,
-		});
+		const taken = await tablet.driver(tabletToken);
+		const admitted = await tablet.command(tabletToken, { command: 'pause' });
 		const refused = await phone.command(phoneToken, { command: 'pause' });
 
-		expect(taken.status).toBe(202);
+		expect(taken.status).toBe(204);
+		expect(admitted.status).toBe(202);
 		expect(refused.status).toBe(409);
 		expect(refused.json as Problem).toMatchObject({ controllerName: TABLET.controllerName });
+	});
+
+	it('answers a long poll with the new driver as soon as the player is taken over', async () => {
+		await phone.command(phoneToken, { command: 'setQueue', trackIndex: 0, tracks: TRACKS });
+		const { version } = (await phone.state(phoneToken)).json as StateSnapshot;
+
+		const waiting = phone.state(phoneToken, version);
+		await tablet.driver(tabletToken);
+		const answered = await waiting;
+
+		expect(answered.status).toBe(200);
+		expect((answered.json as StateSnapshot).members[0]?.driver).toEqual(TABLET);
 	});
 });

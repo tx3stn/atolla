@@ -42,6 +42,9 @@ const json_content_type: std.http.Header = .{ .name = "content-type", .value = "
 
 const max_sealed_answer_bytes = 256;
 
+const max_driver_record_bytes = "{\"controllerId\":\"\",\"controllerName\":\"\"}".len +
+    6 * (credentials.max_controller_id_bytes + credentials.max_controller_name_bytes);
+
 const AnswerSeal = struct {
     ad: []const u8,
     token: credentials.Token,
@@ -310,9 +313,15 @@ pub const Server = struct {
                         verified_request = verified;
                     }
 
-                    if (route == .cache_window or route == .media) {
-                        switch (self.driver.check(self.io, &verified_request.?.controller)) {
+                    if (router.requiresDriver(route)) {
+                        const controller = &verified_request.?.controller;
+
+                        switch (self.driver.check(self.io, controller)) {
                             .admitted => {},
+                            .now_driving => |change| {
+                                defer change.release(self.io);
+                                self.tellDriver(controller);
+                            },
                             .in_use => |driving| return problem.response(request, problem.playerTaken(driving.name()), .{ .keep_alive = false }),
                         }
                     }
@@ -345,6 +354,7 @@ pub const Server = struct {
                     if (route == .pair) return self.servePair(request, key, body);
                     if (route == .pair_confirm) return self.servePairConfirm(request, key, target, body);
                     if (route == .command) return self.serveCommand(request, target, body, verified_request.?);
+                    if (route == .driver) return self.serveDriver(request, &verified_request.?.controller);
                     if (route == .media_server) return self.serveMediaServer(request, target, body, verified_request.?);
                     if (route == .cache_window) return self.serveCacheWindow(request, target, body);
                     if (route == .stream_key) return self.serveStreamKey(request, target, body, verified_request.?);
@@ -519,21 +529,22 @@ pub const Server = struct {
 
         var scratch: [command.parse_bytes]u8 = undefined;
 
-        const parsed = command.parse(&scratch, plaintext) catch {
+        _ = command.parse(&scratch, plaintext) catch {
             return problem.response(request, problem.malformed_body, .{});
         };
 
-        const decision = switch (parsed.command) {
-            .joinSource, .setQueue => self.driver.claim(self.io, &verified.controller, parsed.takeOver),
-            else => self.driver.check(self.io, &verified.controller),
-        };
-
-        switch (decision) {
-            .admitted => {},
-            .in_use => |driving| return problem.response(request, problem.playerTaken(driving.name()), .{}),
-        }
-
         return self.crossBridge(request, .command, target, plaintext, null);
+    }
+
+    fn serveDriver(self: *Server, request: *std.http.Server.Request, controller: *const credentials.Controller) !u16 {
+        const change = self.driver.takeOver(self.io, controller);
+        defer change.release(self.io);
+
+        self.tellDriver(controller);
+
+        try request.respond("", .{ .status = .no_content, .transfer_encoding = .none });
+
+        return 204;
     }
 
     /// As `serveCommand`, the parsed shape is not carried across the bridge: TypeScript needs the
@@ -739,6 +750,18 @@ pub const Server = struct {
 
         return answer.status < 400;
     }
+
+    fn tellDriver(self: *Server, controller: *const credentials.Controller) void {
+        var record_buffer: [max_driver_record_bytes]u8 = undefined;
+        const record = std.mem.print(&record_buffer, "{f}", .{std.json.fmt(.{
+            .controllerId = controller.id(),
+            .controllerName = controller.name(),
+        }, .{})}) catch unreachable;
+
+        if (!self.tellBridge(.driver, "/driver", record)) {
+            log.warn(log_name, "the handler didn't take the driver", .{});
+        }
+    }
 };
 
 fn nowMs(io: std.Io) i64 {
@@ -769,6 +792,7 @@ fn bodyLimit(route: router.Route) usize {
         .media => 0,
         .cache_window => cache_window.max_body_bytes,
         .pair_confirm => pair.max_body_bytes,
+        .driver => 0,
     };
 }
 
@@ -1648,6 +1672,8 @@ const StubHandler = struct {
     body: []const u8,
     seen: [256]u8 = undefined,
     seen_len: usize = 0,
+    driver_seen: [max_driver_record_bytes]u8 = undefined,
+    driver_seen_len: usize = 0,
 
     fn dispatch(
         context: ?*anyopaque,
@@ -1658,15 +1684,19 @@ const StubHandler = struct {
         body: [*]const u8,
         body_len: usize,
     ) callconv(.c) void {
-        _ = route;
         _ = target;
         _ = target_len;
 
         const self: *StubHandler = @ptrCast(@alignCast(context.?));
 
         // Copied: the slice dies with the request the connection thread is holding.
-        self.seen_len = @min(self.seen.len, body_len);
-        @memcpy(self.seen[0..self.seen_len], body[0..self.seen_len]);
+        if (route == @backingInt(router.Route.driver)) {
+            self.driver_seen_len = @min(self.driver_seen.len, body_len);
+            @memcpy(self.driver_seen[0..self.driver_seen_len], body[0..self.driver_seen_len]);
+        } else {
+            self.seen_len = @min(self.seen.len, body_len);
+            @memcpy(self.seen[0..self.seen_len], body[0..self.seen_len]);
+        }
 
         const thread = std.Thread.spawn(.{}, answer, .{ self, request_id }) catch return;
 
@@ -3202,7 +3232,7 @@ test "http_server: refuses a command from a controller that isn't driving the pl
     var harness = try Harness.start(&server);
     defer harness.stop();
 
-    _ = server.driver.claim(testIo(), &lounge_tablet, false);
+    server.driver.takeOver(testIo(), &lounge_tablet).release(testIo());
 
     const connection = try Connection.open(server.port());
     defer connection.close();
@@ -3215,7 +3245,11 @@ test "http_server: refuses a command from a controller that isn't driving the pl
     try testing.expectEqual(never_dispatched, stub.seen_len);
 }
 
-test "http_server: refuses a claim from a controller that isn't driving the player unless it takes the player over" {
+const phone_driver_record =
+    \\{"controllerId":"p","controllerName":"Phone"}
+;
+
+test "http_server: makes the first controller to send a command the driver, and tells the handler" {
     var stub: StubHandler = .{ .status = 202, .body = "{}", .seen_len = never_dispatched };
 
     var server: Server = undefined;
@@ -3225,28 +3259,62 @@ test "http_server: refuses a claim from a controller that isn't driving the play
     var harness = try Harness.start(&server);
     defer harness.stop();
 
-    _ = server.driver.claim(testIo(), &lounge_tablet, false);
-
-    const claim = try Connection.open(server.port());
-    defer claim.close();
+    const connection = try Connection.open(server.port());
+    defer connection.close();
 
     var request: [request_bytes]u8 = undefined;
-    try claim.send(sealedCommandRequest(&request, &server,
-        \\{"command":"setQueue"}
-    ));
+    try connection.send(sealedCommandRequest(&request, &server, valid_command_body));
 
-    try testing.expect(try claim.contains("\"code\":\"player_taken\""));
-    try testing.expectEqual(never_dispatched, stub.seen_len);
-
-    const take_over = try Connection.open(server.port());
-    defer take_over.close();
-
-    try take_over.send(sealedCommandRequest(&request, &server,
-        \\{"command":"setQueue","takeOver":true}
-    ));
-
-    try testing.expectEqual(202, try take_over.status());
+    try testing.expectEqual(202, try connection.status());
+    try testing.expectEqualStrings(phone_driver_record, stub.driver_seen[0..stub.driver_seen_len]);
+    try testing.expectEqualStrings(valid_command_body, stub.seen[0..stub.seen_len]);
     try testing.expect(server.driver.check(testIo(), &lounge_tablet) == .in_use);
+}
+
+test "http_server: hands the player to a controller that takes it over, and tells the handler" {
+    var stub: StubHandler = .{ .status = 204, .body = "", .seen_len = never_dispatched };
+
+    var server: Server = undefined;
+    try testServer(&server, .{ .handler = stub.handler(), .head_timeout_ms = 1_000 });
+    defer server.deinit();
+
+    var harness = try Harness.start(&server);
+    defer harness.stop();
+
+    server.driver.takeOver(testIo(), &lounge_tablet).release(testIo());
+
+    const connection = try Connection.open(server.port());
+    defer connection.close();
+
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(signedRequest(&request, &server, "PUT", "/driver", ""));
+
+    try testing.expectEqual(204, try connection.status());
+    try testing.expectEqualStrings(phone_driver_record, stub.driver_seen[0..stub.driver_seen_len]);
+    try testing.expectEqual(never_dispatched, stub.seen_len);
+    try testing.expect(server.driver.check(testIo(), &lounge_tablet) == .in_use);
+}
+
+test "http_server: refuses the stream key to a controller that isn't driving the player" {
+    var stub: StubHandler = .{ .status = 200, .body = "{}", .seen_len = never_dispatched };
+
+    var server: Server = undefined;
+    try testServer(&server, .{ .handler = stub.handler(), .head_timeout_ms = 1_000 });
+    defer server.deinit();
+
+    var harness = try Harness.start(&server);
+    defer harness.stop();
+
+    server.driver.takeOver(testIo(), &lounge_tablet).release(testIo());
+
+    const connection = try Connection.open(server.port());
+    defer connection.close();
+
+    var request: [request_bytes]u8 = undefined;
+    try connection.send(signedRequest(&request, &server, "GET", "/stream-key", ""));
+
+    try testing.expect(try connection.contains("\"code\":\"player_taken\""));
+    try testing.expectEqual(never_dispatched, stub.seen_len);
 }
 
 test "http_server: refuses a cache window from a controller that isn't driving the player" {
@@ -3263,7 +3331,7 @@ test "http_server: refuses a cache window from a controller that isn't driving t
     var harness = try Harness.start(&server);
     defer harness.stop();
 
-    _ = server.driver.claim(testIo(), &lounge_tablet, false);
+    server.driver.takeOver(testIo(), &lounge_tablet).release(testIo());
 
     const connection = try Connection.open(server.port());
     defer connection.close();
@@ -3289,7 +3357,7 @@ test "http_server: refuses an upload from a controller that isn't driving the pl
     var harness = try Harness.start(&server);
     defer harness.stop();
 
-    _ = server.driver.claim(testIo(), &lounge_tablet, false);
+    server.driver.takeOver(testIo(), &lounge_tablet).release(testIo());
 
     const connection = try Connection.open(server.port());
     defer connection.close();

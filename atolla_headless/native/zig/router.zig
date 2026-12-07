@@ -12,6 +12,7 @@ pub const Route = enum(u32) {
     media = 7,
     cache_window = 8,
     pair_confirm = 9,
+    driver = 10,
 };
 
 pub const Outcome = union(enum) {
@@ -27,6 +28,7 @@ const Entry = struct {
     /// Whether a controller token admits the request. The table is where a route is declared, so
     /// it is also where the answer lives, mirroring the spec's default security and its overrides.
     token: bool = true,
+    driver: bool = false,
     prefix: bool = false,
 };
 
@@ -34,16 +36,25 @@ const table = [_]Entry{
     .{ .method = .GET, .path = "/hello", .route = .hello, .token = false },
     .{ .method = .POST, .path = "/pair", .route = .pair, .token = false },
     .{ .method = .POST, .path = "/pair/confirm", .route = .pair_confirm, .token = false },
-    .{ .method = .POST, .path = "/command", .route = .command },
+    .{ .method = .POST, .path = "/command", .route = .command, .driver = true },
     .{ .method = .GET, .path = "/state", .route = .state },
     .{ .method = .PUT, .path = "/media-server", .route = .media_server },
-    .{ .method = .GET, .path = "/stream-key", .route = .stream_key },
-    .{ .method = .PUT, .path = "/media/", .route = .media, .prefix = true },
-    .{ .method = .PUT, .path = "/media", .route = .cache_window },
+    .{ .method = .GET, .path = "/stream-key", .route = .stream_key, .driver = true },
+    .{ .method = .PUT, .path = "/media/", .route = .media, .driver = true, .prefix = true },
+    .{ .method = .PUT, .path = "/media", .route = .cache_window, .driver = true },
+    .{ .method = .PUT, .path = "/driver", .route = .driver },
 };
 
 pub fn mediaTrackId(target: []const u8) []const u8 {
     return pathOf(target)["/media/".len..];
+}
+
+pub fn requiresDriver(route: Route) bool {
+    for (table) |entry| {
+        if (entry.route == route) return entry.driver;
+    }
+
+    return false;
 }
 
 pub fn requiresToken(route: Route) bool {
@@ -92,6 +103,7 @@ test "router: fuzz any target against every method" {
         fuzz_corpus.seed("/stream-key"),
         fuzz_corpus.seed("/media/track-1?x=1"),
         fuzz_corpus.seed("/media"),
+        fuzz_corpus.seed("/driver"),
     } });
 }
 
@@ -142,6 +154,7 @@ test "router: resolves every route in the table" {
     try testing.expectEqual(Outcome{ .route = .stream_key }, resolve(.GET, "/stream-key"));
     try testing.expectEqual(Outcome{ .route = .media }, resolve(.PUT, "/media/track-1"));
     try testing.expectEqual(Outcome{ .route = .cache_window }, resolve(.PUT, "/media"));
+    try testing.expectEqual(Outcome{ .route = .driver }, resolve(.PUT, "/driver"));
 }
 
 test "router: a media upload names its track after the prefix" {
@@ -160,6 +173,7 @@ test "router: a route is reachable only by its own method" {
     try testing.expectEqual(Outcome.method_not_allowed, resolve(.POST, "/stream-key"));
     try testing.expectEqual(Outcome.method_not_allowed, resolve(.GET, "/media/track-1"));
     try testing.expectEqual(Outcome.method_not_allowed, resolve(.GET, "/media"));
+    try testing.expectEqual(Outcome.method_not_allowed, resolve(.GET, "/driver"));
 }
 
 test "router: only the discovery and pairing routes are reachable without a token" {
@@ -172,6 +186,20 @@ test "router: only the discovery and pairing routes are reachable without a toke
     try testing.expect(requiresToken(.stream_key));
     try testing.expect(requiresToken(.media));
     try testing.expect(requiresToken(.cache_window));
+    try testing.expect(requiresToken(.driver));
+}
+
+test "router: only commands, cache windows, uploads and the stream key need the driver" {
+    try testing.expect(requiresDriver(.command));
+    try testing.expect(requiresDriver(.cache_window));
+    try testing.expect(requiresDriver(.media));
+    try testing.expect(requiresDriver(.stream_key));
+    try testing.expect(!requiresDriver(.hello));
+    try testing.expect(!requiresDriver(.pair));
+    try testing.expect(!requiresDriver(.pair_confirm));
+    try testing.expect(!requiresDriver(.state));
+    try testing.expect(!requiresDriver(.media_server));
+    try testing.expect(!requiresDriver(.driver));
 }
 
 test "router: a route defaults to needing a token" {
@@ -192,4 +220,5 @@ test "router: route ids are stable" {
     try testing.expectEqual(7, @backingInt(Route.media));
     try testing.expectEqual(8, @backingInt(Route.cache_window));
     try testing.expectEqual(9, @backingInt(Route.pair_confirm));
+    try testing.expectEqual(10, @backingInt(Route.driver));
 }

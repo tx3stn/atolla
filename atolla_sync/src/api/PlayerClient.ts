@@ -66,6 +66,10 @@ export class PlayerClient {
 		return this.signed('POST', '/command', token, JSON.stringify(sealed));
 	}
 
+	driver(token: string): PendingRequest<PlayerAnswer<Problem | undefined>> {
+		return this.signed('PUT', '/driver', token);
+	}
+
 	hello(): PendingRequest<PlayerAnswer<Hello | Problem>> {
 		const request = this.transport.get(this.url('/hello'));
 

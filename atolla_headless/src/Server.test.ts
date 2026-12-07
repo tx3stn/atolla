@@ -33,12 +33,14 @@ function deps(): ServerDeps {
 			stream: { join: () => {} },
 			version: makeStateVersion(),
 		},
+		driver: { driver: { set: () => {} } },
 		media: { fetchList: { rebuild: () => {}, setWindow: () => {} } },
 		mediaServer: { credentials, transports: verifyingTransports, version: makeStateVersion() },
 		pairConfirm: { secrets: new InMemoryKeyValueStore() },
 		state: {
 			assignment: { assign: () => {}, assigned: () => false },
 			credentials,
+			driver: { get: () => null },
 			identity: { id: 'c2be50c9b97e1c53', name: 'Kitchen', tier: 'tight', version: '0.0.0' },
 			now: () => 1758000000000,
 			playback: new PlaybackStore(),
@@ -134,6 +136,29 @@ describe('attachServer', () => {
 
 		expect(windows).toEqual([['t1', 't2']]);
 		expect(answers).toEqual([{ body: '', requestId: 12, status: 204 }]);
+	});
+
+	it('keeps the controller it is told drives the player', async () => {
+		const answers: Array<{ body: string; requestId: number; status: number }> = [];
+		const phone = { controllerId: 'phone-1', controllerName: 'pixel 8' };
+		const told: Array<unknown> = [];
+		const { dispatch, httpServer } = fakeHttpServer(answers);
+
+		attachServer(httpServer, {
+			...deps(),
+			driver: {
+				driver: {
+					set: (driver) => {
+						told.push(driver);
+					},
+				},
+			},
+		});
+		dispatch(13, ROUTE.driver, '/driver', JSON.stringify(phone));
+		await settled();
+
+		expect(told).toEqual([phone]);
+		expect(answers).toEqual([{ body: '', requestId: 13, status: 204 }]);
 	});
 
 	it('still answers when a handler rejects, so the connection is not left waiting', async () => {

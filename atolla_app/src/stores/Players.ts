@@ -4,6 +4,7 @@ import { InternalError } from 'atolla_core/src/utils/Errors';
 import type { ControllerCrypto } from 'atolla_sync/src/api/ControllerCrypto';
 import { pairController } from 'atolla_sync/src/api/ControllerPairing';
 import type {
+	Driver,
 	Hello,
 	MediaServer,
 	MemberSource,
@@ -60,7 +61,10 @@ export type CreatePlayerClient = (baseUrl: string) => PlayerClientPort;
 
 export type CreateStatusClient = (baseUrl: string) => Pick<PlayerClient, 'state'>;
 
-type PlayerStatus = Pick<Player, 'assigned' | 'paired' | 'reachable' | 'source' | 'state'>;
+type PlayerStatus = Pick<
+	Player,
+	'assigned' | 'driver' | 'paired' | 'reachable' | 'source' | 'state'
+>;
 
 interface StatusWatch {
 	requests: Set<{ cancel?: () => void }>;
@@ -104,6 +108,16 @@ function refusal(problem: Partial<Problem>): InternalError<string> {
 	return seconds === undefined
 		? new InternalError(code)
 		: new InternalError(code).withDetail(String(seconds));
+}
+
+function sameDriver(held: Driver | null, reported: Driver | null): boolean {
+	if (held === null || reported === null) {
+		return held === reported;
+	}
+
+	return (
+		held.controllerId === reported.controllerId && held.controllerName === reported.controllerName
+	);
 }
 
 function sameSource(held: MemberSource | null, reported: MemberSource | null): boolean {
@@ -361,6 +375,8 @@ export class PlayersStore {
 	private applyStatus(id: string, snapshot: StateSnapshot): void {
 		const member = snapshot.members.find((candidate) => candidate.id === id);
 		const player = this.players.find((candidate) => candidate.id === id);
+		const heldDriver = player?.driver ?? null;
+		const reportedDriver = member?.driver ?? null;
 		const held = player?.source ?? null;
 		const reported = member?.source ?? null;
 		const assigned = member?.assigned ?? null;
@@ -368,6 +384,7 @@ export class PlayersStore {
 
 		this.updateStatus(id, {
 			assigned,
+			driver: sameDriver(heldDriver, reportedDriver) ? heldDriver : reportedDriver,
 			paired: true,
 			reachable: true,
 			source: sameSource(held, reported) ? held : reported,
@@ -578,6 +595,7 @@ export class PlayersStore {
 		const player: Player = {
 			assigned: null,
 			baseUrl: probed.baseUrl,
+			driver: null,
 			enabled: this.players.find((candidate) => candidate.id === probed.id)?.enabled ?? false,
 			group: DEFAULT_PLAYER_GROUP,
 			icon: null,
@@ -603,6 +621,7 @@ export class PlayersStore {
 		return {
 			assigned: null,
 			baseUrl: stored.baseUrl,
+			driver: null,
 			enabled: stored.enabled,
 			group: DEFAULT_PLAYER_GROUP,
 			icon: stored.icon,
@@ -621,6 +640,7 @@ export class PlayersStore {
 		return {
 			assigned: null,
 			baseUrl: null,
+			driver: null,
 			enabled: this.thisDeviceEnabled,
 			group: DEFAULT_PLAYER_GROUP,
 			icon: null,

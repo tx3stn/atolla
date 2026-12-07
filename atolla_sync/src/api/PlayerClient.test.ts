@@ -265,6 +265,21 @@ describe('PlayerClient', () => {
 		]);
 	});
 
+	it('puts an empty body to /driver, signed with the controller token', async () => {
+		const { calls, transport } = createTransport([answered(204, undefined)]);
+
+		await new PlayerClient(BASE_URL, transport, signer(), sealing).driver('tok');
+
+		expect(calls).toEqual([
+			{
+				body: '',
+				headers: { 'Atolla-Signature': `tok PUT /driver  ${UNKNOWN_BOOT} 0` },
+				method: 'PUT',
+				url: `${BASE_URL}/driver`,
+			},
+		]);
+	});
+
 	it('signs a get over an empty body, with its query as part of the target', async () => {
 		const { calls, transport } = createTransport([answered(304, undefined)]);
 

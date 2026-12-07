@@ -156,14 +156,44 @@ export interface paths {
          *     paired the queue can move under it, so an index alone can point at a track the user never
          *     chose. When the id doesn't match, the player drops the command.
          *
-         *     The controller whose `setQueue` or `joinSource` the player accepted last drives it until the
-         *     player restarts. The player refuses every other controller's commands with `player_taken`,
-         *     except a `setQueue` or `joinSource` that carries `takeOver`.
+         *     Only the controller driving the player can send commands. The player refuses commands from
+         *     any other controller with `player_taken`. See `PUT /driver`.
          *
          *     The body is sealed, so nobody else on the network can read it, including the stream key a
          *     `joinSource` carries. Opened, it's at most 1 MiB. It must declare a `Content-Length`.
          */
         post: operations["sendCommand"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/driver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Make the signing controller the player's driver.
+         * @description One controller drives a player at a time. Only the driver can send commands, cache windows,
+         *     uploads and stream key requests. The player refuses them from any other controller with
+         *     `player_taken`, which names the driver.
+         *
+         *     Nobody drives a player when it starts. The first controller to send it one of those
+         *     requests becomes the driver, so a controller that was using the player before a restart
+         *     carries on. After that, a controller takes the player over with this request. A controller
+         *     sends it when the user switches the player on. If the player is playing for another
+         *     controller, it asks the user first.
+         *
+         *     The player keeps its driver in memory, so a restart forgets it. `GET /state` names the
+         *     driver. The request has no body.
+         */
+        put: operations["takeOver"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -215,6 +245,8 @@ export interface paths {
          *     member in `joinSource`. The source streams only to a member that presents it, so a device
          *     that only reaches the audio port hears nothing. The player makes a new key each time it
          *     starts, so a controller fetches it again after a restart.
+         *
+         *     Only the controller driving the player can fetch it. See `PUT /driver`.
          *
          *     The answer is sealed for the request that asked, so nobody else on the network can read
          *     it, and an old answer can't be passed off as a new one.
@@ -717,7 +749,6 @@ export interface components {
              * @enum {string}
              */
             command: "setQueue";
-            takeOver?: components["schemas"]["TakeOver"];
             trackIndex?: components["schemas"]["TrackIndex"];
             tracks: components["schemas"]["Tracks"];
             userId?: components["schemas"]["UserId"];
@@ -822,17 +853,9 @@ export interface components {
             /** @description The source's `GET /stream-key`, which the source admits this player with. */
             key?: components["schemas"]["StreamKey"];
             port?: components["schemas"]["AudioPort"];
-            takeOver?: components["schemas"]["TakeOver"];
         } & {
             [key: string]: unknown;
         };
-        /**
-         * @description Takes the player from the controller driving it. Without it, the player refuses a
-         *     `setQueue` or `joinSource` from any other controller with `player_taken`. Send it only after
-         *     the user confirms.
-         * @default false
-         */
-        TakeOver: boolean;
         /**
          * @description The track the controller expects to find at the position it named. It's optional, but worth
          *     sending: the player drops the command when the id doesn't match, so a stale mirror can't
@@ -1007,6 +1030,25 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * @description The controller driving the player. The player takes commands, cache windows, uploads and
+         *     stream key requests only from this controller.
+         */
+        Driver: {
+            /**
+             * @description The id the controller paired with. A controller compares it with its own id to tell
+             *     whether it drives the player.
+             * @example phone-1
+             */
+            controllerId: string;
+            /**
+             * @description The name the controller paired with.
+             * @example pixel 8
+             */
+            controllerName: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** @description A player in the group. A daemon reports only itself today, so this array has one entry. */
         Member: {
             /**
@@ -1016,6 +1058,11 @@ export interface components {
              * @example true
              */
             assigned: boolean;
+            /**
+             * @description Absent while nobody drives the player, which is from when it starts until a controller
+             *     first uses it. See `PUT /driver`.
+             */
+            driver?: components["schemas"]["Driver"];
             /**
              * @description Whether this member plays. The enabled set defines the group, so a player that's
              *     present but not enabled is one the user switched off, not one that failed. A daemon
@@ -1389,7 +1436,7 @@ export interface components {
         };
         /**
          * @description Another controller drives the player, and `controllerName` says which. The player changed
-         *     nothing. A `setQueue` or `joinSource` with `takeOver` takes the player from it.
+         *     nothing. `PUT /driver` takes the player over.
          */
         PlayerTaken: {
             headers: {
@@ -1573,7 +1620,6 @@ export type CommandRemoveAt = components['schemas']['CommandRemoveAt'];
 export type CommandMove = components['schemas']['CommandMove'];
 export type CommandSetLoopMode = components['schemas']['CommandSetLoopMode'];
 export type CommandJoinSource = components['schemas']['CommandJoinSource'];
-export type TakeOver = components['schemas']['TakeOver'];
 export type CommandTrackId = components['schemas']['CommandTrackId'];
 export type Command = components['schemas']['Command'];
 export type CommandAccepted = components['schemas']['CommandAccepted'];
@@ -1584,6 +1630,7 @@ export type PlayerState = components['schemas']['PlayerState'];
 export type PlayerHost = components['schemas']['PlayerHost'];
 export type AudioPort = components['schemas']['AudioPort'];
 export type MemberSource = components['schemas']['MemberSource'];
+export type Driver = components['schemas']['Driver'];
 export type Member = components['schemas']['Member'];
 export type StateSnapshot = components['schemas']['StateSnapshot'];
 export type ResponseBadRequest = components['responses']['BadRequest'];
@@ -1876,6 +1923,37 @@ export interface operations {
             504: components["responses"]["HandlerTimeout"];
         };
     };
+    takeOver: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description The version of this contract the caller speaks. Absent means 1, so a bare `curl` works.
+                 *     Spaces and tabs around the number are ignored. Any other value, including one that isn't a
+                 *     whole number, is refused with `unsupported_api_version`, whose `supported` member lists
+                 *     what the daemon speaks. `GET /hello` answers any version.
+                 */
+                "Atolla-API-Version"?: components["parameters"]["ApiVersion"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The signing controller now drives the player. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["InvalidToken"];
+            411: components["responses"]["LengthRequired"];
+            413: components["responses"]["BodyTooLarge"];
+            417: components["responses"]["ExpectationFailed"];
+        };
+    };
     getState: {
         parameters: {
             query?: {
@@ -1916,6 +1994,10 @@ export interface operations {
                      *       "members": [
                      *         {
                      *           "assigned": true,
+                     *           "driver": {
+                     *             "controllerId": "phone-1",
+                     *             "controllerName": "pixel 8"
+                     *           },
                      *           "enabled": true,
                      *           "id": "4f3c9a1de8b27065",
                      *           "name": "Kitchen",
@@ -2013,6 +2095,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["InvalidToken"];
+            409: components["responses"]["PlayerTaken"];
             411: components["responses"]["LengthRequired"];
             413: components["responses"]["BodyTooLarge"];
             417: components["responses"]["ExpectationFailed"];

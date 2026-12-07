@@ -4,6 +4,7 @@ import type { Assignment } from '../Assignment';
 import type { AudioStream } from '../AudioStream';
 import type { Answer } from '../Http';
 import type { MediaServerCredentials } from '../MediaServerCredentials';
+import type { PlayerDriver } from '../PlayerDriver';
 import type { PlayerIdentity } from '../PlayerIdentity';
 import type { QueueOwner } from '../QueueOwner';
 import type { StateVersion } from '../StateVersion';
@@ -11,6 +12,7 @@ import type { StateVersion } from '../StateVersion';
 export interface StateDeps {
 	assignment: Assignment;
 	credentials: MediaServerCredentials;
+	driver: Pick<PlayerDriver, 'get'>;
 	identity: PlayerIdentity;
 	now: () => number;
 	playback: PlaybackStore;
@@ -74,6 +76,7 @@ function sinceOf(target: string): number | undefined {
 
 function snapshot(deps: StateDeps): StateSnapshot {
 	const { identity, playback } = deps;
+	const driver = deps.driver.get();
 	const owner = deps.queueOwner.get();
 	const source = deps.stream.source();
 
@@ -83,6 +86,7 @@ function snapshot(deps: StateDeps): StateSnapshot {
 		members: [
 			{
 				assigned: deps.assignment.assigned(),
+				...(driver === null ? {} : { driver }),
 				enabled: true,
 				id: identity.id,
 				name: identity.name,

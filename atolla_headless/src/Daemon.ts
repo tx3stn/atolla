@@ -19,6 +19,7 @@ import { makeMediaServerCredentials } from './MediaServerCredentials';
 import { type MakeHttpClient, makeMediaServerTransports } from './MediaServerTransports';
 import { CONTROLLERS_KEY, PAIRING_KEY } from './Pairing';
 import { mediaCacheBytes, mediaDir, type PlayerConfig, secretsDir, stateDir } from './PlayerConfig';
+import { makePlayerDriver } from './PlayerDriver';
 import type { PlayerIdentity } from './PlayerIdentity';
 import { makeQueueOwner } from './QueueOwner';
 import { type RandomBytes, randomHex } from './Random';
@@ -63,6 +64,7 @@ export async function startDaemon(deps: DaemonDeps): Promise<number> {
 	const version = makeStateVersion();
 	const assignment = makeAssignment(version);
 	const credentials = makeMediaServerCredentials(version);
+	const driver = makePlayerDriver(version);
 	const queueOwner = makeQueueOwner(makeFileKeyValueStore(deps.files, state));
 	const transports = makeMediaServerTransports({
 		credentials,
@@ -166,6 +168,7 @@ export async function startDaemon(deps: DaemonDeps): Promise<number> {
 			stream,
 			version,
 		},
+		driver: { driver },
 		media: { fetchList },
 		mediaServer: {
 			credentials,
@@ -176,6 +179,7 @@ export async function startDaemon(deps: DaemonDeps): Promise<number> {
 		state: {
 			assignment,
 			credentials,
+			driver,
 			identity: deps.identity,
 			now: deps.now,
 			playback,

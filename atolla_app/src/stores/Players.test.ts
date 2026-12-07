@@ -997,6 +997,7 @@ describe('PlayersStore status', () => {
 	};
 
 	const LOUNGE_SOURCE = { host: '192.168.1.43', port: 45891, receiving: true };
+	const PHONE_DRIVER = { controllerId: 'phone-1', controllerName: 'pixel 8' };
 
 	type StatusAnswer = () => PendingRequest<PlayerAnswer<StateSnapshot | Problem | undefined>>;
 
@@ -1207,6 +1208,21 @@ describe('PlayersStore status', () => {
 		expect(speaker().source?.receiving).toBe(true);
 	});
 
+	it('shows the controller driving a speaker', async () => {
+		const { speaker } = await watching([answered(200, snapshot({ driver: PHONE_DRIVER }))]);
+
+		expect(speaker().driver).toEqual(PHONE_DRIVER);
+	});
+
+	it('does not tell subscribers again for the same driver', async () => {
+		const { notifications } = await watching([
+			answered(200, snapshot({ driver: PHONE_DRIVER }, 3)),
+			answered(200, snapshot({ driver: { ...PHONE_DRIVER } }, 4)),
+		]);
+
+		expect(notifications()).toBe(1);
+	});
+
 	it('only tells subscribers when the status changed', async () => {
 		const { notifications } = await watching([
 			answered(200, snapshot({ state: 'playing' }, 3)),
@@ -1317,6 +1333,7 @@ function makePlayer(id: string, overrides: Partial<Player> = {}): Player {
 	return {
 		assigned: null,
 		baseUrl: 'http://192.168.1.42:45889',
+		driver: null,
 		enabled: true,
 		group: DEFAULT_PLAYER_GROUP,
 		icon: null,
