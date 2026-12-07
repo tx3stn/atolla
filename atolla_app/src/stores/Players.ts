@@ -54,7 +54,7 @@ interface PersistedPlayerOrder {
 
 export type PlayerClientPort = Pick<
 	PlayerClient,
-	'hello' | 'mediaServer' | 'pairConfirm' | 'pairStart' | 'state'
+	'driver' | 'hello' | 'mediaServer' | 'pairConfirm' | 'pairStart' | 'state'
 >;
 
 export type CreatePlayerClient = (baseUrl: string) => PlayerClientPort;
@@ -190,6 +190,24 @@ export class PlayersStore {
 		this.tokens.delete(id);
 		this.notify();
 		void this.persist();
+	}
+
+	async inUseBy(id: string): Promise<Driver | null> {
+		const { client, token } = this.signedClient(id);
+		const answer = await Promise.resolve(client.state(token)).catch(() => {
+			throw PlayerErrors.PLAYER_UNREACHABLE;
+		});
+		if (answer.status !== 200) {
+			throw this.refused(id, answer.json as Partial<Problem>);
+		}
+
+		const member = (answer.json as StateSnapshot).members.find((candidate) => candidate.id === id);
+		const driver = member?.driver ?? null;
+		const audible = member?.state === PlayerStates.playing || member?.source?.receiving === true;
+
+		return audible && driver !== null && driver.controllerId !== this.controllerId()
+			? driver
+			: null;
 	}
 
 	isThisDeviceEnabled(): boolean {
@@ -356,6 +374,16 @@ export class PlayersStore {
 		return () => {
 			this.subscribers.delete(callback);
 		};
+	}
+
+	async takeOver(id: string): Promise<void> {
+		const { client, token } = this.signedClient(id);
+		const answer = await Promise.resolve(client.driver(token)).catch(() => {
+			throw PlayerErrors.PLAYER_UNREACHABLE;
+		});
+		if (answer.status !== 204) {
+			throw this.refused(id, answer.json as Partial<Problem>);
+		}
 	}
 
 	tokenFor(id: string): string | undefined {
@@ -617,6 +645,14 @@ export class PlayersStore {
 		}
 	}
 
+	private refused(id: string, problem: Partial<Problem>): InternalError<string> {
+		if (problem.code === 'invalid_token') {
+			this.markNotPaired(id);
+		}
+
+		return refusal(problem);
+	}
+
 	private remember(probed: ProbedPlayer, token: string): Player {
 		const player: Player = {
 			assigned: null,
@@ -660,6 +696,16 @@ export class PlayersStore {
 			state: PlayerStates.idle,
 			tier: PlayerTiers.tight,
 		};
+	}
+
+	private signedClient(id: string): { client: PlayerClientPort; token: string } {
+		const baseUrl = this.players.find((candidate) => candidate.id === id)?.baseUrl;
+		const token = this.tokens.get(id);
+		if (this.createClient === undefined || baseUrl == null || token === undefined) {
+			throw new Error('players store cannot reach a player it has not paired with');
+		}
+
+		return { client: this.createClient(baseUrl), token };
 	}
 
 	private thisDevice(): Player {

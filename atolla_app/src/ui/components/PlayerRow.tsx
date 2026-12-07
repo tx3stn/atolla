@@ -6,9 +6,10 @@ import type { ImageView, Label, Layout, View } from 'valdi_tsx/src/NativeTemplat
 import type { Palette } from '../../models/Color';
 import type { Player } from '../../models/Player';
 import { theme } from '../../theme';
+import { LoadingSpinner } from '../animations/LoadingSpinner';
 import { PlayerStatus } from './PlayerStatus';
 import { SwipeToRemove } from './SwipeToRemove';
-import { Toggle } from './Toggle';
+import { TOGGLE_HEIGHT, TOGGLE_WIDTH, Toggle } from './Toggle';
 
 export interface PlayerRowViewModel {
 	onForget?: () => void;
@@ -16,11 +17,13 @@ export interface PlayerRowViewModel {
 	onToggle: (enabled: boolean) => void;
 	palette?: Palette;
 	player: Player;
+	switching: boolean;
 	tileColor?: string;
 }
 
 const TILE_SIZE = 42;
 const ICON_SIZE = 21;
+const SPINNER_SIZE = 24;
 
 const PLAYER_ICONS: Record<string, typeof res.players> = {
 	speaker: res.players,
@@ -28,7 +31,7 @@ const PLAYER_ICONS: Record<string, typeof res.players> = {
 
 export class PlayerRow extends Component<PlayerRowViewModel> {
 	onRender(): void {
-		const { onForget, onToggle, palette, player, tileColor } = this.viewModel;
+		const { onForget, onToggle, palette, player, switching, tileColor } = this.viewModel;
 
 		<SwipeToRemove accessibilityId={`player-${player.id}-swipe`} onRemove={onForget}>
 			<view
@@ -62,11 +65,17 @@ export class PlayerRow extends Component<PlayerRowViewModel> {
 						/>
 					)}
 				</layout>
-				<Toggle
-					accessibilityId={`player-${player.id}-toggle`}
-					enabled={player.enabled}
-					onToggle={onToggle}
-				/>
+				{switching ? (
+					<view style={styles.switching}>
+						<LoadingSpinner accessibilityId={`player-${player.id}-switching`} size={SPINNER_SIZE} />
+					</view>
+				) : (
+					<Toggle
+						accessibilityId={`player-${player.id}-toggle`}
+						enabled={player.enabled}
+						onToggle={onToggle}
+					/>
+				)}
 			</view>
 		</SwipeToRemove>;
 	}
@@ -117,6 +126,12 @@ const styles = {
 		paddingBottom: theme.scale(10),
 		paddingTop: theme.scale(10),
 		width: '100%',
+	}),
+	switching: new Style<View>({
+		alignItems: 'center',
+		height: TOGGLE_HEIGHT,
+		justifyContent: 'center',
+		width: TOGGLE_WIDTH,
 	}),
 	tile: new Style<View>({
 		alignItems: 'center',

@@ -3,6 +3,7 @@ import type { LanguageCode } from 'atolla_core/src/Language';
 import { buildImageSource } from 'atolla_core/src/services/ImageSource';
 import { isErrorConst } from 'atolla_core/src/utils/Errors';
 import type { PlaybackStore } from 'atolla_player/src/stores/Playback';
+import type { Driver } from 'atolla_sync/src/api/generated';
 import { StatefulComponent } from 'valdi_core/src/Component';
 import { Style } from 'valdi_core/src/Style';
 import type { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
@@ -41,10 +42,11 @@ interface PlayerGroup {
 
 interface PlayersViewState {
 	revision: number;
+	switchingOn: string | null;
 }
 
 export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersViewState> {
-	state: PlayersViewState = { revision: 0 };
+	state: PlayersViewState = { revision: 0, switchingOn: null };
 	private destroyed = false;
 	private forgetTarget: Player | null = null;
 	private playbackSignature = '';
@@ -110,6 +112,7 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 								this.handleToggle(thisDevice, enabled);
 							})}
 							player={thisDevice}
+							switching={false}
 						/>
 					)}
 					{group && (
@@ -152,6 +155,7 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 										this.handleToggle(player, enabled);
 									})}
 									player={player}
+									switching={this.state.switchingOn === player.id}
 								/>
 							</layout>
 						))}
@@ -178,6 +182,30 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 	private bump = (): void => {
 		this.setState({ revision: this.state.revision + 1 });
 	};
+
+	private confirmTakeOver(player: Player, driver: Driver): Promise<boolean> {
+		return new Promise((resolve) => {
+			const answer = (confirmed: boolean) => (): void => {
+				closeSlot(this.viewModel.modalSlot);
+				resolve(confirmed);
+			};
+			const cancel = answer(false);
+			const confirm = answer(true);
+
+			openSlot(this.viewModel.modalSlot, () => {
+				<Modal
+					animationsEnabled={this.viewModel.preferences.animationsEnabled}
+					body={Strings.playersTakeOverBody(driver.controllerName, player.name)}
+					cancelAccessibilityId='players-take-over-cancel'
+					confirmAccessibilityId='players-take-over-confirm'
+					modalAccessibilityId='players-take-over-modal'
+					onClose={cancel}
+					onConfirm={confirm}
+					title={Strings.playersTakeOverTitle()}
+				/>;
+			});
+		});
+	}
 
 	private handleAddCancel = (): void => {
 		closeSlot(this.viewModel.modalSlot);
@@ -280,10 +308,12 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 	};
 
 	private handleToggle = (player: Player, enabled: boolean): void => {
-		this.viewModel.playersStore.setEnabled(player.id, enabled);
 		if (enabled && !player.isThisDevice) {
-			void this.provision(player).then(this.announce);
+			void this.switchOn(player);
+			return;
 		}
+
+		this.viewModel.playersStore.setEnabled(player.id, enabled);
 	};
 
 	private async provision(player: Player): Promise<string | null> {
@@ -310,6 +340,28 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 		}
 
 		this.announce(failure);
+	}
+
+	private async switchOn(player: Player): Promise<void> {
+		if (this.state.switchingOn !== null) {
+			return;
+		}
+
+		this.setState({ switchingOn: player.id });
+		try {
+			const driver = await this.viewModel.playersStore.inUseBy(player.id);
+			if (driver !== null && !(await this.confirmTakeOver(player, driver))) {
+				return;
+			}
+
+			await this.viewModel.playersStore.takeOver(player.id);
+			this.viewModel.playersStore.setEnabled(player.id, true);
+			void this.provision(player).then(this.announce);
+		} catch (error) {
+			this.announce(switchOnMessage(error, player.name));
+		} finally {
+			this.setState({ switchingOn: null });
+		}
 	}
 
 	private handleAddTap = (): void => {
@@ -398,6 +450,12 @@ function provisionMessage(error: unknown, name: string): string | null {
 		default:
 			return null;
 	}
+}
+
+function switchOnMessage(error: unknown, name: string): string {
+	return isErrorConst(error) && error.err === 'invalid_token'
+		? Strings.playersProvisionNeedsPairing(name)
+		: Strings.playersDidNotRespond(name);
 }
 
 const styles = {

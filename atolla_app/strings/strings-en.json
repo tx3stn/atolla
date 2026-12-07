@@ -398,6 +398,10 @@
 	"players_add_unreachable": {
 		"defaultMessage": "nothing answered at that address"
 	},
+	"players_did_not_respond": {
+		"defaultMessage": "{name%s} didn't respond",
+		"example": "kitchen didn't respond"
+	},
 	"players_forget_body": {
 		"defaultMessage": "forget {name%s}?\n\nyou'll need the pairing code to connect again"
 	},
@@ -449,6 +453,13 @@
 	},
 	"players_status_unreachable": {
 		"defaultMessage": "unreachable"
+	},
+	"players_take_over_body": {
+		"defaultMessage": "{controller%s} is already playing via {player%s}",
+		"example": "pixel 8 is already playing via kitchen"
+	},
+	"players_take_over_title": {
+		"defaultMessage": "TAKE OVER PLAYER?"
 	},
 	"players_this_device": {
 		"defaultMessage": "this device"

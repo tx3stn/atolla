@@ -398,6 +398,10 @@
 	"players_add_unreachable": {
 		"defaultMessage": "rien n'a répondu à cette adresse"
 	},
+	"players_did_not_respond": {
+		"defaultMessage": "{name%s} n'a pas répondu",
+		"example": "cuisine n'a pas répondu"
+	},
 	"players_forget_body": {
 		"defaultMessage": "oublier {name%s} ?\n\nil faudra son code d'association pour le reconnecter."
 	},
@@ -449,6 +453,13 @@
 	},
 	"players_status_unreachable": {
 		"defaultMessage": "injoignable"
+	},
+	"players_take_over_body": {
+		"defaultMessage": "{controller%s} joue déjà via {player%s}",
+		"example": "pixel 8 joue déjà via cuisine"
+	},
+	"players_take_over_title": {
+		"defaultMessage": "PRENDRE LE CONTRÔLE DU LECTEUR ?"
 	},
 	"players_this_device": {
 		"defaultMessage": "cet appareil"

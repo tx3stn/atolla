@@ -9,12 +9,13 @@ import Strings from 'atolla_app/src/Strings';
 import { ArtworkPaletteService } from 'atolla_app/src/services/ArtworkPaletteService';
 import { ToastService } from 'atolla_app/src/services/ToastService';
 import type { PlayerClientPort } from 'atolla_app/src/stores/Players';
-import { PlayersStore } from 'atolla_app/src/stores/Players';
+import { PlayersStore, THIS_DEVICE_ID } from 'atolla_app/src/stores/Players';
 import { Preferences } from 'atolla_app/src/stores/Preferences';
 import { PlayersView, type PlayersViewModel } from 'atolla_app/src/ui/views/PlayersView';
 import type { Track } from 'atolla_core/src/models/Track';
 import { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import type { ControllerCrypto } from 'atolla_sync/src/api/ControllerCrypto';
+import type { Member, StateSnapshot } from 'atolla_sync/src/api/generated';
 import type { PlayerAnswer } from 'atolla_sync/src/api/PlayerClient';
 import { componentGetElements } from 'foundation/test/util/componentGetElements';
 import { elementTypeFind } from 'foundation/test/util/elementTypeFind';
@@ -57,6 +58,7 @@ class PlayersViewHost extends Component<PlayersViewHostViewModel> {
 const KITCHEN = { baseUrl: 'http://192.168.1.42:45889', id: 'a', name: 'Kitchen' };
 const STUDY = { baseUrl: 'http://192.168.1.51:45889', id: 'b', name: 'Study' };
 const PAIRABLE = [KITCHEN, STUDY];
+const TABLET = { controllerId: 'tablet-1', controllerName: 'lounge tablet' };
 
 const DARK_HORSE: Track = {
 	albumId: 'album-1',
@@ -236,10 +238,12 @@ describe('PlayersView', () => {
 	});
 
 	valdiIt('switches a player on through the store', async (driver) => {
-		const store = new PlayersStore({ seed: [makePlayer('a', { enabled: false })] });
+		const { store } = switchingStore();
+		await store.pair(KITCHEN, '12345678');
 		const component = render(driver, store);
 
 		elementById(component, 'player-a-toggle')?.getAttribute('onTap')?.(touchEvent);
+		await settle(component);
 
 		expect(isEnabled(store, 'a')).toBe(true);
 	});
@@ -263,6 +267,148 @@ describe('PlayersView', () => {
 		expect(isEnabled(store, 'b')).toBe(false);
 	});
 
+	valdiIt('switches a player on only once it has been taken over', async (driver) => {
+		const takeOver = held();
+		const { store, takeOvers } = switchingStore({ takeOver: takeOver.answer });
+		await store.pair(KITCHEN, '12345678');
+		const component = render(driver, store);
+
+		elementById(component, 'player-a-toggle')?.getAttribute('onTap')?.(touchEvent);
+		await settle(component);
+		const whileTakingOver = isEnabled(store, 'a');
+		takeOver.release();
+		await settle(component);
+
+		expect(takeOvers).toEqual([KITCHEN.baseUrl]);
+		expect(whileTakingOver).toBe(false);
+		expect(isEnabled(store, 'a')).toBe(true);
+	});
+
+	valdiIt('shows a spinner in place of the toggle while a player switches on', async (driver) => {
+		const takeOver = held();
+		const { store } = switchingStore({ takeOver: takeOver.answer });
+		await store.pair(KITCHEN, '12345678');
+		const component = render(driver, store);
+
+		elementById(component, 'player-a-toggle')?.getAttribute('onTap')?.(touchEvent);
+		await settle(component);
+		const whileSwitching = accessibilityIds(component);
+		takeOver.release();
+		await settle(component);
+
+		expect(whileSwitching).toContain('player-a-switching');
+		expect(whileSwitching).not.toContain('player-a-toggle');
+		expect(accessibilityIds(component)).not.toContain('player-a-switching');
+	});
+
+	valdiIt('ignores switching another player on while one is under way', async (driver) => {
+		const takeOver = held();
+		const { store, takeOvers } = switchingStore({ takeOver: takeOver.answer });
+		await store.pair(KITCHEN, '12345678');
+		await store.pair(STUDY, '12345678');
+		const component = render(driver, store);
+
+		elementById(component, 'player-a-toggle')?.getAttribute('onTap')?.(touchEvent);
+		await settle(component);
+		elementById(component, 'player-b-toggle')?.getAttribute('onTap')?.(touchEvent);
+		await settle(component);
+
+		expect(takeOvers).toEqual([KITCHEN.baseUrl]);
+		expect(accessibilityIds(component)).not.toContain('player-b-switching');
+	});
+
+	valdiIt('asks before taking over a player another controller is playing on', async (driver) => {
+		const { store, takeOvers } = switchingStore({ read: playingFor(TABLET) });
+		await store.pair(KITCHEN, '12345678');
+		const component = renderWithModals(driver, store);
+
+		elementById(component, 'player-a-toggle')?.getAttribute('onTap')?.(touchEvent);
+		await settle(component);
+
+		expect(labelValues(component)).toContain(
+			Strings.playersTakeOverBody(TABLET.controllerName, KITCHEN.name),
+		);
+		expect(takeOvers).toEqual([]);
+		expect(isEnabled(store, 'a')).toBe(false);
+	});
+
+	valdiIt(
+		'leaves a player off and takes nothing over when the takeover is cancelled',
+		async (driver) => {
+			const { store, takeOvers } = switchingStore({ read: playingFor(TABLET) });
+			await store.pair(KITCHEN, '12345678');
+			const component = renderWithModals(driver, store);
+
+			elementById(component, 'player-a-toggle')?.getAttribute('onTap')?.(touchEvent);
+			await settle(component);
+			elementById(component, 'players-take-over-cancel-btn')?.getAttribute('onTap')?.(touchEvent);
+			await settle(component);
+
+			expect(takeOvers).toEqual([]);
+			expect(isEnabled(store, 'a')).toBe(false);
+			expect(accessibilityIds(component)).toContain('player-a-toggle');
+		},
+	);
+
+	valdiIt(
+		'takes a player over and switches it on once the takeover is confirmed',
+		async (driver) => {
+			const { store, takeOvers } = switchingStore({ read: playingFor(TABLET) });
+			await store.pair(KITCHEN, '12345678');
+			const component = renderWithModals(driver, store);
+
+			elementById(component, 'player-a-toggle')?.getAttribute('onTap')?.(touchEvent);
+			await settle(component);
+			elementById(component, 'players-take-over-confirm-btn')?.getAttribute('onTap')?.(touchEvent);
+			await settle(component);
+
+			expect(takeOvers).toEqual([KITCHEN.baseUrl]);
+			expect(isEnabled(store, 'a')).toBe(true);
+		},
+	);
+
+	valdiIt('says a player did not respond, and leaves it off', async (driver) => {
+		const { shown, toastService } = recordToasts();
+		const { store } = switchingStore({ read: () => Promise.reject(new Error('no route')) });
+		await store.pair(KITCHEN, '12345678');
+		const component = render(driver, store, makePreferences(), toastService);
+
+		elementById(component, 'player-a-toggle')?.getAttribute('onTap')?.(touchEvent);
+		await settle(component);
+
+		expect(shown).toEqual([Strings.playersDidNotRespond(KITCHEN.name)]);
+		expect(isEnabled(store, 'a')).toBe(false);
+		expect(accessibilityIds(component)).toContain('player-a-toggle');
+	});
+
+	valdiIt(
+		'says a player needs pairing again when it no longer knows this phone',
+		async (driver) => {
+			const { shown, toastService } = recordToasts();
+			const { store } = switchingStore({ takeOver: refusedWith(401, 'invalid_token') });
+			await store.pair(KITCHEN, '12345678');
+			const component = render(driver, store, makePreferences(), toastService);
+
+			elementById(component, 'player-a-toggle')?.getAttribute('onTap')?.(touchEvent);
+			await settle(component);
+
+			expect(shown).toEqual([Strings.playersProvisionNeedsPairing(KITCHEN.name)]);
+			expect(isEnabled(store, 'a')).toBe(false);
+		},
+	);
+
+	valdiIt('switches this device on without asking any player', async (driver) => {
+		const { store } = switchingStore();
+		await store.ensureLoaded();
+		store.setEnabled(THIS_DEVICE_ID, false);
+		const component = render(driver, store);
+
+		elementById(component, 'player-this-device-toggle')?.getAttribute('onTap')?.(touchEvent);
+		await settle(component);
+
+		expect(store.isThisDeviceEnabled()).toBe(true);
+	});
+
 	valdiIt('opens the add modal from the button', async (driver) => {
 		const component = renderWithModals(driver, new PlayersStore({ seed: [] }));
 		expect(accessibilityIds(component)).not.toContain('add-player-modal');
@@ -275,6 +421,9 @@ describe('PlayersView', () => {
 	valdiIt('puts a paired player into the list', async (driver) => {
 		const store = new PlayersStore({
 			createClient: () => ({
+				driver: () => {
+					throw new Error('pairing does not take the player over');
+				},
 				hello: () =>
 					Promise.resolve({
 						headers: {},
@@ -474,7 +623,7 @@ describe('PlayersView', () => {
 	});
 
 	valdiIt('provisions a player once it is switched on', async (driver) => {
-		const { asked, store } = provisioningStore({});
+		const { pushed, store } = provisioningStore({});
 		await store.pair(KITCHEN, '12345678');
 		const component = render(driver, store);
 		await settle(component);
@@ -482,7 +631,7 @@ describe('PlayersView', () => {
 		elementById(component, 'player-a-toggle')?.getAttribute('onTap')?.(touchEvent);
 		await settle(component);
 
-		expect(asked).toEqual([KITCHEN.baseUrl]);
+		expect(pushed).toEqual([KITCHEN.baseUrl]);
 	});
 
 	valdiIt(
@@ -537,11 +686,13 @@ describe('PlayersView', () => {
 	});
 
 	valdiIt('moves a player into the group once it is switched on', async (driver) => {
-		const store = new PlayersStore({ seed: [makePlayer('a', { enabled: false })] });
+		const { store } = switchingStore();
+		await store.pair(KITCHEN, '12345678');
 		const component = render(driver, store);
 		expect(playerIdsWithin(component, 'players-other')).toEqual(['player-a']);
 
 		elementById(component, 'player-a-toggle')?.getAttribute('onTap')?.(touchEvent);
+		await settle(component);
 
 		expect(playerIdsWithin(component, 'players-group')).toEqual(['player-a']);
 		expect(playerIdsWithin(component, 'players-other')).toEqual([]);
@@ -757,9 +908,16 @@ function makePlayer(id: string, overrides: Partial<Player> = {}): Player {
 
 function provisioningStore(options: { moved?: boolean; push?: number; unreachable?: boolean }) {
 	const asked: Array<string> = [];
+	const pushed: Array<string> = [];
 
 	const store = new PlayersStore({
 		createClient: (baseUrl) => ({
+			driver: () =>
+				Promise.resolve<PlayerAnswer<unknown>>({
+					headers: {},
+					json: undefined,
+					status: 204,
+				}) as ReturnType<PlayerClientPort['driver']>,
 			hello: () => {
 				const player = PAIRABLE.find((candidate) => candidate.baseUrl === baseUrl);
 
@@ -776,15 +934,18 @@ function provisioningStore(options: { moved?: boolean; push?: number; unreachabl
 					status: 200,
 				}) as ReturnType<PlayerClientPort['hello']>;
 			},
-			mediaServer: () =>
-				Promise.resolve<PlayerAnswer<unknown>>({
+			mediaServer: () => {
+				pushed.push(baseUrl);
+
+				return Promise.resolve<PlayerAnswer<unknown>>({
 					headers: {},
 					json:
 						options.push === undefined
 							? { version: 2 }
 							: { code: 'media_server_id_mismatch', status: options.push, title: 'x' },
 					status: options.push ?? 200,
-				}) as ReturnType<PlayerClientPort['mediaServer']>,
+				}) as ReturnType<PlayerClientPort['mediaServer']>;
+			},
 			...pairsWithCode(),
 			state: () => {
 				asked.push(baseUrl);
@@ -794,7 +955,7 @@ function provisioningStore(options: { moved?: boolean; push?: number; unreachabl
 						? Promise.reject(new Error('no route'))
 						: Promise.resolve<PlayerAnswer<unknown>>({
 								headers: {},
-								json: { sourceHealth: { mediaServerUsers: [] } },
+								json: { members: [], sourceHealth: { mediaServerUsers: [] } },
 								status: 200,
 							})
 				) as ReturnType<PlayerClientPort['state']>;
@@ -815,7 +976,79 @@ function provisioningStore(options: { moved?: boolean; push?: number; unreachabl
 		seed: [],
 	});
 
-	return { asked, store };
+	return { asked, pushed, store };
+}
+
+type Answer = () => Promise<PlayerAnswer<unknown>>;
+
+function held(): { answer: Answer; release: () => void } {
+	let release: () => void = () => {};
+	const answer: Answer = () =>
+		new Promise((resolve) => {
+			release = () => resolve({ headers: {}, json: undefined, status: 204 });
+		});
+
+	return { answer, release: () => release() };
+}
+
+function playingFor(driver: Member['driver']): Answer {
+	const snapshot: StateSnapshot = {
+		group: DEFAULT_PLAYER_GROUP,
+		leader: KITCHEN.id,
+		members: [
+			{
+				assigned: true,
+				driver,
+				enabled: true,
+				id: KITCHEN.id,
+				name: KITCHEN.name,
+				state: PlayerStates.playing,
+				tier: PlayerTiers.tight,
+			},
+		],
+		playback: { isPlaying: true, loopMode: 'none', positionAtMs: 0, positionMs: 0 },
+		queue: { trackIndex: 0, tracks: [] },
+		version: 3,
+	};
+
+	return () => Promise.resolve({ headers: {}, json: snapshot, status: 200 });
+}
+
+function refusedWith(status: number, code: string): Answer {
+	return () => Promise.resolve({ headers: {}, json: { code, status, title: 'x' }, status });
+}
+
+function switchingStore(options: { read?: Answer; takeOver?: Answer } = {}) {
+	const takeOvers: Array<string> = [];
+
+	const store = new PlayersStore({
+		createClient: (baseUrl) => ({
+			driver: () => {
+				takeOvers.push(baseUrl);
+
+				return (options.takeOver?.() ??
+					Promise.resolve({ headers: {}, json: undefined, status: 204 })) as ReturnType<
+					PlayerClientPort['driver']
+				>;
+			},
+			hello: () => {
+				throw new Error('switching on does not greet the player');
+			},
+			mediaServer: () => {
+				throw new Error('switching on does not provision the player');
+			},
+			...pairsWithCode(),
+			state: () =>
+				(options.read?.() ??
+					Promise.resolve({ headers: {}, json: { members: [] }, status: 200 })) as ReturnType<
+					PlayerClientPort['state']
+				>,
+		}),
+		crypto: pairingCrypto(),
+		seed: [],
+	});
+
+	return { store, takeOvers };
 }
 
 const PLAYER_SHARE = 'player-share';

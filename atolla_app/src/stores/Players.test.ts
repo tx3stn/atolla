@@ -88,6 +88,9 @@ describe('PlayersStore pair', () => {
 			store: new PlayersStore({
 				controllerId: () => 'atolla-phone-1',
 				createClient: () => ({
+					driver: () => {
+						throw new Error('pairing does not take the player over');
+					},
 					hello: () => {
 						throw new Error('pairing does not greet the player again');
 					},
@@ -235,6 +238,9 @@ describe('PlayersStore probe', () => {
 				createClient: (baseUrl: string) => {
 					asked.push(baseUrl);
 					return {
+						driver: () => {
+							throw new Error('greeting a player does not take it over');
+						},
 						hello: () => answer() as ReturnType<PlayerClientPort['hello']>,
 						mediaServer: () => {
 							throw new Error('greeting a player does not provision it');
@@ -687,6 +693,9 @@ describe('PlayersStore persisted order', () => {
 		const keyValueStore = new InMemoryKeyValueStore();
 		const store = new PlayersStore({
 			createClient: () => ({
+				driver: () => {
+					throw new Error('pairing does not take the player over');
+				},
 				hello: () => {
 					throw new Error('pairing does not greet the player again');
 				},
@@ -766,6 +775,9 @@ describe('PlayersStore provision', () => {
 		const store = new PlayersStore({
 			controllerId: () => 'atolla-phone-1',
 			createClient: (baseUrl: string) => ({
+				driver: () => {
+					throw new Error('provisioning does not take the player over');
+				},
 				hello: () => {
 					greetings.push(baseUrl);
 					return (options.greeting?.() ?? Promise.resolve(answer(hello()))) as ReturnType<
@@ -986,6 +998,189 @@ describe('PlayersStore provision', () => {
 	});
 });
 
+describe('PlayersStore switching on', () => {
+	const KITCHEN: ProbedPlayer = {
+		baseUrl: 'http://192.168.1.42:45889',
+		id: '0123456789abcdef',
+		name: 'Kitchen',
+	};
+	const LOUNGE_SOURCE = { host: '192.168.1.43', port: 45891, receiving: true };
+	const TABLET = { controllerId: 'tablet-1', controllerName: 'lounge tablet' };
+	const THIS_PHONE = { controllerId: 'atolla-phone-1', controllerName: 'pixel 8' };
+
+	type Answer = () => Promise<PlayerAnswer<unknown>>;
+
+	interface Options {
+		driver?: Answer;
+		state?: Answer;
+	}
+
+	function answer(json: unknown, status = 200): PlayerAnswer<unknown> {
+		return { headers: {}, json, status };
+	}
+
+	function refused(status: number, code: string): Answer {
+		return () => Promise.resolve(answer({ code, status, title: 'x' }, status));
+	}
+
+	function reporting(member: Partial<Member>): Answer {
+		const snapshot: StateSnapshot = {
+			group: DEFAULT_PLAYER_GROUP,
+			leader: KITCHEN.id,
+			members: [
+				{
+					assigned: true,
+					enabled: true,
+					id: KITCHEN.id,
+					name: KITCHEN.name,
+					state: PlayerStates.idle,
+					tier: PlayerTiers.tight,
+					...member,
+				},
+			],
+			playback: { isPlaying: false, loopMode: 'none', positionAtMs: 0, positionMs: 0 },
+			queue: { trackIndex: 0, tracks: [] },
+			version: 3,
+		};
+
+		return () => Promise.resolve(answer(snapshot));
+	}
+
+	function unanswered(): Answer {
+		return () => Promise.reject(PlayerErrors.PLAYER_TIMED_OUT);
+	}
+
+	async function switching(options: Options = {}) {
+		const takeOvers: Array<string> = [];
+		const store = new PlayersStore({
+			controllerId: () => THIS_PHONE.controllerId,
+			createClient: () => ({
+				driver: (token: string) => {
+					takeOvers.push(token);
+					return (options.driver?.() ?? Promise.resolve(answer(undefined, 204))) as ReturnType<
+						PlayerClientPort['driver']
+					>;
+				},
+				hello: () => {
+					throw new Error('switching on does not greet the player');
+				},
+				mediaServer: () => {
+					throw new Error('switching on does not provision the player');
+				},
+				...pairsWithCode(),
+				state: () => (options.state ?? reporting({}))() as ReturnType<PlayerClientPort['state']>,
+			}),
+			crypto: pairingCrypto(),
+		});
+		await store.pair(KITCHEN, '12345678');
+
+		const kitchen = () =>
+			store
+				.sections()
+				.flatMap((section) => section.players)
+				.find((player) => player.id === KITCHEN.id);
+
+		return { kitchen, store, takeOvers };
+	}
+
+	it('names the controller playing on a player', async () => {
+		const { store } = await switching({
+			state: reporting({ driver: TABLET, state: PlayerStates.playing }),
+		});
+
+		expect(await store.inUseBy(KITCHEN.id)).toEqual(TABLET);
+	});
+
+	it('names the controller whose music a follower is receiving', async () => {
+		const { store } = await switching({
+			state: reporting({ driver: TABLET, source: LOUNGE_SOURCE, state: PlayerStates.paused }),
+		});
+
+		expect(await store.inUseBy(KITCHEN.id)).toEqual(TABLET);
+	});
+
+	it('names nobody while the player is paused', async () => {
+		const { store } = await switching({
+			state: reporting({ driver: TABLET, state: PlayerStates.paused }),
+		});
+
+		expect(await store.inUseBy(KITCHEN.id)).toBeNull();
+	});
+
+	it('names nobody while a follower has joined a source but nothing arrives', async () => {
+		const { store } = await switching({
+			state: reporting({
+				driver: TABLET,
+				source: { ...LOUNGE_SOURCE, receiving: false },
+				state: PlayerStates.paused,
+			}),
+		});
+
+		expect(await store.inUseBy(KITCHEN.id)).toBeNull();
+	});
+
+	it('names nobody while this phone is the one playing on it', async () => {
+		const { store } = await switching({
+			state: reporting({ driver: THIS_PHONE, state: PlayerStates.playing }),
+		});
+
+		expect(await store.inUseBy(KITCHEN.id)).toBeNull();
+	});
+
+	it('reports a player that does not answer the read as unreachable', async () => {
+		const { store } = await switching({ state: unanswered() });
+
+		await expect(store.inUseBy(KITCHEN.id)).rejects.toHaveProperty(
+			'err',
+			PlayerErrors.PLAYER_UNREACHABLE.err,
+		);
+	});
+
+	it('marks a player that no longer knows this phone not paired', async () => {
+		const { kitchen, store } = await switching({ state: refused(401, 'invalid_token') });
+
+		await expect(store.inUseBy(KITCHEN.id)).rejects.toHaveProperty('err', 'invalid_token');
+		expect(kitchen()?.paired).toBe(false);
+	});
+
+	it("keeps a player paired when it refuses this phone's clock", async () => {
+		const { kitchen, store } = await switching({ state: refused(401, 'stale_request') });
+
+		await expect(store.inUseBy(KITCHEN.id)).rejects.toHaveProperty('err', 'stale_request');
+		expect(kitchen()?.paired).toBe(true);
+	});
+
+	it('takes a player over with the token it was paired with', async () => {
+		const { store, takeOvers } = await switching();
+
+		await store.takeOver(KITCHEN.id);
+
+		expect(takeOvers).toEqual(['a'.repeat(64)]);
+	});
+
+	it('marks a player that refuses the takeover for an unknown token not paired', async () => {
+		const { kitchen, store } = await switching({ driver: refused(401, 'invalid_token') });
+
+		await expect(store.takeOver(KITCHEN.id)).rejects.toHaveProperty('err', 'invalid_token');
+		expect(kitchen()?.paired).toBe(false);
+	});
+
+	it('surfaces a takeover the player could not make', async () => {
+		const { store } = await switching({ driver: refused(500, 'internal') });
+
+		await expect(store.takeOver(KITCHEN.id)).rejects.toHaveProperty('err', 'internal');
+	});
+
+	it('reports a player that does not answer the takeover as unreachable', async () => {
+		const { store } = await switching({ driver: unanswered() });
+
+		await expect(store.takeOver(KITCHEN.id)).rejects.toHaveProperty(
+			'err',
+			PlayerErrors.PLAYER_UNREACHABLE.err,
+		);
+	});
+});
+
 describe('PlayersStore status', () => {
 	const SPEAKER = {
 		baseUrl: 'http://192.168.1.42:45889',
@@ -1057,6 +1252,9 @@ describe('PlayersStore status', () => {
 		let cancelled = 0;
 		const store = new PlayersStore({
 			createClient: () => ({
+				driver: () => {
+					throw new Error('watching does not take the player over');
+				},
 				hello: () => settled(hello()),
 				mediaServer: (_token: string, body: MediaServer) => {
 					pushes.push(body);

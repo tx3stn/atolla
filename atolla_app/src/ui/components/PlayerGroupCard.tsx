@@ -128,6 +128,7 @@ export class PlayerGroupCard extends Component<PlayerGroupCardViewModel> {
 						})}
 						palette={palette}
 						player={follower}
+						switching={false}
 						tileColor={theme.colors.bgRaised}
 					/>
 				</layout>
