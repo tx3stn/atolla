@@ -1010,6 +1010,19 @@ describe('PlayersStore status', () => {
 		return () => Object.assign(Promise.reject(new Error('timed out')), { cancel: () => {} });
 	}
 
+	function held() {
+		let release: (json: StateSnapshot) => void = () => {};
+		const answer: StatusAnswer = () =>
+			Object.assign(
+				new Promise<PlayerAnswer<StateSnapshot>>((resolve) => {
+					release = (json) => resolve({ headers: {}, json, status: 200 });
+				}),
+				{ cancel: () => {} },
+			);
+
+		return { answer, release: (json: StateSnapshot) => release(json) };
+	}
+
 	const CREDENTIAL: MediaServer = {
 		accessToken: 'kitchen-token',
 		baseUrl: 'https://demo.jellyfin.local',
@@ -1089,6 +1102,7 @@ describe('PlayersStore status', () => {
 			cancelled: () => cancelled,
 			notifications: () => notifications,
 			pushes,
+			setEnabled: (enabled: boolean) => store.setEnabled(SPEAKER.id, enabled),
 			speaker: () => store.enabledSpeakers()[0],
 			stop,
 			unassigned,
@@ -1242,6 +1256,54 @@ describe('PlayersStore status', () => {
 		expect(asked.length).toBe(1);
 	});
 
+	it('asks nothing of a speaker that is off', async () => {
+		const { asked } = await watching([], { enabled: false });
+
+		expect(asked).toStrictEqual([]);
+	});
+
+	it('starts asking a speaker once it is switched on', async () => {
+		const { asked, setEnabled } = await watching([], { enabled: false });
+
+		setEnabled(true);
+		await settle();
+
+		expect(asked).toStrictEqual([undefined]);
+	});
+
+	it('asks nothing of a speaker switched on once the tab has closed', async () => {
+		const { asked, setEnabled, stop } = await watching([], { enabled: false });
+
+		stop();
+		setEnabled(true);
+		await settle();
+
+		expect(asked).toStrictEqual([]);
+	});
+
+	it('stops asking a speaker at its next answer once it is switched off', async () => {
+		const poll = held();
+		const { asked, setEnabled } = await watching([poll.answer]);
+
+		setEnabled(false);
+		poll.release(snapshot({}));
+		await settle();
+
+		expect(asked).toStrictEqual([undefined]);
+	});
+
+	it('keeps one poll going when a speaker is switched off and on again', async () => {
+		const poll = held();
+		const { asked, setEnabled } = await watching([poll.answer]);
+
+		setEnabled(false);
+		setEnabled(true);
+		poll.release(snapshot({}, 7));
+		await settle();
+
+		expect(asked).toStrictEqual([undefined, 7]);
+	});
+
 	it('heals a switched-on speaker that has not been given its job, and gives it its credential back', async () => {
 		const { pushes, unassigned } = await watching([answered(200, snapshot({ assigned: false }))]);
 
@@ -1268,10 +1330,13 @@ describe('PlayersStore status', () => {
 		expect(unassigned).toEqual([SPEAKER.id]);
 	});
 
-	it('leaves a switched-off speaker alone', async () => {
-		const { pushes, unassigned } = await watching([answered(200, snapshot({ assigned: false }))], {
-			enabled: false,
-		});
+	it('does not heal a speaker switched off while its poll was out', async () => {
+		const poll = held();
+		const { pushes, setEnabled, unassigned } = await watching([poll.answer]);
+
+		setEnabled(false);
+		poll.release(snapshot({ assigned: false }));
+		await settle();
 
 		expect(unassigned).toEqual([]);
 		expect(pushes).toEqual([]);

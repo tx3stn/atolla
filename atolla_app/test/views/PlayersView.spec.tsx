@@ -327,6 +327,7 @@ describe('PlayersView', () => {
 		const { shown, toastService } = recordToasts();
 		const { store } = provisioningStore({ push: 409 });
 		await store.pair(KITCHEN, '12345678');
+		store.setEnabled(KITCHEN.id, true);
 
 		await settle(render(driver, store, makePreferences(), toastService));
 
@@ -337,6 +338,7 @@ describe('PlayersView', () => {
 		const { shown, toastService } = recordToasts();
 		const { asked, store } = provisioningStore({ moved: true });
 		await store.pair(KITCHEN, '12345678');
+		store.setEnabled(KITCHEN.id, true);
 
 		await settle(render(driver, store, makePreferences(), toastService));
 
@@ -348,6 +350,7 @@ describe('PlayersView', () => {
 		const { shown, toastService } = recordToasts();
 		const { store } = provisioningStore({ unreachable: true });
 		await store.pair(KITCHEN, '12345678');
+		store.setEnabled(KITCHEN.id, true);
 
 		await settle(render(driver, store, makePreferences(), toastService));
 
@@ -358,7 +361,9 @@ describe('PlayersView', () => {
 		const { shown, toastService } = recordToasts();
 		const { store } = provisioningStore({ push: 409 });
 		await store.pair(KITCHEN, '12345678');
+		store.setEnabled(KITCHEN.id, true);
 		await store.pair(STUDY, '12345678');
+		store.setEnabled(STUDY.id, true);
 
 		await settle(render(driver, store, makePreferences(), toastService));
 
@@ -370,6 +375,7 @@ describe('PlayersView', () => {
 	valdiIt('provisions when the tab becomes the active one', async () => {
 		const { asked, store } = provisioningStore({});
 		await store.pair(KITCHEN, '12345678');
+		store.setEnabled(KITCHEN.id, true);
 		const instrumented = InstrumentedComponentJSX.create(
 			PlayersView,
 			playersViewModel(store, { active: false }),
@@ -387,6 +393,7 @@ describe('PlayersView', () => {
 	valdiIt('does not provision again while the tab stays active', async () => {
 		const { asked, store } = provisioningStore({});
 		await store.pair(KITCHEN, '12345678');
+		store.setEnabled(KITCHEN.id, true);
 		const instrumented = InstrumentedComponentJSX.create(
 			PlayersView,
 			playersViewModel(store, { active: true }),
@@ -438,7 +445,9 @@ describe('PlayersView', () => {
 	valdiIt('keeps going through the rest after one player is refused', async (driver) => {
 		const { asked, store } = provisioningStore({ push: 409 });
 		await store.pair(KITCHEN, '12345678');
+		store.setEnabled(KITCHEN.id, true);
 		await store.pair(STUDY, '12345678');
+		store.setEnabled(STUDY.id, true);
 
 		await settle(render(driver, store));
 
@@ -448,10 +457,83 @@ describe('PlayersView', () => {
 	valdiIt('never asks this phone whether it holds a credential', async (driver) => {
 		const { asked, store } = provisioningStore({});
 		await store.pair(KITCHEN, '12345678');
+		store.setEnabled(KITCHEN.id, true);
 
 		await settle(render(driver, store));
 
 		expect(asked).toEqual([KITCHEN.baseUrl]);
+	});
+
+	valdiIt('does not provision a player that is off when the tab opens', async (driver) => {
+		const { asked, store } = provisioningStore({});
+		await store.pair(KITCHEN, '12345678');
+
+		await settle(render(driver, store));
+
+		expect(asked).toEqual([]);
+	});
+
+	valdiIt('provisions a player once it is switched on', async (driver) => {
+		const { asked, store } = provisioningStore({});
+		await store.pair(KITCHEN, '12345678');
+		const component = render(driver, store);
+		await settle(component);
+
+		elementById(component, 'player-a-toggle')?.getAttribute('onTap')?.(touchEvent);
+		await settle(component);
+
+		expect(asked).toEqual([KITCHEN.baseUrl]);
+	});
+
+	valdiIt(
+		'says so when a player switched on is refused its credential, and leaves it on',
+		async (driver) => {
+			const { shown, toastService } = recordToasts();
+			const { store } = provisioningStore({ push: 409 });
+			await store.pair(KITCHEN, '12345678');
+			const component = render(driver, store, makePreferences(), toastService);
+			await settle(component);
+
+			elementById(component, 'player-a-toggle')?.getAttribute('onTap')?.(touchEvent);
+			await settle(component);
+
+			expect(shown).toEqual([Strings.playersProvisionOtherServer('Kitchen')]);
+			expect(isEnabled(store, KITCHEN.id)).toBe(true);
+		},
+	);
+
+	valdiIt('does not provision a newly paired player until it is switched on', async (driver) => {
+		const { asked, store } = provisioningStore({});
+		const component = renderWithModals(driver, store);
+
+		elementById(component, 'players-add-btn')?.getAttribute('onTap')?.(touchEvent);
+		typeIntoModal(component, '192.168.1.42:45889');
+		elementById(component, 'add-player-continue-btn')?.getAttribute('onTap')?.(touchEvent);
+		await settle(component);
+		typeIntoModal(component, '12345678');
+		elementById(component, 'add-player-connect-btn')?.getAttribute('onTap')?.(touchEvent);
+		await settle(component);
+
+		expect(isEnabled(store, KITCHEN.id)).toBe(false);
+		expect(asked).toEqual([]);
+	});
+
+	valdiIt('provisions a player that is paired again while it is on', async (driver) => {
+		const { asked, store } = provisioningStore({});
+		await store.pair(KITCHEN, '12345678');
+		store.setEnabled(KITCHEN.id, true);
+		const component = renderWithModals(driver, store);
+		await settle(component);
+
+		elementById(component, 'players-add-btn')?.getAttribute('onTap')?.(touchEvent);
+		typeIntoModal(component, '192.168.1.42:45889');
+		elementById(component, 'add-player-continue-btn')?.getAttribute('onTap')?.(touchEvent);
+		await settle(component);
+		typeIntoModal(component, '12345678');
+		elementById(component, 'add-player-connect-btn')?.getAttribute('onTap')?.(touchEvent);
+		await settle(component);
+
+		expect(asked).toEqual([KITCHEN.baseUrl, KITCHEN.baseUrl]);
 	});
 
 	valdiIt('moves a player into the group once it is switched on', async (driver) => {

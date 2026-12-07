@@ -56,7 +56,7 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 		this.registerDisposable(this.viewModel.playbackStore.subscribe(this.handlePlaybackChange));
 		this.registerDisposable(this.viewModel.paletteService.subscribe(this.handlePaletteChange));
 		if (this.viewModel.active) {
-			void this.provisionPaired();
+			void this.provisionEnabled();
 			this.stopWatchingStatus = this.viewModel.playersStore.watchStatus();
 		}
 	}
@@ -72,7 +72,7 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 		}
 
 		if (this.viewModel.active) {
-			void this.provisionPaired();
+			void this.provisionEnabled();
 			this.stopWatchingStatus = this.viewModel.playersStore.watchStatus();
 		} else {
 			this.stopWatchingStatus?.();
@@ -215,7 +215,9 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 
 	private handlePair = (player: ProbedPlayer, code: string): Promise<Player> =>
 		this.viewModel.playersStore.pair(player, code).then((paired) => {
-			void this.provision(paired).then(this.announce);
+			if (paired.enabled) {
+				void this.provision(paired).then(this.announce);
+			}
 
 			return paired;
 		});
@@ -279,6 +281,9 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 
 	private handleToggle = (player: Player, enabled: boolean): void => {
 		this.viewModel.playersStore.setEnabled(player.id, enabled);
+		if (enabled && !player.isThisDevice) {
+			void this.provision(player).then(this.announce);
+		}
 	};
 
 	private async provision(player: Player): Promise<string | null> {
@@ -291,16 +296,11 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 		}
 	}
 
-	private async provisionPaired(): Promise<void> {
+	private async provisionEnabled(): Promise<void> {
 		await this.viewModel.playersStore.ensureLoaded();
 
-		const paired = this.viewModel.playersStore
-			.sections()
-			.flatMap((section) => section.players)
-			.filter((player) => !player.isThisDevice);
-
 		let failure: string | null = null;
-		for (const player of paired) {
+		for (const player of this.viewModel.playersStore.enabledSpeakers()) {
 			if (this.destroyed) {
 				return;
 			}

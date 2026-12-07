@@ -67,6 +67,7 @@ type PlayerStatus = Pick<
 >;
 
 interface StatusWatch {
+	following: Set<string>;
 	requests: Set<{ cancel?: () => void }>;
 	stopped: boolean;
 }
@@ -151,6 +152,7 @@ export class PlayersStore {
 	private readonly tokens = new Map<string, string>();
 	private readonly unassignedListeners = new Set<(id: string) => void>();
 	private readonly wait: (ms: number) => Promise<void>;
+	private watch: StatusWatch | null = null;
 
 	constructor(options: PlayersStoreOptions = {}) {
 		this.controllerId = options.controllerId ?? (() => 'atolla');
@@ -343,6 +345,10 @@ export class PlayersStore {
 		);
 		this.notify();
 		void this.persist();
+
+		if (enabled && this.watch !== null) {
+			void this.followStatus(id, this.watch);
+		}
 	}
 
 	subscribe(callback: () => void): () => void {
@@ -357,15 +363,19 @@ export class PlayersStore {
 	}
 
 	watchStatus(): () => void {
-		const watch: StatusWatch = { requests: new Set(), stopped: false };
+		const watch: StatusWatch = { following: new Set(), requests: new Set(), stopped: false };
+		this.watch = watch;
 		void this.ensureLoaded().then(() => {
-			for (const player of this.players) {
+			for (const player of this.players.filter((candidate) => candidate.enabled)) {
 				void this.followStatus(player.id, watch);
 			}
 		});
 
 		return () => {
 			watch.stopped = true;
+			if (this.watch === watch) {
+				this.watch = null;
+			}
 			for (const request of watch.requests) {
 				request.cancel?.();
 			}
@@ -397,50 +407,15 @@ export class PlayersStore {
 	}
 
 	private async followStatus(id: string, watch: StatusWatch): Promise<void> {
-		const baseUrl = this.players.find((candidate) => candidate.id === id)?.baseUrl;
-		if (this.createStatusClient === undefined || baseUrl == null) {
+		if (watch.following.has(id)) {
 			return;
 		}
 
-		const client = this.createStatusClient(baseUrl);
-		let since: number | undefined;
-		this.updateStatus(id, { assigned: null });
-
-		while (!watch.stopped) {
-			const token = this.tokens.get(id);
-			if (token === undefined) {
-				return;
-			}
-
-			const request = client.state(token, since);
-			watch.requests.add(request);
-			const answer = await Promise.resolve(request)
-				.catch(() => null)
-				.finally(() => watch.requests.delete(request));
-
-			if (watch.stopped) {
-				return;
-			}
-
-			if (answer === null) {
-				since = undefined;
-				this.updateStatus(id, { assigned: null, reachable: false });
-				await this.wait(STATUS_RETRY_MS);
-				continue;
-			}
-
-			if (answer.status === 200) {
-				const snapshot = answer.json as StateSnapshot;
-				since = snapshot.version;
-				this.applyStatus(id, snapshot);
-			} else if (answer.status === 401) {
-				log.warn('player does not know this phone', { id });
-				this.markNotPaired(id);
-				return;
-			} else if (answer.status !== 304) {
-				log.warn('player refused a status read', { id, status: answer.status });
-				return;
-			}
+		watch.following.add(id);
+		try {
+			await this.pollStatus(id, watch);
+		} finally {
+			watch.following.delete(id);
 		}
 	}
 
@@ -514,6 +489,57 @@ export class PlayersStore {
 	private persistOrder(): Promise<void> {
 		const blob: PersistedPlayerOrder = { order: this.order, version: 1 };
 		return this.store.storeString(PLAYERS_ORDER_KEY, JSON.stringify(blob)).catch(() => {});
+	}
+
+	private async pollStatus(id: string, watch: StatusWatch): Promise<void> {
+		const baseUrl = this.players.find((candidate) => candidate.id === id)?.baseUrl;
+		if (this.createStatusClient === undefined || baseUrl == null) {
+			return;
+		}
+
+		const client = this.createStatusClient(baseUrl);
+		let since: number | undefined;
+		this.updateStatus(id, { assigned: null });
+
+		while (
+			!watch.stopped &&
+			this.players.some((candidate) => candidate.id === id && candidate.enabled)
+		) {
+			const token = this.tokens.get(id);
+			if (token === undefined) {
+				return;
+			}
+
+			const request = client.state(token, since);
+			watch.requests.add(request);
+			const answer = await Promise.resolve(request)
+				.catch(() => null)
+				.finally(() => watch.requests.delete(request));
+
+			if (watch.stopped) {
+				return;
+			}
+
+			if (answer === null) {
+				since = undefined;
+				this.updateStatus(id, { assigned: null, reachable: false });
+				await this.wait(STATUS_RETRY_MS);
+				continue;
+			}
+
+			if (answer.status === 200) {
+				const snapshot = answer.json as StateSnapshot;
+				since = snapshot.version;
+				this.applyStatus(id, snapshot);
+			} else if (answer.status === 401) {
+				log.warn('player does not know this phone', { id });
+				this.markNotPaired(id);
+				return;
+			} else if (answer.status !== 304) {
+				log.warn('player refused a status read', { id, status: answer.status });
+				return;
+			}
+		}
 	}
 
 	private async pushCredential(id: string): Promise<void> {
