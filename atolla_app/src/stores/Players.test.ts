@@ -903,6 +903,34 @@ describe('PlayersStore provision', () => {
 		expect(store.sections()[0].players[1].paired).toBe(false);
 	});
 
+	it("keeps a player paired when it refuses this phone's clock", async () => {
+		const { store } = await paired({
+			state: () => Promise.resolve(answer({ code: 'stale_request', status: 401, title: 'x' }, 401)),
+		});
+
+		await expect(store.provision(KITCHEN.id)).rejects.toHaveProperty('err', 'stale_request');
+		expect(store.sections()[0].players[1].paired).toBe(true);
+	});
+
+	it('marks a player that refuses the credential for an unknown token not paired', async () => {
+		const { store } = await paired({
+			push: answer({ code: 'invalid_token', status: 401, title: 'x' }, 401),
+		});
+
+		await store.provision(KITCHEN.id).catch(() => {});
+
+		expect(store.sections()[0].players[1].paired).toBe(false);
+	});
+
+	it("keeps a player paired when it refuses the credential for this phone's clock", async () => {
+		const { store } = await paired({
+			push: answer({ code: 'stale_request', status: 401, title: 'x' }, 401),
+		});
+
+		await expect(store.provision(KITCHEN.id)).rejects.toHaveProperty('err', 'stale_request');
+		expect(store.sections()[0].players[1].paired).toBe(true);
+	});
+
 	it('reports a player that never answers as unreachable', async () => {
 		const { store } = await paired({ state: () => Promise.reject(new Error('no route')) });
 
@@ -1371,6 +1399,14 @@ describe('PlayersStore status', () => {
 
 		expect(asked.length).toBe(1);
 		expect(speaker().paired).toBe(false);
+	});
+
+	it("keeps a speaker paired when it refuses this phone's clock, and stops asking it", async () => {
+		const problem: Problem = { code: 'stale_request', status: 401, title: 'Stale request' };
+		const { asked, speaker } = await watching([answered(401, problem)]);
+
+		expect(asked.length).toBe(1);
+		expect(speaker().paired).toBe(true);
 	});
 
 	it('marks a speaker paired again once it answers this phone', async () => {

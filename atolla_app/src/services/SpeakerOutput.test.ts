@@ -98,6 +98,7 @@ interface Options {
 	refusing?: boolean;
 	silent?: boolean;
 	speakers?: Array<typeof KITCHEN>;
+	staleClock?: 'command' | 'media' | 'streamKey';
 	streamKeyRefused?: boolean;
 	streamsAudio?: boolean;
 	userId?: string;
@@ -158,6 +159,13 @@ function isNotPaired(options: Options, baseUrl: string): boolean {
 	return options.notPaired?.some((speaker) => speaker.baseUrl === baseUrl) === true;
 }
 
+function clockRefused<T>(): PendingRequest<PlayerAnswer<T | Problem>> {
+	const problem: Problem = { code: 'stale_request', status: 401, title: 'Stale request' };
+	return Object.assign(Promise.resolve({ headers: {}, json: problem, status: 401 }), {
+		cancel: () => {},
+	});
+}
+
 function tokenRefused<T>(): PendingRequest<PlayerAnswer<T | Problem>> {
 	const problem: Problem = { code: 'invalid_token', status: 401, title: 'Invalid token' };
 	return Object.assign(Promise.resolve({ headers: {}, json: problem, status: 401 }), {
@@ -189,15 +197,24 @@ async function harness(options: Options = {}) {
 		createClient: (baseUrl) => ({
 			command: (token, body) => {
 				sent.push({ baseUrl, body, token });
+				if (options.staleClock === 'command') {
+					return clockRefused();
+				}
 				return isNotPaired(options, baseUrl) ? tokenRefused() : answer(options.refusing === true);
 			},
 			hello: () => greeting(options),
 			media: (token, body) => {
 				sentWindows.push({ baseUrl, token, trackIds: body.trackIds });
+				if (options.staleClock === 'media') {
+					return clockRefused();
+				}
 				return isNotPaired(options, baseUrl) ? tokenRefused() : heldNothing();
 			},
 			streamKey: (token) => {
 				keyRequests.push({ baseUrl, token });
+				if (options.staleClock === 'streamKey') {
+					return clockRefused();
+				}
 				return isNotPaired(options, baseUrl) || options.streamKeyRefused === true
 					? tokenRefused()
 					: keyAnswer(baseUrl, options);
@@ -1011,6 +1028,47 @@ describe('SpeakerOutput', () => {
 				playersStore.enabledSpeakers().find((player) => player.id === KITCHEN.id)?.paired,
 			).toBe(false);
 			expect(keyRequests).toHaveLength(1);
+		});
+	});
+
+	describe("a speaker that refuses this phone's clock", () => {
+		function isPaired(playersStore: PlayersStore, id: string): boolean | undefined {
+			return playersStore
+				.sections()
+				.flatMap((section) => section.players)
+				.find((player) => player.id === id)?.paired;
+		}
+
+		it('keeps it paired when it refuses a command', async () => {
+			const { playersStore } = await playingThroughKitchen({ staleClock: 'command' });
+
+			expect(isPaired(playersStore, KITCHEN.id)).toBe(true);
+		});
+
+		it('keeps a source paired when it refuses an empty window', async () => {
+			const { playersStore, sentWindows } = await playingThroughKitchen({ staleClock: 'media' });
+
+			playersStore.setEnabled(KITCHEN.id, false);
+			await settle();
+
+			expect(sentWindows.map((sentWindow) => sentWindow.baseUrl)).toEqual([KITCHEN.baseUrl]);
+			expect(isPaired(playersStore, KITCHEN.id)).toBe(true);
+		});
+
+		it('keeps a source paired, and asks it again, when it refuses the stream key', async () => {
+			const { elapse, keyRequests, playbackStore, playersStore } = await harness({
+				speakers: [KITCHEN, LOUNGE],
+				staleClock: 'streamKey',
+			});
+			playbackStore.play([track1, track2], album, 0);
+			playersStore.setEnabled(KITCHEN.id, true);
+			playersStore.setEnabled(LOUNGE.id, true);
+			await settle();
+
+			await elapse();
+
+			expect(isPaired(playersStore, KITCHEN.id)).toBe(true);
+			expect(keyRequests).toHaveLength(2);
 		});
 	});
 });

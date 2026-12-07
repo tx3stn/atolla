@@ -559,7 +559,10 @@ export class PlayersStore {
 				const snapshot = answer.json as StateSnapshot;
 				since = snapshot.version;
 				this.applyStatus(id, snapshot);
-			} else if (answer.status === 401) {
+			} else if (
+				answer.status === 401 &&
+				(answer.json as Partial<Problem>).code === 'invalid_token'
+			) {
 				log.warn('player does not know this phone', { id });
 				this.markNotPaired(id);
 				return;
@@ -603,11 +606,8 @@ export class PlayersStore {
 		const snapshot = await Promise.resolve(client.state(token)).catch(() => {
 			throw PlayerErrors.PLAYER_UNREACHABLE;
 		});
-		if (snapshot.status === 401) {
-			this.markNotPaired(id);
-		}
 		if (snapshot.status !== 200) {
-			throw refusal(snapshot.json as Partial<Problem>);
+			throw this.refused(id, snapshot.json as Partial<Problem>);
 		}
 
 		const held = (snapshot.json as Partial<StateSnapshot>).sourceHealth?.mediaServerUsers;
@@ -619,11 +619,8 @@ export class PlayersStore {
 		const pushed = await Promise.resolve(client.mediaServer(token, credential)).catch(() => {
 			throw PlayerErrors.PLAYER_UNREACHABLE;
 		});
-		if (pushed.status === 401) {
-			this.markNotPaired(id);
-		}
 		if (pushed.status !== 200) {
-			throw refusal(pushed.json as Partial<Problem>);
+			throw this.refused(id, pushed.json as Partial<Problem>);
 		}
 	}
 

@@ -10,9 +10,10 @@ import type {
 	Command,
 	CommandSetQueue,
 	Hello,
+	Problem,
 	StreamKeyAnswer,
 } from 'atolla_sync/src/api/generated';
-import type { PlayerClient } from 'atolla_sync/src/api/PlayerClient';
+import type { PlayerAnswer, PlayerClient } from 'atolla_sync/src/api/PlayerClient';
 import { hostOf, portOf } from '../models/Player';
 import type { PlayersStore } from '../stores/Players';
 
@@ -55,6 +56,10 @@ interface Speaker {
 	token: string;
 }
 
+function forgotThisPhone(answer: PlayerAnswer<unknown>): boolean {
+	return answer.status === 401 && (answer.json as Partial<Problem>).code === 'invalid_token';
+}
+
 export class SpeakerOutput {
 	private lastWindow: string | null = null;
 	private source: Speaker | null = null;
@@ -88,7 +93,7 @@ export class SpeakerOutput {
 		speaker.sending = speaker.sending
 			.then(() => speaker.client.media(speaker.token, { trackIds: [] }))
 			.then((answer) => {
-				if (answer.status === 401) {
+				if (forgotThisPhone(answer)) {
 					this.options.playersStore.markNotPaired(speaker.id);
 				}
 				if (answer.status >= 300) {
@@ -216,7 +221,7 @@ export class SpeakerOutput {
 			return;
 		}
 
-		if (keyed?.status === 401) {
+		if (keyed !== null && forgotThisPhone(keyed)) {
 			this.options.playersStore.markNotPaired(source.id);
 			return;
 		}
@@ -324,7 +329,7 @@ export class SpeakerOutput {
 		speaker.sending = speaker.sending
 			.then(() => speaker.client.command(speaker.token, command))
 			.then((answer) => {
-				if (answer.status === 401) {
+				if (forgotThisPhone(answer)) {
 					this.options.playersStore.markNotPaired(speaker.id);
 				}
 				if (answer.status >= 300) {
