@@ -79,6 +79,7 @@ zig_static_library(
         "socket_reader.zig",
         "state.zig",
         "stream_key.zig",
+        "update.zig",
         "wav.zig",
     ],
     main = "atolla_headless.zig",
@@ -179,6 +180,30 @@ cc_library(
     }),
     deps = [
         ":random_bytes",
+        "@valdi//valdi_core",
+    ],
+    alwayslink = 1,
+)
+
+cc_library(
+    name = "update",
+    hdrs = ["update.h"],
+    includes = ["."],
+    deps = select({
+        "@platforms//os:macos": [":atolla_headless_zig_apple"],
+        "//conditions:default": [":atolla_headless_zig"],
+    }),
+)
+
+cc_library(
+    name = "update_module",
+    srcs = select({
+        "@valdi//bzl/conditions:linux": ["AtollaUpdateModuleFactory.cpp"],
+        "@valdi//bzl/conditions:macos": ["AtollaUpdateModuleFactory.cpp"],
+        "//conditions:default": [],
+    }),
+    deps = [
+        ":update",
         "@valdi//valdi_core",
     ],
     alwayslink = 1,

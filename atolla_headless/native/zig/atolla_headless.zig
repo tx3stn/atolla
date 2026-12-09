@@ -34,5 +34,6 @@ comptime {
     _ = @import("socket_reader.zig");
     _ = @import("state.zig");
     _ = @import("stream_key.zig");
+    _ = @import("update.zig");
     _ = @import("wav.zig");
 }

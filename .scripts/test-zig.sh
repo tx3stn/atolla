@@ -69,6 +69,7 @@ cli:control)
 		--test-filter "stream_key.test." \
 		--test-filter "media_server.test." \
 		--test-filter "random_bytes.test." \
+		--test-filter "update.test." \
 		--dep wire_crypto -Mroot="$ATOLLA_HEADLESS" -Mwire_crypto="$WIRE_CRYPTO"
 	;;
 cli:media)

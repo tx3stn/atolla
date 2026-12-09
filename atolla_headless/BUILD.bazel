@@ -18,6 +18,7 @@ valdi_module(
         "//atolla_headless/native/zig:audio_module",
         "//atolla_headless/native/zig:http_module",
         "//atolla_headless/native/zig:random_module",
+        "//atolla_headless/native/zig:update_module",
     ],
     strings_dir = "strings",
     visibility = ["//visibility:public"],
