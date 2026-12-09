@@ -6,6 +6,7 @@ import { makeFileKeyValueStore } from '../FileKeyValueStore';
 import { loadPairing, type Pairing } from '../Pairing';
 import { type PlayerConfig, secretsDir, stateDir } from '../PlayerConfig';
 import { loadPlayerIdentity, type PlayerIdentity } from '../PlayerIdentity';
+import type { PortInUse } from '../PortCheck';
 import { beside, fields } from '../terminal/Layout';
 import { colourLogEntry } from '../terminal/LogEntry';
 import { LOGO_WIDTH, logoLines } from '../terminal/Logo';
@@ -24,6 +25,7 @@ export const CmdRun = {
 		httpServer,
 		logLevel,
 		makeHttpClient,
+		portInUse,
 		randomBytes,
 		terminal,
 	}: CommandContext): Promise<number> => {
@@ -31,6 +33,8 @@ export const CmdRun = {
 		if (current === undefined) {
 			throw CLI_ERROR.withDetail(Strings.errorConfigMissing(config.path));
 		}
+
+		refuseTakenPorts(portInUse, current);
 
 		const identity = await loadPlayerIdentity(
 			makeFileKeyValueStore(files, stateDir(current)),
@@ -92,4 +96,18 @@ function banner(
 	}
 
 	terminal.write('');
+}
+
+function refuseTakenPorts(portInUse: PortInUse, config: PlayerConfig): void {
+	const ports = [
+		{ field: 'port', port: config.port, protocol: 'tcp' },
+		{ field: 'audioPort', port: config.audioPort, protocol: 'tcp' },
+		{ field: 'clockPort', port: config.clockPort, protocol: 'udp' },
+	] as const;
+
+	for (const { field, port, protocol } of ports) {
+		if (portInUse(config.bindAddress, port, protocol)) {
+			throw CLI_ERROR.withDetail(Strings.errorPortInUse(field, `${port}`));
+		}
+	}
 }

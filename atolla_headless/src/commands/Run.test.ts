@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { consoleLogWriter, Logger } from 'atolla_core/src/services/Logger';
-import { isErrorConst } from 'atolla_core/src/utils/Errors';
+import { type InternalError, isErrorConst } from 'atolla_core/src/utils/Errors';
+import Strings from 'atolla_headless/src/Strings';
 import type { MakeHttpClient } from '../MediaServerTransports';
 import {
 	type ConfigStore,
@@ -12,6 +13,7 @@ import {
 	DEFAULT_STREAM_LATENCY_MS,
 	type PlayerConfig,
 } from '../PlayerConfig';
+import type { PortInUse } from '../PortCheck';
 import { makeTerminal } from '../terminal/Terminal';
 import type { Updater } from '../Update';
 import { parseArguments } from './Arguments';
@@ -52,6 +54,7 @@ function context(
 	read: ConfigStore['read'],
 	lines: Array<string> = [],
 	localAddress: () => string = () => '192.168.1.42',
+	portInUse: PortInUse = () => false,
 ) {
 	const stored = new Map<string, string>();
 	let next = 0;
@@ -105,6 +108,7 @@ function context(
 		},
 		logLevel: CONFIG.logLevel,
 		makeHttpClient: noHttpClient,
+		portInUse,
 		randomBytes: (count: number) => Uint8Array.from({ length: count }, () => next++ & 0xff),
 		setLanguage: () => {},
 		terminal: makeTerminal((text) => lines.push(text.replace(/\n$/, '')), false),
@@ -115,6 +119,20 @@ function context(
 
 function flush(): Promise<void> {
 	return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+async function refusal(run: () => Promise<number>): Promise<InternalError<string>> {
+	try {
+		await run();
+	} catch (error) {
+		if (isErrorConst(error) && error.err === CLI_ERROR.err) {
+			return error;
+		}
+
+		throw error;
+	}
+
+	throw new Error('expected a cli error');
 }
 
 describe('CmdRun', () => {
@@ -132,6 +150,58 @@ describe('CmdRun', () => {
 		}
 
 		throw new Error('expected a cli error');
+	});
+
+	it('checks each port on the bind address with the protocol it serves', async () => {
+		const checked: Array<[string, number, string]> = [];
+		const config = { ...CONFIG, bindAddress: '192.168.1.42' };
+
+		void CmdRun.run(
+			context(
+				() => config,
+				[],
+				undefined,
+				(host, port, protocol) => {
+					checked.push([host, port, protocol]);
+					return false;
+				},
+			),
+		);
+		await flush();
+
+		expect(checked).toEqual([
+			['192.168.1.42', CONFIG.port, 'tcp'],
+			['192.168.1.42', CONFIG.audioPort, 'tcp'],
+			['192.168.1.42', CONFIG.clockPort, 'udp'],
+		]);
+	});
+
+	it('refuses to run when its control port is in use, before printing anything', async () => {
+		const lines: Array<string> = [];
+		const portInUse: PortInUse = (_host, port) => port === CONFIG.port;
+
+		const error = await refusal(() =>
+			CmdRun.run(context(() => CONFIG, lines, undefined, portInUse)),
+		);
+
+		expect(error.detail).toBe(Strings.errorPortInUse('port', `${CONFIG.port}`));
+		expect(lines).toEqual([]);
+	});
+
+	it('refuses to run when its audio port is in use', async () => {
+		const portInUse: PortInUse = (_host, port) => port === CONFIG.audioPort;
+
+		const error = await refusal(() => CmdRun.run(context(() => CONFIG, [], undefined, portInUse)));
+
+		expect(error.detail).toBe(Strings.errorPortInUse('audioPort', `${CONFIG.audioPort}`));
+	});
+
+	it('refuses to run when its clock port is in use', async () => {
+		const portInUse: PortInUse = (_host, port) => port === CONFIG.clockPort;
+
+		const error = await refusal(() => CmdRun.run(context(() => CONFIG, [], undefined, portInUse)));
+
+		expect(error.detail).toBe(Strings.errorPortInUse('clockPort', `${CONFIG.clockPort}`));
 	});
 
 	it('banners the configured audio device and control address', async () => {

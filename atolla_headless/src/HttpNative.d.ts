@@ -31,4 +31,6 @@ export function atollaHttpStart(host: string, port: number): number;
 
 export function atollaHttpLocalAddress(): string;
 
+export function atollaHttpPortInUse(host: string, port: number, udp: boolean): boolean;
+
 export function atollaHttpStop(): void;

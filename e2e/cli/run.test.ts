@@ -10,6 +10,8 @@ const PORT = 45991;
 const AUDIO_PORT = 45990;
 const CLOCK_PORT = 45989;
 
+const OTHER_PORTS = { audioPort: 45980, clockPort: 45961, port: 45981 };
+
 describe('atolla run', () => {
 	let cli: Cli;
 	let daemon: Daemon | undefined;
@@ -129,7 +131,57 @@ describe('atolla run', () => {
 
 		expect(fetch(`http://127.0.0.1:${PORT}/`)).rejects.toThrow();
 	});
+
+	it('refuses to run on a control port another daemon is using', async () => {
+		daemon = await cli.run();
+
+		const second = secondCli(dir, { ...OTHER_PORTS, port: PORT });
+
+		await expect(second.run()).rejects.toThrow(`atolla run: port ${PORT} is already in use`);
+	});
+
+	it('refuses to run on an audio port another daemon is using', async () => {
+		daemon = await cli.run();
+
+		const second = secondCli(dir, { ...OTHER_PORTS, audioPort: AUDIO_PORT });
+
+		await expect(second.run()).rejects.toThrow(
+			`atolla run: audioPort ${AUDIO_PORT} is already in use`,
+		);
+	});
+
+	it('refuses to run on a clock port another daemon is using', async () => {
+		daemon = await cli.run();
+
+		const second = secondCli(dir, { ...OTHER_PORTS, clockPort: CLOCK_PORT });
+
+		await expect(second.run()).rejects.toThrow(
+			`atolla run: clockPort ${CLOCK_PORT} is already in use`,
+		);
+	});
 });
+
+function secondCli(
+	dir: string,
+	ports: { audioPort: number; clockPort: number; port: number },
+): Cli {
+	const configPath = join(dir, 'second', 'player.json');
+
+	mkdirSync(dirname(configPath), { recursive: true });
+	writeFileSync(
+		configPath,
+		JSON.stringify({
+			audioDevice: 'none',
+			bindAddress: '127.0.0.1',
+			dataDir: join(dir, 'second', 'data'),
+			language: 'en',
+			name: 'Lounge',
+			...ports,
+		}),
+	);
+
+	return new Cli({ config: configPath });
+}
 
 function listening(pid: number): Array<string> {
 	return [

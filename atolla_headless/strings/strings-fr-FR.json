@@ -37,6 +37,10 @@
 	"error_pairing_unreadable": {
 		"defaultMessage": "impossible de lire le code d'association\nvérifiez que vous utilisez le bon utilisateur, par ex. : sudo -u atolla atolla pair"
 	},
+	"error_port_in_use": {
+		"defaultMessage": "{field%s} {port%s} est déjà utilisé",
+		"example": "audioPort 45890 est déjà utilisé"
+	},
 	"error_repeated_argument": {
 		"defaultMessage": "{name%s} indiqué plusieurs fois",
 		"example": "--config indiqué plusieurs fois"

@@ -13,6 +13,7 @@ import {
 	DEFAULT_STREAM_LATENCY_MS,
 	type PlayerConfig,
 } from '../PlayerConfig';
+import type { PortInUse } from '../PortCheck';
 import { makeTerminal } from '../terminal/Terminal';
 import type { Updater } from '../Update';
 import { parseArguments } from './Arguments';
@@ -48,6 +49,10 @@ const noUpdate: Updater = {
 	executablePath: notUpdating,
 	install: notUpdating,
 	platform: notUpdating,
+};
+
+const noPortCheck: PortInUse = () => {
+	throw new Error('this command binds no ports');
 };
 
 const CONFIG: PlayerConfig = {
@@ -127,6 +132,7 @@ function harness(
 				},
 				logLevel: CONFIG.logLevel,
 				makeHttpClient: noHttpClient,
+				portInUse: noPortCheck,
 				randomBytes: (count: number) => Uint8Array.from({ length: count }, () => next++ & 0xff),
 				setLanguage: () => {},
 				terminal: makeTerminal((text) => lines.push(text.replace(/\n$/, '')), false),

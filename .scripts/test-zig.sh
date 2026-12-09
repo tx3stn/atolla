@@ -85,6 +85,7 @@ cli:network)
 		--test-filter "socket_reader.test." \
 		--test-filter "dscp.test." \
 		--test-filter "local_address.test." \
+		--test-filter "port_check.test." \
 		--dep wire_crypto -Mroot="$ATOLLA_HEADLESS" -Mwire_crypto="$WIRE_CRYPTO"
 	;;
 wire)

@@ -97,7 +97,7 @@ export class Cli {
 				throw new Error(`run exited before listening:\n${output}`);
 			}
 
-			if (await responds(port)) {
+			if (listening(output, port)) {
 				return daemon;
 			}
 
@@ -149,14 +149,8 @@ export class Cli {
 	}
 }
 
-// Any answer means the port is bound. The status is the test's business, not readiness'.
-async function responds(port: number): Promise<boolean> {
-	try {
-		await fetch(`http://127.0.0.1:${port}/`, { signal: AbortSignal.timeout(READY_POLL_MS * 10) });
-		return true;
-	} catch {
-		return false;
-	}
+function listening(output: string, port: number): boolean {
+	return new RegExp(`\\[daemon\\] listening \\{.*"port":${port}\\}`).test(output);
 }
 
 function stop(child: ChildProcess): Promise<void> {

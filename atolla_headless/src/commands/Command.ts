@@ -5,6 +5,7 @@ import type { StoreFiles } from '../FileKeyValueStore';
 import type { HttpServer } from '../Http';
 import type { MakeHttpClient } from '../MediaServerTransports';
 import type { ConfigStore } from '../PlayerConfig';
+import type { PortInUse } from '../PortCheck';
 import type { RandomBytes } from '../Random';
 import type { Terminal } from '../terminal/Terminal';
 import type { Updater } from '../Update';
@@ -22,6 +23,7 @@ export interface CommandContext {
 	httpServer: HttpServer;
 	logLevel: LogLevel;
 	makeHttpClient: MakeHttpClient;
+	portInUse: PortInUse;
 	randomBytes: RandomBytes;
 	setLanguage: (language: LanguageCode) => void;
 	terminal: Terminal;

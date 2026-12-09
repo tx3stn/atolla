@@ -22,6 +22,7 @@ import {
 } from 'atolla_headless/src/AudioNative';
 import {
 	atollaHttpLocalAddress,
+	atollaHttpPortInUse,
 	atollaHttpRespond,
 	atollaHttpSetControllersPath,
 	atollaHttpSetFetchList,
@@ -67,6 +68,7 @@ import {
 	makeConfigStore,
 	readLogLevel,
 } from './PlayerConfig';
+import type { PortInUse } from './PortCheck';
 import { makeTerminal, stdout, type Terminal } from './terminal/Terminal';
 import type { Updater } from './Update';
 
@@ -114,6 +116,9 @@ const httpServer: HttpServer = {
 	start: atollaHttpStart,
 	stop: atollaHttpStop,
 };
+
+const portInUse: PortInUse = (host, port, protocol) =>
+	atollaHttpPortInUse(host, port, protocol === 'udp');
 
 const update: Updater = {
 	executablePath: atollaUpdateExecutablePath,
@@ -215,6 +220,7 @@ async function runCommand(
 		httpServer,
 		logLevel,
 		makeHttpClient,
+		portInUse,
 		randomBytes: atollaRandomBytes,
 		setLanguage,
 		terminal,
@@ -305,6 +311,7 @@ function main(): void {
 					httpServer,
 					logLevel,
 					makeHttpClient,
+					portInUse,
 					randomBytes: atollaRandomBytes,
 					setLanguage,
 					terminal,

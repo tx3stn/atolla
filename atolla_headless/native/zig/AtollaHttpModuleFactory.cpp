@@ -1,5 +1,6 @@
 #include "http_server.h"
 #include "local_address.h"
+#include "port_check.h"
 #include "valdi_core/cpp/JavaScript/ModuleFactoryRegistry.hpp"
 #include "valdi_core/cpp/Utils/ValueFunctionWithCallable.hpp"
 
@@ -252,6 +253,30 @@ public:
 
                                  return Valdi::Value(Valdi::StringBox::fromString(
                                      std::string(reinterpret_cast<const char*>(address), len)));
+                             })))
+            .setMapValue("atollaHttpPortInUse",
+                         Valdi::Value(Valdi::makeShared<Valdi::ValueFunctionWithCallable>(
+                             [](const Valdi::ValueFunctionCallContext& callContext) -> Valdi::Value {
+                                 const Valdi::StringBox host = callContext.getParameterAsString(0);
+                                 const int32_t port = callContext.getParameterAsInt(1);
+                                 const bool udp = callContext.getParameterAsBool(2);
+                                 if (!callContext.getExceptionTracker()) {
+                                     return Valdi::Value::undefined();
+                                 }
+
+                                 if (port < 0 || port > 65535) {
+                                     callContext.getExceptionTracker().onError(
+                                         Valdi::Error("atollaHttpPortInUse: port out of range"));
+                                     return Valdi::Value::undefined();
+                                 }
+
+                                 const std::string_view bytes = host.toStringView();
+
+                                 return Valdi::Value(atolla_port_in_use(
+                                     reinterpret_cast<const unsigned char*>(bytes.data()),
+                                     bytes.size(),
+                                     static_cast<uint16_t>(port),
+                                     udp));
                              })))
             .setMapValue("atollaHttpStop",
                          Valdi::Value(Valdi::makeShared<Valdi::ValueFunctionWithCallable>(

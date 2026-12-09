@@ -25,6 +25,7 @@ comptime {
     _ = @import("media_server.zig");
     _ = @import("media_store.zig");
     _ = @import("pair.zig");
+    _ = @import("port_check.zig");
     _ = @import("problem.zig");
     _ = @import("random_bytes.zig");
     _ = @import("rate_limit.zig");
