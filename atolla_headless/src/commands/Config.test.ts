@@ -3,6 +3,7 @@ import { isErrorConst } from 'atolla_core/src/utils/Errors';
 import type { MakeHttpClient } from '../MediaServerTransports';
 import { DEFAULT_BIND_ADDRESS, DEFAULT_DATA_DIR, type PlayerConfig } from '../PlayerConfig';
 import { makeTerminal } from '../terminal/Terminal';
+import type { Updater } from '../Update';
 import { parseArguments } from './Arguments';
 import { CmdConfig } from './Config';
 import { CLI_ERROR } from './Errors';
@@ -11,6 +12,16 @@ const PATH = '/etc/atolla/player.json';
 
 const noHttpClient: MakeHttpClient = () => {
 	throw new Error('this command has no media server to reach');
+};
+
+function notUpdating(): never {
+	throw new Error('this command updates nothing');
+}
+
+const noUpdate: Updater = {
+	executablePath: notUpdating,
+	install: notUpdating,
+	platform: notUpdating,
 };
 
 const CONFIG: PlayerConfig = {
@@ -84,6 +95,8 @@ function context(argv: Array<string>) {
 			randomBytes: (count: number) => new Uint8Array(count),
 			setLanguage: () => {},
 			terminal: makeTerminal((text) => lines.push(text.replace(/\n$/, '')), false),
+			update: noUpdate,
+			version: '1.2.0',
 		},
 		lines,
 		written,

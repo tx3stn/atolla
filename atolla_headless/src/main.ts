@@ -36,6 +36,11 @@ import {
 } from 'atolla_headless/src/HttpNative';
 import { atollaRandomBytes } from 'atolla_headless/src/RandomNative';
 import Strings from 'atolla_headless/src/Strings';
+import {
+	atollaUpdateExecutablePath,
+	atollaUpdateInstall,
+	atollaUpdatePlatform,
+} from 'atolla_headless/src/UpdateNative';
 import { fs } from 'file_system/src/FileSystem';
 import { beginKeepAlive, endKeepAlive } from 'valdi_core/src/utils/KeepAliveCallback';
 import { HTTPClient } from 'valdi_http/src/HTTPClient';
@@ -63,6 +68,7 @@ import {
 	readLogLevel,
 } from './PlayerConfig';
 import { makeTerminal, stdout, type Terminal } from './terminal/Terminal';
+import type { Updater } from './Update';
 
 // Importing valdi_standalone/src/ValdiStandalone pulls the whole renderer into the program, and
 // valdi_core/src/utils/Buffer.ts does not typecheck under TypeScript 7, so declare the two members
@@ -107,6 +113,12 @@ const httpServer: HttpServer = {
 	setPairingCodePath: atollaHttpSetPairingCodePath,
 	start: atollaHttpStart,
 	stop: atollaHttpStop,
+};
+
+const update: Updater = {
+	executablePath: atollaUpdateExecutablePath,
+	install: atollaUpdateInstall,
+	platform: atollaUpdatePlatform,
 };
 
 interface Invocation {
@@ -206,6 +218,8 @@ async function runCommand(
 		randomBytes: atollaRandomBytes,
 		setLanguage,
 		terminal,
+		update,
+		version,
 	});
 }
 
@@ -294,6 +308,8 @@ function main(): void {
 					randomBytes: atollaRandomBytes,
 					setLanguage,
 					terminal,
+					update,
+					version,
 				})
 			: runCommand(terminal, config, command, invocation.commandArgs, logLevel);
 	};

@@ -25,7 +25,13 @@ var single_threaded_with_allocator: std.Io.Threaded = init: {
     break :init threaded;
 };
 
+export fn atolla_update_executable_path(out: [*]u8, len: usize) usize {
+    return std.process.executablePath(single_threaded_with_allocator.io(), out[0..len]) catch 0;
+}
+
 export fn atolla_update_install(
+    path: [*]const u8,
+    path_len: usize,
     bytes: [*]const u8,
     bytes_len: usize,
     digest: [*]const u8,
@@ -34,12 +40,9 @@ export fn atolla_update_install(
     version_len: usize,
 ) u8 {
     const io = single_threaded_with_allocator.io();
+    const target = path[0..path_len];
 
-    var path_buffer: [std.fs.max_path_bytes]u8 = undefined;
-    const path_len = std.process.executablePath(io, &path_buffer) catch return @backingInt(Result.failed);
-    const path = path_buffer[0..path_len];
-
-    const dir_path = std.fs.path.dirname(path) orelse return @backingInt(Result.failed);
+    const dir_path = std.fs.path.dirname(target) orelse return @backingInt(Result.failed);
     var dir = std.Io.Dir.cwd().openDir(io, dir_path, .{}) catch |err| return @backingInt(failure(err));
     defer dir.close(io);
 
@@ -47,7 +50,7 @@ export fn atolla_update_install(
         std.heap.c_allocator,
         io,
         dir,
-        std.fs.path.basename(path),
+        std.fs.path.basename(target),
         bytes[0..bytes_len],
         digest[0..digest_len],
         version[0..version_len],

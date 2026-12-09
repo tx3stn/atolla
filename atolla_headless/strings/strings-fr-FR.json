@@ -57,6 +57,39 @@
 		"defaultMessage": "niveau de journalisation inconnu {level%s}",
 		"example": "niveau de journalisation inconnu chatty"
 	},
+	"error_update_checksum": {
+		"defaultMessage": "le téléchargement ne correspond pas à sa somme de contrôle, rien n'a changé"
+	},
+	"error_update_dev_build": {
+		"defaultMessage": "une version de développement ne peut pas être mise à jour, {version%s} n'est pas une version publiée",
+		"example": "une version de développement ne peut pas être mise à jour, 0.4.5-dev-a1b2c3d n'est pas une version publiée"
+	},
+	"error_update_download_failed": {
+		"defaultMessage": "impossible de télécharger la version {release%s}",
+		"example": "impossible de télécharger la version 1.3.0"
+	},
+	"error_update_failed": {
+		"defaultMessage": "impossible d'installer la version {release%s}, rien n'a changé",
+		"example": "impossible d'installer la version 1.3.0, rien n'a changé"
+	},
+	"error_update_no_build": {
+		"defaultMessage": "la version {release%s} n'a pas de build pour {platform%s}",
+		"example": "la version 1.3.0 n'a pas de build pour linux-arm64"
+	},
+	"error_update_permission": {
+		"defaultMessage": "pas l'autorisation de remplacer {path%s}, lancez avec sudo",
+		"example": "pas l'autorisation de remplacer /usr/local/bin/atolla, lancez avec sudo"
+	},
+	"error_update_rate_limited": {
+		"defaultMessage": "github limite les requêtes, réessayez plus tard"
+	},
+	"error_update_unreachable": {
+		"defaultMessage": "impossible de vérifier les versions sur github"
+	},
+	"error_update_wont_run": {
+		"defaultMessage": "la version {release%s} ne fonctionne pas sur ce système, rien n'a changé",
+		"example": "la version 1.3.0 ne fonctionne pas sur ce système, rien n'a changé"
+	},
 	"field_audio_device": {
 		"defaultMessage": "périphérique audio"
 	},
@@ -168,5 +201,25 @@
 	},
 	"unknown_command": {
 		"defaultMessage": "commande inconnue"
+	},
+	"update_help_long": {
+		"defaultMessage": "mettre à jour vers la dernière version\n\ntélécharger la dernière version et remplacer ce binaire\nla configuration, les données et le service restent inchangés"
+	},
+	"update_help_short": {
+		"defaultMessage": "mettre à jour vers la dernière version"
+	},
+	"update_installed": {
+		"defaultMessage": "atolla mis à jour de {from%s} vers {to%s}",
+		"example": "atolla mis à jour de 1.2.0 vers 1.3.0"
+	},
+	"update_restart_linux": {
+		"defaultMessage": "redémarrez pour l'utiliser : sudo systemctl restart atolla"
+	},
+	"update_restart_macos": {
+		"defaultMessage": "redémarrez atolla pour l'utiliser"
+	},
+	"update_up_to_date": {
+		"defaultMessage": "atolla {version%s} est à jour",
+		"example": "atolla 1.2.0 est à jour"
 	}
 }

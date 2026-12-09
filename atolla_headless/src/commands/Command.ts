@@ -7,6 +7,7 @@ import type { MakeHttpClient } from '../MediaServerTransports';
 import type { ConfigStore } from '../PlayerConfig';
 import type { RandomBytes } from '../Random';
 import type { Terminal } from '../terminal/Terminal';
+import type { Updater } from '../Update';
 import type { ParsedArguments } from './Arguments';
 import type { Flags } from './Flags';
 
@@ -24,6 +25,8 @@ export interface CommandContext {
 	randomBytes: RandomBytes;
 	setLanguage: (language: LanguageCode) => void;
 	terminal: Terminal;
+	update: Updater;
+	version: string;
 }
 
 export interface Runnable {

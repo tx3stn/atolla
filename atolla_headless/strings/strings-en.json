@@ -57,6 +57,39 @@
 		"defaultMessage": "unknown log level {level%s}",
 		"example": "unknown log level chatty"
 	},
+	"error_update_checksum": {
+		"defaultMessage": "the download didn't match its checksum, nothing changed"
+	},
+	"error_update_dev_build": {
+		"defaultMessage": "dev builds can't update, {version%s} isn't a release",
+		"example": "dev builds can't update, 0.4.5-dev-a1b2c3d isn't a release"
+	},
+	"error_update_download_failed": {
+		"defaultMessage": "couldn't download release {release%s}",
+		"example": "couldn't download release 1.3.0"
+	},
+	"error_update_failed": {
+		"defaultMessage": "couldn't install release {release%s}, nothing changed",
+		"example": "couldn't install release 1.3.0, nothing changed"
+	},
+	"error_update_no_build": {
+		"defaultMessage": "release {release%s} has no build for {platform%s}",
+		"example": "release 1.3.0 has no build for linux-arm64"
+	},
+	"error_update_permission": {
+		"defaultMessage": "no permission to replace {path%s}, run with sudo",
+		"example": "no permission to replace /usr/local/bin/atolla, run with sudo"
+	},
+	"error_update_rate_limited": {
+		"defaultMessage": "github is rate limiting requests, try again later"
+	},
+	"error_update_unreachable": {
+		"defaultMessage": "couldn't check github for releases"
+	},
+	"error_update_wont_run": {
+		"defaultMessage": "release {release%s} doesn't run on this system, nothing changed",
+		"example": "release 1.3.0 doesn't run on this system, nothing changed"
+	},
 	"field_audio_device": {
 		"defaultMessage": "audio device"
 	},
@@ -168,5 +201,25 @@
 	},
 	"unknown_command": {
 		"defaultMessage": "unknown command"
+	},
+	"update_help_long": {
+		"defaultMessage": "update to the latest release\n\ndownload the latest release and replace this binary\nconfig, data and the service are left as they are"
+	},
+	"update_help_short": {
+		"defaultMessage": "update to the latest release"
+	},
+	"update_installed": {
+		"defaultMessage": "updated atolla {from%s} to {to%s}",
+		"example": "updated atolla 1.2.0 to 1.3.0"
+	},
+	"update_restart_linux": {
+		"defaultMessage": "restart to use it: sudo systemctl restart atolla"
+	},
+	"update_restart_macos": {
+		"defaultMessage": "restart atolla to use it"
+	},
+	"update_up_to_date": {
+		"defaultMessage": "atolla {version%s} is up to date",
+		"example": "atolla 1.2.0 is up to date"
 	}
 }

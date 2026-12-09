@@ -6,6 +6,7 @@
 namespace atolla::headless {
 
 constexpr const char* kModulePath = "atolla_headless/src/UpdateNative";
+constexpr size_t kMaxPathBytes = 4096;
 
 class AtollaUpdateModule : public snap::valdi_core::ModuleFactory {
 public:
@@ -18,13 +19,23 @@ public:
 
     Valdi::Value loadModule() final {
         return Valdi::Value()
+            .setMapValue("atollaUpdateExecutablePath",
+                         Valdi::Value(Valdi::makeShared<Valdi::ValueFunctionWithCallable>(
+                             [](const Valdi::ValueFunctionCallContext&) -> Valdi::Value {
+                                 unsigned char path[kMaxPathBytes];
+                                 const size_t len = atolla_update_executable_path(path, sizeof(path));
+
+                                 return Valdi::Value(Valdi::StringBox::fromString(
+                                     std::string(reinterpret_cast<const char*>(path), len)));
+                             })))
             .setMapValue(
                 "atollaUpdateInstall",
                 Valdi::Value(Valdi::makeShared<Valdi::ValueFunctionWithCallable>(
                     [](const Valdi::ValueFunctionCallContext& callContext) -> Valdi::Value {
-                        const Valdi::ValueTypedArray* release = callContext.getParameter(0).getTypedArray();
-                        const Valdi::StringBox digest = callContext.getParameterAsString(1);
-                        const Valdi::StringBox version = callContext.getParameterAsString(2);
+                        const Valdi::StringBox path = callContext.getParameterAsString(0);
+                        const Valdi::ValueTypedArray* release = callContext.getParameter(1).getTypedArray();
+                        const Valdi::StringBox digest = callContext.getParameterAsString(2);
+                        const Valdi::StringBox version = callContext.getParameterAsString(3);
                         if (!callContext.getExceptionTracker()) {
                             return Valdi::Value::undefined();
                         }
@@ -35,11 +46,14 @@ public:
                             return Valdi::Value::undefined();
                         }
 
+                        const std::string_view pathBytes = path.toStringView();
                         const Valdi::BytesView& bytes = release->getBuffer();
                         const std::string_view digestBytes = digest.toStringView();
                         const std::string_view versionBytes = version.toStringView();
 
                         return Valdi::Value(static_cast<int32_t>(atolla_update_install(
+                            reinterpret_cast<const unsigned char*>(pathBytes.data()),
+                            pathBytes.size(),
                             reinterpret_cast<const unsigned char*>(bytes.data()),
                             bytes.size(),
                             reinterpret_cast<const unsigned char*>(digestBytes.data()),
