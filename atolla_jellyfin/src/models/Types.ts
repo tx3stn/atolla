@@ -55,6 +55,7 @@ export interface JellyfinBaseItemDto extends JellyfinBaseItemIdentity {
 	PlaylistItemId?: string;
 	PremiereDate?: string;
 	ProductionYear?: number;
+	ProviderIds?: Record<string, string | null>;
 	RecursiveItemCount?: number;
 	RunTimeTicks?: number;
 	SortName?: string;

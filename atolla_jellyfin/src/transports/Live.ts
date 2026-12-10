@@ -83,7 +83,7 @@ const defaultSearchLimit = 100;
 // otherwise wait out NSURLSession's 60s and android has no timeout of its own at all.
 const defaultRequestTimeoutMs = 15_000;
 const log = getLogger('transport');
-const trackFields = 'Overview,Genres,MediaSources,SortName';
+const trackFields = 'Overview,Genres,MediaSources,SortName,ProviderIds';
 
 export class LiveTransport implements Transport {
 	private readonly artistLogoUrls = new Map<string, string | null>();

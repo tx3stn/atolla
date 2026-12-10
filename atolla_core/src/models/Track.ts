@@ -1,17 +1,29 @@
 import type { Genre } from './Genre';
 
+export interface MusicBrainzIds {
+	artist?: string;
+	recording?: string;
+	release?: string;
+	releaseGroup?: string;
+	track?: string;
+}
+
 export interface Track {
+	albumArtistIds?: Array<string>;
 	albumId?: string;
 	albumImageUrl?: string;
 	albumName?: string;
 	artistId?: string;
+	artistIds?: Array<string>;
 	artistName?: string;
+	artistNames?: Array<string>;
 	audioFormat?: string;
 	discNumber?: number;
 	duration: number; // seconds
 	genres?: Array<Genre>;
 	hasLyrics?: boolean;
 	id: string;
+	musicBrainz?: MusicBrainzIds;
 	name: string;
 	playlistItemId?: string;
 	productionYear?: number;

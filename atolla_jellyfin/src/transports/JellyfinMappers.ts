@@ -3,7 +3,7 @@ import type { Artist } from 'atolla_core/src/models/Artist';
 import type { Genre } from 'atolla_core/src/models/Genre';
 import type { Lyrics } from 'atolla_core/src/models/Lyrics';
 import type { Playlist } from 'atolla_core/src/models/Playlist';
-import type { Track } from 'atolla_core/src/models/Track';
+import type { MusicBrainzIds, Track } from 'atolla_core/src/models/Track';
 import { compareBySortKey } from 'atolla_core/src/utils/SortKey';
 import type {
 	JellyfinAlbumItem,
@@ -174,28 +174,54 @@ function mapGenreReferences(
 	return [...byId.values()].sort(compareBySortKey);
 }
 
+function mapMusicBrainzIds(
+	providerIds: JellyfinBaseItemDto['ProviderIds'],
+): MusicBrainzIds | undefined {
+	const ids: MusicBrainzIds = {
+		artist: providerIds?.MusicBrainzArtist || undefined,
+		recording: providerIds?.MusicBrainzRecording || undefined,
+		release: providerIds?.MusicBrainzAlbum || undefined,
+		releaseGroup: providerIds?.MusicBrainzReleaseGroup || undefined,
+		track: providerIds?.MusicBrainzTrack || undefined,
+	};
+	return Object.values(ids).some(Boolean) ? ids : undefined;
+}
+
+function namedReferences(
+	references: Array<JellyfinNameIdReference> | undefined,
+): Array<JellyfinNameIdReference> | undefined {
+	const named = (references ?? []).filter((reference) => reference.Id && reference.Name);
+	return named.length > 0 ? named : undefined;
+}
+
 export function mapJellyfinTrackToTrack(
 	item: JellyfinTrackItem,
 	imageResolvers: JellyfinImageResolvers = {},
 ): Track {
 	const primaryArtist = resolvePrimaryArtist(item);
+	const artists = namedReferences(item.ArtistItems);
+	const albumArtists = namedReferences(item.AlbumArtists);
 	// treat a present-but-empty AlbumId as no album, so we don't build a malformed url
 	const albumId = item.AlbumId || undefined;
 
 	return {
+		albumArtistIds: albumArtists?.map((artist) => artist.Id),
 		albumId,
 		albumImageUrl: albumId
 			? imageResolvers.albumPrimaryImageUrl?.(albumId, item.AlbumPrimaryImageTag)
 			: undefined,
 		albumName: item.Album,
 		artistId: primaryArtist?.Id || undefined,
+		artistIds: artists?.map((artist) => artist.Id),
 		artistName: primaryArtist?.Name,
+		artistNames: artists?.map((artist) => artist.Name),
 		audioFormat: formatAudioQuality(item.MediaSources),
 		discNumber: item.ParentIndexNumber,
 		duration: runTimeTicksToSeconds(item.RunTimeTicks),
 		genres: mapGenreReferences(item),
 		hasLyrics: item.HasLyrics,
 		id: item.Id,
+		musicBrainz: mapMusicBrainzIds(item.ProviderIds),
 		name: item.Name,
 		playlistItemId: item.PlaylistItemId,
 		productionYear: item.ProductionYear,

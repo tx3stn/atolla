@@ -135,6 +135,91 @@ describe('mapJellyfinTrackToTrack', () => {
 	it('leaves hasLyrics undefined when the server omits it, so callers treat it as unknown', () => {
 		expect(mapJellyfinTrackToTrack({ Id: 't1' } as TrackItem).hasLyrics).toBeUndefined();
 	});
+
+	it('keeps every track artist id and name, in order, skipping entries missing either', () => {
+		const track = mapJellyfinTrackToTrack({
+			ArtistItems: [
+				{ Id: 'artist-1', Name: 'First Artist' },
+				{ Id: '', Name: 'No Id' },
+				{ Id: 'artist-2', Name: 'Second Artist' },
+			],
+			Id: 't1',
+		} as TrackItem);
+
+		expect(track.artistIds).toEqual(['artist-1', 'artist-2']);
+		expect(track.artistNames).toEqual(['First Artist', 'Second Artist']);
+	});
+
+	it('keeps every album artist id', () => {
+		const track = mapJellyfinTrackToTrack({
+			AlbumArtists: [
+				{ Id: 'album-artist-1', Name: 'First' },
+				{ Id: 'album-artist-2', Name: 'Second' },
+			],
+			Id: 't1',
+		} as TrackItem);
+
+		expect(track.albumArtistIds).toEqual(['album-artist-1', 'album-artist-2']);
+	});
+
+	it('leaves the artist lists undefined when the server sends no artists', () => {
+		const track = mapJellyfinTrackToTrack({ Id: 't1' } as TrackItem);
+
+		expect(track.artistIds).toBeUndefined();
+		expect(track.artistNames).toBeUndefined();
+		expect(track.albumArtistIds).toBeUndefined();
+	});
+
+	it('reads the MusicBrainz ids Jellyfin keeps for a track', () => {
+		const track = mapJellyfinTrackToTrack({
+			Id: 't1',
+			Name: 'Track',
+			ProviderIds: {
+				MusicBrainzAlbum: 'release-mbid',
+				MusicBrainzAlbumArtist: 'album-artist-mbid',
+				MusicBrainzArtist: 'artist-mbid',
+				MusicBrainzRecording: 'recording-mbid',
+				MusicBrainzReleaseGroup: 'release-group-mbid',
+				MusicBrainzTrack: 'release-track-mbid',
+			},
+			Type: 'Audio',
+		});
+
+		expect(track.musicBrainz).toEqual({
+			artist: 'artist-mbid',
+			recording: 'recording-mbid',
+			release: 'release-mbid',
+			releaseGroup: 'release-group-mbid',
+			track: 'release-track-mbid',
+		});
+	});
+
+	it('leaves out MusicBrainz ids the server has no value for', () => {
+		const track = mapJellyfinTrackToTrack({
+			Id: 't1',
+			Name: 'Track',
+			ProviderIds: {
+				MusicBrainzAlbum: '',
+				MusicBrainzRecording: 'recording-mbid',
+				MusicBrainzTrack: null,
+			},
+			Type: 'Audio',
+		});
+
+		expect(track.musicBrainz).toEqual({ recording: 'recording-mbid' });
+	});
+
+	it('leaves musicBrainz undefined when the track has no MusicBrainz ids', () => {
+		expect(mapJellyfinTrackToTrack({ Id: 't1' } as TrackItem).musicBrainz).toBeUndefined();
+		expect(
+			mapJellyfinTrackToTrack({
+				Id: 't1',
+				Name: 'Track',
+				ProviderIds: { Discogs: '123' },
+				Type: 'Audio',
+			}).musicBrainz,
+		).toBeUndefined();
+	});
 });
 
 describe('mapJellyfinLyricsToLyrics', () => {
