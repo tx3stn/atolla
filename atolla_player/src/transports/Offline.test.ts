@@ -1182,6 +1182,24 @@ describe('OfflineTransport', () => {
 		expect(albums[0].bio).toBe('about the album');
 	});
 
+	it('returns completed downloads for the requested track ids', async () => {
+		const transport = new OfflineTransport(
+			createDownloadsMock({
+				tracks: [
+					downloadedTrack('track-1', { complete: true }),
+					downloadedTrack('track-2', { complete: false }),
+					downloadedTrack('track-3', { complete: true }),
+				],
+			}) as never,
+			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
+		);
+
+		const tracks = await transport.getTracksByIds(['track-1', 'track-2', 'track-missing']);
+
+		expect(tracks.map((track) => track.id)).toEqual(['track-1']);
+	});
+
 	it('finds playlist-originated albums and artists when searching offline', async () => {
 		const transport = new OfflineTransport(
 			createDownloadsMock({

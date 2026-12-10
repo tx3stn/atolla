@@ -422,6 +422,59 @@ describe('LiveTransport core collections', () => {
 		expect(calls).toHaveLength(0);
 	});
 
+	it('hydrates tracks by id in a single ids= request with the track fields', async () => {
+		const trackA: JellyfinTrackItem = { Id: 'a', Name: 'A', Type: 'Audio' };
+		const trackB: JellyfinTrackItem = { Id: 'b', Name: 'B', Type: 'Audio' };
+		const { calls, client } = createHTTPClient([
+			jsonResponse(200, listResponse([trackA, trackB], 2, 0)),
+		]);
+		const transport = new LiveTransport('https://demo.jellyfin.local', 'token-1', 'user-1', client);
+
+		const tracks = await transport.getTracksByIds(['a', 'b']);
+
+		expect(calls).toHaveLength(1);
+		expect(queryParam(calls[0].pathOrUrl, 'ids')).toBe('a,b');
+		expect(queryParam(calls[0].pathOrUrl, 'includeItemTypes')).toBe('Audio');
+		expect(queryParam(calls[0].pathOrUrl, 'fields')).toBe('Overview,Genres,MediaSources,SortName');
+		expect(tracks.map((track) => track.id)).toEqual(['a', 'b']);
+	});
+
+	it('splits a large track id list into batched ids= requests', async () => {
+		const ids = Array.from({ length: 250 }, (_, index) => `track-${index}`);
+		const batchFor = (start: number, end: number) =>
+			ids.slice(start, end).map(
+				(id): JellyfinTrackItem => ({
+					Id: id,
+					Name: id.toUpperCase(),
+					Type: 'Audio',
+				}),
+			);
+		const { calls, client } = createHTTPClient([
+			jsonResponse(200, listResponse(batchFor(0, 100))),
+			jsonResponse(200, listResponse(batchFor(100, 200))),
+			jsonResponse(200, listResponse(batchFor(200, 250))),
+		]);
+		const transport = new LiveTransport('https://demo.jellyfin.local', 'token-1', 'user-1', client);
+
+		const tracks = await transport.getTracksByIds(ids);
+
+		expect(calls).toHaveLength(3);
+		expect(queryParam(calls[0].pathOrUrl, 'ids')).toBe(ids.slice(0, 100).join(','));
+		expect(queryParam(calls[0].pathOrUrl, 'limit')).toBe('100');
+		expect(queryParam(calls[1].pathOrUrl, 'ids')).toBe(ids.slice(100, 200).join(','));
+		expect(queryParam(calls[2].pathOrUrl, 'ids')).toBe(ids.slice(200, 250).join(','));
+		expect(queryParam(calls[2].pathOrUrl, 'limit')).toBe('50');
+		expect(tracks.map((track) => track.id)).toEqual(ids);
+	});
+
+	it('returns no tracks and makes no request for an empty id list', async () => {
+		const { calls, client } = createHTTPClient([]);
+		const transport = new LiveTransport('https://demo.jellyfin.local', 'token-1', 'user-1', client);
+
+		expect(await transport.getTracksByIds([])).toEqual([]);
+		expect(calls).toHaveLength(0);
+	});
+
 	it('maps a letter startsWith filter to nameStartsWith on the albums page query', async () => {
 		const album: JellyfinAlbumItem = {
 			AlbumArtist: 'Artist A',

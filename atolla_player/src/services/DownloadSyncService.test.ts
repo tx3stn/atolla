@@ -30,15 +30,19 @@ function createTarget(config: {
 	artistIds?: Array<string>;
 	downloadingCount?: number;
 	genreIds?: Array<string>;
+	onRefreshTracks?: () => Promise<void>;
 	playlists?: Array<{ playlist: Playlist; trackIds: Array<string> }>;
+	tracks?: Array<Track>;
 }): {
 	addPlaylistCalls: Array<AddTracksToPlaylistParams>;
 	getAllPlaylistsCount: () => number;
 	refreshCalls: Array<ArtworkRefresh>;
+	refreshTrackCalls: Array<ReadonlyArray<Track>>;
 	target: DownloadSyncTarget;
 } {
 	const addPlaylistCalls: Array<AddTracksToPlaylistParams> = [];
 	const refreshCalls: Array<ArtworkRefresh> = [];
+	const refreshTrackCalls: Array<ReadonlyArray<Track>> = [];
 	let getAllPlaylistsCalls = 0;
 
 	const target: DownloadSyncTarget = {
@@ -54,14 +58,20 @@ function createTarget(config: {
 			getAllPlaylistsCalls += 1;
 			return config.playlists ?? [];
 		},
+		getAllTracks: () => (config.tracks ?? []).map((track) => ({ track })),
 		getDownloadingCount: () => config.downloadingCount ?? 0,
 		refreshArtwork: (refresh) => refreshCalls.push(refresh),
+		refreshTracks: (tracks) => {
+			refreshTrackCalls.push(tracks);
+			return config.onRefreshTracks?.() ?? Promise.resolve();
+		},
 	};
 
 	return {
 		addPlaylistCalls,
 		getAllPlaylistsCount: () => getAllPlaylistsCalls,
 		refreshCalls,
+		refreshTrackCalls,
 		target,
 	};
 }
@@ -76,6 +86,7 @@ function baseTransport(overrides: Partial<DownloadSyncTransport> = {}): Download
 		getGenres: () => Promise.resolve({ hasMore: false, items: [] }),
 		getPlaylist: () => Promise.resolve(null),
 		getTrackCacheUrl: (id) => `http://s/${id}`,
+		getTracksByIds: () => Promise.resolve([]),
 		getTracksByPlaylist: () => page([]),
 		...overrides,
 	};
@@ -192,6 +203,96 @@ describe('DownloadSyncService', () => {
 		const service = new DownloadSyncService({ downloadService: target });
 
 		await expect(service.syncAll(baseTransport())).resolves.toBeUndefined();
+	});
+
+	describe('track refresh', () => {
+		it('hands every downloaded track the server returns to the download service', async () => {
+			const { refreshTrackCalls, target } = createTarget({
+				tracks: [makeTrack('t1'), makeTrack('t2')],
+			});
+			const service = new DownloadSyncService({ downloadService: target });
+			const requested: Array<Array<string>> = [];
+			const transport = baseTransport({
+				getTracksByIds: (ids) => {
+					requested.push(ids);
+					return Promise.resolve(ids.map((id) => ({ ...makeTrack(id), name: `Fresh ${id}` })));
+				},
+			});
+
+			await service.syncAll(transport);
+
+			expect(requested).toEqual([['t1', 't2']]);
+			expect(refreshTrackCalls).toHaveLength(1);
+			expect(refreshTrackCalls[0].map((track) => track.name)).toEqual(['Fresh t1', 'Fresh t2']);
+		});
+
+		it('runs after the playlist sync and before the artwork refresh', async () => {
+			const steps: Array<string> = [];
+			const { target } = createTarget({
+				albumIds: ['album-1'],
+				playlists: [{ playlist: makePlaylist('p1'), trackIds: ['t1'] }],
+				tracks: [makeTrack('t1')],
+			});
+			const service = new DownloadSyncService({ downloadService: target });
+			const transport = baseTransport({
+				getAlbumsByIds: () => {
+					steps.push('artwork');
+					return Promise.resolve([]);
+				},
+				getTracksByIds: () => {
+					steps.push('tracks');
+					return Promise.resolve([]);
+				},
+				getTracksByPlaylist: () => {
+					steps.push('playlist');
+					return page([]);
+				},
+			});
+
+			await service.syncAll(transport);
+
+			expect(steps).toEqual(['playlist', 'tracks', 'artwork']);
+		});
+
+		it('still refreshes artwork when the track refresh fails', async () => {
+			const { refreshCalls, target } = createTarget({
+				albumIds: ['album-1'],
+				tracks: [makeTrack('t1')],
+			});
+			const service = new DownloadSyncService({ downloadService: target });
+			const transport = baseTransport({
+				getTracksByIds: () => Promise.reject(new Error('boom')),
+			});
+
+			await service.syncAll(transport);
+
+			expect(refreshCalls).toHaveLength(1);
+		});
+
+		it('refreshes artwork for a genre the track refresh added', async () => {
+			const genreIds: Array<string> = [];
+			const { refreshCalls, target } = createTarget({
+				genreIds,
+				onRefreshTracks: () =>
+					new Promise((resolve) =>
+						setTimeout(() => {
+							genreIds.push('genre-new');
+							resolve();
+						}, 0),
+					),
+				tracks: [makeTrack('t1')],
+			});
+			const service = new DownloadSyncService({ downloadService: target });
+			const transport = baseTransport({
+				getGenre: (id) => Promise.resolve({ id, imageUrl: `http://genre/${id}?t=1`, name: id }),
+				getTracksByIds: (ids) => Promise.resolve(ids.map((id) => makeTrack(id))),
+			});
+
+			await service.syncAll(transport);
+
+			expect(refreshCalls).toHaveLength(1);
+			expect(refreshCalls[0].genres?.map((genre) => genre.id)).toEqual(['genre-new']);
+		});
 	});
 
 	describe('artwork refresh', () => {

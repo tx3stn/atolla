@@ -915,6 +915,163 @@ describe('DownloadService', () => {
 		});
 	});
 
+	describe('refreshTracks', () => {
+		const rock: Genre = { id: 'genre-rock', name: 'Rock' };
+		const jazz: Genre = { id: 'genre-jazz', name: 'Jazz' };
+
+		async function downloadedAlbumTracks(
+			tracks: Array<Track>,
+		): Promise<ReturnType<typeof createService>> {
+			const created = createService();
+			created.service.downloadAlbum({
+				album: makeAlbum('album-1'),
+				artistLogoUrl: 'http://logo/artist-1?tag=l1',
+				tracks: tracks.map((track) => ({ streamUrl: `http://s/${track.id}`, track })),
+			});
+			await flush();
+			return created;
+		}
+
+		it('takes the fresh details and keeps the fields the download owns', async () => {
+			const { service } = createService();
+			const stored: Track = {
+				albumId: 'album-1',
+				albumImageUrl: 'http://art/v1?tag=a1',
+				albumName: 'Old album name',
+				artistId: 'artist-1',
+				artistName: 'Artist',
+				audioFormat: 'FLAC',
+				duration: 180,
+				id: 'track-1',
+				name: 'Old name',
+				playlistItemId: 'playlist-item-1',
+			};
+			service.downloadPlaylist({
+				playlist: makePlaylist('playlist-1'),
+				tracks: [{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track: stored }],
+			});
+			await flush();
+
+			await service.refreshTracks([
+				{
+					albumId: 'album-2',
+					albumImageUrl: 'http://art/v2?tag=a2',
+					albumName: 'New album name',
+					artistId: 'artist-2',
+					artistName: 'Other artist',
+					audioFormat: 'MP3',
+					duration: 200,
+					id: 'track-1',
+					name: 'New name',
+					productionYear: 2020,
+					sortName: 'new name',
+				},
+			]);
+
+			expect(service.getTrack('track-1')?.track).toEqual({
+				albumId: 'album-1',
+				albumImageUrl: 'http://art/v1?tag=a1',
+				albumName: 'New album name',
+				artistId: 'artist-1',
+				artistName: 'Artist',
+				audioFormat: 'FLAC',
+				duration: 180,
+				id: 'track-1',
+				name: 'New name',
+				playlistItemId: 'playlist-item-1',
+				productionYear: 2020,
+				sortName: 'new name',
+			});
+		});
+
+		it('leaves a track the server did not return untouched', async () => {
+			const { service } = await downloadedAlbumTracks([makeTrack('track-1'), makeTrack('track-2')]);
+			const before = service.getTrack('track-2')?.track;
+
+			await service.refreshTracks([{ ...makeTrack('track-1'), name: 'New name' }]);
+
+			expect(service.getTrack('track-2')?.track).toEqual(before);
+		});
+
+		it('saves and notifies nothing when nothing changed', async () => {
+			const { service, store } = await downloadedAlbumTracks([makeTrack('track-1')]);
+			await settle();
+			const writesBefore = store.totalWrites;
+			let notifications = 0;
+			service.subscribe(() => {
+				notifications += 1;
+			});
+
+			await service.refreshTracks([makeTrack('track-1')]);
+
+			expect(store.totalWrites).toBe(writesBefore);
+			expect(notifications).toBe(0);
+		});
+
+		it('saves and notifies once when a track changed', async () => {
+			const { service, store } = await downloadedAlbumTracks([makeTrack('track-1')]);
+			await settle();
+			const writesBefore = store.writeCounts.get('dl_tracks') ?? 0;
+			let notifications = 0;
+			service.subscribe(() => {
+				notifications += 1;
+			});
+
+			await service.refreshTracks([{ ...makeTrack('track-1'), name: 'New name' }]);
+
+			expect(store.writeCounts.get('dl_tracks')).toBe(writesBefore + 1);
+			expect(notifications).toBe(1);
+		});
+
+		it('drops the track from a genre it lost and deletes the genre once empty', async () => {
+			const { service } = await downloadedAlbumTracks([
+				{ ...makeTrack('track-1'), genres: [rock, jazz] },
+				{ ...makeTrack('track-2'), genres: [rock] },
+			]);
+
+			await service.refreshTracks([{ ...makeTrack('track-1'), genres: [rock] }]);
+
+			expect(service.getTrack('track-1')?.track.genres).toEqual([rock]);
+			expect(service.getGenre('genre-jazz')).toBeUndefined();
+			expect(service.getGenre('genre-rock')?.trackIds).toEqual(['track-1', 'track-2']);
+		});
+
+		it('adds the track to a new genre with the logo it already has', async () => {
+			const { service } = await downloadedAlbumTracks([
+				{ ...makeTrack('track-1'), genres: [rock] },
+			]);
+
+			await service.refreshTracks([{ ...makeTrack('track-1'), genres: [rock, jazz] }]);
+
+			expect(service.getGenre('genre-jazz')?.genre).toEqual(jazz);
+			expect(service.getGenre('genre-jazz')?.trackIds).toEqual(['track-1']);
+			expect(service.getGenre('genre-jazz')?.trackArtistLogoUrls).toEqual({
+				'track-1': 'http://logo/artist-1?tag=l1',
+			});
+		});
+
+		it('keeps the track under a genre the user downloaded whole', async () => {
+			const { service } = createService();
+			service.downloadGenre({
+				genre: makeGenre('genre-1'),
+				tracks: [
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track: { ...makeTrack('track-1'), genres: [makeGenre('genre-1'), rock] },
+					},
+				],
+			});
+			await flush();
+
+			await service.refreshTracks([{ ...makeTrack('track-1'), genres: [] }]);
+
+			expect(service.getTrack('track-1')?.genreIds).toEqual(['genre-1']);
+			expect(service.getGenre('genre-1')?.trackIds).toEqual(['track-1']);
+			expect(service.getGenre('genre-rock')).toBeUndefined();
+		});
+	});
+
 	describe('getArtistDownloadState', () => {
 		it('reports not_downloaded for an artist registered via a playlist (no albums)', async () => {
 			const { service } = createService();

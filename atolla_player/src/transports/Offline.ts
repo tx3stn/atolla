@@ -306,6 +306,10 @@ export class OfflineTransport implements Transport {
 		};
 	}
 
+	async getTracksByIds(ids: Array<string>): Promise<Array<Track>> {
+		return this.completedTracks(ids);
+	}
+
 	async getTracksByPlaylist(
 		playlistId: string,
 		page: number,

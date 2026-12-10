@@ -655,6 +655,34 @@ export class LiveTransport implements Transport {
 		});
 	}
 
+	getTracksByIds(ids: Array<string>): CancelablePromise<Array<Track>> {
+		return cancelable(async (canceler) => {
+			const cleaned = ids.filter((id) => id.length > 0);
+			const tracks: Array<Track> = [];
+
+			for (let start = 0; start < cleaned.length; start += itemIdBatchSize) {
+				const batch = cleaned.slice(start, start + itemIdBatchSize);
+				const list = await tracked(
+					canceler,
+					this.fetchItemsPage<JellyfinTrackItem>({
+						fields: trackFields,
+						ids: batch.join(','),
+						includeItemTypes: JellyfinMusicItemTypes.Audio,
+						limit: batch.length,
+						recursive: true,
+						startIndex: 0,
+					}),
+				);
+
+				tracks.push(
+					...list.Items.map((item) => mapJellyfinTrackToTrack(item, this.imageResolvers)),
+				);
+			}
+
+			return tracks;
+		});
+	}
+
 	getTracksByPlaylist(
 		playlistId: string,
 		page: number,

@@ -19,14 +19,17 @@ export interface DownloadSyncTarget {
 	getAllArtists(): Array<{ artist: Artist }>;
 	getAllGenres(): Array<{ genre: Genre }>;
 	getAllPlaylists(): Array<{ playlist: Playlist; trackIds: ReadonlyArray<string> }>;
+	getAllTracks(): Array<{ track: Track }>;
 	getDownloadingCount(): number;
 	refreshArtwork(refresh: ArtworkRefresh): void;
+	refreshTracks(tracks: ReadonlyArray<Track>): Promise<void>;
 }
 
 export interface DownloadSyncTransport extends DownloadTrackResolverTransport {
 	getArtistsByIds: Transport['getArtistsByIds'];
 	getGenre: Transport['getGenre'];
 	getPlaylist: Transport['getPlaylist'];
+	getTracksByIds: Transport['getTracksByIds'];
 	getTracksByPlaylist: Transport['getTracksByPlaylist'];
 }
 
@@ -89,6 +92,12 @@ export class DownloadSyncService {
 		}
 
 		try {
+			await this.refreshTracks(transport);
+		} catch (error) {
+			this.log.warn('track refresh failed', { message: messageOf(error) });
+		}
+
+		try {
 			await this.refreshArtwork(
 				transport,
 				playlists.map((entry) => entry.playlist.id),
@@ -133,6 +142,13 @@ export class DownloadSyncService {
 		);
 
 		downloads.refreshArtwork({ albums, artists, genres, playlists });
+	}
+
+	private async refreshTracks(transport: DownloadSyncTransport): Promise<void> {
+		const downloads = this.deps.downloadService;
+		const trackIds = downloads.getAllTracks().map((entry) => entry.track.id);
+		const tracks = await transport.getTracksByIds(trackIds);
+		await downloads.refreshTracks(tracks);
 	}
 
 	private async resolveEach<T>(

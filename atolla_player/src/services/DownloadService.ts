@@ -129,6 +129,11 @@ function artworkReplaced(
 	return nextTag !== currentTag;
 }
 
+function sameTrack(a: Track, b: Track): boolean {
+	const keys = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof Track>;
+	return [...keys].every((key) => JSON.stringify(a[key]) === JSON.stringify(b[key]));
+}
+
 const MAX_CONCURRENT_DOWNLOADS = 3;
 // images are cheap (often already cached), so allow more in flight than tracks
 const MAX_CONCURRENT_IMAGE_DOWNLOADS = 8;
@@ -751,6 +756,40 @@ export class DownloadService {
 		});
 	}
 
+	refreshTracks(tracks: ReadonlyArray<Track>): Promise<void> {
+		this.enqueueOperation(async () => {
+			await this.ensureLoaded();
+
+			let changed = false;
+			for (const fresh of tracks) {
+				const entry = this.tracks[fresh.id];
+				if (!entry) continue;
+
+				const stored = entry.track;
+				const refreshed: Track = {
+					...fresh,
+					albumId: stored.albumId,
+					albumImageUrl: stored.albumImageUrl,
+					artistId: stored.artistId,
+					artistName: stored.artistName,
+					audioFormat: stored.audioFormat,
+					duration: stored.duration,
+					playlistItemId: stored.playlistItemId,
+				};
+				if (sameTrack(refreshed, stored)) continue;
+
+				this.moveTrackBetweenGenres(entry, refreshed.genres ?? []);
+				entry.track = refreshed;
+				changed = true;
+			}
+			if (!changed) return;
+
+			await this.persistAll();
+			this.notify();
+		});
+		return this.operationChain;
+	}
+
 	removeAlbumDownload(albumId: string): void {
 		this.enqueueRemoval('album download', () =>
 			this.removeEntry(this.albums, albumId, { albumId }, () =>
@@ -1018,18 +1057,43 @@ export class DownloadService {
 		}
 	}
 
+	private moveTrackBetweenGenres(entry: DownloadedTrackEntry, genres: Array<Genre>): void {
+		const trackId = entry.track.id;
+		const before = new Set((entry.track.genres ?? []).map((genre) => genre.id));
+		const after = new Set(genres.map((genre) => genre.id));
+		const artistLogoUrl =
+			Object.values(this.genres).find((genre) => genre.trackArtistLogoUrls[trackId] != null)
+				?.trackArtistLogoUrls[trackId] ?? null;
+
+		for (const genreId of before) {
+			if (!after.has(genreId) && !entry.genreIds.includes(genreId)) {
+				this.removeTrackFromGenre(genreId, trackId);
+			}
+		}
+		for (const genre of this.normalizeGenres(genres)) {
+			if (!before.has(genre.id)) {
+				this.upsertGenreTrackReference(genre, trackId, artistLogoUrl);
+			}
+		}
+	}
+
 	private removeTrackFromAllGenres(trackId: string): void {
-		for (const [genreId, genreEntry] of Object.entries(this.genres)) {
-			if (!genreEntry.trackIds.includes(trackId)) {
-				continue;
-			}
+		for (const genreId of Object.keys(this.genres)) {
+			this.removeTrackFromGenre(genreId, trackId);
+		}
+	}
 
-			genreEntry.trackIds = genreEntry.trackIds.filter((id) => id !== trackId);
-			delete genreEntry.trackArtistLogoUrls[trackId];
+	private removeTrackFromGenre(genreId: string, trackId: string): void {
+		const genreEntry = this.genres[genreId];
+		if (!genreEntry?.trackIds.includes(trackId)) {
+			return;
+		}
 
-			if (genreEntry.trackIds.length === 0) {
-				delete this.genres[genreId];
-			}
+		genreEntry.trackIds = genreEntry.trackIds.filter((id) => id !== trackId);
+		delete genreEntry.trackArtistLogoUrls[trackId];
+
+		if (genreEntry.trackIds.length === 0) {
+			delete this.genres[genreId];
 		}
 	}
 
