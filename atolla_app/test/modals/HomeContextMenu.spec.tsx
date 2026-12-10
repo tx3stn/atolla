@@ -3,6 +3,7 @@ import type { EntityRef } from 'atolla_app/src/services/EntityTracks';
 import { HomeContextMenu } from 'atolla_app/src/ui/modals/HomeContextMenu';
 import type { Album } from 'atolla_core/src/models/Album';
 import type { Genre } from 'atolla_core/src/models/Genre';
+import type { Playlist } from 'atolla_core/src/models/Playlist';
 import type { Track } from 'atolla_core/src/models/Track';
 import type { Transport } from 'atolla_core/src/transports/Transport';
 import type { TrackSource } from 'atolla_player/src/services/TrackSource';
@@ -274,6 +275,64 @@ describe('HomeContextMenu', () => {
 			expect((await source(1, 50)).items.map((track) => track.id)).toEqual(['genre-1-track-1']);
 			expect((await source(2, 50)).items.map((track) => track.id)).toEqual(['genre-1-track-2']);
 			expect((await source(3, 50)).items.map((track) => track.id)).toEqual(['album-9-track']);
+		});
+	});
+
+	describe('playlist ids', () => {
+		const albumAndPlaylist: Array<EntityRef> = [
+			{ album: mockAlbum('album-1'), kind: 'album' },
+			{ kind: 'playlist', playlist: { id: 'playlist-1', name: 'Roadtrip' } as Playlist },
+		];
+
+		function renderMixedSelection(driver: Parameters<Parameters<typeof valdiIt>[1]>[0]) {
+			const playback = mockPagedStore();
+			const component = driver.renderComponent(
+				HomeContextMenu,
+				buildViewModel({
+					items: albumAndPlaylist,
+					playbackStore: playback.store,
+					transport: mockTransport({
+						getTracksByPlaylist: (playlistId: string) =>
+							Promise.resolve({
+								hasMore: false,
+								items: [1, 2, 3].map((index) => mockTrack(`${playlistId}-track-${index}`)),
+								playlistId,
+							}),
+					}),
+				}),
+				undefined,
+			);
+			return { component, playback };
+		}
+
+		valdiIt('queues only the tracks from a playlist with its id', async (driver) => {
+			const { component, playback } = renderMixedSelection(driver);
+
+			(getInternal(component).handlePlayNext as () => void)();
+			(getInternal(component).handleAddToUpNext as () => void)();
+			(getInternal(component).handleAddToQueue as () => void)();
+			await flush();
+
+			const expected = [null, 'playlist-1', 'playlist-1', 'playlist-1'];
+			expect(playback.playNext.calls.mostRecent().args[1]).toEqual(expected);
+			expect(playback.addToUpNext.calls.mostRecent().args[1]).toEqual(expected);
+			expect(playback.addToQueue.calls.mostRecent().args[1]).toEqual(expected);
+		});
+
+		valdiIt('shuffles each track together with its playlist id', async (driver) => {
+			const { component, playback } = renderMixedSelection(driver);
+
+			(getInternal(component).handleShuffle as () => void)();
+			await flush();
+
+			const [tracks, , playlistIds] = playback.playTracks.calls.mostRecent().args as [
+				Array<Track>,
+				number,
+				Array<string | null>,
+			];
+			expect(playlistIds).toEqual(
+				tracks.map((track) => (track.id.startsWith('playlist-1') ? 'playlist-1' : null)),
+			);
 		});
 	});
 

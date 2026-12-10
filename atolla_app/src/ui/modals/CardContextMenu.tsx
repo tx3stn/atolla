@@ -116,11 +116,17 @@ export class CardContextMenu extends StatefulComponent<
 		}
 	}
 
-	private withPagedPage(tracks: TrackSource, action: (tracks: Array<Track>) => void): void {
+	private withPagedPage(
+		tracks: TrackSource,
+		action: (tracks: Array<Track>, playlistIds: Array<string | null>) => void,
+	): void {
 		tracks(1, TRACK_PAGE_SIZE).then(
-			({ items }) => {
+			({ items, playlistId }) => {
 				if (items.length === 0) return;
-				action(items);
+				action(
+					items,
+					items.map(() => playlistId ?? null),
+				);
 			},
 			() => {},
 		);
@@ -146,8 +152,8 @@ export class CardContextMenu extends StatefulComponent<
 	};
 
 	handlePlayNext = (): void => {
-		this.withPagedPage(this.trackSource(), (tracks) =>
-			this.viewModel.playbackStore.playNext(tracks),
+		this.withPagedPage(this.trackSource(), (tracks, playlistIds) =>
+			this.viewModel.playbackStore.playNext(tracks, playlistIds),
 		);
 		this.viewModel.toastService.show({
 			message: Strings.playingNextToast(),
@@ -177,8 +183,8 @@ export class CardContextMenu extends StatefulComponent<
 	};
 
 	handleAddToQueue = (): void => {
-		this.withPagedPage(this.trackSource(), (tracks) =>
-			this.viewModel.playbackStore.addToQueue(tracks),
+		this.withPagedPage(this.trackSource(), (tracks, playlistIds) =>
+			this.viewModel.playbackStore.addToQueue(tracks, playlistIds),
 		);
 		this.viewModel.toastService.show({
 			message: Strings.addedToQueueToast(),
@@ -188,8 +194,8 @@ export class CardContextMenu extends StatefulComponent<
 	};
 
 	handleAddToUpNext = (): void => {
-		this.withPagedPage(this.trackSource(), (tracks) =>
-			this.viewModel.playbackStore.addToUpNext(tracks),
+		this.withPagedPage(this.trackSource(), (tracks, playlistIds) =>
+			this.viewModel.playbackStore.addToUpNext(tracks, playlistIds),
 		);
 		this.viewModel.toastService.show({
 			message: Strings.addedToUpNextToast(),

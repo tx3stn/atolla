@@ -3,8 +3,8 @@ import { ShuffleQueueLoader } from './ShuffleQueueLoader';
 import type { TrackSource } from './TrackSource';
 
 interface PagedPlaybackStore {
-	addToQueue(tracks: Array<Track>): void;
-	playTracks(tracks: Array<Track>, startIndex: number): void;
+	addToQueue(tracks: Array<Track>, playlistIds?: Array<string | null>): void;
+	playTracks(tracks: Array<Track>, startIndex: number, playlistIds?: Array<string | null>): void;
 	setQueueFiller(filler: { dispose(): void } | null): void;
 	subscribe(listener: () => void): () => void;
 	trackIndex: number;
@@ -25,7 +25,11 @@ export function startPagedPlayback(
 				return;
 			}
 
-			store.playTracks(result.items, 0);
+			store.playTracks(
+				result.items,
+				0,
+				result.items.map(() => result.playlistId ?? null),
+			);
 
 			if (result.hasMore) {
 				const loader = new ShuffleQueueLoader(store, tracks, pageSize);

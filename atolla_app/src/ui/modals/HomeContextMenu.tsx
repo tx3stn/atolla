@@ -4,7 +4,11 @@ import type { Track } from 'atolla_core/src/models/Track';
 import type { Transport } from 'atolla_core/src/transports/Transport';
 import { TRACK_PAGE_SIZE } from 'atolla_core/src/utils/Pagination';
 import { startPagedPlayback } from 'atolla_player/src/services/PagedPlayback';
-import { chainSources, type TrackSource } from 'atolla_player/src/services/TrackSource';
+import {
+	chainSources,
+	type TrackPage,
+	type TrackSource,
+} from 'atolla_player/src/services/TrackSource';
 import { type PlaybackStore, shuffleArray } from 'atolla_player/src/stores/Playback';
 import { Component } from 'valdi_core/src/Component';
 import {
@@ -36,9 +40,9 @@ export class HomeContextMenu extends Component<HomeContextMenuViewModel> {
 	};
 
 	handleAddToQueue = (): void => {
-		this.collectFirstPages().then((tracks) => {
+		this.collectFirstPages().then(({ playlistIds, tracks }) => {
 			if (tracks.length > 0) {
-				this.viewModel.playbackStore.addToQueue(tracks);
+				this.viewModel.playbackStore.addToQueue(tracks, playlistIds);
 			}
 		});
 		this.viewModel.toastService.show({
@@ -49,9 +53,9 @@ export class HomeContextMenu extends Component<HomeContextMenuViewModel> {
 	};
 
 	handleAddToUpNext = (): void => {
-		this.collectFirstPages().then((tracks) => {
+		this.collectFirstPages().then(({ playlistIds, tracks }) => {
 			if (tracks.length > 0) {
-				this.viewModel.playbackStore.addToUpNext(tracks);
+				this.viewModel.playbackStore.addToUpNext(tracks, playlistIds);
 			}
 		});
 		this.viewModel.toastService.show({
@@ -77,9 +81,9 @@ export class HomeContextMenu extends Component<HomeContextMenuViewModel> {
 	};
 
 	handlePlayNext = (): void => {
-		this.collectFirstPages().then((tracks) => {
+		this.collectFirstPages().then(({ playlistIds, tracks }) => {
 			if (tracks.length > 0) {
-				this.viewModel.playbackStore.playNext(tracks);
+				this.viewModel.playbackStore.playNext(tracks, playlistIds);
 			}
 		});
 		this.viewModel.toastService.show({
@@ -90,10 +94,16 @@ export class HomeContextMenu extends Component<HomeContextMenuViewModel> {
 	};
 
 	handleShuffle = (): void => {
-		this.collectFirstPages({ sort: 'random' }).then((tracks) => {
-			if (tracks.length > 0) {
-				this.viewModel.playbackStore.playTracks(shuffleArray(tracks));
+		this.collectFirstPages({ sort: 'random' }).then(({ playlistIds, tracks }) => {
+			if (tracks.length === 0) {
+				return;
 			}
+			const order = shuffleArray(tracks.map((_, index) => index));
+			this.viewModel.playbackStore.playTracks(
+				order.map((index) => tracks[index]),
+				0,
+				order.map((index) => playlistIds[index]),
+			);
 		});
 		this.viewModel.onDismiss();
 	};
@@ -160,15 +170,20 @@ export class HomeContextMenu extends Component<HomeContextMenuViewModel> {
 		</ModalBase>;
 	}
 
-	private collectFirstPages(options?: EntityTrackOptions): Promise<Array<Track>> {
+	private collectFirstPages(
+		options?: EntityTrackOptions,
+	): Promise<{ playlistIds: Array<string | null>; tracks: Array<Track> }> {
 		return Promise.all(
 			this.sources(options).map((source) =>
 				Promise.resolve(source(1, TRACK_PAGE_SIZE)).then(
-					(page) => page.items,
-					() => [] as Array<Track>,
+					(page) => page,
+					(): TrackPage => ({ hasMore: false, items: [] }),
 				),
 			),
-		).then((pages) => pages.flat());
+		).then((pages) => ({
+			playlistIds: pages.flatMap((page) => page.items.map(() => page.playlistId ?? null)),
+			tracks: pages.flatMap((page) => page.items),
+		}));
 	}
 
 	private sources(options?: EntityTrackOptions): Array<TrackSource> {

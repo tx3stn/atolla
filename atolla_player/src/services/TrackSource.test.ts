@@ -99,6 +99,18 @@ describe('chainSources', () => {
 		expect(await chained(2, 50)).toEqual({ hasMore: false, items: [] });
 	});
 
+	it('keeps the playlist each page came from', async () => {
+		const fromPlaylist: TrackSource = () =>
+			Promise.resolve({ hasMore: false, items: makeTracks(['a']), playlistId: 'playlist-1' });
+		const chained = chainSources([fromPlaylist, pagedSource([['b']])]);
+
+		const first = await chained(1, 50);
+		const second = await chained(2, 50);
+
+		expect(first.playlistId).toBe('playlist-1');
+		expect(second.playlistId).toBeUndefined();
+	});
+
 	it('cancels the in-flight source page', () => {
 		let cancelled = false;
 		const chained = chainSources([

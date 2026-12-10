@@ -315,9 +315,12 @@ export class OfflineTransport implements Transport {
 		page: number,
 		pageSize: number,
 		options?: { sort?: TrackPageSort },
-	): Promise<{ hasMore: boolean; items: Array<Track>; totalCount?: number }> {
+	): Promise<{ hasMore: boolean; items: Array<Track>; playlistId: string; totalCount?: number }> {
 		const all = await this.collectPlaylistTracks(playlistId);
-		return singleLocalPage(options?.sort === 'random' ? shuffleTracks(all) : all, page, pageSize);
+		return {
+			...singleLocalPage(options?.sort === 'random' ? shuffleTracks(all) : all, page, pageSize),
+			playlistId,
+		};
 	}
 
 	async getTracksByYear(

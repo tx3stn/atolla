@@ -15,6 +15,7 @@ interface PersistedPlaybackQueue {
 	album: Album | null;
 	artistLogoUrls: Array<string | null>;
 	epoch?: string;
+	playlistIds?: Array<string | null>;
 	trackIndex: number;
 	tracks: Array<Track>;
 	upNext?: Array<boolean>;
@@ -68,6 +69,7 @@ export function shuffleArray<T>(arr: Array<T>): Array<T> {
 export class PlaybackStore {
 	private listeners = new Set<PlaybackListener>();
 	private _artistLogoUrls: Array<string | null> = [];
+	private _playlistIds: Array<string | null> = [];
 	private _upNext: Array<boolean> = [];
 	private queueFiller: QueueFiller | null = null;
 	private queueStore: KeyValueStore | null = null;
@@ -144,6 +146,7 @@ export class PlaybackStore {
 			this.album = parsed.album;
 			this.trackIndex = Math.max(0, Math.min(parsed.trackIndex, parsed.tracks.length - 1));
 			this._artistLogoUrls = parsed.tracks.map((_, index) => parsed.artistLogoUrls[index] ?? null);
+			this._playlistIds = parsed.tracks.map((_, index) => parsed.playlistIds?.[index] ?? null);
 			this._upNext = parsed.tracks.map((_, index) => parsed.upNext?.[index] === true);
 			this.persistEpoch = parsed.epoch ?? '';
 
@@ -237,6 +240,10 @@ export class PlaybackStore {
 		return this.tracks[this.trackIndex] ?? null;
 	}
 
+	playlistIdAt(index: number): string | null {
+		return this._playlistIds[index] ?? null;
+	}
+
 	subscribe(listener: PlaybackListener): () => void {
 		this.listeners.add(listener);
 		return () => this.listeners.delete(listener);
@@ -260,6 +267,7 @@ export class PlaybackStore {
 		this.progressSeconds = 0;
 		this.seekTarget = null;
 		this._artistLogoUrls = [];
+		this._playlistIds = sanitizedTracks.map(() => null);
 		this.clearUpNext();
 		this.movePlayhead(PlayheadMoves.jumped);
 		// clear inactive marker so the next cold start can restore this queue
@@ -576,6 +584,7 @@ export class PlaybackStore {
 		this.tracks = [];
 		this.album = null;
 		this._artistLogoUrls = [];
+		this._playlistIds = [];
 		this._upNext = [];
 		this.isPlaying = false;
 		this.progressSeconds = 0;
@@ -589,7 +598,7 @@ export class PlaybackStore {
 		this.notify();
 	}
 
-	playTracks(tracks: Array<Track>, startIndex = 0): void {
+	playTracks(tracks: Array<Track>, startIndex = 0, playlistIds?: Array<string | null>): void {
 		const sanitizedTracks = sanitizeTracks(tracks);
 		const clampedIndex = Math.max(0, Math.min(sanitizedTracks.length - 1, startIndex));
 		this.setQueueFiller(null);
@@ -601,6 +610,7 @@ export class PlaybackStore {
 		this.isPlaying = true;
 		this.progressSeconds = 0;
 		this._artistLogoUrls = [];
+		this._playlistIds = sanitizedTracks.map((_, index) => playlistIds?.[index] ?? null);
 		this.clearUpNext();
 		this.movePlayhead(PlayheadMoves.jumped);
 		void this.queueStore?.storeString(playbackActiveKey, 'true').catch(() => {});
@@ -608,31 +618,35 @@ export class PlaybackStore {
 		this.notify();
 	}
 
-	addToQueue(tracks: Array<Track>): void {
+	addToQueue(tracks: Array<Track>, playlistIds?: Array<string | null>): void {
 		this.tracks = [...this.tracks, ...sanitizeTracks(tracks)];
 		this._artistLogoUrls = [...this._artistLogoUrls, ...tracks.map(() => null)];
+		this._playlistIds = [
+			...this._playlistIds,
+			...tracks.map((_, index) => playlistIds?.[index] ?? null),
+		];
 		this._upNext = [...this._upNext, ...tracks.map(() => false)];
 		this.persistQueue();
 		this.notify();
 	}
 
-	addToUpNext(tracks: Array<Track>): void {
+	addToUpNext(tracks: Array<Track>, playlistIds?: Array<string | null>): void {
 		if (this.tracks.length === 0) {
-			this.playTracks(tracks, 0);
+			this.playTracks(tracks, 0, playlistIds);
 			return;
 		}
 
 		const blockEnd = this.upNextEndIndex();
-		this.insertUpNext(tracks, blockEnd === -1 ? this.trackIndex + 1 : blockEnd + 1);
+		this.insertUpNext(tracks, blockEnd === -1 ? this.trackIndex + 1 : blockEnd + 1, playlistIds);
 	}
 
-	playNext(tracks: Array<Track>): void {
+	playNext(tracks: Array<Track>, playlistIds?: Array<string | null>): void {
 		if (this.tracks.length === 0) {
-			this.playTracks(tracks, 0);
+			this.playTracks(tracks, 0, playlistIds);
 			return;
 		}
 
-		this.insertUpNext(tracks, this.trackIndex + 1);
+		this.insertUpNext(tracks, this.trackIndex + 1, playlistIds);
 	}
 
 	removeFromQueueAt(index: number): void {
@@ -650,6 +664,10 @@ export class PlaybackStore {
 		this._artistLogoUrls = [
 			...this._artistLogoUrls.slice(0, index),
 			...this._artistLogoUrls.slice(index + 1),
+		];
+		this._playlistIds = [
+			...this._playlistIds.slice(0, index),
+			...this._playlistIds.slice(index + 1),
 		];
 		this._upNext = [...this._upNext.slice(0, index), ...this._upNext.slice(index + 1)];
 
@@ -687,6 +705,7 @@ export class PlaybackStore {
 
 		const movedTrack = this.tracks[fromIndex];
 		const movedLogoUrl = this._artistLogoUrls[fromIndex] ?? null;
+		const movedPlaylistId = this._playlistIds[fromIndex] ?? null;
 
 		const nextTracks = [...this.tracks];
 		nextTracks.splice(fromIndex, 1);
@@ -697,6 +716,11 @@ export class PlaybackStore {
 		nextLogoUrls.splice(fromIndex, 1);
 		nextLogoUrls.splice(toIndex, 0, movedLogoUrl);
 		this._artistLogoUrls = nextLogoUrls;
+
+		const nextPlaylistIds = [...this._playlistIds];
+		nextPlaylistIds.splice(fromIndex, 1);
+		nextPlaylistIds.splice(toIndex, 0, movedPlaylistId);
+		this._playlistIds = nextPlaylistIds;
 
 		const nextUpNext = [...this._upNext];
 		nextUpNext.splice(fromIndex, 1);
@@ -729,13 +753,16 @@ export class PlaybackStore {
 		const start = this.trackIndex + 1;
 		const tail = this.tracks.slice(start);
 		const tailLogoUrls = this._artistLogoUrls.slice(start);
+		const tailPlaylistIds = this._playlistIds.slice(start);
 		for (let i = tail.length - 1; i > 0; i--) {
 			const j = Math.floor(Math.random() * (i + 1));
 			[tail[i], tail[j]] = [tail[j], tail[i]];
 			[tailLogoUrls[i], tailLogoUrls[j]] = [tailLogoUrls[j], tailLogoUrls[i]];
+			[tailPlaylistIds[i], tailPlaylistIds[j]] = [tailPlaylistIds[j], tailPlaylistIds[i]];
 		}
 		this.tracks = [...this.tracks.slice(0, start), ...tail];
 		this._artistLogoUrls = [...this._artistLogoUrls.slice(0, start), ...tailLogoUrls];
+		this._playlistIds = [...this._playlistIds.slice(0, start), ...tailPlaylistIds];
 		this.clearUpNext();
 		this.persistQueue();
 		this.notify();
@@ -745,13 +772,22 @@ export class PlaybackStore {
 		this._upNext = this.tracks.map(() => false);
 	}
 
-	private insertUpNext(tracks: Array<Track>, insertAt: number): void {
+	private insertUpNext(
+		tracks: Array<Track>,
+		insertAt: number,
+		playlistIds: Array<string | null> | undefined,
+	): void {
 		const sanitized = sanitizeTracks(tracks);
 		this.tracks = [...this.tracks.slice(0, insertAt), ...sanitized, ...this.tracks.slice(insertAt)];
 		this._artistLogoUrls = [
 			...this._artistLogoUrls.slice(0, insertAt),
 			...sanitized.map(() => null),
 			...this._artistLogoUrls.slice(insertAt),
+		];
+		this._playlistIds = [
+			...this._playlistIds.slice(0, insertAt),
+			...sanitized.map((_, index) => playlistIds?.[index] ?? null),
+			...this._playlistIds.slice(insertAt),
 		];
 		this._upNext = [
 			...this._upNext.slice(0, insertAt),
@@ -811,6 +847,7 @@ export class PlaybackStore {
 			album: this.album,
 			artistLogoUrls: this._artistLogoUrls.slice(start, end),
 			epoch: this.persistEpoch,
+			playlistIds: this._playlistIds.slice(start, end),
 			trackIndex: this.trackIndex - start,
 			tracks: this.tracks.slice(start, end),
 			upNext: this._upNext.slice(start, end),

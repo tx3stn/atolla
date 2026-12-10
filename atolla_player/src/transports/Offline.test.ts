@@ -329,6 +329,28 @@ describe('OfflineTransport', () => {
 		});
 	});
 
+	it('says which playlist a page of tracks came from', async () => {
+		const transport = new OfflineTransport(
+			createDownloadsMock({
+				playlists: [
+					{
+						playlist: { id: 'playlist-1', name: 'Roadtrip' },
+						trackArtistLogoUrls: {},
+						trackIds: ['track-1'],
+					},
+				],
+				tracks: [downloadedTrack('track-1', { complete: true })],
+			}) as never,
+			playlistCreateService,
+			new PlaylistEditService(createNullStore()),
+		);
+
+		const page = await transport.getTracksByPlaylist('playlist-1', 1, 50);
+
+		expect(page.items.map((track) => track.id)).toEqual(['track-1']);
+		expect(page.playlistId).toBe('playlist-1');
+	});
+
 	it('returns null for a playlist that is not downloaded', async () => {
 		const transport = new OfflineTransport(
 			createDownloadsMock({}) as never,

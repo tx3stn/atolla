@@ -654,6 +654,20 @@ describe('LiveTransport core collections', () => {
 		expect(queryParam(calls[0].pathOrUrl, 'sortBy')).toBe('Random');
 	});
 
+	it('says which playlist a page of tracks came from', async () => {
+		const { client } = createHTTPClient([
+			jsonResponse(200, listResponse([], 0, 0)),
+			jsonResponse(200, listResponse([], 0, 0)),
+		]);
+		const transport = new LiveTransport('https://demo.jellyfin.local', 'token-1', 'user-1', client);
+
+		const ordered = await transport.getTracksByPlaylist('playlist-1', 1, 50);
+		const shuffled = await transport.getTracksByPlaylist('playlist-1', 1, 50, { sort: 'random' });
+
+		expect(ordered.playlistId).toBe('playlist-1');
+		expect(shuffled.playlistId).toBe('playlist-1');
+	});
+
 	// a playlist has its own running order, so the default read stays on the playlist endpoint
 	it('reads the playlist in its own order when no sort is requested', async () => {
 		const { calls, client } = createHTTPClient([jsonResponse(200, listResponse([], 0, 0))]);

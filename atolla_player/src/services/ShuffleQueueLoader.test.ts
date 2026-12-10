@@ -467,4 +467,27 @@ describe('ShuffleQueueLoader with the real PlaybackStore', () => {
 		expect(store.tracks).toHaveLength(albumTracks.length);
 		expect(fetchCount).toBe(fetchCountBefore);
 	});
+
+	it('queues each page with the playlist it came from', async () => {
+		const store = new PlaybackStore();
+		store.playTracks([createTrack('first')]);
+
+		const fetchPage = (page: number) =>
+			Promise.resolve(
+				page === 2
+					? { hasMore: true, items: [createTrack('from-playlist')], playlistId: 'playlist-1' }
+					: { hasMore: false, items: [createTrack('from-album')] },
+			);
+
+		const loader = new ShuffleQueueLoader(store, fetchPage, SHUFFLE_PAGE_SIZE);
+		loader.start(2, true);
+		await waitFor(() => store.tracks.length === 3);
+		loader.dispose();
+
+		expect(store.tracks.map((_, index) => store.playlistIdAt(index))).toEqual([
+			null,
+			'playlist-1',
+			null,
+		]);
+	});
 });

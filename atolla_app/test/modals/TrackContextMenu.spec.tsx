@@ -17,18 +17,27 @@ const track = {
 
 function createViewModel(overrides = {}) {
 	const callOrder: Array<string> = [];
+	const queuedPlaylistIds: Array<Array<string | null> | undefined> = [];
 	const playbackStore = {
-		addToQueue: (tracks: Array<typeof track>) => {
+		addToQueue: (tracks: Array<typeof track>, playlistIds?: Array<string | null>) => {
 			callOrder.push(`addToQueue:${tracks[0]?.id ?? 'unknown'}`);
+			queuedPlaylistIds.push(playlistIds);
 		},
-		addToUpNext: (tracks: Array<typeof track>) => {
+		addToUpNext: (tracks: Array<typeof track>, playlistIds?: Array<string | null>) => {
 			callOrder.push(`addToUpNext:${tracks[0]?.id ?? 'unknown'}`);
+			queuedPlaylistIds.push(playlistIds);
 		},
-		playNext: (tracks: Array<typeof track>) => {
+		playNext: (tracks: Array<typeof track>, playlistIds?: Array<string | null>) => {
 			callOrder.push(`playNext:${tracks[0]?.id ?? 'unknown'}`);
+			queuedPlaylistIds.push(playlistIds);
 		},
-		playTracks: (tracks: Array<typeof track>, startIndex: number) => {
+		playTracks: (
+			tracks: Array<typeof track>,
+			startIndex: number,
+			playlistIds?: Array<string | null>,
+		) => {
 			callOrder.push(`playTracks:${tracks.map((t) => t.id).join(',')}:${startIndex}`);
+			queuedPlaylistIds.push(playlistIds);
 		},
 	};
 
@@ -55,7 +64,17 @@ function createViewModel(overrides = {}) {
 		...overrides,
 	};
 
-	return { callOrder, toasts, viewModel };
+	return { callOrder, queuedPlaylistIds, toasts, viewModel };
+}
+
+function tapAction(component: TrackContextMenu, accessibilityLabel: string): void {
+	const views = elementTypeFind(
+		component.renderer.getComponentRootElements(component, true),
+		IRenderedElementViewClass.View,
+	);
+	views
+		.find((view) => view.getAttribute('accessibilityLabel') === accessibilityLabel)
+		?.getAttribute('onTap')?.(touchEvent);
 }
 
 // drains the microtask queue so the fire-and-forget mix fetch settles
@@ -118,6 +137,45 @@ describe('TrackContextMenu', () => {
 
 		expect(callOrder).toEqual(['addToUpNext:track-1', 'dismiss']);
 		expect(toasts).toEqual(['success:added to up next']);
+	});
+
+	valdiIt('queues the track with the playlist the menu was opened from', async (driver) => {
+		const { queuedPlaylistIds, viewModel } = createViewModel({ playlistId: 'playlist-1' });
+		const component = driver.renderComponent(TrackContextMenu, viewModel, undefined);
+
+		tapAction(component, 'track-context-play-next');
+		tapAction(component, 'track-context-add-to-queue');
+		tapAction(component, 'track-context-add-to-up-next');
+
+		expect(queuedPlaylistIds).toEqual([['playlist-1'], ['playlist-1'], ['playlist-1']]);
+	});
+
+	valdiIt('queues the track with no playlist when opened from elsewhere', async (driver) => {
+		const { queuedPlaylistIds, viewModel } = createViewModel();
+		const component = driver.renderComponent(TrackContextMenu, viewModel, undefined);
+
+		tapAction(component, 'track-context-play-next');
+		tapAction(component, 'track-context-add-to-queue');
+		tapAction(component, 'track-context-add-to-up-next');
+
+		expect(queuedPlaylistIds).toEqual([[null], [null], [null]]);
+	});
+
+	valdiIt('plays an instant mix with no playlist', async (driver) => {
+		const { queuedPlaylistIds, viewModel } = createViewModel({
+			playlistId: 'playlist-1',
+			transport: {
+				getArtistLogoUrl: () => Promise.resolve(null),
+				getInstantMix: () => Promise.resolve([{ ...track, id: 'mix-1' }]),
+				peekArtistLogoUrl: () => undefined,
+			},
+		});
+		const component = driver.renderComponent(TrackContextMenu, viewModel, undefined);
+
+		tapAction(component, 'track-context-instant-mix');
+		await flush();
+
+		expect(queuedPlaylistIds).toEqual([undefined]);
 	});
 
 	valdiIt('opens the artist and dismisses when the artist logo is tapped', async (driver) => {

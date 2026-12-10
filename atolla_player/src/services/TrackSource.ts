@@ -7,6 +7,7 @@ import {
 export interface TrackPage {
 	hasMore: boolean;
 	items: Array<Track>;
+	playlistId?: string;
 }
 
 // the single currency for "a collection of tracks" — a paged fetcher. Used by playback
@@ -63,14 +64,14 @@ export function chainSources(sources: Array<TrackSource>): TrackSource {
 
 		const read = source(sourcePage, pageSize);
 		return promiseToCancelablePromise(
-			Promise.resolve(read).then(({ hasMore, items }) => {
+			Promise.resolve(read).then(({ hasMore, items, playlistId }) => {
 				if (hasMore) {
 					sourcePage += 1;
 				} else {
 					index += 1;
 					sourcePage = 1;
 				}
-				return { hasMore: hasMore || index < sources.length, items };
+				return { hasMore: hasMore || index < sources.length, items, playlistId };
 			}),
 			() => read.cancel?.(),
 		);

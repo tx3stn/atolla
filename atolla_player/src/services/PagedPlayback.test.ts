@@ -13,6 +13,7 @@ function makeTracks(start: number, count: number): Array<Track> {
 
 function makeStore() {
 	const played: Array<Array<Track>> = [];
+	const playedPlaylistIds: Array<Array<string | null> | undefined> = [];
 	const listeners: Array<() => void> = [];
 	return {
 		addToQueue(tracks: Array<Track>) {
@@ -21,8 +22,10 @@ function makeStore() {
 		},
 		filler: null as { dispose(): void } | null,
 		played,
-		playTracks(tracks: Array<Track>, startIndex: number) {
+		playedPlaylistIds,
+		playTracks(tracks: Array<Track>, startIndex: number, playlistIds?: Array<string | null>) {
 			played.push(tracks);
+			playedPlaylistIds.push(playlistIds);
 			this.tracks = tracks;
 			this.trackIndex = startIndex;
 		},
@@ -85,6 +88,32 @@ describe('startPagedPlayback', () => {
 
 		expect(store.played).toHaveLength(1);
 		expect(store.filler).toBeNull();
+	});
+
+	it('plays the first page with the playlist it came from', async () => {
+		const store = makeStore();
+		const source: TrackSource = () =>
+			Promise.resolve<TrackPage>({
+				hasMore: false,
+				items: makeTracks(0, 2),
+				playlistId: 'playlist-1',
+			});
+
+		startPagedPlayback(store, source, 5);
+		await flush();
+
+		expect(store.playedPlaylistIds).toEqual([['playlist-1', 'playlist-1']]);
+	});
+
+	it('plays the first page with no playlist when it came from none', async () => {
+		const store = makeStore();
+		const source: TrackSource = () =>
+			Promise.resolve<TrackPage>({ hasMore: false, items: makeTracks(0, 2) });
+
+		startPagedPlayback(store, source, 5);
+		await flush();
+
+		expect(store.playedPlaylistIds).toEqual([[null, null]]);
 	});
 
 	it('starts nothing when the collection is empty', async () => {

@@ -1851,6 +1851,145 @@ describe('PlaybackStore', () => {
 		});
 	});
 
+	describe('playlist ids', () => {
+		const extra1: Track = { duration: 120, id: 'track-4', name: 'Track Four' };
+		const extra2: Track = { duration: 130, id: 'track-5', name: 'Track Five' };
+
+		function playlistIds(store: PlaybackStore): Array<string | null> {
+			return store.tracks.map((_, index) => store.playlistIdAt(index));
+		}
+
+		it('records the playlist each track was played from', () => {
+			const store = new PlaybackStore();
+			store.playTracks(tracks, 0, ['playlist-1', null, 'playlist-2']);
+			expect(playlistIds(store)).toEqual(['playlist-1', null, 'playlist-2']);
+		});
+
+		it('gives tracks queued without a playlist none', () => {
+			const store = new PlaybackStore();
+			store.play(tracks, album, 0);
+			store.addToQueue([extra1]);
+			store.playNext([extra2]);
+			expect(playlistIds(store)).toEqual([null, null, null, null, null]);
+		});
+
+		it('appends the playlist ids of tracks added to the queue', () => {
+			const store = new PlaybackStore();
+			store.play(tracks, album, 0);
+			store.addToQueue([extra1, extra2], ['playlist-1', 'playlist-1']);
+			expect(playlistIds(store)).toEqual([null, null, null, 'playlist-1', 'playlist-1']);
+		});
+
+		it('inserts the playlist ids of tracks added to up next', () => {
+			const store = new PlaybackStore();
+			store.play(tracks, album, 0);
+			store.addToUpNext([extra1], ['playlist-1']);
+			store.addToUpNext([extra2], ['playlist-2']);
+			expect(store.tracks).toEqual([track1, extra1, extra2, track2, track3]);
+			expect(playlistIds(store)).toEqual([null, 'playlist-1', 'playlist-2', null, null]);
+		});
+
+		it('inserts the playlist ids of tracks played next', () => {
+			const store = new PlaybackStore();
+			store.play(tracks, album, 0);
+			store.playNext([extra1], ['playlist-1']);
+			expect(store.tracks).toEqual([track1, extra1, track2, track3]);
+			expect(playlistIds(store)).toEqual([null, 'playlist-1', null, null]);
+		});
+
+		it('keeps the playlist ids when up next starts an empty queue', () => {
+			const store = new PlaybackStore();
+			store.addToUpNext([extra1], ['playlist-1']);
+			expect(playlistIds(store)).toEqual(['playlist-1']);
+		});
+
+		it('moves a playlist id with its track', () => {
+			const store = new PlaybackStore();
+			store.playTracks(tracks, 0, ['playlist-1', null, null]);
+			store.moveQueueTrack(0, 2);
+			expect(store.tracks).toEqual([track2, track3, track1]);
+			expect(playlistIds(store)).toEqual([null, null, 'playlist-1']);
+		});
+
+		it('drops the playlist id of a removed track', () => {
+			const store = new PlaybackStore();
+			store.playTracks(tracks, 0, [null, 'playlist-1', 'playlist-2']);
+			store.removeFromQueueAt(1);
+			expect(playlistIds(store)).toEqual([null, 'playlist-2']);
+		});
+
+		it('shuffles each playlist id with its track', () => {
+			const store = new PlaybackStore();
+			const queued = [track1, track2, track3, extra1, extra2];
+			const playedFrom: Record<string, string> = {};
+			for (const track of queued) {
+				playedFrom[track.id] = `playlist-${track.id}`;
+			}
+			store.playTracks(
+				queued,
+				0,
+				queued.map((track) => playedFrom[track.id]),
+			);
+
+			store.shuffle();
+
+			expect(playlistIds(store)).toEqual(store.tracks.map((track) => playedFrom[track.id]));
+		});
+
+		it('clears the playlist ids when playback stops', () => {
+			const store = new PlaybackStore();
+			store.playTracks(tracks, 0, ['playlist-1', 'playlist-1', 'playlist-1']);
+			store.stop();
+			store.addToQueue([extra1]);
+			expect(playlistIds(store)).toEqual([null]);
+		});
+
+		it('restores the playlist ids saved with the queue', async () => {
+			const queueStore = new InMemoryQueueStore();
+			const first = new PlaybackStore();
+			await attach(first, queueStore);
+			first.playTracks(tracks, 1, ['playlist-1', null, 'playlist-2']);
+
+			const restored = new PlaybackStore();
+			await attach(restored, queueStore);
+
+			expect(playlistIds(restored)).toEqual(['playlist-1', null, 'playlist-2']);
+		});
+
+		it('restores a queue saved without playlist ids with none', async () => {
+			const queueStore = new InMemoryQueueStore();
+			const progressStore = new InMemoryQueueStore();
+			seedRestore(queueStore, progressStore, 0, 0, 'track-1');
+
+			const store = new PlaybackStore();
+			await attach(store, queueStore, progressStore);
+
+			expect(playlistIds(store)).toEqual([null, null, null]);
+		});
+
+		it('saves the playlist ids for the part of the queue it keeps', async () => {
+			const queueStore = new InMemoryQueueStore();
+			const store = new PlaybackStore();
+			await attach(store, queueStore);
+			const queued = Array.from({ length: 250 }, (_, index) => ({
+				duration: 180,
+				id: `track-${index}`,
+				name: `Track ${index}`,
+			}));
+			store.playTracks(
+				queued,
+				200,
+				queued.map((track) => `playlist-${track.id}`),
+			);
+
+			const payload = JSON.parse(queueStore.values.get('queue') ?? '{}') as {
+				playlistIds: Array<string | null>;
+				tracks: Array<Track>;
+			};
+			expect(payload.playlistIds).toEqual(payload.tracks.map((track) => `playlist-${track.id}`));
+		});
+	});
+
 	describe('shuffleArray()', () => {
 		it('returns a new array with the same elements', () => {
 			const arr = [1, 2, 3, 4, 5];

@@ -411,7 +411,7 @@ describe('CardContextMenu', () => {
 				(getInternal(component).handlePlay as () => void)();
 				await flush();
 
-				expect(playTracks).toHaveBeenCalledWith(page, 0);
+				expect(playTracks).toHaveBeenCalledWith(page, 0, [null]);
 				expect(setQueueFiller.calls.mostRecent().args[0]).not.toBeNull();
 			},
 		);
@@ -430,7 +430,12 @@ describe('CardContextMenu', () => {
 						playbackStore: store,
 						transport: mockTransport({
 							getTracksByPlaylist: () =>
-								Promise.resolve({ hasMore: true, items: page, totalCount: 600 }),
+								Promise.resolve({
+									hasMore: true,
+									items: page,
+									playlistId: 'playlist-1',
+									totalCount: 600,
+								}),
 						}),
 					},
 					undefined,
@@ -439,7 +444,7 @@ describe('CardContextMenu', () => {
 				(getInternal(component).handlePlay as () => void)();
 				await flush();
 
-				expect(playTracks).toHaveBeenCalledWith(page, 0);
+				expect(playTracks).toHaveBeenCalledWith(page, 0, ['playlist-1', 'playlist-1']);
 				expect(setQueueFiller.calls.mostRecent().args[0]).not.toBeNull();
 			},
 		);
@@ -458,7 +463,12 @@ describe('CardContextMenu', () => {
 						playbackStore: store,
 						transport: mockTransport({
 							getTracksByPlaylist: () =>
-								Promise.resolve({ hasMore: false, items: page, totalCount: 1 }),
+								Promise.resolve({
+									hasMore: false,
+									items: page,
+									playlistId: 'playlist-1',
+									totalCount: 1,
+								}),
 						}),
 					},
 					undefined,
@@ -467,7 +477,7 @@ describe('CardContextMenu', () => {
 				(getInternal(component).handlePlay as () => void)();
 				await flush();
 
-				expect(playTracks).toHaveBeenCalledWith(page, 0);
+				expect(playTracks).toHaveBeenCalledWith(page, 0, ['playlist-1']);
 				expect(setQueueFiller).not.toHaveBeenCalled();
 			},
 		);
@@ -498,7 +508,7 @@ describe('CardContextMenu', () => {
 				expect(getTracksByGenre).toHaveBeenCalledWith('genre-1', 1, jasmine.any(Number), {
 					sort: 'random',
 				});
-				expect(playTracks).toHaveBeenCalledWith(page, 0);
+				expect(playTracks).toHaveBeenCalledWith(page, 0, [null, null]);
 				expect(setQueueFiller.calls.mostRecent().args[0]).not.toBeNull();
 			},
 		);
@@ -506,9 +516,14 @@ describe('CardContextMenu', () => {
 		valdiIt('playlist Shuffle randomises server side and registers a loader', async (driver) => {
 			const { playTracks, setQueueFiller, store } = mockPagedStore();
 			const page = [mockTrack('p1')];
-			const getTracksByPlaylist = jasmine
-				.createSpy('getTracksByPlaylist')
-				.and.returnValue(Promise.resolve({ hasMore: true, items: page, totalCount: 600 }));
+			const getTracksByPlaylist = jasmine.createSpy('getTracksByPlaylist').and.returnValue(
+				Promise.resolve({
+					hasMore: true,
+					items: page,
+					playlistId: 'playlist-1',
+					totalCount: 600,
+				}),
+			);
 			const component = driver.renderComponent(
 				CardContextMenu,
 				{
@@ -527,7 +542,7 @@ describe('CardContextMenu', () => {
 			expect(getTracksByPlaylist).toHaveBeenCalledWith('playlist-1', 1, jasmine.any(Number), {
 				sort: 'random',
 			});
-			expect(playTracks).toHaveBeenCalledWith(page, 0);
+			expect(playTracks).toHaveBeenCalledWith(page, 0, ['playlist-1']);
 			expect(setQueueFiller.calls.mostRecent().args[0]).not.toBeNull();
 		});
 
@@ -554,7 +569,7 @@ describe('CardContextMenu', () => {
 				(getInternal(component).handleShuffle as () => void)();
 				await flush();
 
-				expect(playTracks).toHaveBeenCalledWith(page, 0);
+				expect(playTracks).toHaveBeenCalledWith(page, 0, [null]);
 				expect(setQueueFiller).not.toHaveBeenCalled();
 			},
 		);
@@ -584,16 +599,46 @@ describe('CardContextMenu', () => {
 				await flush();
 
 				expect(getTracksByGenre).toHaveBeenCalledWith('genre-1', 1, jasmine.any(Number), undefined);
-				expect(playNext).toHaveBeenCalledWith(page);
+				expect(playNext).toHaveBeenCalledWith(page, [null, null]);
 			},
 		);
+
+		valdiIt('playlist Play Next queues a page with the playlist id', async (driver) => {
+			const { playNext, store } = mockPagedStore();
+			const page = [mockTrack('p1'), mockTrack('p2')];
+			const component = driver.renderComponent(
+				CardContextMenu,
+				{
+					animationsEnabled: false,
+					card: { kind: 'playlist', playlist: mockPlaylist() },
+					onDismiss: jasmine.createSpy('onDismiss'),
+					playbackStore: store,
+					toastService: mockToastService(),
+					transport: mockTransport({
+						getTracksByPlaylist: () =>
+							Promise.resolve({ hasMore: false, items: page, playlistId: 'playlist-1' }),
+					}),
+				},
+				undefined,
+			);
+
+			(getInternal(component).handlePlayNext as () => void)();
+			await flush();
+
+			expect(playNext).toHaveBeenCalledWith(page, ['playlist-1', 'playlist-1']);
+		});
 
 		valdiIt('playlist Add to Queue appends a single bounded page', async (driver) => {
 			const { addToQueue, store } = mockPagedStore();
 			const page = [mockTrack('p1')];
-			const getTracksByPlaylist = jasmine
-				.createSpy('getTracksByPlaylist')
-				.and.returnValue(Promise.resolve({ hasMore: true, items: page, totalCount: 600 }));
+			const getTracksByPlaylist = jasmine.createSpy('getTracksByPlaylist').and.returnValue(
+				Promise.resolve({
+					hasMore: true,
+					items: page,
+					playlistId: 'playlist-1',
+					totalCount: 600,
+				}),
+			);
 			const component = driver.renderComponent(
 				CardContextMenu,
 				{
@@ -616,15 +661,20 @@ describe('CardContextMenu', () => {
 				jasmine.any(Number),
 				undefined,
 			);
-			expect(addToQueue).toHaveBeenCalledWith(page);
+			expect(addToQueue).toHaveBeenCalledWith(page, ['playlist-1']);
 		});
 
 		valdiIt('playlist Add to Up Next inserts a single bounded page', async (driver) => {
 			const { addToUpNext, store } = mockPagedStore();
 			const page = [mockTrack('p1')];
-			const getTracksByPlaylist = jasmine
-				.createSpy('getTracksByPlaylist')
-				.and.returnValue(Promise.resolve({ hasMore: true, items: page, totalCount: 600 }));
+			const getTracksByPlaylist = jasmine.createSpy('getTracksByPlaylist').and.returnValue(
+				Promise.resolve({
+					hasMore: true,
+					items: page,
+					playlistId: 'playlist-1',
+					totalCount: 600,
+				}),
+			);
 			const component = driver.renderComponent(
 				CardContextMenu,
 				{
@@ -647,7 +697,7 @@ describe('CardContextMenu', () => {
 				jasmine.any(Number),
 				undefined,
 			);
-			expect(addToUpNext).toHaveBeenCalledWith(page);
+			expect(addToUpNext).toHaveBeenCalledWith(page, ['playlist-1']);
 		});
 
 		valdiIt('genre Add to Playlist hands over a paged track source', async (driver) => {

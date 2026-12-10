@@ -79,7 +79,12 @@ export interface Transport {
 		page: number,
 		pageSize: number,
 		options?: { sort?: TrackPageSort },
-	): CancelablePromise<{ hasMore: boolean; items: Array<Track>; totalCount?: number }>;
+	): CancelablePromise<{
+		hasMore: boolean;
+		items: Array<Track>;
+		playlistId?: string;
+		totalCount?: number;
+	}>;
 	getTracksByYear(
 		year: number,
 		page: number,

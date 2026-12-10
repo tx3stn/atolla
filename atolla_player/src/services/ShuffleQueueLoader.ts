@@ -4,7 +4,7 @@ import { MAX_VISIBLE_QUEUE_TRACKS } from '../stores/Queue';
 import type { TrackPage, TrackSource } from './TrackSource';
 
 interface QueueState {
-	addToQueue(tracks: Array<Track>): void;
+	addToQueue(tracks: Array<Track>, playlistIds?: Array<string | null>): void;
 	subscribe(listener: () => void): () => void;
 	trackIndex: number;
 	tracks: Array<Track>;
@@ -108,7 +108,7 @@ export class ShuffleQueueLoader {
 		const fetch = this.fetchPage(page, this.pageSize);
 		this.currentFetch = fetch;
 		fetch.then(
-			({ hasMore, items }) => {
+			({ hasMore, items, playlistId }) => {
 				if (generation !== this.generation) {
 					return;
 				}
@@ -128,7 +128,10 @@ export class ShuffleQueueLoader {
 
 				if (fresh.length > 0) {
 					this.emptyPageRetries = 0;
-					this.store.addToQueue(fresh);
+					this.store.addToQueue(
+						fresh,
+						fresh.map(() => playlistId ?? null),
+					);
 				} else if (this.hasMore && this.emptyPageRetries < MAX_EMPTY_PAGE_RETRIES) {
 					// whole page was already queued, so nothing was added and the store won't
 					// notify us; advance to the next page ourselves

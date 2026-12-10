@@ -320,6 +320,7 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 				pushPlaylist(this.navigationController, this.detailDeps(), playlist);
 			},
 			playbackStore,
+			playlistId: this.viewModel.playlist.id,
 			toastService: this.viewModel.toastService,
 			transport,
 		});
@@ -493,7 +494,10 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 
 	private handleHeaderAddToQueueTap = async (): Promise<void> => {
 		const tracks = await readAllPages(this.trackSource(), TRACK_PAGE_SIZE);
-		this.viewModel.playbackStore.addToQueue(tracks);
+		this.viewModel.playbackStore.addToQueue(
+			tracks,
+			tracks.map(() => this.viewModel.playlist.id),
+		);
 	};
 
 	// play and shuffle read from the transport, not state.tracks: how much of the playlist has
@@ -546,7 +550,11 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 			return;
 		}
 
-		playbackStore.playTracks(tracks, trackIndex);
+		playbackStore.playTracks(
+			tracks,
+			trackIndex,
+			tracks.map(() => this.viewModel.playlist.id),
+		);
 	};
 
 	private resetAndLoadPlaylistData(): void {

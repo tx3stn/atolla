@@ -393,6 +393,7 @@ describe('PlaylistView', () => {
 			const { transport } = makePagedTransport(totalTracks);
 			const downloaded: Array<Array<unknown>> = [];
 			const queued: Array<Array<unknown>> = [];
+			const queuedPlaylistIds: Array<unknown> = [];
 			const component = driver.renderComponent(
 				PlaylistView,
 				{
@@ -404,7 +405,10 @@ describe('PlaylistView', () => {
 					paletteQueue,
 					playbackStore: {
 						...playbackStore,
-						addToQueue: (tracks: Array<unknown>) => queued.push(tracks),
+						addToQueue: (tracks: Array<unknown>, playlistIds: unknown) => {
+							queued.push(tracks);
+							queuedPlaylistIds.push(playlistIds);
+						},
 					},
 					playlist: { id: 'playlist-1', name: 'Roadtrip' },
 					preferences,
@@ -419,7 +423,7 @@ describe('PlaylistView', () => {
 			findByLabel(component, accessibilityLabel)?.getAttribute('onTap')?.(touchEvent);
 			await waitUntil(() => downloaded.length > 0 || queued.length > 0);
 
-			return { downloaded, queued };
+			return { downloaded, queued, queuedPlaylistIds };
 		}
 
 		valdiIt('downloads every track, not just the loaded page', async (driver) => {
@@ -432,6 +436,12 @@ describe('PlaylistView', () => {
 			const { queued } = await renderAndTap(driver, 'detail-header-add-to-queue-button');
 
 			expect(queued.map((tracks) => tracks.length)).toEqual([totalTracks]);
+		});
+
+		valdiIt('queues every track with the playlist it came from', async (driver) => {
+			const { queuedPlaylistIds } = await renderAndTap(driver, 'detail-header-add-to-queue-button');
+
+			expect(queuedPlaylistIds).toEqual([Array(totalTracks).fill('playlist-1')]);
 		});
 	});
 
@@ -623,6 +633,79 @@ describe('PlaylistView', () => {
 			expect(getTracksByPlaylistCalls).toBe(1);
 		});
 	});
+	describe('queueing from the playlist', () => {
+		const tracks = [
+			{ duration: 100, id: 'track-a', name: 'Track A', playlistItemId: 'item-a' },
+			{ duration: 100, id: 'track-b', name: 'Track B', playlistItemId: 'item-b' },
+		];
+
+		async function render(
+			driver: Parameters<Parameters<typeof valdiIt>[1]>[0],
+			store: Record<string, unknown>,
+		) {
+			const menuPreferences = new Preferences({
+				fetchString: async () => '',
+				storeString: async () => {},
+			});
+			await menuPreferences.setAnimationsEnabled(false);
+			const component = driver.renderComponent(
+				PlaylistViewWithSlot,
+				{
+					downloadService,
+					networkStatus,
+					paletteQueue,
+					playbackStore: { ...playbackStore, ...store },
+					playlist: { id: 'playlist-1', name: 'Roadtrip' },
+					preferences: menuPreferences,
+					toastService: { show: () => {} },
+					transport: {
+						getPlaylist: async () => ({ id: 'playlist-1', name: 'Roadtrip' }),
+						getTracksByPlaylist: async () => ({ hasMore: false, items: tracks, totalCount: 2 }),
+					},
+					viewCache: makeTestViewCache(),
+				},
+				{ navigator: mockNavigator },
+			);
+			await waitForLabel(component, 'track-row-swipe-region-playlist-track-track-b-1');
+			return component;
+		}
+
+		valdiIt('plays a tapped track with the playlist it was played from', async (driver) => {
+			const played: Array<unknown> = [];
+			const component = await render(driver, {
+				playTracks: (_: unknown, startIndex: number, playlistIds: unknown) =>
+					played.push({ playlistIds, startIndex }),
+			});
+
+			findByLabel(component, 'track-row-swipe-region-playlist-track-track-b-1')?.getAttribute(
+				'onTap',
+			)?.(touchEvent);
+
+			expect(played).toEqual([{ playlistIds: ['playlist-1', 'playlist-1'], startIndex: 1 }]);
+		});
+
+		valdiIt('queues from the track menu with the playlist', async (driver) => {
+			const queued: Array<unknown> = [];
+			const component = await render(driver, {
+				playNext: (_: unknown, playlistIds: unknown) => queued.push(playlistIds),
+			});
+
+			jasmine.clock().install();
+			try {
+				findByLabel(component, 'track-row-swipe-region-playlist-track-track-a-0')?.getAttribute(
+					'onTouch',
+				)?.(touchEventWith({ state: 0 }));
+				jasmine.clock().tick(500);
+			} finally {
+				jasmine.clock().uninstall();
+			}
+			await waitForLabel(component, 'track-context-play-next');
+			findByLabel(component, 'track-context-play-next')?.getAttribute('onTap')?.(touchEvent);
+
+			expect(queued).toEqual([['playlist-1']]);
+		});
+	});
+
 	describe('header artwork context menu', () => {
 		const hydrated = { id: 'playlist-1', imageUrl: 'https://p.png', name: 'Roadtrip' };
 

@@ -688,7 +688,12 @@ export class LiveTransport implements Transport {
 		page: number,
 		pageSize: number,
 		options?: { sort?: TrackPageSort },
-	): CancelablePromise<{ hasMore: boolean; items: Array<Track>; totalCount: number }> {
+	): CancelablePromise<{
+		hasMore: boolean;
+		items: Array<Track>;
+		playlistId: string;
+		totalCount: number;
+	}> {
 		return cancelable(async (canceler) => {
 			const startIndex = Math.max(0, page - 1) * pageSize;
 			// /Playlists/{id}/Items always returns the playlist's own running order and ignores
@@ -721,6 +726,7 @@ export class LiveTransport implements Transport {
 			return {
 				hasMore: startIndex + (list.Items ?? []).length < list.TotalRecordCount,
 				items: (list.Items ?? []).map((item) => mapJellyfinTrackToTrack(item, this.imageResolvers)),
+				playlistId,
 				totalCount: list.TotalRecordCount,
 			};
 		});

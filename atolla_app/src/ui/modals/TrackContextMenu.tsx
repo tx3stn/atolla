@@ -22,6 +22,7 @@ export interface TrackContextMenuViewModel {
 	onDismiss: () => void;
 	onLyrics: () => void;
 	playbackStore: PlaybackStore;
+	playlistId?: string;
 	toastService: ToastService;
 	track: Track;
 	transport: Transport;
@@ -89,7 +90,10 @@ export class TrackContextMenu extends StatefulComponent<
 	}
 
 	handlePlayNext = (): void => {
-		this.viewModel.playbackStore.playNext([this.viewModel.track]);
+		this.viewModel.playbackStore.playNext(
+			[this.viewModel.track],
+			[this.viewModel.playlistId ?? null],
+		);
 		this.viewModel.toastService.show({
 			message: Strings.playingNextToast(),
 			variant: ToastTypes.success,
@@ -120,7 +124,10 @@ export class TrackContextMenu extends StatefulComponent<
 	};
 
 	handleAddToQueue = (): void => {
-		this.viewModel.playbackStore.addToQueue([this.viewModel.track]);
+		this.viewModel.playbackStore.addToQueue(
+			[this.viewModel.track],
+			[this.viewModel.playlistId ?? null],
+		);
 		this.viewModel.toastService.show({
 			message: Strings.addedToQueueToast(),
 			variant: ToastTypes.success,
@@ -129,7 +136,10 @@ export class TrackContextMenu extends StatefulComponent<
 	};
 
 	handleAddToUpNext = (): void => {
-		this.viewModel.playbackStore.addToUpNext([this.viewModel.track]);
+		this.viewModel.playbackStore.addToUpNext(
+			[this.viewModel.track],
+			[this.viewModel.playlistId ?? null],
+		);
 		this.viewModel.toastService.show({
 			message: Strings.addedToUpNextToast(),
 			variant: ToastTypes.success,

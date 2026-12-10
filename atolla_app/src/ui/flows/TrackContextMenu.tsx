@@ -21,6 +21,7 @@ export interface OpenTrackContextMenuOptions {
 	onDismiss: () => void;
 	onPlaylistCreated?: (playlist: Playlist) => void;
 	playbackStore: PlaybackStore;
+	playlistId?: string;
 	toastService: ToastService;
 	transport: Transport;
 }
@@ -84,6 +85,7 @@ export function openTrackContextMenu(
 			onDismiss={dismiss}
 			onLyrics={onLyrics}
 			playbackStore={options.playbackStore}
+			playlistId={options.playlistId}
 			toastService={options.toastService}
 			track={track}
 			transport={options.transport}
