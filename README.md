@@ -30,13 +30,14 @@
 
 ## Features
 
-* Seamless offline experience, everything that works online also works offline (search, scrobbling, playlist creation and editing, mixes)
-* Gapless playback
-* Integrations with: [Lidarr](https://lidarr.audio/), [Playback Reporting](https://github.com/tx3stn/jellyfin-plugin-playbackreporting), [atolla-stats](https://github.com/tx3stn/atolla-stats)
-* Dynamic colour palettes generated from album artwork
-* Local waveform generation for fancy progress bars
-* Image focussed UI (featuring artist logos)
-* Playlist creation & editing
+* seamless offline experience, everything that works online also works offline (search, scrobbling, playlist creation and editing, mixes)
+* synchronised multi room audio playback
+* gapless playback
+* integrations with: [Lidarr](https://lidarr.audio/), [Playback Reporting](https://github.com/tx3stn/jellyfin-plugin-playbackreporting), [atolla-stats](https://github.com/tx3stn/atolla-stats)
+* dynamic colour palettes generated from album artwork
+* local waveform generation for fancy progress bars
+* image focussed UI featuring prominent artwork & artist logos
+* playlist creation & editing
 
 ## Screenshots
 
@@ -111,7 +112,7 @@
 
 ## Installing
 
-You can download the relevant `.apk` and `.ipa` files from the releases section.
+You can download the relevant files from the [GitHub release](https://github.com/tx3stn/atolla/releases/tag/latest).
 More release options will be coming in the future.
 
 ### Android
@@ -125,6 +126,20 @@ There is currently no App store release, but you can install with your sideloade
 * [SideStore](https://sidestore.io)
 * [AltStore](https://altstore.io)
 * [Sideloadly](https://sideloadly.io)
+
+### cli
+
+Run the install script to download and setup the cli:
+
+```
+curl https://raw.githubusercontent.com/tx3stn/atolla/refs/heads/main/atolla_headless/install.sh | bash
+```
+
+> [!NOTE]
+> The cli requires [GStreamer](https://gstreamer.freedesktop.org/) so the installer will
+> also fetch the required packages.
+
+If the installer doesn't work for your setup see the guide on manually installing and setting up.
 
 ## Integrations
 
@@ -185,7 +200,7 @@ get queued until you next have a connection. You can create a playlist fully off
 whenever you want, and have it auto sync the next time you connect to your server.
 
 When you download a playlist, the playlist tracks will show up in the library
-artists, albums and genres views for an experience truely on par with online mode.
+artists, albums and genres views for an experience truly on par with online mode.
 
 You can search your downloaded data. You'll get results for only the things you
 have downloaded.
@@ -224,5 +239,5 @@ See [CONTRIBUTING.md](/.github/CONTRIBUTING.md) for details on building and deve
 ## Migrating from Plexamp?
 
 If you are migrating from Plexamp and want to sync all of your playlists you might
-like [plex2pl](https://github.com/tx3stn/plex2pl), which can create jellyfin
+like [plex2pl](https://github.com/tx3stn/plex2pl), which can create Jellyfin
 native versions of all of your playlists.
