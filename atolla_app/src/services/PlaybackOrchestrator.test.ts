@@ -1170,9 +1170,16 @@ describe('PlaybackOrchestrator upcoming queue', () => {
 		trackIndex: number;
 		tracks: Array<Track>;
 		loopMode: string;
+		playlistIdAt: () => null;
 	} {
 		const tracks = [makeTrack('a'), makeTrack('b')];
-		return { loopMode: 'none', track: tracks[0], trackIndex: 0, tracks };
+		return {
+			loopMode: 'none',
+			playlistIdAt: () => null,
+			track: tracks[0],
+			trackIndex: 0,
+			tracks,
+		};
 	}
 
 	it('serializes the queue window and pushes it to the native callback', () => {
@@ -1219,6 +1226,25 @@ describe('PlaybackOrchestrator upcoming queue', () => {
 		orchestrator.syncUpcomingQueue();
 
 		expect(trackSourceNative.upcomingQueuePayloads.length).toBe(1);
+	});
+
+	it('describes each play with the server it is played from', () => {
+		const trackSourceNative = fakeTrackSourceNative();
+		const orchestrator = createOrchestrator(queueStore(), () => {}, fakeNotification(), {
+			getServerId: () => 'server-1',
+			getTrackCacheUrl: (id) => `src://${id}`,
+			trackSourceNative,
+		});
+
+		orchestrator.syncUpcomingQueue();
+
+		const window = JSON.parse(trackSourceNative.upcomingQueuePayloads[0]) as {
+			entries: Array<{ details: string }>;
+		};
+		expect(window.entries.map((entry) => JSON.parse(entry.details).serverId)).toEqual([
+			'server-1',
+			'server-1',
+		]);
 	});
 });
 
@@ -1433,11 +1459,13 @@ describe('PlaybackOrchestrator cached current track source stability', () => {
 		track: Track | null;
 		trackIndex: number;
 		tracks: Array<Track>;
+		playlistIdAt: () => null;
 	} {
 		return {
 			album: null,
 			isPlaying: true,
 			loopMode: 'none',
+			playlistIdAt: () => null,
 			track: tracks[trackIndex] ?? null,
 			trackIndex,
 			tracks,
@@ -1790,11 +1818,13 @@ describe('PlaybackOrchestrator downloaded track source precedence', () => {
 		track: Track | null;
 		trackIndex: number;
 		tracks: Array<Track>;
+		playlistIdAt: () => null;
 	} {
 		return {
 			album: null,
 			isPlaying: true,
 			loopMode: 'none',
+			playlistIdAt: () => null,
 			track: tracks[trackIndex] ?? null,
 			trackIndex,
 			tracks,
@@ -2051,6 +2081,7 @@ function createOrchestrator(
 		downloads?: DownloadedTrackSource;
 		getAudioFileUrl?: (trackId: string) => string | null;
 		getAuthHeader?: () => string;
+		getServerId?: () => string;
 		getTrackCacheMaxTracks?: () => number;
 		getTrackCacheUrl?: (trackId: string) => string | null;
 		getTransportToken?: () => unknown;
@@ -2069,6 +2100,7 @@ function createOrchestrator(
 		downloads: opts.downloads ?? fakeDownloads(),
 		getAudioFileUrl: opts.getAudioFileUrl ?? (() => null),
 		getAuthHeader: opts.getAuthHeader ?? (() => ''),
+		getServerId: opts.getServerId ?? (() => ''),
 		getTrackCacheMaxTracks: opts.getTrackCacheMaxTracks ?? (() => 20),
 		getTrackCacheUrl: opts.getTrackCacheUrl ?? (() => null),
 		getTransportToken: opts.getTransportToken ?? (() => null),
@@ -2289,6 +2321,7 @@ function subscribablePlaybackStore(overrides: Record<string, unknown> = {}): {
 		album: null,
 		isPlaying: true,
 		loopMode: 'off',
+		playlistIdAt: () => null,
 		progressSeconds: 0,
 		queueRevision: 0,
 		seekTarget: null,

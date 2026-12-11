@@ -786,11 +786,12 @@ static BOOL sCommandsRegistered = NO;
 // Durable, kill-safe pending-scrobble queue. The engine appends one line the instant a track is
 // left past threshold or reaches its natural end; the entry survives backgrounding and process
 // death because it lives in the Documents dir (unlike the in-memory playback event queue). JS reads
-// the pending list, delivers each to Jellyfin, and acks it. Line format: "<trackId>\t<epochMs>\t<playedMs>".
+// the lines, delivers each play, and acks it by its line. Native never parses a line: it wraps the
+// details JSON that JS sent in the queue window.
 @interface AtollaScrobbleQueue : NSObject
-+ (void)appendTrackId:(NSString *)trackId playedAtMs:(long long)playedAtMs playedMs:(long long)playedMs;
-+ (NSString *)readPendingJson;
-+ (void)ackTrackId:(NSString *)trackId playedAtMs:(long long)playedAtMs;
++ (void)appendDetails:(NSString *)details playedAtMs:(long long)playedAtMs playedMs:(long long)playedMs;
++ (NSString *)readPending;
++ (void)ackLine:(NSString *)line;
 @end
 
 @implementation AtollaScrobbleQueue
@@ -810,26 +811,18 @@ static NSLock *sScrobbleQueueLock;
     return [[docs URLByAppendingPathComponent:@"pending_scrobbles.log"] path];
 }
 
-+ (NSArray<NSDictionary *> *)readEntriesLocked {
++ (NSString *)readContentsLocked {
     NSString *path = [self filePath];
-    if (!path) return @[];
-    NSString *contents = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
-    if (contents.length == 0) return @[];
-    NSMutableArray<NSDictionary *> *entries = [NSMutableArray array];
-    for (NSString *line in [contents componentsSeparatedByString:@"\n"]) {
-        NSDictionary *entry = AtollaScrobbleQueueLineParse(line);
-        if (entry) [entries addObject:entry];
-    }
-    return entries;
+    if (!path) return @"";
+    return [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil] ?: @"";
 }
 
-+ (void)appendTrackId:(NSString *)trackId playedAtMs:(long long)playedAtMs playedMs:(long long)playedMs {
-    if (trackId.length == 0) return;
++ (void)appendDetails:(NSString *)details playedAtMs:(long long)playedAtMs playedMs:(long long)playedMs {
     [sScrobbleQueueLock lock];
     @try {
         NSString *path = [self filePath];
         if (!path) return;
-        NSString *line = AtollaScrobbleQueueLineFormat(trackId, playedAtMs, playedMs);
+        NSString *line = AtollaScrobbleQueueLineFormat(playedAtMs, playedMs, details);
         NSFileHandle *handle = [NSFileHandle fileHandleForWritingAtPath:path];
         if (handle) {
             [handle seekToEndOfFile];
@@ -843,31 +836,27 @@ static NSLock *sScrobbleQueueLock;
     }
 }
 
-+ (NSString *)readPendingJson {
++ (NSString *)readPending {
     [sScrobbleQueueLock lock];
     @try {
-        NSArray<NSDictionary *> *entries = [self readEntriesLocked];
-        NSData *json = [NSJSONSerialization dataWithJSONObject:entries options:0 error:nil];
-        return json ? [[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] : @"[]";
+        return [self readContentsLocked];
     } @finally {
         [sScrobbleQueueLock unlock];
     }
 }
 
-+ (void)ackTrackId:(NSString *)trackId playedAtMs:(long long)playedAtMs {
++ (void)ackLine:(NSString *)line {
     [sScrobbleQueueLock lock];
     @try {
         NSString *path = [self filePath];
         if (!path) return;
+        NSMutableArray<NSString *> *lines = [NSMutableArray array];
+        for (NSString *candidate in [[self readContentsLocked] componentsSeparatedByString:@"\n"]) {
+            if (candidate.length > 0) [lines addObject:candidate];
+        }
         NSMutableString *remaining = [NSMutableString string];
-        for (NSDictionary *entry in [self readEntriesLocked]) {
-            if ([entry[@"trackId"] isEqualToString:trackId] &&
-                [entry[@"playedAtMs"] longLongValue] == playedAtMs) {
-                continue;
-            }
-            [remaining appendString:AtollaScrobbleQueueLineFormat(entry[@"trackId"],
-                                                                  [entry[@"playedAtMs"] longLongValue],
-                                                                  [entry[@"playedMs"] longLongValue])];
+        for (NSString *kept in AtollaScrobbleQueueLineRemove(lines, line)) {
+            [remaining appendFormat:@"%@\n", kept];
         }
         if (remaining.length == 0) {
             [[NSFileManager defaultManager] removeItemAtPath:path error:nil];
@@ -886,10 +875,11 @@ static NSLock *sScrobbleQueueLock;
 // scrobble threshold: a track left after this fraction of its duration counts as played (a natural
 // end always counts). the played? decision runs in shared Zig via AtollaScrobbleTracker.
 + (void)maybeAppendScrobble:(NSString *)trackId
+                    details:(NSString *)details
                  positionMs:(long)positionMs
                  durationMs:(long)durationMs
                isNaturalEnd:(BOOL)isNaturalEnd;
-+ (void)maybeAppendScrobbleForLeavingTrack:(NSString *)leavingTrackId;
++ (void)maybeAppendScrobbleForLeavingTrack:(NSString *)leavingTrackId details:(NSString *)details;
 
 + (void)configureWithCurrentSourceUrl:(NSString *)currentSourceUrl
                        currentTrackId:(NSString *)currentTrackId
@@ -941,6 +931,7 @@ static AVQueuePlayer *sPlayer = nil;
 static NSMutableArray<id<NSObject>> *sPlayerObserverTokens = nil;
 static NSString *sCurrentSourceUrl = @"";
 static NSString *sCurrentTrackId = @"";
+static NSString *sCurrentDetails = @"";
 static NSString *sNextSourceUrl = @"";
 static NSString *sNextTrackId = @"";
 static float sPlaybackRate = 0.0f;
@@ -1029,22 +1020,28 @@ static void *kAtollaItemStatusContext = &kAtollaItemStatusContext;
 // evaluate the shared "played?" rule for a track being left or ended and, when it counts, append a
 // durable pending scrobble for JS to deliver
 + (void)maybeAppendScrobble:(NSString *)trackId
+                    details:(NSString *)details
                  positionMs:(long)positionMs
                  durationMs:(long)durationMs
                isNaturalEnd:(BOOL)isNaturalEnd {
     if (trackId.length == 0) return;
-    if ([AtollaScrobbleTracker shouldCountWithPositionMs:positionMs
-                                             durationMs:durationMs
-                                         thresholdRatio:0.8f
-                                           isNaturalEnd:isNaturalEnd]) {
-        long long playedAtMs = (long long)([[NSDate date] timeIntervalSince1970] * 1000.0);
-        [AtollaScrobbleQueue appendTrackId:trackId playedAtMs:playedAtMs playedMs:positionMs];
+    if (![AtollaScrobbleTracker shouldCountWithPositionMs:positionMs
+                                              durationMs:durationMs
+                                          thresholdRatio:0.8f
+                                            isNaturalEnd:isNaturalEnd]) {
+        return;
     }
+    if (details.length == 0) {
+        NSLog(@"[AtollaGaplessAudio] play counted without details, not queued trackId=%@", trackId);
+        return;
+    }
+    long long playedAtMs = (long long)([[NSDate date] timeIntervalSince1970] * 1000.0);
+    [AtollaScrobbleQueue appendDetails:details playedAtMs:playedAtMs playedMs:positionMs];
 }
 
 // count an in-app track change: read the leaving item's position before the queue rebuild moves the
 // player on. main thread only.
-+ (void)maybeAppendScrobbleForLeavingTrack:(NSString *)leavingTrackId {
++ (void)maybeAppendScrobbleForLeavingTrack:(NSString *)leavingTrackId details:(NSString *)details {
     AVPlayerItem *item = sPlayer.currentItem;
     if (!item) return;
     // only while the player is still on the leaving item (guards a race with a native advance)
@@ -1053,7 +1050,22 @@ static void *kAtollaItemStatusContext = &kAtollaItemStatusContext;
     long positionMs = CMTIME_IS_NUMERIC(position) ? (long)(CMTimeGetSeconds(position) * 1000.0) : 0;
     CMTime duration = item.duration;
     long durationMs = CMTIME_IS_NUMERIC(duration) ? (long)(CMTimeGetSeconds(duration) * 1000.0) : 0;
-    [self maybeAppendScrobble:leavingTrackId positionMs:positionMs durationMs:durationMs isNaturalEnd:NO];
+    [self maybeAppendScrobble:leavingTrackId
+                      details:details
+                   positionMs:positionMs
+                   durationMs:durationMs
+                 isNaturalEnd:NO];
+}
+
++ (NSString *)currentWindowDetailsLocked {
+    NSMutableArray<NSString *> *trackIds = [NSMutableArray arrayWithCapacity:sQueueWindow.count];
+    for (NSDictionary *entry in sQueueWindow) {
+        [trackIds addObject:([entry[@"trackId"] isKindOfClass:[NSString class]] ? entry[@"trackId"] : @"")];
+    }
+    NSInteger anchor = AtollaResolveWindowAnchor(trackIds, sWindowAnchorHint, sCurrentTrackId);
+    if (anchor < 0) return nil;
+    id details = sQueueWindow[anchor][@"details"];
+    return [details isKindOfClass:[NSString class]] ? details : nil;
 }
 
 + (NSString *)urlStringForItem:(AVPlayerItem *)item {
@@ -1169,6 +1181,7 @@ static void *kAtollaItemStatusContext = &kAtollaItemStatusContext;
     [sEngineLock lock];
     sQueueWindow = parsed;
     sWindowAnchorHint = currentIndex;
+    sCurrentDetails = [self currentWindowDetailsLocked] ?: sCurrentDetails;
     [sEngineLock unlock];
 
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -1185,8 +1198,10 @@ static void *kAtollaItemStatusContext = &kAtollaItemStatusContext;
                    allowBackwardRebuild:(BOOL)allowBackwardRebuild {
     [sEngineLock lock];
     NSString *leavingTrackId = sCurrentTrackId;
+    NSString *leavingDetails = sCurrentDetails;
     sCurrentSourceUrl = currentSourceUrl ?: @"";
     sCurrentTrackId = currentTrackId ?: @"";
+    sCurrentDetails = [self currentWindowDetailsLocked] ?: @"";
     sNextSourceUrl = nextSourceUrl ?: @"";
     sNextTrackId = nextTrackId ?: @"";
     [sEngineLock unlock];
@@ -1204,7 +1219,7 @@ static void *kAtollaItemStatusContext = &kAtollaItemStatusContext;
 
     dispatch_async(dispatch_get_main_queue(), ^{
         if (isTrackChange) {
-            [self maybeAppendScrobbleForLeavingTrack:leavingTrackId];
+            [self maybeAppendScrobbleForLeavingTrack:leavingTrackId details:leavingDetails];
         }
         if (currentSourceUrl.length == 0) return;
 
@@ -1263,6 +1278,7 @@ static void *kAtollaItemStatusContext = &kAtollaItemStatusContext;
                     sCurrentSourceUrl = playingUrl;
                     sCurrentTrackId = playingTrackId;
                     sWindowAnchorHint = currentAnchor;
+                    sCurrentDetails = [self currentWindowDetailsLocked] ?: @"";
                     [sEngineLock unlock];
                     [self ensureWindow];
                     if (sPlaybackRate > 0) {
@@ -1436,9 +1452,11 @@ static void *kAtollaItemStatusContext = &kAtollaItemStatusContext;
     if (upcomingEntry) {
         sCurrentSourceUrl = [upcomingEntry[@"sourceUrl"] isKindOfClass:[NSString class]] ? upcomingEntry[@"sourceUrl"] : @"";
         sCurrentTrackId = upcomingEntry[@"trackId"] ?: @"";
+        sCurrentDetails = [upcomingEntry[@"details"] isKindOfClass:[NSString class]] ? upcomingEntry[@"details"] : @"";
     } else {
         sCurrentSourceUrl = fallbackSourceUrl;
         sCurrentTrackId = fallbackTrackId;
+        sCurrentDetails = @"";
     }
     sPendingSeekMs = -1;
     [sEngineLock unlock];
@@ -1524,6 +1542,7 @@ static void *kAtollaItemStatusContext = &kAtollaItemStatusContext;
                                                   usingBlock:^(NSNotification *note) {
         [sEngineLock lock];
         NSString *finishedTrackId = sCurrentTrackId;
+        NSString *finishedDetails = sCurrentDetails;
         NSString *nextSrc = sNextSourceUrl;
         NSString *nextId = sNextTrackId;
         NSString *notifTrackName = sNextNotificationTrackName;
@@ -1555,6 +1574,7 @@ static void *kAtollaItemStatusContext = &kAtollaItemStatusContext;
                                       ? (long)(CMTimeGetSeconds(finishedDuration) * 1000.0)
                                       : 0;
         [self maybeAppendScrobble:finishedTrackId
+                          details:finishedDetails
                        positionMs:finishedDurationMs
                        durationMs:finishedDurationMs
                      isNaturalEnd:YES];
@@ -1773,6 +1793,7 @@ static void *kAtollaItemStatusContext = &kAtollaItemStatusContext;
     [sEngineLock lock];
     sCurrentSourceUrl = @"";
     sCurrentTrackId = @"";
+    sCurrentDetails = @"";
     sNextSourceUrl = @"";
     sNextTrackId = @"";
     sPendingSeekMs = -1;
@@ -2019,11 +2040,11 @@ static dispatch_queue_t AtollaMediaUploadQueue(void) {
 }
 
 - (NSString * _Nonnull)readAtollaPendingScrobbles {
-    return [AtollaScrobbleQueue readPendingJson];
+    return [AtollaScrobbleQueue readPending];
 }
 
-- (void)ackAtollaScrobbleWithTrackId:(NSString * _Nonnull)trackId playedAtMs:(double)playedAtMs {
-    [AtollaScrobbleQueue ackTrackId:trackId playedAtMs:(long long)playedAtMs];
+- (void)ackAtollaScrobbleWithLine:(NSString * _Nonnull)line {
+    [AtollaScrobbleQueue ackLine:line];
 }
 
 - (void)clearAtollaAudioPlayback {

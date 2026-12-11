@@ -63,6 +63,7 @@ export interface PlaybackOrchestratorDeps {
 	downloads: DownloadedTrackSource;
 	getAudioFileUrl: (trackId: string) => string | null;
 	getAuthHeader: () => string;
+	getServerId: () => string;
 	getTrackCacheMaxTracks: () => number;
 	getTrackCacheUrl: (trackId: string) => string | null;
 	getTransportToken: () => unknown;
@@ -101,6 +102,7 @@ export class PlaybackOrchestrator {
 	private readonly notification: TrackPlaybackNotificationNative;
 	private readonly getAudioFileUrl: (trackId: string) => string | null;
 	private readonly getAuthHeader: () => string;
+	private readonly getServerId: () => string;
 	private readonly downloads: DownloadedTrackSource;
 	private readonly getTrackCacheMaxTracks: () => number;
 	private readonly getTrackCacheUrl: (trackId: string) => string | null;
@@ -169,6 +171,7 @@ export class PlaybackOrchestrator {
 		this.notification = deps.notification;
 		this.getAudioFileUrl = deps.getAudioFileUrl;
 		this.getAuthHeader = deps.getAuthHeader;
+		this.getServerId = deps.getServerId;
 		this.downloads = deps.downloads;
 		this.getTrackCacheMaxTracks = deps.getTrackCacheMaxTracks;
 		this.getTrackCacheUrl = deps.getTrackCacheUrl;
@@ -628,8 +631,10 @@ export class PlaybackOrchestrator {
 	}
 
 	syncUpcomingQueue(): void {
-		const window = buildPlaybackQueueWindow(this.playbackStore, (trackId) =>
-			this.resolveTrackSource(trackId),
+		const window = buildPlaybackQueueWindow(
+			this.playbackStore,
+			(trackId) => this.resolveTrackSource(trackId),
+			this.getServerId(),
 		);
 		const payload = serializeQueueWindow(window);
 		if (payload === this.lastUpcomingQueueKey) {

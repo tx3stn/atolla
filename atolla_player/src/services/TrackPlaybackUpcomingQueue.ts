@@ -1,11 +1,13 @@
 import type { Track } from 'atolla_core/src/models/Track';
 import type { PlaybackStore } from '../stores/Playback';
+import type { PlayDetails } from './ScrobbleService';
 
 export interface QueueWindowEntry {
 	albumName: string;
 	artistName: string;
 	artworkId: string;
 	artworkUrl: string;
+	details: string;
 	durationMs: number;
 	durationSeconds: number;
 	hasNext: boolean;
@@ -30,7 +32,7 @@ export const QUEUE_WINDOW_HISTORY = 10;
 // stay instant. the rest of the cache (maxTracks - 1 - this) is the forward runway
 export const QUEUE_RETAIN_HISTORY = 3;
 
-type QueueWindowStore = Pick<PlaybackStore, 'loopMode' | 'trackIndex' | 'tracks'>;
+type QueueWindowStore = Pick<PlaybackStore, 'loopMode' | 'playlistIdAt' | 'trackIndex' | 'tracks'>;
 
 // resolves a signed offset from the current track to a concrete index, honouring the
 // loop mode: track loop pins to the current index, queue loop wraps, none clamps to a
@@ -56,6 +58,7 @@ function makeOffsetResolver(store: QueueWindowStore): (offset: number) => number
 export function buildPlaybackQueueWindow(
 	store: QueueWindowStore,
 	resolveSource: (trackId: string) => string | null,
+	serverId: string,
 ): QueueWindowPayload {
 	const { trackIndex, tracks } = store;
 	const currentTrack = tracks[trackIndex];
@@ -73,6 +76,9 @@ export function buildPlaybackQueueWindow(
 			artistName: track.artistName ?? '',
 			artworkId: track.albumId ?? '',
 			artworkUrl: track.albumImageUrl ?? '',
+			details: JSON.stringify(
+				playDetails(track, durationSeconds, store.playlistIdAt(index), serverId),
+			),
 			durationMs: Math.max(0, Math.floor(durationSeconds * 1000)),
 			durationSeconds,
 			hasNext: index < tracks.length - 1,
@@ -180,4 +186,26 @@ export function retainedForwardCount(store: QueueWindowStore, maxTracks: number)
 
 export function serializeQueueWindow(payload: QueueWindowPayload): string {
 	return JSON.stringify(payload);
+}
+
+function playDetails(
+	track: Track,
+	durationSeconds: number,
+	playlistId: string | null,
+	serverId: string,
+): PlayDetails {
+	return {
+		albumArtistIds: track.albumArtistIds,
+		albumId: track.albumId,
+		albumName: track.albumName,
+		artistIds: track.artistIds ?? (track.artistId ? [track.artistId] : undefined),
+		artistNames: track.artistNames ?? (track.artistName ? [track.artistName] : undefined),
+		durationSeconds,
+		genres: track.genres?.map((genre) => genre.name),
+		musicBrainz: track.musicBrainz,
+		playlistId: playlistId ?? undefined,
+		serverId,
+		trackId: track.id,
+		trackName: track.name,
+	};
 }

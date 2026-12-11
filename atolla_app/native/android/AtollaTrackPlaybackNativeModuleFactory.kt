@@ -216,11 +216,11 @@ class AtollaTrackPlaybackNativeModuleFactory : TrackPlaybackNativeModuleFactory(
 			}
 
 			override fun readAtollaPendingScrobbles(): String {
-				return AtollaScrobbleQueue.readPendingJson()
+				return AtollaScrobbleQueue.readPending()
 			}
 
-			override fun ackAtollaScrobble(trackId: String, playedAtMs: Double) {
-				AtollaScrobbleQueue.ack(trackId, playedAtMs.toLong())
+			override fun ackAtollaScrobble(line: String) {
+				AtollaScrobbleQueue.ack(line)
 			}
 
 			override fun clearAtollaAudioPlayback() {
@@ -281,6 +281,7 @@ object AtollaGaplessAudioEngine {
 	@Volatile private var sourceUrl: String = ""
 	@Volatile private var sourceTrackId: String = ""
 	@Volatile private var sourceDurationMs: Long = 0L
+	@Volatile private var sourceDetails: String = ""
 	@Volatile private var nextSourceUrl: String = ""
 	@Volatile private var nextTrackId: String = ""
 	@Volatile private var nextDurationMs: Long = 0L
@@ -331,6 +332,7 @@ object AtollaGaplessAudioEngine {
 		val durationSeconds: Double,
 		val hasPrevious: Boolean,
 		val hasNext: Boolean,
+		val details: String,
 	)
 
 	// ordered window of the play queue around the current track ([history..., current,
@@ -399,13 +401,20 @@ object AtollaGaplessAudioEngine {
 			}
 
 			val finishedTrackId = sourceTrackId
+			val finishedDetails = sourceDetails
 			Log.d(tag, "onMediaItemTransition $kind trackId=${mediaItem?.mediaId} finished=$finishedTrackId reason=$reason")
 			val naturalEnd = AtollaPlaybackGuards.isNaturalEnd(kind, wasUserSkip)
 			if (naturalEnd) {
 				// an auto-advance means the finished track played to its natural end and counts as
 				// played; a user "next" is instead handled at its leave point (handleMediaAction /
 				// configure) so a skip before the end does not force a scrobble
-				maybeAppendScrobble(finishedTrackId, sourceDurationMs, sourceDurationMs, isNaturalEnd = true)
+				maybeAppendScrobble(
+					finishedTrackId,
+					finishedDetails,
+					sourceDurationMs,
+					sourceDurationMs,
+					isNaturalEnd = true,
+				)
 				// carry the finished trackId so JS can reconcile deterministically after being
 				// frozen across several transitions (it advances past the last finished id
 				// rather than counting events)
@@ -416,6 +425,7 @@ object AtollaGaplessAudioEngine {
 				sourceUrl = mediaItem.localConfiguration?.uri?.toString() ?: sourceUrl
 			}
 			sourceDurationMs = 0L
+			sourceDetails = ""
 			nextSourceUrl = ""
 			nextTrackId = ""
 			nextDurationMs = 0L
@@ -456,6 +466,7 @@ object AtollaGaplessAudioEngine {
 			val isPlayingState = exoPlayer?.playWhenReady ?: true
 			if (windowEntry != null) {
 				sourceDurationMs = windowEntry.durationMs.coerceAtLeast(0L)
+				sourceDetails = windowEntry.details
 				AtollaTrackPlaybackMediaSession.updateNotification(
 					trackName = windowEntry.trackName,
 					artistName = windowEntry.artistName,
@@ -500,7 +511,13 @@ object AtollaGaplessAudioEngine {
 			if (playbackState == Player.STATE_ENDED) {
 				val endedTrackId = sourceTrackId
 				// end of the queue: the current track played to its natural end
-				maybeAppendScrobble(endedTrackId, sourceDurationMs, sourceDurationMs, isNaturalEnd = true)
+				maybeAppendScrobble(
+					endedTrackId,
+					sourceDetails,
+					sourceDurationMs,
+					sourceDurationMs,
+					isNaturalEnd = true,
+				)
 				enqueueEvent(if (endedTrackId.isBlank()) "completed" else "completed:$endedTrackId")
 			}
 		}
@@ -531,6 +548,7 @@ object AtollaGaplessAudioEngine {
 		// currentTrackId == sourceTrackId and this is skipped (the natural-end path handled it).
 		val leavingTrackId = sourceTrackId
 		val leavingDurationMs = sourceDurationMs
+		val leavingDetails = sourceDetails
 		if (leavingTrackId.isNotBlank() && leavingTrackId != currentTrackId) {
 			// a seek requested while no player existed is still pending. it belonged to the track we
 			// are leaving, so drop it rather than let replaceQueue apply it to the incoming one
@@ -542,6 +560,7 @@ object AtollaGaplessAudioEngine {
 				if (player.currentMediaItem?.mediaId == leavingTrackId) {
 					maybeAppendScrobble(
 						leavingTrackId,
+						leavingDetails,
 						player.currentPosition.coerceAtLeast(0L),
 						leavingDurationMs,
 						isNaturalEnd = false,
@@ -552,6 +571,7 @@ object AtollaGaplessAudioEngine {
 		this.sourceUrl = currentSourceUrl
 		this.sourceTrackId = currentTrackId
 		this.sourceDurationMs = currentDurationMs.coerceAtLeast(0L)
+		this.sourceDetails = currentWindowEntry()?.details ?: ""
 		this.nextSourceUrl = nextSourceUrl
 		this.nextTrackId = nextTrackId
 		this.nextDurationMs = nextDurationMs.coerceAtLeast(0L)
@@ -721,6 +741,7 @@ object AtollaGaplessAudioEngine {
 						// count the leaving track before skipping past it (position lost after)
 						maybeAppendScrobble(
 							sourceTrackId,
+							sourceDetails,
 							player.currentPosition.coerceAtLeast(0L),
 							sourceDurationMs,
 							isNaturalEnd = false,
@@ -738,7 +759,13 @@ object AtollaGaplessAudioEngine {
 							positionSeconds = 0.0,
 						)
 					} else {
-						maybeAppendScrobble(sourceTrackId, positionMs, sourceDurationMs, isNaturalEnd = false)
+						maybeAppendScrobble(
+							sourceTrackId,
+							sourceDetails,
+							positionMs,
+							sourceDurationMs,
+							isNaturalEnd = false,
+						)
 						expectingNativeStepBack = true
 						player.seekToPreviousMediaItem()
 					}
@@ -751,6 +778,7 @@ object AtollaGaplessAudioEngine {
 		val (entries, currentIndex) = parseQueueWindow(queueJson)
 		queueWindow = entries
 		windowAnchorHint = currentIndex
+		sourceDetails = currentWindowEntry()?.details ?: sourceDetails
 		Log.d(tag, "setUpcomingQueue size=${entries.size} currentIndex=$currentIndex")
 		mainHandler.post {
 			val player = exoPlayer ?: return@post
@@ -789,6 +817,7 @@ object AtollaGaplessAudioEngine {
 						durationSeconds = entry.optDouble("durationSeconds", 0.0),
 						hasPrevious = entry.optBoolean("hasPrevious", false),
 						hasNext = entry.optBoolean("hasNext", false),
+						details = entry.optString("details", ""),
 					),
 				)
 			}
@@ -911,6 +940,7 @@ object AtollaGaplessAudioEngine {
 		sourceUrl = ""
 		sourceTrackId = ""
 		sourceDurationMs = 0L
+		sourceDetails = ""
 		nextSourceUrl = ""
 		nextTrackId = ""
 		nextDurationMs = 0L
@@ -1013,6 +1043,7 @@ object AtollaGaplessAudioEngine {
 					// realign them to the item actually playing so getCurrentTrackId() and
 					// ensureWindow's anchor stay truthful (otherwise JS would re-reconcile backward)
 					sourceTrackId = currentItem?.mediaId ?: sourceTrackId
+					sourceDetails = currentWindowEntry()?.details ?: ""
 					currentItem?.localConfiguration?.uri?.toString()?.let { sourceUrl = it }
 					ensureWindow(player)
 					return
@@ -1133,6 +1164,7 @@ object AtollaGaplessAudioEngine {
 	// a durable pending scrobble for JS to deliver
 	private fun maybeAppendScrobble(
 		trackId: String,
+		details: String,
 		positionMs: Long,
 		durationMs: Long,
 		isNaturalEnd: Boolean,
@@ -1144,9 +1176,12 @@ object AtollaGaplessAudioEngine {
 			Log.e(tag, "scrobble decision failed", error)
 			return
 		}
-		if (counts) {
-			AtollaScrobbleQueue.append(trackId, System.currentTimeMillis(), positionMs)
+		if (!counts) return
+		if (details.isBlank()) {
+			Log.e(tag, "play counted without details, not queued trackId=$trackId")
+			return
 		}
+		AtollaScrobbleQueue.append(details, System.currentTimeMillis(), positionMs)
 	}
 
 	private fun resolveApplicationContext(): Context? {

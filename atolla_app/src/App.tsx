@@ -285,6 +285,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 		downloads: this.downloadService,
 		getAudioFileUrl: (trackId) => this.assetCache.getAudioPathForWaveform(trackId),
 		getAuthHeader: () => this.sessionManager.getAuthHeader(),
+		getServerId: () => this.sessionManager.getSession()?.serverId ?? '',
 		getTrackCacheMaxTracks: () => this.preferences.trackCacheMaxTracks,
 		getTrackCacheUrl: (trackId) => this.connectivity.getTransport().getTrackCacheUrl(trackId),
 		getTransportToken: () => this.connectivity.getTransport(),

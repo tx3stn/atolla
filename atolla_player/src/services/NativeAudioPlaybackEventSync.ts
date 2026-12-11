@@ -1,5 +1,5 @@
 import { type PlaybackStore, type PlayheadMove, PlayheadMoves } from '../stores/Playback';
-import type { PendingScrobble } from './ScrobbleService';
+import type { PendingScrobble, PlayDetails } from './ScrobbleService';
 
 export type NativeAudioPlaybackEventAction = 'pause' | 'play' | '';
 
@@ -73,8 +73,6 @@ export function parseNativeAudioJumpedEvent(rawEvent: string): string | null {
 	return trackId || null;
 }
 
-// native readAtollaPendingScrobbles() returns a JSON array [{ trackId, playedAtMs }]; parse
-// defensively (native/desktop stubs may return "" or malformed data) and drop invalid entries
 export function playheadMoveFor(events: Array<string>): PlayheadMove {
 	const finished = events.some((event) => parseNativeAudioCompletedEvent(event).isCompleted);
 	const moved = events.some(
@@ -84,38 +82,12 @@ export function playheadMoveFor(events: Array<string>): PlayheadMove {
 	return finished && !moved ? PlayheadMoves.finished : PlayheadMoves.jumped;
 }
 
-export function parseNativePendingScrobbles(rawJson: string): Array<PendingScrobble> {
-	if (!rawJson) {
-		return [];
-	}
-
-	let parsed: unknown;
-	try {
-		parsed = JSON.parse(rawJson);
-	} catch {
-		return [];
-	}
-	if (!Array.isArray(parsed)) {
-		return [];
-	}
-
+export function parseNativePendingScrobbles(lines: string): Array<PendingScrobble> {
 	const scrobbles: Array<PendingScrobble> = [];
-	for (const entry of parsed) {
-		if (!entry || typeof entry !== 'object') {
-			continue;
-		}
-		const candidate = entry as { playedAtMs?: unknown; playedMs?: unknown; trackId?: unknown };
-		if (
-			typeof candidate.trackId === 'string' &&
-			candidate.trackId.length > 0 &&
-			typeof candidate.playedAtMs === 'number' &&
-			Number.isFinite(candidate.playedAtMs)
-		) {
-			scrobbles.push({
-				playedAtMs: candidate.playedAtMs,
-				playedMs: typeof candidate.playedMs === 'number' ? candidate.playedMs : 0,
-				trackId: candidate.trackId,
-			});
+	for (const line of lines.split('\n')) {
+		const scrobble = line.startsWith('{') ? parseScrobbleLine(line) : parseTabScrobbleLine(line);
+		if (scrobble) {
+			scrobbles.push(scrobble);
 		}
 	}
 	return scrobbles;
@@ -151,4 +123,43 @@ export function applyNativeAudioPlaybackEventAction(
 			playbackStore.playPause();
 		}
 	}
+}
+
+function parseScrobbleLine(line: string): PendingScrobble | null {
+	let parsed: { details?: PlayDetails; playedAtMs?: unknown; playedMs?: unknown };
+	try {
+		parsed = JSON.parse(line);
+	} catch {
+		return null;
+	}
+
+	const { details, playedAtMs, playedMs } = parsed;
+	if (
+		typeof details?.trackId !== 'string' ||
+		details.trackId.length === 0 ||
+		typeof playedAtMs !== 'number' ||
+		!Number.isFinite(playedAtMs)
+	) {
+		return null;
+	}
+
+	return {
+		details,
+		line,
+		playedAtMs,
+		playedMs: typeof playedMs === 'number' ? playedMs : 0,
+		trackId: details.trackId,
+	};
+}
+
+// TODO: remove once no queue can still hold a line written before plays carried their details
+function parseTabScrobbleLine(line: string): PendingScrobble | null {
+	const [trackId, playedAt, played] = line.split('\t');
+	const playedAtMs = Number(playedAt);
+	if (!trackId || !playedAt || !Number.isFinite(playedAtMs)) {
+		return null;
+	}
+
+	const playedMs = Number(played);
+	return { line, playedAtMs, playedMs: Number.isFinite(playedMs) ? playedMs : 0, trackId };
 }

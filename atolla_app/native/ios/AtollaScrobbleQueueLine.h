@@ -3,8 +3,8 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-NSString *AtollaScrobbleQueueLineFormat(NSString *trackId, long long playedAtMs, long long playedMs);
+NSString *AtollaScrobbleQueueLineFormat(long long playedAtMs, long long playedMs, NSString *details);
 
-NSDictionary *_Nullable AtollaScrobbleQueueLineParse(NSString *line);
+NSArray<NSString *> *AtollaScrobbleQueueLineRemove(NSArray<NSString *> *lines, NSString *line);
 
 NS_ASSUME_NONNULL_END

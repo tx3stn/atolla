@@ -101,13 +101,13 @@ export function consumeAtollaAudioPlaybackEvent(): string;
 export function setAtollaAudioPlaybackEventListener(onEvent: () => void): void;
 
 // pending scrobbles the native engine has decided are "played" and persisted to a durable,
-// kill-safe on-disk queue. returns a JSON array [{ trackId, playedAtMs }], oldest first
+// kill-safe on-disk queue. returns the queue's lines as written, oldest first
 // @ExportFunction
 export function readAtollaPendingScrobbles(): string;
 
-// remove a pending scrobble once JS has delivered it to the server
+// remove a pending scrobble once JS has delivered it to the server, by the line read for it
 // @ExportFunction
-export function ackAtollaScrobble(trackId: string, playedAtMs: number): void;
+export function ackAtollaScrobble(line: string): void;
 
 // @ExportFunction
 export function clearAtollaAudioPlayback(): void;

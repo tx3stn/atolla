@@ -1,42 +1,40 @@
 package atolla.native.android
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class AtollaScrobbleQueueLineTest {
 
 	@Test
-	fun `writes the track id, the time the play counted and the played time`() {
+	fun `wraps the details unchanged with the time the play counted and the played time`() {
+		val details = """{"trackId":"3a0a610516f1412d9e1b64ffe23ceedf","trackName":"Say \"hi\"\tagain"}"""
+
 		assertEquals(
-			"3a0a610516f1412d9e1b64ffe23ceedf\t1765000000000\t184000\n",
-			AtollaScrobbleQueueLine.format(AtollaPendingScrobble("3a0a610516f1412d9e1b64ffe23ceedf", 1765000000000L, 184000L)),
+			"""{"playedAtMs":1765000000000,"playedMs":184000,"details":$details}""" + "\n",
+			AtollaScrobbleQueueLine.format(1765000000000L, 184000L, details),
 		)
 	}
 
 	@Test
-	fun `reads back a line it wrote`() {
-		val play = AtollaPendingScrobble("3a0a610516f1412d9e1b64ffe23ceedf", 1765000000000L, 184000L)
+	fun `removes the acked line and keeps the others as they were`() {
+		val first = """{"playedAtMs":1,"playedMs":1,"details":{"trackId":"a"}}"""
+		val acked = """{"playedAtMs":2,"playedMs":2,"details":{"trackId":"b"}}"""
+		val old = "c\t3\t3"
 
-		assertEquals(play, AtollaScrobbleQueueLine.parse(AtollaScrobbleQueueLine.format(play).trimEnd('\n')))
+		assertEquals(listOf(first, old), AtollaScrobbleQueueLine.remove(listOf(first, acked, old), acked))
 	}
 
 	@Test
-	fun `reads a line queued before the played time was recorded as no played time`() {
-		assertEquals(
-			AtollaPendingScrobble("3a0a610516f1412d9e1b64ffe23ceedf", 1765000000000L, 0L),
-			AtollaScrobbleQueueLine.parse("3a0a610516f1412d9e1b64ffe23ceedf\t1765000000000"),
-		)
+	fun `removes only one of two identical lines`() {
+		val line = """{"playedAtMs":1,"playedMs":1,"details":{"trackId":"a"}}"""
+
+		assertEquals(listOf(line), AtollaScrobbleQueueLine.remove(listOf(line, line), line))
 	}
 
 	@Test
-	fun `skips a line without a track id`() {
-		assertNull(AtollaScrobbleQueueLine.parse("\t1765000000000\t184000"))
-	}
+	fun `keeps every line when none matches`() {
+		val lines = listOf("a\t1\t1", "b\t2\t2")
 
-	@Test
-	fun `skips a line without a time`() {
-		assertNull(AtollaScrobbleQueueLine.parse("3a0a610516f1412d9e1b64ffe23ceedf"))
-		assertNull(AtollaScrobbleQueueLine.parse("3a0a610516f1412d9e1b64ffe23ceedf\tnot-a-time"))
+		assertEquals(lines, AtollaScrobbleQueueLine.remove(lines, "c\t3\t3"))
 	}
 }

@@ -1,7 +1,25 @@
+import type { MusicBrainzIds } from 'atolla_core/src/models/Track';
 import { getLogger } from 'atolla_core/src/services/Logger';
 import { TransportErrors } from 'atolla_core/src/transports/Errors';
 
+export interface PlayDetails {
+	albumArtistIds?: Array<string>;
+	albumId?: string;
+	albumName?: string;
+	artistIds?: Array<string>;
+	artistNames?: Array<string>;
+	durationSeconds: number;
+	genres?: Array<string>;
+	musicBrainz?: MusicBrainzIds;
+	playlistId?: string;
+	serverId: string;
+	trackId: string;
+	trackName: string;
+}
+
 export interface PendingScrobble {
+	details?: PlayDetails;
+	line: string;
 	playedAtMs: number;
 	playedMs: number;
 	trackId: string;
@@ -10,7 +28,7 @@ export interface PendingScrobble {
 // the durable pending-scrobble queue owned by the native audio engine (survives backgrounding and
 // process death). injected so the service stays unit-testable with a fake queue.
 export interface NativeScrobbleQueue {
-	ack(trackId: string, playedAtMs: number): void;
+	ack(line: string): void;
 	read(): Array<PendingScrobble>;
 }
 
@@ -121,7 +139,7 @@ export class ScrobbleService {
 
 	private ack(entry: PendingScrobble): void {
 		try {
-			this.queue.ack(entry.trackId, entry.playedAtMs);
+			this.queue.ack(entry.line);
 		} catch (error) {
 			log.warn('failed to ack scrobble', {
 				error: error instanceof Error ? error.message : String(error),

@@ -15,11 +15,14 @@ const TEST_NOW = Date.UTC(2026, 0, 15, 0, 0, 0);
 
 type FakeQueue = NativeScrobbleQueue & { entries: Array<PendingScrobble> };
 
-function createQueue(initial: Array<PendingScrobble> = []): FakeQueue {
-	const entries = [...initial];
+function createQueue(initial: Array<Omit<PendingScrobble, 'line'>> = []): FakeQueue {
+	const entries: Array<PendingScrobble> = initial.map((entry) => ({
+		...entry,
+		line: `${entry.trackId}\t${entry.playedAtMs}\t${entry.playedMs}`,
+	}));
 	return {
-		ack: (trackId: string, playedAtMs: number) => {
-			const index = entries.findIndex((e) => e.trackId === trackId && e.playedAtMs === playedAtMs);
+		ack: (line: string) => {
+			const index = entries.findIndex((e) => e.line === line);
 			if (index >= 0) {
 				entries.splice(index, 1);
 			}

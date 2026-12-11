@@ -6,38 +6,34 @@
 
 @implementation AtollaScrobbleQueueLineTest
 
-- (void)testWritesTheTrackIdTheTimeThePlayCountedAndThePlayedTime {
-    XCTAssertEqualObjects(@"3a0a610516f1412d9e1b64ffe23ceedf\t1765000000000\t184000\n",
-                          AtollaScrobbleQueueLineFormat(@"3a0a610516f1412d9e1b64ffe23ceedf", 1765000000000LL, 184000LL));
+- (void)testWrapsTheDetailsUnchangedWithTheTimeThePlayCountedAndThePlayedTime {
+    NSString *details = @"{\"trackId\":\"3a0a610516f1412d9e1b64ffe23ceedf\",\"trackName\":\"Say \\\"hi\\\"\\tagain\"}";
+
+    NSString *expected = [NSString
+        stringWithFormat:@"{\"playedAtMs\":1765000000000,\"playedMs\":184000,\"details\":%@}\n", details];
+    XCTAssertEqualObjects(expected, AtollaScrobbleQueueLineFormat(1765000000000LL, 184000LL, details));
 }
 
-- (void)testReadsBackALineItWrote {
-    NSString *line = AtollaScrobbleQueueLineFormat(@"3a0a610516f1412d9e1b64ffe23ceedf", 1765000000000LL, 184000LL);
+- (void)testRemovesTheAckedLineAndKeepsTheOthersAsTheyWere {
+    NSString *first = @"{\"playedAtMs\":1,\"playedMs\":1,\"details\":{\"trackId\":\"a\"}}";
+    NSString *acked = @"{\"playedAtMs\":2,\"playedMs\":2,\"details\":{\"trackId\":\"b\"}}";
+    NSString *old = @"c\t3\t3";
 
-    NSDictionary *expected = @{
-        @"trackId": @"3a0a610516f1412d9e1b64ffe23ceedf",
-        @"playedAtMs": @(1765000000000LL),
-        @"playedMs": @(184000LL),
-    };
-    XCTAssertEqualObjects(expected, AtollaScrobbleQueueLineParse([line stringByTrimmingCharactersInSet:NSCharacterSet.newlineCharacterSet]));
+    NSArray<NSString *> *expected = @[ first, old ];
+    XCTAssertEqualObjects(expected, AtollaScrobbleQueueLineRemove(@[ first, acked, old ], acked));
 }
 
-- (void)testReadsALineQueuedBeforeThePlayedTimeWasRecordedAsNoPlayedTime {
-    NSDictionary *expected = @{
-        @"trackId": @"3a0a610516f1412d9e1b64ffe23ceedf",
-        @"playedAtMs": @(1765000000000LL),
-        @"playedMs": @(0LL),
-    };
-    XCTAssertEqualObjects(expected, AtollaScrobbleQueueLineParse(@"3a0a610516f1412d9e1b64ffe23ceedf\t1765000000000"));
+- (void)testRemovesOnlyOneOfTwoIdenticalLines {
+    NSString *line = @"{\"playedAtMs\":1,\"playedMs\":1,\"details\":{\"trackId\":\"a\"}}";
+
+    NSArray<NSString *> *expected = @[ line ];
+    XCTAssertEqualObjects(expected, AtollaScrobbleQueueLineRemove(@[ line, line ], line));
 }
 
-- (void)testSkipsALineWithoutATrackId {
-    XCTAssertNil(AtollaScrobbleQueueLineParse(@"\t1765000000000\t184000"));
-}
+- (void)testKeepsEveryLineWhenNoneMatches {
+    NSArray<NSString *> *lines = @[ @"a\t1\t1", @"b\t2\t2" ];
 
-- (void)testSkipsALineWithoutATime {
-    XCTAssertNil(AtollaScrobbleQueueLineParse(@"3a0a610516f1412d9e1b64ffe23ceedf"));
-    XCTAssertNil(AtollaScrobbleQueueLineParse(@"3a0a610516f1412d9e1b64ffe23ceedf\tnot-a-time"));
+    XCTAssertEqualObjects(lines, AtollaScrobbleQueueLineRemove(lines, @"c\t3\t3"));
 }
 
 @end

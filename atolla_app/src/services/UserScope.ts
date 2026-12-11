@@ -158,7 +158,7 @@ export class UserScope {
 			deliverScrobble: (trackId, playedAtIso) =>
 				this.deps.getTransport().scrobbleTrackPlayed(trackId, playedAtIso),
 			queue: {
-				ack: (trackId, playedAtMs) => ackAtollaScrobble(trackId, playedAtMs),
+				ack: (line) => ackAtollaScrobble(line),
 				read: () => parseNativePendingScrobbles(readAtollaPendingScrobbles()),
 			},
 			reportPlay: (trackId, startedAtIso, playDurationSeconds) =>

@@ -31,9 +31,15 @@ function makeStore(trackIds: Array<string>, startIndex = 0): PlaybackStore {
 
 const resolveAll = (trackId: string): string | null => `file:///cache/${trackId}.mp3`;
 
+const serverId = 'server-1';
+
 describe('buildPlaybackQueueWindow', () => {
 	it('centres the window on the current track with history and upcoming', () => {
-		const window = buildPlaybackQueueWindow(makeStore(['a', 'b', 'c', 'd'], 2), resolveAll);
+		const window = buildPlaybackQueueWindow(
+			makeStore(['a', 'b', 'c', 'd'], 2),
+			resolveAll,
+			serverId,
+		);
 
 		expect(window.entries.map((entry) => entry.trackId)).toEqual(['a', 'b', 'c', 'd']);
 		expect(window.currentIndex).toBe(2);
@@ -41,7 +47,7 @@ describe('buildPlaybackQueueWindow', () => {
 	});
 
 	it('carries track metadata for the native notification', () => {
-		const window = buildPlaybackQueueWindow(makeStore(['a', 'b']), resolveAll);
+		const window = buildPlaybackQueueWindow(makeStore(['a', 'b']), resolveAll, serverId);
 
 		expect(window.entries[1]).toMatchObject({
 			albumName: 'b-album',
@@ -57,7 +63,7 @@ describe('buildPlaybackQueueWindow', () => {
 	});
 
 	it('has only the current entry on a single-track queue without looping', () => {
-		const window = buildPlaybackQueueWindow(makeStore(['a']), resolveAll);
+		const window = buildPlaybackQueueWindow(makeStore(['a']), resolveAll, serverId);
 
 		expect(window.entries.map((entry) => entry.trackId)).toEqual(['a']);
 		expect(window.currentIndex).toBe(0);
@@ -68,7 +74,7 @@ describe('buildPlaybackQueueWindow', () => {
 		store.cycleLoopMode();
 		expect(store.loopMode).toBe('queue');
 
-		const window = buildPlaybackQueueWindow(store, resolveAll);
+		const window = buildPlaybackQueueWindow(store, resolveAll, serverId);
 
 		expect(window.entries.length).toBe(QUEUE_WINDOW_HISTORY + 1 + QUEUE_WINDOW_FORWARD);
 		expect(window.currentIndex).toBe(QUEUE_WINDOW_HISTORY);
@@ -84,7 +90,7 @@ describe('buildPlaybackQueueWindow', () => {
 		store.cycleLoopMode();
 		expect(store.loopMode).toBe('track');
 
-		const window = buildPlaybackQueueWindow(store, resolveAll);
+		const window = buildPlaybackQueueWindow(store, resolveAll, serverId);
 
 		expect(window.entries.every((entry) => entry.trackId === 'a')).toBe(true);
 		expect(window.entries.length).toBe(QUEUE_WINDOW_HISTORY + 1 + QUEUE_WINDOW_FORWARD);
@@ -96,7 +102,7 @@ describe('buildPlaybackQueueWindow', () => {
 		const resolveSome = (trackId: string) =>
 			trackId === 'c' || trackId === 'd' ? null : `file:///cache/${trackId}.mp3`;
 
-		const window = buildPlaybackQueueWindow(store, resolveSome);
+		const window = buildPlaybackQueueWindow(store, resolveSome, serverId);
 
 		expect(window.entries.map((entry) => entry.trackId)).toEqual(['a', 'b']);
 		expect(window.currentIndex).toBe(0);
@@ -107,7 +113,7 @@ describe('buildPlaybackQueueWindow', () => {
 		const resolveSome = (trackId: string) =>
 			trackId === 'a' ? null : `file:///cache/${trackId}.mp3`;
 
-		const window = buildPlaybackQueueWindow(store, resolveSome);
+		const window = buildPlaybackQueueWindow(store, resolveSome, serverId);
 
 		expect(window.entries.map((entry) => entry.trackId)).toEqual(['b', 'c', 'd']);
 		expect(window.currentIndex).toBe(2);
@@ -117,7 +123,7 @@ describe('buildPlaybackQueueWindow', () => {
 		const store = makeStore(['a', 'b']);
 		const resolveNone = () => null;
 
-		const window = buildPlaybackQueueWindow(store, resolveNone);
+		const window = buildPlaybackQueueWindow(store, resolveNone, serverId);
 
 		expect(window.entries.map((entry) => entry.trackId)).toEqual(['a']);
 		expect(window.entries[0]?.sourceUrl).toBe('');
@@ -126,7 +132,7 @@ describe('buildPlaybackQueueWindow', () => {
 
 	it('caps both directions for long queues', () => {
 		const ids = Array.from({ length: 100 }, (_, index) => `track-${index}`);
-		const window = buildPlaybackQueueWindow(makeStore(ids, 50), resolveAll);
+		const window = buildPlaybackQueueWindow(makeStore(ids, 50), resolveAll, serverId);
 
 		expect(window.entries.length).toBe(QUEUE_WINDOW_HISTORY + 1 + QUEUE_WINDOW_FORWARD);
 		expect(window.currentIndex).toBe(QUEUE_WINDOW_HISTORY);
@@ -137,10 +143,68 @@ describe('buildPlaybackQueueWindow', () => {
 	});
 
 	it('returns an empty window for an empty queue', () => {
-		const window = buildPlaybackQueueWindow(new PlaybackStore(), resolveAll);
+		const window = buildPlaybackQueueWindow(new PlaybackStore(), resolveAll, serverId);
 
 		expect(window.entries).toEqual([]);
 		expect(window.currentIndex).toBe(0);
+	});
+
+	describe('play details', () => {
+		function detailsAt(store: PlaybackStore, index: number): unknown {
+			const entry = buildPlaybackQueueWindow(store, resolveAll, serverId).entries[index];
+			return JSON.parse(entry?.details ?? '');
+		}
+
+		it('describes the play for the scrobble queue', () => {
+			const store = new PlaybackStore();
+			store.playTracks(
+				[
+					makeTrack('a', {
+						albumArtistIds: ['album-artist-1'],
+						albumId: 'album-1',
+						artistIds: ['artist-1', 'artist-2'],
+						artistNames: ['Artist One', 'Artist Two'],
+						genres: [{ id: 'genre-1', name: 'Noise Rock' }],
+						musicBrainz: { recording: 'mbid-recording', release: 'mbid-release' },
+					}),
+				],
+				0,
+				['playlist-1'],
+			);
+
+			expect(detailsAt(store, 0)).toEqual({
+				albumArtistIds: ['album-artist-1'],
+				albumId: 'album-1',
+				albumName: 'a-album',
+				artistIds: ['artist-1', 'artist-2'],
+				artistNames: ['Artist One', 'Artist Two'],
+				durationSeconds: 120,
+				genres: ['Noise Rock'],
+				musicBrainz: { recording: 'mbid-recording', release: 'mbid-release' },
+				playlistId: 'playlist-1',
+				serverId: 'server-1',
+				trackId: 'a',
+				trackName: 'a-name',
+			});
+		});
+
+		it('gives each entry the playlist it was queued from', () => {
+			const store = new PlaybackStore();
+			store.playTracks([makeTrack('a'), makeTrack('b')], 0, [null, 'playlist-1']);
+
+			expect(detailsAt(store, 0)).not.toHaveProperty('playlistId');
+			expect(detailsAt(store, 1)).toMatchObject({ playlistId: 'playlist-1' });
+		});
+
+		it('falls back to the single artist of a track saved before artist lists', () => {
+			const store = new PlaybackStore();
+			store.playTracks([makeTrack('a', { artistId: 'artist-1' })], 0);
+
+			expect(detailsAt(store, 0)).toMatchObject({
+				artistIds: ['artist-1'],
+				artistNames: ['a-artist'],
+			});
+		});
 	});
 });
 

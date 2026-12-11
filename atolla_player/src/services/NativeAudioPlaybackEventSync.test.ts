@@ -137,16 +137,38 @@ describe('NativeAudioPlaybackEventSync', () => {
 	});
 
 	describe('parseNativePendingScrobbles', () => {
-		it('reads each play with the time native recorded for it', () => {
-			expect(
-				parseNativePendingScrobbles('[{"trackId":"a","playedAtMs":1000,"playedMs":184000}]'),
-			).toEqual([{ playedAtMs: 1000, playedMs: 184000, trackId: 'a' }]);
+		const details = { durationSeconds: 184, serverId: 'server-1', trackId: 'a', trackName: 'A' };
+		const line = `{"playedAtMs":1000,"playedMs":184000,"details":${JSON.stringify(details)}}`;
+
+		it('reads each play with its details and the line it came from', () => {
+			expect(parseNativePendingScrobbles(`${line}\n`)).toEqual([
+				{ details, line, playedAtMs: 1000, playedMs: 184000, trackId: 'a' },
+			]);
+		});
+
+		it('reads a play queued before details were recorded', () => {
+			expect(parseNativePendingScrobbles('a\t1000\t184000\n')).toEqual([
+				{ line: 'a\t1000\t184000', playedAtMs: 1000, playedMs: 184000, trackId: 'a' },
+			]);
 		});
 
 		it('treats a play queued before the played time was recorded as 0', () => {
-			expect(parseNativePendingScrobbles('[{"trackId":"a","playedAtMs":1000}]')).toEqual([
-				{ playedAtMs: 1000, playedMs: 0, trackId: 'a' },
+			expect(parseNativePendingScrobbles('a\t1000\n')).toEqual([
+				{ line: 'a\t1000', playedAtMs: 1000, playedMs: 0, trackId: 'a' },
 			]);
+		});
+
+		it('keeps the plays around a line it cannot read', () => {
+			const raw = [line, '{"playedAtMs":', 'not-a-play', 'b\t2000\t1000'].join('\n');
+
+			expect(parseNativePendingScrobbles(raw).map((play) => play.line)).toEqual([
+				line,
+				'b\t2000\t1000',
+			]);
+		});
+
+		it('reads nothing from an empty queue', () => {
+			expect(parseNativePendingScrobbles('')).toEqual([]);
 		});
 	});
 });
