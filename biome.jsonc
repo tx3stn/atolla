@@ -21,6 +21,7 @@
 			"!**/*.yaml",
 			"!**/*.yml",
 			"!**/assets",
+			"!atolla_app/src/integrations/atollaStats/generated.ts",
 			"!atolla_sync/src/api/generated.ts",
 			"!tools/mock-server/spec",
 			"!!bazel-*",
