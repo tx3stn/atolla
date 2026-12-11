@@ -22,6 +22,7 @@ import {
 	requestAtollaImageLoaderDiskCacheStats,
 	setAtollaImageLoaderDiskCacheMaxBytes,
 } from '../../ImageLoaderBootstrap';
+import type { AtollaStatsConnection } from '../../integrations/atollaStats/Connection';
 import type { LidarrConnection } from '../../integrations/lidarr/Connection';
 import type { PlaybackReportingConnection } from '../../integrations/playbackReporting/Connection';
 import { type CardSize, CardSizes } from '../../models/App';
@@ -61,6 +62,7 @@ import { Modal } from '../modals/Modal';
 const NATIVE_CACHE_STATS_INTERVAL_MS = 1000;
 
 export interface SettingsViewModel {
+	atollaStats: AtollaStatsConnection;
 	devTools?: DevTools;
 	downloadService: DownloadService;
 	lidarr: LidarrConnection;
@@ -329,6 +331,7 @@ export class SettingsView extends StatefulComponent<SettingsViewModel, SettingsV
 
 					<IntegrationsSection
 						animationsEnabled={this.viewModel.preferences.animationsEnabled}
+						atollaStats={this.viewModel.atollaStats}
 						language={selectedLanguage}
 						lidarr={this.viewModel.lidarr}
 						modalSlot={this.viewModel.modalSlot}

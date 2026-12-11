@@ -4,6 +4,7 @@ import { StatefulComponent } from 'valdi_core/src/Component';
 import { Style } from 'valdi_core/src/Style';
 import type { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
 import type { Label, View } from 'valdi_tsx/src/NativeTemplateElements';
+import type { AtollaStatsConnection } from '../../integrations/atollaStats/Connection';
 import type { LidarrConnection } from '../../integrations/lidarr/Connection';
 import type { PlaybackReportingConnection } from '../../integrations/playbackReporting/Connection';
 import { theme } from '../../theme';
@@ -14,6 +15,7 @@ import { Toggle } from './Toggle';
 
 export interface IntegrationsSectionViewModel {
 	animationsEnabled: boolean;
+	atollaStats: AtollaStatsConnection;
 	language: LanguageCode;
 	lidarr: LidarrConnection;
 	modalSlot: DetachedSlot;
@@ -31,6 +33,7 @@ export class IntegrationsSection extends StatefulComponent<
 	state: IntegrationsSectionState = { revision: 0 };
 
 	onCreate(): void {
+		this.registerDisposable(this.viewModel.atollaStats.subscribe(this.bump));
 		this.registerDisposable(this.viewModel.lidarr.subscribe(this.bump));
 		this.registerDisposable(this.viewModel.playbackReporting.subscribe(this.bump));
 	}
@@ -39,6 +42,14 @@ export class IntegrationsSection extends StatefulComponent<
 		<view>
 			<label style={styles.sectionTitle} value={Strings.settingsSectionIntegrations()} />
 			<view style={styles.section}>
+				<view style={styles.settingRow}>
+					<label style={styles.settingLabel} value={Strings.settingsAtollaStats()} />
+					<Toggle
+						accessibilityId='settings-atolla-stats-toggle'
+						enabled={this.viewModel.atollaStats.connected() !== null}
+						onToggle={this.handleAtollaStatsToggle}
+					/>
+				</view>
 				<view style={styles.settingRow}>
 					<label style={styles.settingLabel} value={Strings.settingsLidarr()} />
 					<Toggle
@@ -61,6 +72,28 @@ export class IntegrationsSection extends StatefulComponent<
 
 	private bump = (): void => {
 		this.setState({ revision: this.state.revision + 1 });
+	};
+
+	private handleAtollaStatsConnect = (url: string, token: string): Promise<void> => {
+		return this.viewModel.atollaStats.connect(url, token);
+	};
+
+	private handleAtollaStatsToggle = (enabled: boolean): void => {
+		const { animationsEnabled, atollaStats, modalSlot } = this.viewModel;
+		if (!enabled) {
+			void atollaStats.disconnect();
+			return;
+		}
+
+		openSlot(modalSlot, () => {
+			<IntegrationConnectModal
+				animationsEnabled={animationsEnabled}
+				name={Strings.settingsAtollaStats()}
+				onCancel={this.handleClose}
+				onConnect={this.handleAtollaStatsConnect}
+				url={atollaStats.savedUrl()}
+			/>;
+		});
 	};
 
 	private handleClose = (): void => {

@@ -50,6 +50,8 @@ import {
 	setAtollaImageLoaderAuthHeader,
 	setAtollaImageLoaderDiskCacheMaxBytes,
 } from './ImageLoaderBootstrap';
+import { AtollaStatsClient } from './integrations/atollaStats/Client';
+import { AtollaStatsConnection } from './integrations/atollaStats/Connection';
 import { IntegrationErrors } from './integrations/IntegrationErrors';
 import { LidarrClient } from './integrations/lidarr/Client';
 import { LidarrConnection } from './integrations/lidarr/Connection';
@@ -198,6 +200,18 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 	private readonly upcoming = new UpcomingService(
 		new PersistentStore('atolla/integrations/lidarr/upcoming', { deviceGlobal: true }),
 	);
+	private readonly atollaStats = new AtollaStatsConnection({
+		createClient: (url, token) =>
+			new AtollaStatsClient(
+				new TimedTransport(new HTTPClient(), { timedOut: IntegrationErrors.TIMED_OUT }),
+				url,
+				token,
+			),
+		store: new PersistentStore('atolla/integrations/atolla-stats/auth', {
+			deviceGlobal: true,
+			enableEncryption: true,
+		}),
+	});
 	private readonly lidarr = new LidarrConnection({
 		createClient: (url, apiKey) =>
 			new LidarrClient(
@@ -547,6 +561,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 		});
 		<view style={theme.app.root}>
 			<AuthedApp
+				atollaStats={this.atollaStats}
 				connectionMode={this.state.connectionMode}
 				devTools={this.viewModel.devTools}
 				downloadService={this.downloadService}
@@ -827,6 +842,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 	private async loadAndConnect(): Promise<void> {
 		await Promise.all([
 			this.preferences.load().then(() => this.logBootPhase('preferences')),
+			this.atollaStats.load().then(() => this.logBootPhase('atolla-stats')),
 			this.lidarr.load().then(() => this.logBootPhase('lidarr')),
 			this.playbackReporting.load().then(() => this.logBootPhase('playback-reporting')),
 		]);

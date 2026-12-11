@@ -561,6 +561,9 @@
 	"settings_animations": {
 		"defaultMessage": "animations"
 	},
+	"settings_atolla_stats": {
+		"defaultMessage": "atolla stats"
+	},
 	"settings_cache_cleared_toast": {
 		"defaultMessage": "cache vidé"
 	},

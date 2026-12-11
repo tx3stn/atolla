@@ -10,6 +10,7 @@ import type { NavigationController } from 'valdi_navigation/src/NavigationContro
 import type { View } from 'valdi_tsx/src/NativeTemplateElements';
 import type { DevTools } from './dev/DevTools';
 import type { FeatureFlags } from './FeatureFlags';
+import type { AtollaStatsConnection } from './integrations/atollaStats/Connection';
 import type { LidarrConnection } from './integrations/lidarr/Connection';
 import type { PlaybackReportingConnection } from './integrations/playbackReporting/Connection';
 import { type ConnectionMode, type FooterTab, FooterTabs } from './models/App';
@@ -35,6 +36,7 @@ import { OverlayHost } from './ui/views/OverlayHost';
 import type { SearchViewModel } from './ui/views/SearchView';
 
 export interface AuthedAppViewModel {
+	atollaStats: AtollaStatsConnection;
 	connectionMode: ConnectionMode;
 	devTools?: DevTools;
 	downloadService: DownloadService;
@@ -191,6 +193,7 @@ export class AuthedApp extends StatefulComponent<AuthedAppViewModel, AuthedAppSt
 				<view style={this.tabStyle(FooterTabs.settings)}>
 					<ErrorBoundary resetKey='settings'>
 						<SettingsTab
+							atollaStats={this.viewModel.atollaStats}
 							devTools={this.viewModel.devTools}
 							downloadService={this.viewModel.downloadService}
 							lidarr={this.viewModel.lidarr}

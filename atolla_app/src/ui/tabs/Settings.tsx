@@ -6,6 +6,7 @@ export interface SettingsTabViewModel extends SettingsViewModel {}
 export class SettingsTab extends Component<SettingsTabViewModel> {
 	onRender(): void {
 		<SettingsView
+			atollaStats={this.viewModel.atollaStats}
 			devTools={this.viewModel.devTools}
 			downloadService={this.viewModel.downloadService}
 			lidarr={this.viewModel.lidarr}

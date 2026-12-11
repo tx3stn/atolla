@@ -1,4 +1,6 @@
 import 'jasmine/src/jasmine';
+import { AtollaStatsClient } from 'atolla_app/src/integrations/atollaStats/Client';
+import { AtollaStatsConnection } from 'atolla_app/src/integrations/atollaStats/Connection';
 import { LidarrClient } from 'atolla_app/src/integrations/lidarr/Client';
 import { LidarrConnection } from 'atolla_app/src/integrations/lidarr/Connection';
 import { UpcomingService } from 'atolla_app/src/integrations/lidarr/UpcomingService';
@@ -154,8 +156,27 @@ function makePlaybackReporting(): PlaybackReportingConnection {
 	});
 }
 
+const atollaStatsServer: HttpTransport = {
+	get: () =>
+		Promise.resolve({
+			body: new TextEncoder().encode('{"code":200,"message":"Token valid.","valid":true}'),
+			headers: {},
+			statusCode: 200,
+		}),
+	post: () => Promise.reject(new Error('unused')),
+	put: () => Promise.reject(new Error('unused')),
+};
+
+function makeAtollaStats(): AtollaStatsConnection {
+	return new AtollaStatsConnection({
+		createClient: (url, token) => new AtollaStatsClient(atollaStatsServer, url, token),
+		store: new InMemoryKeyValueStore(),
+	});
+}
+
 function makeViewModel(overrides?: Partial<SettingsViewModel>): SettingsViewModel {
 	return {
+		atollaStats: makeAtollaStats(),
 		downloadService: makeDownloadService(),
 		lidarr: makeLidarr(),
 		lyricsService: lyricsServiceStub,
@@ -409,6 +430,36 @@ describe('SettingsView', () => {
 			?.getAttribute('onTap')?.(touchEvent);
 
 		expect(playbackReporting.connected()).toBe(false);
+	});
+
+	valdiIt('turning atolla stats on asks for its address and api key', async (driver) => {
+		const component = driver.renderComponent(SettingsViewWithSlot, makeViewModel(), undefined);
+
+		elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View)
+			.find((v) => v.getAttribute('accessibilityLabel') === 'settings-atolla-stats-toggle')
+			?.getAttribute('onTap')?.(touchEvent);
+
+		expect(
+			elementTypeFind(componentGetElements(component), IRenderedElementViewClass.TextField).some(
+				(field) => field.getAttribute('accessibilityId') === 'integration-api-key-input',
+			),
+		).toBe(true);
+	});
+
+	valdiIt('turning atolla stats off disconnects it', async (driver) => {
+		const atollaStats = makeAtollaStats();
+		await atollaStats.connect('http://stats.local:9199', 'token-1');
+		const component = driver.renderComponent(
+			SettingsViewWithSlot,
+			makeViewModel({ atollaStats }),
+			undefined,
+		);
+
+		elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View)
+			.find((v) => v.getAttribute('accessibilityLabel') === 'settings-atolla-stats-toggle')
+			?.getAttribute('onTap')?.(touchEvent);
+
+		expect(atollaStats.connected()).toBeNull();
 	});
 
 	valdiIt('logout confirm routes to the session controller', async (driver) => {
