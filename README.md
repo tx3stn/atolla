@@ -43,7 +43,7 @@
 ### player
 
 <p align="center">
- <img src="https://github.com/user-attachments/assets/b4dde04c-8928-4b7b-8a47-527804ece50d" alt="player and play queue" width="720" />
+ <img src="https://github.com/user-attachments/assets/455bb9ba-295f-4ada-877f-b79751a07e80" alt="player and play queue" width="720" />
 </p>
 
 * color palettes generated from album art.
@@ -53,7 +53,7 @@
 ### home tab
 
 <p align="center">
- <img src="https://github.com/user-attachments/assets/084249f2-d93d-4d44-ba4f-58947daa71a3" alt="home tab" width="720" />
+ <img src="https://github.com/user-attachments/assets/de2775a7-4313-48cb-8634-e8176cf32cf0" alt="home tab" width="720" />
 </p>
 
 * albums released on this day
@@ -65,17 +65,26 @@
 ### artist view
 
 <p align="center">
- <img src="https://github.com/user-attachments/assets/9c77fff8-a9ba-4f74-946d-33a863128eba" alt="artist view" width="720" />
+ <img src="https://github.com/user-attachments/assets/0378f215-4934-45a2-ac83-dee77fab96b3" alt="artist view" width="720" />
 </p>
 
 * artist most played tracks
 * genre pills that link to the genre view (including offline)
 * artist bios in modal
 
+### players tab
+
+<p align="center">
+ <img src="https://github.com/user-attachments/assets/0bd3c75a-23ca-4533-a3e4-d75326ce0b4e" alt="artist view" width="720" />
+</p>
+
+* pair new players
+* select the controller
+
 ### library
 
 <p align="center">
- <img src="https://github.com/user-attachments/assets/6ade9217-c821-4775-b477-ebd369dab54b" alt="library" width="720" />
+ <img src="https://github.com/user-attachments/assets/8c5165c0-6b27-4e03-b126-cae5e29d78b5" alt="library" width="720" />
 </p>
 
 * genre playlists that work online and offline
@@ -84,7 +93,7 @@
 ### album
 
 <p align="center">
- <img src="https://github.com/user-attachments/assets/7c9da4a5-6e4b-40fd-81d2-31df26f9d250" alt="album" width="720" />
+ <img src="https://github.com/user-attachments/assets/6f17601c-0ba7-4935-8bef-614e5a226a42" alt="album" width="720" />
 </p>
 
 * audio file quality badges on albums
@@ -94,7 +103,7 @@
 ### search & settings
 
 <p align="center">
- <img src="https://github.com/user-attachments/assets/de4b9b35-5e76-43f6-ba23-d163ea2c8ebb" alt="search and settings" width="720" />
+ <img src="https://github.com/user-attachments/assets/af78b99c-67cc-4a4f-943e-f583ad74cf87" alt="search and settings" width="720" />
 </p>
 
 * search that works online and offline
