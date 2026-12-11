@@ -207,6 +207,8 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 				url,
 				token,
 			),
+		isLive: () => this.connectivity.isLive(),
+		showToast: (message) => this.toastService.show({ message, variant: ToastTypes.error }),
 		store: new PersistentStore('atolla/integrations/atolla-stats/auth', {
 			deviceGlobal: true,
 			enableEncryption: true,
@@ -373,6 +375,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 	});
 	private userScope: UserScope = new UserScope({
 		assetCache: this.assetCache,
+		atollaStats: this.atollaStats,
 		downloadService: this.downloadService,
 		getConnectionMode: () => this.state.connectionMode,
 		getTransport: () => this.connectivity.getTransport(),

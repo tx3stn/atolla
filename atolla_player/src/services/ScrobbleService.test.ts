@@ -34,6 +34,7 @@ function createService(
 			startedAtIso: string,
 			playDurationSeconds: number,
 		) => Promise<void>;
+		submitListen?: (entry: PendingScrobble) => Promise<void>;
 	} = {},
 ): {
 	delivered: Array<{ playedAtIso: string; trackId: string }>;
@@ -54,6 +55,7 @@ function createService(
 		now: options.now ?? (() => TEST_NOW),
 		queue,
 		reportPlay: options.reportPlay ?? (() => Promise.resolve()),
+		submitListen: options.submitListen ?? (() => Promise.resolve()),
 	});
 	return { delivered, queue, service };
 }
@@ -250,6 +252,59 @@ describe('ScrobbleService', () => {
 
 		expect(steps).toEqual(['report a', 'scrobble a', 'report b', 'scrobble b']);
 		expect(queue.entries).toHaveLength(0);
+	});
+
+	it('submits each listen after reporting the play and before scrobbling it', async () => {
+		const queue = createQueue([
+			{ playedAtMs: TEST_NOW - 2000, playedMs: 0, trackId: 'a' },
+			{ playedAtMs: TEST_NOW - 1000, playedMs: 0, trackId: 'b' },
+		]);
+		const steps: Array<string> = [];
+		const { service } = createService({
+			deliverScrobble: (trackId) => {
+				steps.push(`scrobble ${trackId}`);
+				return Promise.resolve();
+			},
+			queue,
+			reportPlay: (trackId) => {
+				steps.push(`report ${trackId}`);
+				return Promise.resolve();
+			},
+			submitListen: (entry) => {
+				steps.push(`listen ${entry.trackId}`);
+				return Promise.resolve();
+			},
+		});
+
+		await service.syncFromNative();
+
+		expect(steps).toEqual([
+			'report a',
+			'listen a',
+			'scrobble a',
+			'report b',
+			'listen b',
+			'scrobble b',
+		]);
+		expect(queue.entries).toHaveLength(0);
+	});
+
+	it('keeps a play queued without scrobbling it when submitting the listen fails', async () => {
+		const warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
+		try {
+			const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, playedMs: 0, trackId: 'a' }]);
+			const { delivered, service } = createService({
+				queue,
+				submitListen: () => Promise.reject(new Error('unreachable')),
+			});
+
+			await service.syncFromNative();
+
+			expect(delivered).toEqual([]);
+			expect(queue.entries).toHaveLength(1);
+		} finally {
+			warnSpy.mockRestore();
+		}
 	});
 
 	it('keeps a play queued without scrobbling it when reporting fails', async () => {

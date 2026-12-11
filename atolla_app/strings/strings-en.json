@@ -121,6 +121,9 @@
 	"error_boundary_title": {
 		"defaultMessage": "an error occurred"
 	},
+	"errors_atolla_stats_token_revoked": {
+		"defaultMessage": "scrobble failed due to invalid auth"
+	},
 	"errors_auth_connection": {
 		"defaultMessage": "connection error"
 	},

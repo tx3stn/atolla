@@ -38,6 +38,7 @@ export interface ScrobbleServiceOptions {
 	now?: () => number;
 	queue: NativeScrobbleQueue;
 	reportPlay: (trackId: string, startedAtIso: string, playDurationSeconds: number) => Promise<void>;
+	submitListen: (entry: PendingScrobble) => Promise<void>;
 }
 
 const defaultMaxAgeMs = 30 * 24 * 60 * 60 * 1000;
@@ -59,6 +60,7 @@ export class ScrobbleService {
 		startedAtIso: string,
 		playDurationSeconds: number,
 	) => Promise<void>;
+	private readonly submitListen: (entry: PendingScrobble) => Promise<void>;
 	private drainInFlight: Promise<void> | null = null;
 
 	constructor(options: ScrobbleServiceOptions) {
@@ -67,6 +69,7 @@ export class ScrobbleService {
 		this.maxAgeMs = options.maxAgeMs ?? defaultMaxAgeMs;
 		this.now = options.now ?? Date.now;
 		this.reportPlay = options.reportPlay;
+		this.submitListen = options.submitListen;
 	}
 
 	getPendingCount(): number {
@@ -99,6 +102,7 @@ export class ScrobbleService {
 			const playedAtIso = new Date(entry.playedAtMs).toISOString();
 			try {
 				await this.reportPlay(entry.trackId, startedAtIso, Math.round(entry.playedMs / 1000));
+				await this.submitListen(entry);
 				await this.deliverScrobble(entry.trackId, playedAtIso);
 			} catch (error) {
 				if (error === TransportErrors.LIVE_NOT_FOUND) {

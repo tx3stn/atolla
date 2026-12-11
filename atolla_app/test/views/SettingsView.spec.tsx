@@ -170,6 +170,8 @@ const atollaStatsServer: HttpTransport = {
 function makeAtollaStats(): AtollaStatsConnection {
 	return new AtollaStatsConnection({
 		createClient: (url, token) => new AtollaStatsClient(atollaStatsServer, url, token),
+		isLive: () => true,
+		showToast: () => {},
 		store: new InMemoryKeyValueStore(),
 	});
 }
