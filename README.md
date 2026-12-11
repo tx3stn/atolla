@@ -21,6 +21,7 @@
 * [Installing](#installing)
   * [Android](#android)
   * [iOS](#ios)
+* [Integrations](#integrations)
 * [Why?](#why)
 * [How does `atolla` compare?](#how-does-atolla-compare)
 * [Feature Requests](#feature-requests)
@@ -31,7 +32,7 @@
 
 * Seamless offline experience, everything that works online also works offline (search, scrobbling, playlist creation and editing, mixes)
 * Gapless playback
-* Integrations with: [Lidarr](https://lidarr.audio/), [Playback Reporting](https://github.com/tx3stn/jellyfin-plugin-playbackreporting)
+* Integrations with: [Lidarr](https://lidarr.audio/), [Playback Reporting](https://github.com/tx3stn/jellyfin-plugin-playbackreporting), [atolla-stats](https://github.com/tx3stn/atolla-stats)
 * Dynamic colour palettes generated from album artwork
 * Local waveform generation for fancy progress bars
 * Image focussed UI (featuring artist logos)
@@ -119,6 +120,13 @@ There is currently no App store release, but you can install with your sideloade
 ## Integrations
 
 Integrations can be enabled on the settings tab.
+
+### [atolla-stats](https://github.com/tx3stn/atolla-stats)
+
+A listenbrainz API compatible self hosted scrobble service.
+
+Currently the integration only records the scrobbles, but more functionality
+to bring your playback data into the app is coming soon...
 
 ### Lidarr
 
