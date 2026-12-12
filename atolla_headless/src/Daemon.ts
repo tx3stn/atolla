@@ -81,6 +81,8 @@ export async function startDaemon(deps: DaemonDeps): Promise<number> {
 
 	const stream = makeAudioStream({ audio: deps.audio, version });
 
+	deps.httpServer.setAllowedNetworks(deps.config.allowedNetworks);
+
 	if (deps.audio.start(deps.config.audioDevice, deps.config.streamLatencyMs)) {
 		audioPlayer.start();
 		// A queue restored before its owner's credential arrives is holding its track, and the push is

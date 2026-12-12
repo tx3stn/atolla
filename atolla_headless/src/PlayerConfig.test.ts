@@ -4,6 +4,7 @@ import { CLI_ERROR } from './commands/Errors';
 import {
 	CONFIG_SCHEMA_URL,
 	type ConfigFiles,
+	DEFAULT_ALLOWED_NETWORKS,
 	DEFAULT_AUDIO_DEVICE,
 	DEFAULT_AUDIO_PORT,
 	DEFAULT_BIND_ADDRESS,
@@ -13,6 +14,7 @@ import {
 	DEFAULT_MEDIA_CACHE_GB,
 	DEFAULT_PORT,
 	DEFAULT_STREAM_LATENCY_MS,
+	MAX_ALLOWED_NETWORKS,
 	makeConfigStore,
 	mediaCacheBytes,
 	type PlayerConfig,
@@ -23,6 +25,7 @@ import {
 const PATH = '/etc/atolla/player.json';
 
 const CONFIG: PlayerConfig = {
+	allowedNetworks: DEFAULT_ALLOWED_NETWORKS,
 	audioDevice: DEFAULT_AUDIO_DEVICE,
 	audioPort: DEFAULT_AUDIO_PORT,
 	bindAddress: DEFAULT_BIND_ADDRESS,
@@ -162,6 +165,57 @@ describe('makeConfigStore read', () => {
 		const { files } = fakeFiles('{"logLevel":"chatty","name":"kitchen"}');
 
 		expect(makeConfigStore(files, PATH).read()?.logLevel).toBe(DEFAULT_LOG_LEVEL);
+	});
+
+	it('reads the networks and single addresses the operator allows', () => {
+		const { files } = fakeFiles(
+			'{"allowedNetworks":["192.168.1.0/24","203.0.113.7","0.0.0.0/0"],"name":"kitchen"}',
+		);
+
+		expect(makeConfigStore(files, PATH).read()?.allowedNetworks).toEqual([
+			'192.168.1.0/24',
+			'203.0.113.7',
+			'0.0.0.0/0',
+		]);
+	});
+
+	it('reads an empty list of allowed networks as it is', () => {
+		const { files } = fakeFiles('{"allowedNetworks":[],"name":"kitchen"}');
+
+		expect(makeConfigStore(files, PATH).read()?.allowedNetworks).toEqual([]);
+	});
+
+	it('falls back to the default networks when any entry is not an IPv4 network', () => {
+		for (const networks of [
+			'"192.168.0.0/16"',
+			'null',
+			'["192.168.0.0/16",7]',
+			'["192.168.0.0/33"]',
+			'["192.168.0.0/08"]',
+			'["192.168.0.0/"]',
+			'["192.168.0"]',
+			'["192.168.0.256"]',
+			'["010.0.0.0/8"]',
+			'[" 10.0.0.0/8"]',
+			'["fd00::/8"]',
+			'["192.168.0.0/16","::1"]',
+		]) {
+			const { files } = fakeFiles(`{"allowedNetworks":${networks},"name":"kitchen"}`);
+
+			expect(makeConfigStore(files, PATH).read()?.allowedNetworks).toEqual(
+				DEFAULT_ALLOWED_NETWORKS,
+			);
+		}
+	});
+
+	it('falls back to the default networks when the list is longer than the player holds', () => {
+		const networks = Array.from(
+			{ length: MAX_ALLOWED_NETWORKS + 1 },
+			(_, index) => `10.0.0.${index}`,
+		);
+		const { files } = fakeFiles(JSON.stringify({ allowedNetworks: networks, name: 'kitchen' }));
+
+		expect(makeConfigStore(files, PATH).read()?.allowedNetworks).toEqual(DEFAULT_ALLOWED_NETWORKS);
 	});
 
 	it('respects a data directory the operator has set by hand', () => {

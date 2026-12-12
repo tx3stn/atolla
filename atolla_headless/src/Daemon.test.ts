@@ -15,6 +15,7 @@ import { pairingDir } from './PlayerConfig';
 import type { PlayerIdentity } from './PlayerIdentity';
 
 const CONFIG = {
+	allowedNetworks: ['127.0.0.0/8'],
 	audioDevice: 'default',
 	audioPort: 45891,
 	bindAddress: '0.0.0.0',
@@ -86,6 +87,7 @@ function fakeHttpServer(started: Array<string> = []): HttpServer {
 	return {
 		localAddress: () => '192.168.1.42',
 		respond: () => true,
+		setAllowedNetworks: () => {},
 		setControllersPath: () => {},
 		setFetchList: () => {},
 		setHandler: () => {},
@@ -192,6 +194,40 @@ describe('startDaemon', () => {
 		});
 
 		expect(started).toEqual(['127.0.0.1:45890']);
+	});
+
+	it('hands the allowed networks to the native side before the audio or the server can listen', async () => {
+		const { log } = capture();
+		const order: Array<string> = [];
+
+		void startDaemon({
+			audio: {
+				...unavailableAudio(),
+				start: () => {
+					order.push('audio');
+					return false;
+				},
+			},
+			config: { ...CONFIG, allowedNetworks: ['192.168.1.0/24', '203.0.113.7'] },
+			files: fakeFiles(),
+			httpServer: {
+				...fakeHttpServer(),
+				setAllowedNetworks: (networks) => {
+					order.push(`networks ${networks.join(' ')}`);
+				},
+				start: (_host, port) => {
+					order.push('listen');
+					return port;
+				},
+			},
+			identity: IDENTITY,
+			log,
+			logLevel: 'info',
+			makeHttpClient: unusedHttpClient,
+			now: () => 1758000000000,
+		});
+
+		expect(order).toEqual(['networks 192.168.1.0/24 203.0.113.7', 'audio', 'listen']);
 	});
 
 	it('starts the audio on the configured device with the configured stream latency', async () => {
@@ -327,6 +363,7 @@ describe('startDaemon', () => {
 			httpServer: {
 				localAddress: () => '192.168.1.42',
 				respond: () => true,
+				setAllowedNetworks: () => {},
 				setControllersPath: () => {},
 				setFetchList: () => {},
 				setHandler: () => {},

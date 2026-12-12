@@ -5,6 +5,7 @@ import type { MakeHttpClient } from '../MediaServerTransports';
 import type { PairedController } from '../Pairing';
 import {
 	type ConfigStore,
+	DEFAULT_ALLOWED_NETWORKS,
 	DEFAULT_AUDIO_PORT,
 	DEFAULT_BIND_ADDRESS,
 	DEFAULT_CLOCK_PORT,
@@ -56,6 +57,7 @@ const noPortCheck: PortInUse = () => {
 };
 
 const CONFIG: PlayerConfig = {
+	allowedNetworks: DEFAULT_ALLOWED_NETWORKS,
 	audioDevice: 'default',
 	audioPort: DEFAULT_AUDIO_PORT,
 	bindAddress: DEFAULT_BIND_ADDRESS,
@@ -120,6 +122,7 @@ function harness(
 				httpServer: {
 					localAddress,
 					respond: () => true,
+					setAllowedNetworks: () => {},
 					setControllersPath: () => {},
 					setFetchList: () => {},
 					setHandler: () => {},

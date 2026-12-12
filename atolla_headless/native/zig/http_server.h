@@ -43,6 +43,8 @@ bool atolla_http_set_pairing_code_path(const unsigned char *path, size_t len);
 // `atolla pair --reset` stops working without the daemon restarting. False if the path is too long.
 bool atolla_http_set_controllers_path(const unsigned char *path, size_t len);
 
+bool atolla_http_set_allowed_networks(const unsigned char *bytes, size_t len);
+
 bool atolla_http_set_media(const unsigned char *path, size_t path_len, uint64_t capacity);
 
 bool atolla_http_set_fetch_list(const unsigned char *bytes, size_t len);

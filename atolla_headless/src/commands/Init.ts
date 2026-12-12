@@ -1,5 +1,6 @@
 import Strings from 'atolla_headless/src/Strings';
 import {
+	DEFAULT_ALLOWED_NETWORKS,
 	DEFAULT_AUDIO_DEVICE,
 	DEFAULT_AUDIO_PORT,
 	DEFAULT_BIND_ADDRESS,
@@ -28,6 +29,7 @@ export const CmdInit = {
 		}
 
 		const written = {
+			allowedNetworks: DEFAULT_ALLOWED_NETWORKS,
 			audioDevice: DEFAULT_AUDIO_DEVICE,
 			audioPort: DEFAULT_AUDIO_PORT,
 			bindAddress: DEFAULT_BIND_ADDRESS,

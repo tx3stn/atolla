@@ -24,6 +24,7 @@ import {
 	atollaHttpLocalAddress,
 	atollaHttpPortInUse,
 	atollaHttpRespond,
+	atollaHttpSetAllowedNetworks,
 	atollaHttpSetControllersPath,
 	atollaHttpSetFetchList,
 	atollaHttpSetHandler,
@@ -106,6 +107,7 @@ const makeHttpClient: MakeHttpClient = (baseUrl) => new HTTPClient(baseUrl);
 const httpServer: HttpServer = {
 	localAddress: atollaHttpLocalAddress,
 	respond: atollaHttpRespond,
+	setAllowedNetworks: (networks) => atollaHttpSetAllowedNetworks(JSON.stringify(networks)),
 	setControllersPath: atollaHttpSetControllersPath,
 	setFetchList: atollaHttpSetFetchList,
 	setHandler: atollaHttpSetHandler,

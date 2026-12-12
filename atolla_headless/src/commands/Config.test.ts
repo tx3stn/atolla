@@ -30,6 +30,7 @@ const noPortCheck: PortInUse = () => {
 };
 
 const CONFIG: PlayerConfig = {
+	allowedNetworks: ['192.168.1.0/24'],
 	audioDevice: 'default',
 	audioPort: 45991,
 	bindAddress: DEFAULT_BIND_ADDRESS,
@@ -85,6 +86,7 @@ function context(argv: Array<string>) {
 			httpServer: {
 				localAddress: () => '192.168.1.42',
 				respond: () => true,
+				setAllowedNetworks: () => {},
 				setControllersPath: () => {},
 				setFetchList: () => {},
 				setHandler: () => {},

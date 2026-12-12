@@ -6,6 +6,14 @@ import { ensureDirectory } from './EnsureDirectory';
 
 export const CONFIG_SCHEMA_URL =
 	'https://raw.githubusercontent.com/tx3stn/atolla/refs/heads/main/atolla_headless/schema.json';
+export const DEFAULT_ALLOWED_NETWORKS: ReadonlyArray<string> = [
+	'127.0.0.0/8',
+	'10.0.0.0/8',
+	'172.16.0.0/12',
+	'192.168.0.0/16',
+	'169.254.0.0/16',
+	'100.64.0.0/10',
+];
 export const DEFAULT_AUDIO_DEVICE = 'default';
 
 // Decodes and keeps time without an output device, for hardware that has none.
@@ -19,8 +27,13 @@ export const DEFAULT_LOG_LEVEL: LogLevel = 'info';
 export const DEFAULT_MEDIA_CACHE_GB = 3;
 export const DEFAULT_PORT = 45889;
 export const DEFAULT_STREAM_LATENCY_MS = 200;
+export const MAX_ALLOWED_NETWORKS = 64;
+
+const NETWORK_PATTERN =
+	/^((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\/(3[0-2]|[12]?\d))?$/;
 
 export interface PlayerConfig {
+	allowedNetworks: ReadonlyArray<string>;
 	audioDevice: string;
 	audioPort: number;
 	bindAddress: string;
@@ -144,6 +157,14 @@ function isMediaCacheGb(value: unknown): value is number {
 	return typeof value === 'number' && Number.isFinite(value) && value > 0;
 }
 
+function isNetworkList(value: unknown): value is Array<string> {
+	return (
+		Array.isArray(value) &&
+		value.length <= MAX_ALLOWED_NETWORKS &&
+		value.every((entry) => typeof entry === 'string' && NETWORK_PATTERN.test(entry))
+	);
+}
+
 function isPort(value: unknown): value is number {
 	return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 65535;
 }
@@ -163,6 +184,7 @@ function parse(raw: string, path: string): PlayerConfig {
 	}
 
 	const value = parsed as {
+		allowedNetworks?: unknown;
 		audioDevice?: unknown;
 		audioPort?: unknown;
 		bindAddress?: unknown;
@@ -177,6 +199,9 @@ function parse(raw: string, path: string): PlayerConfig {
 	};
 
 	return {
+		allowedNetworks: isNetworkList(value.allowedNetworks)
+			? value.allowedNetworks
+			: DEFAULT_ALLOWED_NETWORKS,
 		audioDevice:
 			typeof value.audioDevice === 'string' && value.audioDevice !== ''
 				? value.audioDevice

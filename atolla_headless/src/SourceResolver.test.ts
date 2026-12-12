@@ -8,6 +8,7 @@ import type { QueueOwner } from './QueueOwner';
 import { isMediaTrackId, makeSourceResolver, resolveLocalSource } from './SourceResolver';
 
 const CONFIG: PlayerConfig = {
+	allowedNetworks: ['127.0.0.0/8'],
 	audioDevice: 'none',
 	audioPort: 45891,
 	bindAddress: '127.0.0.1',

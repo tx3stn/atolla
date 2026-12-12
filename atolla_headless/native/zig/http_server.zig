@@ -65,6 +65,8 @@ const connections_per_peer = 8;
 
 const connections_total = credentials.max_controllers * phone_connections + connections_per_peer;
 
+const max_refused_outside = 32;
+
 pub const Options = struct {
     max_connections: usize = connections_total,
     max_connections_per_peer: usize = connections_per_peer,
@@ -88,6 +90,7 @@ pub const Server = struct {
     listener: net.Server,
     options: Options,
     pair_gate: pair.Gate,
+    refused_outside: admission.Refused(max_refused_outside),
     replay_guard: replay_guard.ReplayGuard,
     running: std.atomic.Value(bool),
 
@@ -108,6 +111,7 @@ pub const Server = struct {
             }),
             .options = options,
             .pair_gate = .{},
+            .refused_outside = .{},
             .replay_guard = .init(boot),
             .running = .init(true),
         };
@@ -135,6 +139,11 @@ pub const Server = struct {
             if (!self.running.load(.acquire)) {
                 stream.close(self.io);
                 return;
+            }
+
+            if (!admission.admits(stream.socket.address)) {
+                self.refuseOutside(stream);
+                continue;
             }
 
             const peer = admission.peerOf(stream.socket.address);
@@ -246,6 +255,19 @@ pub const Server = struct {
         defer self.connections_mutex.unlock(self.io);
 
         return self.connections.len;
+    }
+
+    fn refuseOutside(self: *Server, stream: net.Stream) void {
+        var address_buffer: [64]u8 = undefined;
+        const address = std.mem.print(&address_buffer, "{f}", .{stream.socket.address}) catch "unknown";
+        const where = log.fields(.{ .address = address });
+
+        switch (self.refused_outside.refuse(admission.peerOf(stream.socket.address))) {
+            .first => log.warn(log_name, "refused a connection from outside allowedNetworks {f}", .{where}),
+            .repeat => log.debug(log_name, "refused a connection from outside allowedNetworks {f}", .{where}),
+        }
+
+        stream.close(self.io);
     }
 
     fn reject(self: *Server, stream: net.Stream) void {
@@ -911,6 +933,10 @@ export fn atolla_http_set_controllers_path(bytes: [*]const u8, len: usize) bool 
     return true;
 }
 
+export fn atolla_http_set_allowed_networks(bytes: [*]const u8, len: usize) bool {
+    return admission.setAllowedNetworks(bytes[0..len]);
+}
+
 export fn atolla_http_set_media(path: [*]const u8, path_len: usize, capacity: u64) bool {
     const io = std.Io.Threaded.global_single_threaded.io();
 
@@ -1571,6 +1597,24 @@ test "http_server: refuses a connection beyond its address's share, and takes it
     first.close();
 
     try testing.expectEqual(404, try getOnceServed(server.port()));
+}
+
+test "http_server: closes a connection from outside allowedNetworks before reading it" {
+    try testing.expect(admission.setAllowedNetworks("[\"10.0.0.0/8\"]"));
+    defer _ = admission.setAllowedNetworks("[\"127.0.0.0/8\"]");
+
+    var server: Server = undefined;
+    try testServer(&server, test_options);
+    defer server.deinit();
+
+    var harness = try Harness.start(&server);
+    defer harness.stop();
+
+    const connection = try Connection.open(server.port());
+    defer connection.close();
+
+    try testing.expectError(error.EndOfStream, connection.status());
+    try testing.expectEqual(1, server.refused_outside.len);
 }
 
 fn getOnceServed(port: u16) !u16 {

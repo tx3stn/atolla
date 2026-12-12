@@ -5,6 +5,7 @@ import Strings from 'atolla_headless/src/Strings';
 import type { MakeHttpClient } from '../MediaServerTransports';
 import {
 	type ConfigStore,
+	DEFAULT_ALLOWED_NETWORKS,
 	DEFAULT_AUDIO_PORT,
 	DEFAULT_BIND_ADDRESS,
 	DEFAULT_CLOCK_PORT,
@@ -37,6 +38,7 @@ const noUpdate: Updater = {
 };
 
 const CONFIG: PlayerConfig = {
+	allowedNetworks: DEFAULT_ALLOWED_NETWORKS,
 	audioDevice: 'default',
 	audioPort: DEFAULT_AUDIO_PORT,
 	bindAddress: DEFAULT_BIND_ADDRESS,
@@ -96,6 +98,7 @@ function context(
 		httpServer: {
 			localAddress,
 			respond: () => true,
+			setAllowedNetworks: () => {},
 			setControllersPath: () => {},
 			setFetchList: () => {},
 			setHandler: () => {},

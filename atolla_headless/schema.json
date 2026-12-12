@@ -8,6 +8,23 @@
 			"description": "Link to this schema. Editors that support JSON schema use it to validate the file and describe each field.",
 			"type": "string"
 		},
+		"allowedNetworks": {
+			"default": [
+				"127.0.0.0/8",
+				"10.0.0.0/8",
+				"172.16.0.0/12",
+				"192.168.0.0/16",
+				"169.254.0.0/16",
+				"100.64.0.0/10"
+			],
+			"description": "IPv4 networks or single addresses that may connect to the control server and the audio stream. The player closes a connection from any other address before reading from it. The clock port isn't covered. The default is loopback, the private and link-local ranges, and 100.64.0.0/10, which Tailscale uses. Your list replaces the default, so it can narrow access as well as widen it. If any entry isn't a valid IPv4 address or network, the player ignores the whole list and uses the default.",
+			"items": {
+				"pattern": "^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])(\\/(3[0-2]|[12]?[0-9]))?$",
+				"type": "string"
+			},
+			"maxItems": 64,
+			"type": "array"
+		},
 		"audioDevice": {
 			"default": "default",
 			"description": "Audio output to play through. `default` lets the system choose and `none` plays nothing while still keeping in sync. Use `atolla outputs` to list the available options.",

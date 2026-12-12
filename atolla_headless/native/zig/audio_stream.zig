@@ -633,6 +633,7 @@ pub const Listener = struct {
     waiting: [max_waiting]Waiting = undefined,
     waiting_len: usize = 0,
     refused: admission.Refused(max_refused) = .{},
+    refused_outside: admission.Refused(max_refused) = .{},
 
     pub fn init(
         self: *Listener,
@@ -797,6 +798,19 @@ pub const Listener = struct {
         stream.close(self.io);
     }
 
+    fn refuseOutside(self: *Listener, stream: net.Stream) void {
+        var host_buffer: [64]u8 = undefined;
+        const host = hostOf(&host_buffer, stream.socket.address) catch "an unknown address";
+        const where = log.fields(.{ .host = host });
+
+        switch (self.refused_outside.refuse(admission.peerOf(stream.socket.address))) {
+            .first => log.warn("audio", "refused a member from outside allowedNetworks {f}", .{where}),
+            .repeat => log.debug("audio", "refused a member from outside allowedNetworks {f}", .{where}),
+        }
+
+        stream.close(self.io);
+    }
+
     fn run(self: *Listener) void {
         defer for (self.waiting[0..self.waiting_len]) |waiting| waiting.stream.close(self.io);
 
@@ -822,6 +836,11 @@ pub const Listener = struct {
                 error.ConnectionAborted, error.ProtocolFailure, error.BlockedByFirewall => continue,
                 else => return,
             };
+
+            if (!admission.admits(stream.socket.address)) {
+                self.refuseOutside(stream);
+                continue;
+            }
 
             self.wait(stream, now_ms);
         }
@@ -2602,6 +2621,29 @@ test "audio_stream: a source refuses a member that presents another key" {
     var chunk_buffer: [16]u8 = undefined;
 
     try testing.expectEqual(audio_wire.Kind.hello, std.meta.activeTag(try audio_wire.read(&reader.interface, &chunk_buffer)));
+    try testing.expectError(error.EndOfStream, audio_wire.read(&reader.interface, &chunk_buffer));
+    try testing.expectEqual(0, listener.memberCount());
+}
+
+test "audio_stream: a source closes a member from outside allowedNetworks before greeting it" {
+    try testing.expect(admission.setAllowedNetworks("[\"10.0.0.0/8\"]"));
+    defer _ = admission.setAllowedNetworks("[\"127.0.0.0/8\"]");
+
+    const loopback: net.IpAddress = .{ .ip4 = .loopback(0) };
+    var key: stream_key.StreamKey = .{ .key = test_key };
+    var listener: Listener = undefined;
+
+    try listener.init(&loopback, 45890, 100 * std.time.ns_per_ms, &key, key_timeout_ms);
+    defer listener.deinit();
+
+    const target: net.IpAddress = .{ .ip4 = .loopback(listener.port()) };
+    const stream = try target.connect(io_context(), .{ .mode = .stream });
+    defer stream.close(io_context());
+
+    var read_buffer: [64]u8 = undefined;
+    var reader: socket_reader.Reader = .init(stream.socket.handle, &read_buffer, 5000);
+    var chunk_buffer: [16]u8 = undefined;
+
     try testing.expectError(error.EndOfStream, audio_wire.read(&reader.interface, &chunk_buffer));
     try testing.expectEqual(0, listener.memberCount());
 }

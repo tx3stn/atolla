@@ -16,6 +16,7 @@ export type RequestHandler = (
 export interface HttpServer {
 	localAddress: () => string;
 	respond: (requestId: number, status: number, body: string) => boolean;
+	setAllowedNetworks: (networks: ReadonlyArray<string>) => void;
 	setControllersPath: (path: string) => void;
 	setFetchList: (list: string) => void;
 	setHandler: (handler: RequestHandler) => void;

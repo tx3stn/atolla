@@ -37,6 +37,7 @@ export const CmdConfig = {
 		}
 
 		const updated = {
+			allowedNetworks: current.allowedNetworks,
 			audioDevice: audioDevice ?? current.audioDevice,
 			audioPort: current.audioPort,
 			bindAddress: current.bindAddress,
