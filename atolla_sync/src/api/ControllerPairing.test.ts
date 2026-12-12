@@ -118,12 +118,12 @@ describe('pairController', () => {
 	});
 
 	it('passes on a player that refuses to start, without confirming', async () => {
-		const locked: Problem = { code: 'pairing_locked', status: 423, title: 'pairing locked' };
-		const { client, crypto, sent } = harness(answer(423, locked));
+		const closed: Problem = { code: 'pairing_closed', status: 423, title: 'pairing closed' };
+		const { client, crypto, sent } = harness(answer(423, closed));
 
 		expect(await pairController(client, crypto, PAIRING)).toEqual({
 			kind: 'refused',
-			problem: locked,
+			problem: closed,
 		});
 		expect(sent).toHaveLength(1);
 	});

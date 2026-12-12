@@ -248,6 +248,15 @@ describe('CmdRun', () => {
 		expect(lines.some((line) => /fieldControllers\s+0$/.test(line))).toBe(true);
 	});
 
+	it('makes no pairing code, so pairing stays closed until atolla pair', async () => {
+		const ran = context(() => CONFIG);
+
+		void CmdRun.run(ran);
+		await flush();
+
+		expect(ran.files.existsSync(`${CONFIG.dataDir}/pairing/code`)).toBe(false);
+	});
+
 	it('colours the log lines when the terminal has colour', async () => {
 		const lines: Array<string> = [];
 

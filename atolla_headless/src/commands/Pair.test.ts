@@ -197,13 +197,20 @@ describe('CmdPair', () => {
 		expect(urlFrom(lines)).toBe('http://10.0.0.7:45889');
 	});
 
-	it('prints the same code on a second invocation', async () => {
+	it('prints a new code on every invocation', async () => {
 		const pair = harness();
 
 		const first = codeFrom((await pair.run()).lines);
 		const second = codeFrom((await pair.run()).lines);
 
-		expect(second).toBe(first);
+		expect(second).not.toBe(first);
+	});
+
+	it('says when the code expires, under the code', async () => {
+		const { lines } = await harness().run();
+
+		const code = lines.findIndex((line) => line.startsWith('code: '));
+		expect(lines[code + 1]).toBe(Strings.pairingExpires());
 	});
 
 	it('writes the code under the configured pairing directory', async () => {
@@ -214,22 +221,14 @@ describe('CmdPair', () => {
 		expect([...pair.stored.keys()]).toContain(`${DEFAULT_DATA_DIR}/pairing/code`);
 	});
 
-	it('rotates the code with --reset', async () => {
+	it('makes a new code with --reset', async () => {
 		const pair = harness();
 
 		const before = codeFrom((await pair.run()).lines);
 		const after = codeFrom((await pair.run(['--reset'])).lines);
 
+		expect(after).toMatch(/^\d{4} \d{4}$/);
 		expect(after).not.toBe(before);
-	});
-
-	it('keeps the rotated code for later invocations', async () => {
-		const pair = harness();
-
-		await pair.run();
-		const reset = codeFrom((await pair.run(['--reset'])).lines);
-
-		expect(codeFrom((await pair.run()).lines)).toBe(reset);
 	});
 
 	it('forgets paired controllers with --reset', async () => {
@@ -283,6 +282,17 @@ describe('CmdPair', () => {
 		expect(JSON.parse(pair.stored.get(CONTROLLERS_PATH) ?? 'null')).toEqual([TABLET]);
 		expect(lines[lines.length - 1]).toContain(TABLET.controllerId);
 		expect(lines.join('\n')).not.toContain(PHONE.controllerId);
+	});
+
+	it('opens no pairing when it forgets a controller', async () => {
+		const pair = harness();
+		pair.stored.set(CONTROLLERS_PATH, JSON.stringify([PHONE, TABLET]));
+
+		const { lines } = await pair.run(['--forget', PHONE.controllerId]);
+
+		expect(codeFrom(lines)).toBeUndefined();
+		expect(urlFrom(lines)).toBeUndefined();
+		expect(pair.stored.has(`${DEFAULT_DATA_DIR}/pairing/code`)).toBe(false);
 	});
 
 	it('refuses to forget an id no controller paired under, and changes nothing', async () => {

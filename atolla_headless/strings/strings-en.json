@@ -170,13 +170,16 @@
 		"defaultMessage": "list the audio outputs available"
 	},
 	"pair_help_long": {
-		"defaultMessage": "pair this player with your device\n\nthe pair command returns the pairing code for you to enter inside the atolla app"
+		"defaultMessage": "pair this player with your device\n\nthe pair command makes a new pairing code for you to enter inside the atolla app"
 	},
 	"pair_help_short": {
 		"defaultMessage": "pair this player with your device"
 	},
 	"pairing_controllers": {
 		"defaultMessage": "paired controllers:"
+	},
+	"pairing_expires": {
+		"defaultMessage": "this code expires in 5 minutes"
 	},
 	"pairing_forgot": {
 		"defaultMessage": "forgot {name%s}, pair again to use",

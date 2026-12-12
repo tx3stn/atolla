@@ -23,7 +23,7 @@ describe('atolla pair', () => {
 	}
 
 	function storedCode(): string {
-		return readFileSync(join(dataDir, 'pairing', 'code'), 'utf8');
+		return JSON.parse(readFileSync(join(dataDir, 'pairing', 'code'), 'utf8')).code;
 	}
 
 	beforeEach(() => {
@@ -66,20 +66,19 @@ describe('atolla pair', () => {
 		expect(urlFrom(cli.pair().stdout)).toBe('http://127.0.0.1:45993');
 	});
 
-	it('returns the same code when asked again', () => {
+	it('makes a new code each time', () => {
 		const first = pairingCode(cli.pair().stdout);
 
-		expect(pairingCode(cli.pair().stdout)).toBe(first);
+		expect(pairingCode(cli.pair().stdout)).not.toBe(first);
 	});
 
-	it('rotates the code with --reset', () => {
+	it('makes a new code with --reset', () => {
 		const before = pairingCode(cli.pair().stdout);
 
 		const result = cli.pair('--reset');
 
 		expect(result.code).toBe(0);
 		expect(pairingCode(result.stdout)).not.toBe(before);
-		expect(pairingCode(cli.pair().stdout)).toBe(pairingCode(result.stdout));
 	});
 
 	it('rotates again when the pairing directory already exists', () => {

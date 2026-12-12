@@ -4,8 +4,9 @@ import { makeFileKeyValueStore } from '../FileKeyValueStore';
 import {
 	forgetController,
 	formatCode,
-	loadPairing,
+	openPairing,
 	type PairedController,
+	readControllers,
 	resetPairing,
 } from '../Pairing';
 import { pairingDir } from '../PlayerConfig';
@@ -45,16 +46,6 @@ export const CmdPair = {
 			throw CLI_ERROR.withDetail(Strings.errorPairingUnreadable());
 		};
 
-		const pairing = await (reset
-			? resetPairing(pairingStore, randomBytes)
-			: loadPairing(pairingStore, randomBytes)
-		).catch(unreadable);
-
-		if (reset) {
-			terminal.write(terminal.warning(Strings.pairingReset()));
-			terminal.write('');
-		}
-
 		if (forget) {
 			const forgotten = await forgetController(pairingStore, forget).catch(unreadable);
 			if (forgotten === undefined) {
@@ -62,6 +53,18 @@ export const CmdPair = {
 			}
 
 			terminal.write(terminal.warning(Strings.pairingForgot(forgotten.controllerName)));
+			writeControllers(terminal, await readControllers(pairingStore));
+
+			return 0;
+		}
+
+		const code = await (reset
+			? resetPairing(pairingStore, randomBytes)
+			: openPairing(pairingStore, randomBytes)
+		).catch(unreadable);
+
+		if (reset) {
+			terminal.write(terminal.warning(Strings.pairingReset()));
 			terminal.write('');
 		}
 
@@ -69,12 +72,10 @@ export const CmdPair = {
 		terminal.write(
 			` url: ${controlUrl(current.bindAddress, current.port, httpServer.localAddress)}`,
 		);
-		terminal.write(`code: ${formatCode(pairing.code)}`);
+		terminal.write(`code: ${formatCode(code)}`);
+		terminal.write(terminal.dim(Strings.pairingExpires()));
 
-		const controllers = forget
-			? pairing.controllers.filter((held) => held.controllerId !== forget)
-			: pairing.controllers;
-		writeControllers(terminal, controllers);
+		writeControllers(terminal, await readControllers(pairingStore));
 
 		return 0;
 	},

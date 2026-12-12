@@ -666,7 +666,7 @@ pub const Server = struct {
 
     fn servePair(self: *Server, request: *std.http.Server.Request, key: rate_limit.Key, body: []const u8) !u16 {
         const held = self.pair_gate.acquire(self.io);
-        const started = pair.start(held, nowMs(self.io), key, body);
+        const started = pair.start(held, nowMs(self.io), wallMs(self.io), key, body);
         held.release();
 
         const share = switch (started) {
@@ -775,6 +775,10 @@ pub const Server = struct {
 
 fn nowMs(io: std.Io) i64 {
     return @intCast(@divTrunc(std.Io.Clock.boot.now(io).nanoseconds, std.time.ns_per_ms));
+}
+
+fn wallMs(io: std.Io) i64 {
+    return @intCast(@divTrunc(std.Io.Clock.real.now(io).nanoseconds, std.time.ns_per_ms));
 }
 
 fn refuseStale(
@@ -1189,7 +1193,11 @@ fn hexMember(comptime Bytes: type, json: []const u8, name: []const u8) !Bytes {
 }
 
 fn provisionPairing(tmp: *testing.TmpDir, buffer: []u8) !void {
-    try tmp.dir.writeFile(testing.io, .{ .sub_path = "code", .data = pairing_code });
+    var contents: [128]u8 = undefined;
+    try tmp.dir.writeFile(testing.io, .{
+        .sub_path = "code",
+        .data = try std.mem.print(&contents, "{{\"code\":\"{s}\",\"createdAt\":{d}}}", .{ pairing_code, wallMs(testIo()) }),
+    });
 
     const path = try std.mem.print(buffer, ".zig-cache/tmp/{s}/code", .{tmp.sub_path});
     try testing.expect(atolla_http_set_pairing_code_path(path.ptr, path.len));
@@ -1197,7 +1205,7 @@ fn provisionPairing(tmp: *testing.TmpDir, buffer: []u8) !void {
 }
 
 fn unprovisionPairing() void {
-    pair.setCodePath("/nonexistent/atolla/pairing") catch unreachable;
+    pair.setCodePath("/nonexistent/atolla/pairing/code") catch unreachable;
     hello.set("{}") catch unreachable;
 }
 
@@ -2381,7 +2389,7 @@ test "http_server: still answers discovery and pairing without a credential" {
 
     var request: [request_bytes]u8 = undefined;
     try pair_request.send(unsignedRequest(&request, "POST", "/pair", valid_pair_body));
-    try testing.expectEqual(401, try pair_request.status());
+    try testing.expectEqual(423, try pair_request.status());
 }
 
 test "http_server: refuses a version it does not speak, before reading the body" {
@@ -2631,7 +2639,7 @@ test "http_server: an unprovisioned daemon refuses to pair rather than crossing"
     try testServer(&server, .{ .handler = stub.handler(), .head_timeout_ms = 1_000 });
     defer server.deinit();
 
-    try pair.setCodePath("/nonexistent/atolla/pairing");
+    try pair.setCodePath("/nonexistent/atolla/pairing/code");
 
     var harness = try Harness.start(&server);
     defer harness.stop();
@@ -2644,7 +2652,7 @@ test "http_server: an unprovisioned daemon refuses to pair rather than crossing"
         .{ valid_pair_body.len, valid_pair_body },
     ));
 
-    try testing.expectEqual(401, try connection.status());
+    try testing.expectEqual(423, try connection.status());
     try testing.expectEqual(0, stub.seen_len);
 }
 

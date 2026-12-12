@@ -45,9 +45,10 @@ export interface paths {
          *     with its own. Neither share gives away the code. Send `POST /pair/confirm` from the same
          *     address within 60 seconds.
          *
-         *     Every start counts as a failed attempt until a confirm succeeds. After three failures, an
-         *     address has to wait (`429`). After ten from any address, pairing locks (`423`) until the
-         *     player restarts.
+         *     Pairing is open for 5 minutes after `atolla pair` makes a code. At other times the player
+         *     answers `423`. Every start counts as a failed attempt until a confirm succeeds. After three
+         *     failures, an address has to wait (`429`). After ten from any address, the code is void and
+         *     the player answers `423` until `atolla pair` makes a new one.
          *
          *     Bodies are capped at 4 KiB and must declare a `Content-Length`.
          */
@@ -376,7 +377,7 @@ export interface components {
              * @example invalid_pairing_code
              * @enum {string}
              */
-            code: "body_too_large" | "busy" | "expectation_failed" | "handler_timeout" | "headers_too_large" | "incomplete_body" | "insufficient_storage" | "internal" | "invalid_pairing_code" | "invalid_token" | "length_required" | "malformed_body" | "media_server_id_mismatch" | "media_server_user_mismatch" | "method_not_allowed" | "not_found" | "not_implemented" | "not_in_window" | "pairing_locked" | "pairing_unknown" | "player_taken" | "replayed_request" | "stale_request" | "too_many_attempts" | "unavailable" | "unsupported_api_version";
+            code: "body_too_large" | "busy" | "expectation_failed" | "handler_timeout" | "headers_too_large" | "incomplete_body" | "insufficient_storage" | "internal" | "invalid_pairing_code" | "invalid_token" | "length_required" | "malformed_body" | "media_server_id_mismatch" | "media_server_user_mismatch" | "method_not_allowed" | "not_found" | "not_implemented" | "not_in_window" | "pairing_closed" | "pairing_unknown" | "player_taken" | "replayed_request" | "stale_request" | "too_many_attempts" | "unavailable" | "unsupported_api_version";
             /**
              * @description `player_taken` only. The name of the controller driving the player.
              * @example pixel 9
@@ -1348,10 +1349,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /**
-         * @description The code doesn't match, or the daemon has no code set up. Both get the same answer on
-         *     purpose.
-         */
+        /** @description The code doesn't match. */
         InvalidPairingCode: {
             headers: {
                 [name: string]: unknown;
@@ -1373,10 +1371,11 @@ export interface components {
             };
         };
         /**
-         * @description Ten pairing attempts have failed since the last success, so the player won't pair until it
-         *     restarts. Controllers that are already paired keep working.
+         * @description No pairing code is live: none was made, the last one is more than 5 minutes old, or ten
+         *     failed attempts voided it. Run `atolla pair` on the player for a new code. Controllers that
+         *     are already paired keep working.
          */
-        PairingLocked: {
+        PairingClosed: {
             headers: {
                 [name: string]: unknown;
             };
@@ -1682,7 +1681,7 @@ export type ResponseMediaCacheFull = components['responses']['MediaCacheFull'];
 export type ResponseMediaWriteFailed = components['responses']['MediaWriteFailed'];
 export type ResponseInvalidPairingCode = components['responses']['InvalidPairingCode'];
 export type ResponsePairingUnknown = components['responses']['PairingUnknown'];
-export type ResponsePairingLocked = components['responses']['PairingLocked'];
+export type ResponsePairingClosed = components['responses']['PairingClosed'];
 export type ResponsePairFailed = components['responses']['PairFailed'];
 export type ResponseInvalidToken = components['responses']['InvalidToken'];
 export type ResponseNotFound = components['responses']['NotFound'];
@@ -1786,11 +1785,10 @@ export interface operations {
                 };
             };
             400: components["responses"]["PairBadRequest"];
-            401: components["responses"]["InvalidPairingCode"];
             411: components["responses"]["LengthRequired"];
             413: components["responses"]["BodyTooLarge"];
             417: components["responses"]["ExpectationFailed"];
-            423: components["responses"]["PairingLocked"];
+            423: components["responses"]["PairingClosed"];
             429: components["responses"]["TooManyAttempts"];
             500: components["responses"]["PairFailed"];
             503: components["responses"]["Unavailable"];

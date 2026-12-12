@@ -4,6 +4,7 @@ const std = @import("std");
 const wire_crypto = @import("wire_crypto");
 const credentials = @import("credentials.zig");
 const hello = @import("hello.zig");
+const log = @import("log.zig");
 const problem = @import("problem.zig");
 const rate_limit = @import("rate_limit.zig");
 
@@ -12,8 +13,13 @@ pub const max_body_bytes = 4 * 1024;
 const max_id_bytes = credentials.max_controller_id_bytes;
 const max_name_bytes = credentials.max_controller_name_bytes;
 
-const pending_capacity = rate_limit.lockout_failures;
+const code_lifetime_ms: i64 = 5 * std.time.ms_per_min;
+const wrong_guess_limit = 10;
+
+const pending_capacity = wrong_guess_limit;
 const pending_lifetime_ms: i64 = 60_000;
+
+const log_name = "pair";
 
 pub const Controller = struct {
     id_buffer: [max_id_bytes]u8,
@@ -70,7 +76,22 @@ const Pending = struct {
     session_id: wire_crypto.SessionId,
 };
 
+const Guesses = struct {
+    code: ?credentials.StoredCode = null,
+    count: u32 = 0,
+
+    fn spent(self: *Guesses, code: credentials.StoredCode) bool {
+        if (self.code == null or !std.meta.eql(self.code.?, code)) {
+            self.code = code;
+            self.count = 0;
+        }
+
+        return self.count >= wrong_guess_limit;
+    }
+};
+
 pub const Gate = struct {
+    guesses: Guesses = .{},
     limiter: rate_limit.Limiter = .empty,
     mutex: std.Io.Mutex = .init,
     pending: [pending_capacity]?Pending = @splat(null),
@@ -134,6 +155,23 @@ pub fn setCodePath(path: []const u8) SetPathError!void {
     code_path_len = path.len;
 }
 
+fn liveCode(io: std.Io, wall_ms: i64) ?credentials.StoredCode {
+    const stored = credentials.readCode(io, code_path[0..code_path_len]) orelse return null;
+    const age_ms = wall_ms -| stored.created_at_ms;
+
+    if (age_ms < 0 or age_ms >= code_lifetime_ms) return null;
+
+    return stored;
+}
+
+fn voidCode(io: std.Io) void {
+    log.warn(log_name, "voided the pairing code after too many wrong guesses {f}", .{log.fields(.{ .guesses = wrong_guess_limit })});
+
+    std.Io.Dir.cwd().deleteFile(io, code_path[0..code_path_len]) catch |err| {
+        log.err(log_name, "could not delete the voided pairing code {f}", .{log.fields(.{ .err = @errorName(err) })});
+    };
+}
+
 pub fn confirm(held: Gate.Held, now_ms: i64, key: rate_limit.Key, body: []const u8) Confirmed {
     var scratch: [max_body_bytes]u8 = undefined;
     const request = parseConfirm(&scratch, body) catch return .{ .problem = problem.malformed_body };
@@ -149,6 +187,7 @@ pub fn confirm(held: Gate.Held, now_ms: i64, key: rate_limit.Key, body: []const 
     }
 
     held.gate.limiter.record(now_ms, key, .success);
+    held.gate.guesses.count = 0;
 
     return .{ .paired = .{
         .confirmation = entry.keys.responder_confirmation,
@@ -157,32 +196,35 @@ pub fn confirm(held: Gate.Held, now_ms: i64, key: rate_limit.Key, body: []const 
     } };
 }
 
-pub fn start(held: Gate.Held, now_ms: i64, key: rate_limit.Key, body: []const u8) Started {
+pub fn start(held: Gate.Held, now_ms: i64, wall_ms: i64, key: rate_limit.Key, body: []const u8) Started {
     const limiter = &held.gate.limiter;
 
     switch (limiter.check(now_ms, key)) {
         .allow => {},
         .deny_seconds => |seconds| return .{ .problem = problem.tooManyAttempts(seconds) },
-        .locked => return .{ .problem = problem.pairing_locked },
     }
 
     var scratch: [max_body_bytes]u8 = undefined;
     const request = parseStart(&scratch, body) catch {
-        limiter.record(now_ms, key, .{ .failure = .key });
+        limiter.record(now_ms, key, .failure);
         return .{ .problem = problem.malformed_body };
     };
 
-    limiter.record(now_ms, key, .{ .failure = .key_and_lockout });
+    limiter.record(now_ms, key, .failure);
 
-    const code = credentials.read(held.io, code_path[0..code_path_len]) orelse
-        return .{ .problem = problem.invalid_pairing_code };
+    const stored = liveCode(held.io, wall_ms) orelse return .{ .problem = problem.pairing_closed };
+    if (held.gate.guesses.spent(stored)) {
+        voidCode(held.io);
+        return .{ .problem = problem.pairing_closed };
+    }
+    held.gate.guesses.count += 1;
 
     var hello_scratch: [hello.max_body_bytes]u8 = undefined;
     const player_id = hello.playerId(&hello_scratch) orelse return .{ .problem = problem.unavailable };
 
     const secret = wire_crypto.randomPairingSecret(held.io) catch return .{ .problem = problem.internal };
     const identities = [_][]const u8{ request.controller_id, request.controller_name, player_id };
-    const share = wire_crypto.pairingShare(secret, &code, &identities, &request.session_id) catch
+    const share = wire_crypto.pairingShare(secret, &stored.code, &identities, &request.session_id) catch
         return .{ .problem = problem.internal };
     const keys = wire_crypto.responderKeys(secret, &request.session_id, request.share, share) catch
         return .{ .problem = problem.malformed_body };
@@ -354,11 +396,28 @@ const unprovisioned = "/nonexistent/atolla/pairing/code";
 const caller: rate_limit.Key = 0x0a00_0001;
 const stranger: rate_limit.Key = 0x0a00_0002;
 
+const made_at: i64 = 1765567200000;
+
 fn provision(tmp: *testing.TmpDir, buffer: []u8, code: []const u8) !void {
-    try tmp.dir.writeFile(testing.io, .{ .sub_path = "code", .data = code });
+    try provisionMadeAt(tmp, buffer, code, made_at);
+}
+
+fn provisionMadeAt(tmp: *testing.TmpDir, buffer: []u8, code: []const u8, created_at_ms: i64) !void {
+    var contents: [128]u8 = undefined;
+    try writeCodeFile(tmp, try std.mem.print(&contents, "{{\"code\":\"{s}\",\"createdAt\":{d}}}", .{ code, created_at_ms }));
 
     try setCodePath(try std.mem.print(buffer, ".zig-cache/tmp/{s}/code", .{tmp.sub_path}));
     try hello.set(example.hello_body);
+}
+
+fn writeCodeFile(tmp: *testing.TmpDir, contents: []const u8) !void {
+    try tmp.dir.writeFile(testing.io, .{ .sub_path = "code", .data = contents });
+}
+
+fn codeFileExists(tmp: *testing.TmpDir) bool {
+    _ = tmp.dir.statFile(testing.io, "code", .{}) catch return false;
+
+    return true;
 }
 
 fn unprovision() void {
@@ -368,7 +427,7 @@ fn unprovision() void {
 
 fn startShare(held: Gate.Held, now_ms: i64, key: rate_limit.Key, attempt: Attempt) !wire_crypto.Share {
     var buffer: [max_body_bytes]u8 = undefined;
-    const started = start(held, now_ms, key, try attempt.startBody(&buffer));
+    const started = start(held, now_ms, made_at, key, try attempt.startBody(&buffer));
 
     if (started != .share) return error.TestUnexpectedResult;
 
@@ -580,12 +639,99 @@ test "pair: the controller and the player derive the same token from the same co
     try testing.expectEqualStrings(example.controller_name, confirmed.paired.controller.name());
 }
 
-test "pair: accepts a code file written with spaces in it" {
+test "pair: pairs several controllers with one code" {
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
 
     var path: [std.Io.Dir.max_path_bytes]u8 = undefined;
-    try provision(&tmp, &path, "1952 4002\n");
+    try provision(&tmp, &path, example.code);
+    defer unprovision();
+
+    var gate: Gate = .{};
+    const held = gate.acquire(testing.io);
+    defer held.release();
+
+    const phone = try Attempt.begin(example.code, @splat(0x01));
+    const phone_share = try startShare(held, 0, caller, phone);
+    try testing.expect(try confirmWith(held, 0, caller, phone, phone_share) == .paired);
+
+    const tablet = try Attempt.begin(example.code, @splat(0x02));
+    const tablet_share = try startShare(held, 0, stranger, tablet);
+    try testing.expect(try confirmWith(held, 0, stranger, tablet, tablet_share) == .paired);
+}
+
+test "pair: pairs with a code just under five minutes old" {
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+
+    var path: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    try provision(&tmp, &path, example.code);
+    defer unprovision();
+
+    var gate: Gate = .{};
+    const held = gate.acquire(testing.io);
+    defer held.release();
+
+    try testing.expect(start(held, 0, made_at + 5 * std.time.ms_per_min - 1, caller, minimal_start) == .share);
+}
+
+test "pair: is closed once the code is five minutes old" {
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+
+    var path: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    try provision(&tmp, &path, example.code);
+    defer unprovision();
+
+    var gate: Gate = .{};
+    const held = gate.acquire(testing.io);
+    defer held.release();
+
+    const closed = start(held, 0, made_at + 5 * std.time.ms_per_min, caller, minimal_start);
+
+    try testing.expectEqualStrings("pairing_closed", closed.problem.code);
+    try testing.expectEqual(423, closed.problem.status);
+}
+
+test "pair: is closed when the code was made later than the clock says it is now" {
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+
+    var path: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    try provision(&tmp, &path, example.code);
+    defer unprovision();
+
+    var gate: Gate = .{};
+    const held = gate.acquire(testing.io);
+    defer held.release();
+
+    try testing.expectEqualStrings("pairing_closed", start(held, 0, made_at - 1, caller, minimal_start).problem.code);
+}
+
+test "pair: is closed for a code made at the furthest time a file can say" {
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+
+    var gate: Gate = .{};
+    const held = gate.acquire(testing.io);
+    defer held.release();
+
+    var path: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    defer unprovision();
+
+    try provisionMadeAt(&tmp, &path, example.code, std.math.minInt(i64));
+    try testing.expectEqualStrings("pairing_closed", start(held, 0, made_at, caller, minimal_start).problem.code);
+
+    try provisionMadeAt(&tmp, &path, example.code, std.math.maxInt(i64));
+    try testing.expectEqualStrings("pairing_closed", start(held, 0, made_at, stranger, minimal_start).problem.code);
+}
+
+test "pair: an exchange started while the code was live finishes after the code is gone" {
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+
+    var path: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    try provision(&tmp, &path, example.code);
     defer unprovision();
 
     var gate: Gate = .{};
@@ -594,6 +740,7 @@ test "pair: accepts a code file written with spaces in it" {
 
     const attempt = try Attempt.begin(example.code, example.session_id);
     const responder_share = try startShare(held, 0, caller, attempt);
+    try tmp.dir.deleteFile(testing.io, "code");
 
     try testing.expect(try confirmWith(held, 0, caller, attempt, responder_share) == .paired);
 }
@@ -779,12 +926,12 @@ test "pair: refuses a share that is not a point on the curve" {
     attempt.share = @splat(0);
     var buffer: [max_body_bytes]u8 = undefined;
 
-    const started = start(held, 0, caller, try attempt.startBody(&buffer));
+    const started = start(held, 0, made_at, caller, try attempt.startBody(&buffer));
 
     try testing.expectEqualStrings("malformed_body", started.problem.code);
 }
 
-test "pair: refuses every start while no code is provisioned" {
+test "pair: is closed while no code has been made" {
     unprovision();
     try hello.set(example.hello_body);
     defer unprovision();
@@ -793,25 +940,26 @@ test "pair: refuses every start while no code is provisioned" {
     const held = gate.acquire(testing.io);
     defer held.release();
 
-    const started = start(held, 0, caller, minimal_start);
+    const started = start(held, 0, made_at, caller, minimal_start);
 
-    try testing.expectEqualStrings("invalid_pairing_code", started.problem.code);
-    try testing.expectEqual(401, started.problem.status);
+    try testing.expectEqualStrings("pairing_closed", started.problem.code);
+    try testing.expectEqual(423, started.problem.status);
 }
 
-test "pair: refuses a code file a person could have typed by hand" {
+test "pair: is closed when the code file is not one atolla pair wrote" {
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
 
     var path: [std.Io.Dir.max_path_bytes]u8 = undefined;
-    try provision(&tmp, &path, "password");
+    try provision(&tmp, &path, example.code);
     defer unprovision();
+    try writeCodeFile(&tmp, example.code);
 
     var gate: Gate = .{};
     const held = gate.acquire(testing.io);
     defer held.release();
 
-    try testing.expectEqualStrings("invalid_pairing_code", start(held, 0, caller, minimal_start).problem.code);
+    try testing.expectEqualStrings("pairing_closed", start(held, 0, made_at, caller, minimal_start).problem.code);
 }
 
 test "pair: is unavailable until the player knows its own id" {
@@ -827,7 +975,7 @@ test "pair: is unavailable until the player knows its own id" {
     const held = gate.acquire(testing.io);
     defer held.release();
 
-    try testing.expectEqualStrings("unavailable", start(held, 0, caller, minimal_start).problem.code);
+    try testing.expectEqualStrings("unavailable", start(held, 0, made_at, caller, minimal_start).problem.code);
 }
 
 test "pair: refuses a body it cannot parse without consulting the code" {
@@ -837,11 +985,11 @@ test "pair: refuses a body it cannot parse without consulting the code" {
     const held = gate.acquire(testing.io);
     defer held.release();
 
-    try testing.expectEqualStrings("malformed_body", start(held, 0, caller, "nope").problem.code);
+    try testing.expectEqualStrings("malformed_body", start(held, 0, made_at, caller, "nope").problem.code);
     try testing.expectEqualStrings("malformed_body", confirm(held, 0, caller, "nope").problem.code);
 }
 
-test "pair: locks pairing after ten starts without a success" {
+test "pair: voids the code after ten starts without a success" {
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
 
@@ -853,17 +1001,57 @@ test "pair: locks pairing after ten starts without a success" {
     const held = gate.acquire(testing.io);
     defer held.release();
 
-    for (0..rate_limit.lockout_failures) |index| {
-        try testing.expect(start(held, 0, @intCast(index), minimal_start) == .share);
+    for (0..wrong_guess_limit) |index| {
+        try testing.expect(start(held, 0, made_at, @intCast(index), minimal_start) == .share);
     }
 
-    const locked = start(held, std.math.maxInt(i64), caller, minimal_start);
+    const closed = start(held, 0, made_at, caller, minimal_start);
 
-    try testing.expectEqualStrings("pairing_locked", locked.problem.code);
-    try testing.expectEqual(423, locked.problem.status);
+    try testing.expectEqualStrings("pairing_closed", closed.problem.code);
+    try testing.expectEqual(423, closed.problem.status);
+    try testing.expect(!codeFileExists(&tmp));
 }
 
-test "pair: a locked player still confirms a pairing started before the lock" {
+test "pair: a voided code stays closed if its file comes back" {
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+
+    var path: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    try provision(&tmp, &path, example.code);
+    defer unprovision();
+
+    var gate: Gate = .{};
+    const held = gate.acquire(testing.io);
+    defer held.release();
+
+    for (0..wrong_guess_limit + 1) |index| _ = start(held, 0, made_at, @intCast(index), minimal_start);
+    try testing.expect(!codeFileExists(&tmp));
+    try provision(&tmp, &path, example.code);
+
+    try testing.expectEqualStrings("pairing_closed", start(held, 0, made_at, caller, minimal_start).problem.code);
+}
+
+test "pair: a new code starts the count of wrong guesses again" {
+    var tmp = testing.tmpDir(.{});
+    defer tmp.cleanup();
+
+    var path: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    try provision(&tmp, &path, example.code);
+    defer unprovision();
+
+    var gate: Gate = .{};
+    const held = gate.acquire(testing.io);
+    defer held.release();
+
+    for (0..wrong_guess_limit - 1) |index| _ = start(held, 0, made_at, @intCast(index), minimal_start);
+    try provisionMadeAt(&tmp, &path, example.code, made_at + 1);
+
+    for (wrong_guess_limit..2 * wrong_guess_limit) |index| {
+        try testing.expect(start(held, 0, made_at + 1, @intCast(index), minimal_start) == .share);
+    }
+}
+
+test "pair: an exchange started before the code was voided still finishes" {
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
 
@@ -878,12 +1066,12 @@ test "pair: a locked player still confirms a pairing started before the lock" {
     const attempt = try Attempt.begin(example.code, example.session_id);
     const responder_share = try startShare(held, 0, caller, attempt);
 
-    for (1..rate_limit.lockout_failures) |index| _ = start(held, 0, @intCast(index), minimal_start);
+    for (1..wrong_guess_limit) |index| _ = start(held, 0, made_at, @intCast(index), minimal_start);
 
     try testing.expect(try confirmWith(held, 0, caller, attempt, responder_share) == .paired);
 }
 
-test "pair: a successful pairing starts the lockout count again" {
+test "pair: a successful pairing starts the count of wrong guesses again" {
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
 
@@ -895,18 +1083,18 @@ test "pair: a successful pairing starts the lockout count again" {
     const held = gate.acquire(testing.io);
     defer held.release();
 
-    for (1..rate_limit.lockout_failures) |index| _ = start(held, 0, @intCast(index), minimal_start);
+    for (1..wrong_guess_limit) |index| _ = start(held, 0, made_at, @intCast(index), minimal_start);
 
     const attempt = try Attempt.begin(example.code, example.session_id);
     const responder_share = try startShare(held, 0, caller, attempt);
     _ = try confirmWith(held, 0, caller, attempt, responder_share);
 
-    for (1..rate_limit.lockout_failures) |index| _ = start(held, 0, @intCast(index), minimal_start);
+    for (1..wrong_guess_limit) |index| _ = start(held, 0, made_at, @intCast(index), minimal_start);
 
-    try testing.expect(start(held, 0, caller, minimal_start) == .share);
+    try testing.expect(start(held, 0, made_at, caller, minimal_start) == .share);
 }
 
-test "pair: a malformed start does not count towards the lockout" {
+test "pair: a malformed start does not count towards voiding the code" {
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
 
@@ -918,9 +1106,9 @@ test "pair: a malformed start does not count towards the lockout" {
     const held = gate.acquire(testing.io);
     defer held.release();
 
-    for (0..20) |index| _ = start(held, 0, @intCast(index), "nope");
+    for (0..20) |index| _ = start(held, 0, made_at, @intCast(index), "nope");
 
-    try testing.expect(start(held, 0, caller, minimal_start) == .share);
+    try testing.expect(start(held, 0, made_at, caller, minimal_start) == .share);
 }
 
 test "pair: throttles once an address has spent its free attempts" {
@@ -935,9 +1123,9 @@ test "pair: throttles once an address has spent its free attempts" {
     const held = gate.acquire(testing.io);
     defer held.release();
 
-    for (0..3) |_| try testing.expect(start(held, 0, caller, minimal_start) == .share);
+    for (0..3) |_| try testing.expect(start(held, 0, made_at, caller, minimal_start) == .share);
 
-    const throttled = start(held, 0, caller, minimal_start).problem;
+    const throttled = start(held, 0, made_at, caller, minimal_start).problem;
 
     try testing.expectEqualStrings("too_many_attempts", throttled.code);
     try testing.expectEqual(429, throttled.status);

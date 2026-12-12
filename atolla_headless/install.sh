@@ -202,7 +202,7 @@ atolla $version is running
 
 check status:        systemctl status atolla
 view logs:           sudo journalctl -u $SERVICE_USER -f
-view pairing code:   sudo -u $SERVICE_USER atolla pair
+new pairing code:    sudo -u $SERVICE_USER atolla pair
 reset pairing:       sudo -u $SERVICE_USER atolla pair --reset
 list audio outputs:  atolla outputs
 

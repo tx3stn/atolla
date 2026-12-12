@@ -5,10 +5,11 @@ import {
 	CONTROLLERS_KEY,
 	forgetController,
 	formatCode,
-	loadPairing,
 	MAX_CONTROLLERS,
+	openPairing,
 	PAIRING_KEY,
 	type PairedController,
+	readControllers,
 	resetPairing,
 } from './Pairing';
 import type { RandomBytes } from './Random';
@@ -25,107 +26,81 @@ function counting(start = 0): RandomBytes {
 	return (count) => Uint8Array.from({ length: count }, () => next++ & 0xff);
 }
 
-describe('loadPairing', () => {
-	it('generates an 8 digit code when none is stored', async () => {
-		const pairing = await loadPairing(new InMemoryKeyValueStore(), counting());
-
-		expect(pairing.code).toMatch(/^\d{8}$/);
+describe('openPairing', () => {
+	it('makes an 8 digit code', async () => {
+		expect(await openPairing(new InMemoryKeyValueStore(), counting())).toMatch(/^\d{8}$/);
 	});
 
-	it('stores the code as bare digits so a credentials file needs no parsing', async () => {
+	it('stores the code with the time it was made', async () => {
+		const store = new InMemoryKeyValueStore();
+		const before = Date.now();
+
+		const code = await openPairing(store, counting());
+
+		const stored = JSON.parse(await store.fetchString(PAIRING_KEY));
+		expect(stored).toEqual({ code, createdAt: expect.any(Number) });
+		expect(stored.createdAt).toBeGreaterThanOrEqual(before);
+		expect(stored.createdAt).toBeLessThanOrEqual(Date.now());
+	});
+
+	it('makes a new code each time', async () => {
 		const store = new InMemoryKeyValueStore();
 
-		const pairing = await loadPairing(store, counting());
+		const first = await openPairing(store, counting());
+		const second = await openPairing(store, counting(3));
 
-		expect(await store.fetchString(PAIRING_KEY)).toBe(pairing.code);
+		expect(second).not.toBe(first);
+		expect(JSON.parse(await store.fetchString(PAIRING_KEY)).code).toBe(second);
 	});
 
-	it('persists the generated code so it survives a restart', async () => {
+	it('leaves the paired controllers alone', async () => {
 		const store = new InMemoryKeyValueStore();
-
-		const first = await loadPairing(store, counting());
-		const second = await loadPairing(store, counting(3));
-
-		expect(second.code).toBe(first.code);
-	});
-
-	it('accepts a stored code surrounded by whitespace', async () => {
-		const store = new InMemoryKeyValueStore();
-		await store.storeString(PAIRING_KEY, ' 12345678\n');
-
-		expect((await loadPairing(store, counting())).code).toBe('12345678');
-	});
-
-	it('starts with no paired controllers', async () => {
-		expect((await loadPairing(new InMemoryKeyValueStore(), counting())).controllers).toEqual([]);
-	});
-
-	it('does not write a controllers file it has nothing to put in', async () => {
-		const store = new InMemoryKeyValueStore();
-
-		await loadPairing(store, counting());
-
-		expect(await store.exists(CONTROLLERS_KEY)).toBe(false);
-	});
-
-	it('reads controllers from their own key', async () => {
-		const store = new InMemoryKeyValueStore();
-		await store.storeString(PAIRING_KEY, '12345678');
 		await store.storeString(CONTROLLERS_KEY, JSON.stringify([CONTROLLER]));
 
-		expect((await loadPairing(store, counting())).controllers).toEqual([CONTROLLER]);
+		await openPairing(store, counting());
+
+		expect(await readControllers(store)).toEqual([CONTROLLER]);
 	});
 
-	it('replaces a stored code that is not 8 digits', async () => {
-		const store = new InMemoryKeyValueStore();
-		await store.storeString(PAIRING_KEY, '123');
-
-		expect((await loadPairing(store, counting())).code).toMatch(/^\d{8}$/);
-	});
-
-	it('keeps the code readable when the controllers file is corrupt', async () => {
-		const store = new InMemoryKeyValueStore();
-		await store.storeString(PAIRING_KEY, '12345678');
-		await store.storeString(CONTROLLERS_KEY, 'not json');
-
-		const pairing = await loadPairing(store, counting());
-
-		expect(pairing.code).toBe('12345678');
-		expect(pairing.controllers).toEqual([]);
-	});
-
-	it('rejects when the code cannot be persisted', async () => {
+	it('rejects when the code cannot be stored', async () => {
 		const store: KeyValueStore = {
 			fetchString: () => Promise.reject(new Error('missing key')),
 			storeString: () => Promise.reject(new Error('read-only file system')),
 		};
 
-		expect(loadPairing(store, counting())).rejects.toThrow();
+		expect(openPairing(store, counting())).rejects.toThrow();
+	});
+});
+
+describe('readControllers', () => {
+	it('reads controllers from their own key', async () => {
+		const store = new InMemoryKeyValueStore();
+		await store.storeString(CONTROLLERS_KEY, JSON.stringify([CONTROLLER]));
+
+		expect(await readControllers(store)).toEqual([CONTROLLER]);
+	});
+
+	it('reads none before any controller has paired', async () => {
+		expect(await readControllers(new InMemoryKeyValueStore())).toEqual([]);
+	});
+
+	it('reads none from a corrupt file', async () => {
+		const store = new InMemoryKeyValueStore();
+		await store.storeString(CONTROLLERS_KEY, 'not json');
+
+		expect(await readControllers(store)).toEqual([]);
 	});
 });
 
 describe('resetPairing', () => {
-	it('rotates the code', async () => {
+	it('makes a new code', async () => {
 		const store = new InMemoryKeyValueStore();
-		const before = await loadPairing(store, counting());
-
-		expect((await resetPairing(store, counting(3))).code).not.toBe(before.code);
-	});
-
-	it('persists the rotated code', async () => {
-		const store = new InMemoryKeyValueStore();
-		await loadPairing(store, counting());
+		const before = await openPairing(store, counting());
 
 		const reset = await resetPairing(store, counting(3));
 
-		expect((await loadPairing(store, counting(6))).code).toBe(reset.code);
-	});
-
-	it('forgets paired controllers', async () => {
-		const store = new InMemoryKeyValueStore();
-		await store.storeString(CONTROLLERS_KEY, JSON.stringify([CONTROLLER]));
-
-		expect((await resetPairing(store, counting())).controllers).toEqual([]);
+		expect(reset).not.toBe(before);
+		expect(JSON.parse(await store.fetchString(PAIRING_KEY)).code).toBe(reset);
 	});
 
 	it('empties the stored controllers file', async () => {

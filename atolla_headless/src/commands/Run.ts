@@ -3,7 +3,7 @@ import Strings from 'atolla_headless/src/Strings';
 import { controlUrl, type LocalAddress } from '../ControlUrl';
 import { filterLogWriter, startDaemon } from '../Daemon';
 import { makeFileKeyValueStore } from '../FileKeyValueStore';
-import { loadPairing, type Pairing } from '../Pairing';
+import { type PairedController, readControllers } from '../Pairing';
 import { type PlayerConfig, pairingDir, stateDir } from '../PlayerConfig';
 import { loadPlayerIdentity, type PlayerIdentity } from '../PlayerIdentity';
 import type { PortInUse } from '../PortCheck';
@@ -41,12 +41,9 @@ export const CmdRun = {
 			randomBytes,
 			current.name,
 		);
-		const pairing = await loadPairing(
-			makeFileKeyValueStore(files, pairingDir(current)),
-			randomBytes,
-		);
+		const controllers = await readControllers(makeFileKeyValueStore(files, pairingDir(current)));
 
-		banner(terminal, current, identity, pairing, httpServer.localAddress);
+		banner(terminal, current, identity, controllers, httpServer.localAddress);
 
 		return startDaemon({
 			audio,
@@ -68,7 +65,7 @@ function banner(
 	terminal: Terminal,
 	config: PlayerConfig,
 	identity: PlayerIdentity,
-	pairing: Pairing,
+	controllers: Array<PairedController>,
 	localAddress: LocalAddress,
 ): void {
 	terminal.write('');
@@ -86,7 +83,7 @@ function banner(
 				value: controlUrl(config.bindAddress, config.port, localAddress),
 			},
 			{ label: Strings.fieldAudioDevice(), value: config.audioDevice },
-			{ label: Strings.fieldControllers(), value: `${pairing.controllers.length}` },
+			{ label: Strings.fieldControllers(), value: `${controllers.length}` },
 			{ label: Strings.fieldState(), value: Strings.stateIdle() },
 		]),
 	];

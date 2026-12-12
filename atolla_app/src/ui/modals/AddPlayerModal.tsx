@@ -207,8 +207,8 @@ function errorMessage(refusal: Refusal | null): string {
 			return Strings.playersAddInvalidCode();
 		case 'not_an_atolla_player':
 			return Strings.playersAddNotAPlayer();
-		case 'pairing_locked':
-			return Strings.playersAddPairingLocked();
+		case 'pairing_closed':
+			return Strings.playersAddPairingClosed();
 		case 'player_timed_out':
 		case 'player_unreachable':
 			return Strings.playersAddUnreachable();

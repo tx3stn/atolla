@@ -178,6 +178,9 @@
 	"pairing_controllers": {
 		"defaultMessage": "contrôleurs associés :"
 	},
+	"pairing_expires": {
+		"defaultMessage": "ce code expire dans 5 minutes"
+	},
 	"pairing_forgot": {
 		"defaultMessage": "{name%s} oublié, associez-le à nouveau pour l'utiliser",
 		"example": "pixel 8 oublié, associez-le à nouveau pour l'utiliser"

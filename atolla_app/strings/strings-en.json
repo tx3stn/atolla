@@ -388,8 +388,8 @@
 	"players_add_pair_with": {
 		"defaultMessage": "PAIR WITH {name%s}"
 	},
-	"players_add_pairing_locked": {
-		"defaultMessage": "too many wrong codes\nrestart the player and try again"
+	"players_add_pairing_closed": {
+		"defaultMessage": "run atolla pair on the player"
 	},
 	"players_add_title": {
 		"defaultMessage": "ADD A PLAYER"

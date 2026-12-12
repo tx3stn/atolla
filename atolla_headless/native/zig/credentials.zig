@@ -5,6 +5,11 @@ pub const digits = 8;
 
 pub const Code = [digits]u8;
 
+pub const StoredCode = struct {
+    code: Code,
+    created_at_ms: i64,
+};
+
 pub const token_digits = 64;
 
 pub const Token = [token_digits]u8;
@@ -17,6 +22,8 @@ pub const max_controller_id_bytes = 64;
 pub const max_controller_name_bytes = 128;
 
 const max_file_bytes = 64;
+
+const parse_code_bytes = 512;
 
 /// A record is a 64-character token, a 64-byte id, a 128-byte name and a timestamp, plus the JSON
 /// around them. Doubling that leaves room for a name in a script that costs several bytes a
@@ -104,19 +111,35 @@ pub fn verify(io: std.Io, request: *const std.http.Server.Request) ?Verified {
     return .{ .controller = signer.controller, .signature = signature, .token = signer.token };
 }
 
-pub fn read(io: std.Io, path: []const u8) ?Code {
+pub fn readCode(io: std.Io, path: []const u8) ?StoredCode {
     var buffer: [max_file_bytes]u8 = undefined;
     const bytes = std.Io.Dir.cwd().readFile(io, path, &buffer) catch return null;
 
     if (bytes.len == buffer.len) return null;
 
-    return normalized(bytes);
+    return parseCode(bytes);
 }
 
-pub fn matches(submitted: []const u8, stored: Code) bool {
-    const code = normalized(submitted) orelse return false;
+pub fn parseCode(text: []const u8) ?StoredCode {
+    const File = struct {
+        code: []const u8,
+        createdAt: i64,
+    };
 
-    return std.crypto.timing_safe.eql(Code, code, stored);
+    var scratch: [parse_code_bytes]u8 = undefined;
+    var fixed: std.heap.FixedBufferAllocator = .init(&scratch);
+
+    const file = std.json.parseFromSliceLeaky(File, fixed.allocator(), text, .{
+        .allocate = .alloc_if_needed,
+    }) catch return null;
+
+    if (file.code.len != digits) return null;
+
+    for (file.code) |byte| {
+        if (!std.ascii.isDigit(byte)) return null;
+    }
+
+    return .{ .code = file.code[0..digits].*, .created_at_ms = file.createdAt };
 }
 
 /// Which paired controller's token made the signature's mac. Every way of failing to read or parse
@@ -198,36 +221,22 @@ pub fn parseToken(text: []const u8) ?Token {
     return parsed;
 }
 
-fn normalized(text: []const u8) ?Code {
-    var code: Code = undefined;
-    var length: usize = 0;
-
-    for (text) |byte| {
-        if (std.ascii.isWhitespace(byte)) continue;
-        if (!std.ascii.isDigit(byte)) return null;
-        if (length == digits) return null;
-
-        code[length] = byte;
-        length += 1;
-    }
-
-    return if (length == digits) code else null;
-}
-
 const testing = std.testing;
 const fuzz_corpus = @import("fuzz_corpus.zig");
 
-const provisioned: Code = "19524002".*;
+const written_code =
+    \\{"code":"19524002","createdAt":1765567200000}
+;
 
 const minted_text = "7c1e5a9b3d8f204617ca0be9352d8f7461a0c3d95e28b7f4016cad3928bf5e7d";
 
 const minted: Token = minted_text.*;
 
-test "credentials: fuzz any pairing code or token text" {
+test "credentials: fuzz any pairing code file or token text" {
     try testing.fuzz({}, readsAnyCredential, .{ .corpus = &.{
         fuzz_corpus.seed(minted_text),
         fuzz_corpus.seed("7C1E"),
-        fuzz_corpus.seed("1952 4002"),
+        fuzz_corpus.seed(written_code),
     } });
 }
 
@@ -236,7 +245,7 @@ fn readsAnyCredential(_: void, smith: *testing.Smith) !void {
     const text = buffer[0..smith.slice(&buffer)];
 
     _ = parseToken(text);
-    _ = matches(text, provisioned);
+    _ = parseCode(text);
 }
 
 const unknown: Token = "0000000000000000000000000000000000000000000000000000000000000000".*;
@@ -268,13 +277,13 @@ fn fixture(tmp: *testing.TmpDir, buffer: []u8, name: []const u8, contents: []con
     return std.mem.print(buffer, ".zig-cache/tmp/{s}/{s}", .{ tmp.sub_path, name });
 }
 
-fn readFixture(contents: []const u8) !?Code {
+fn readFixture(contents: []const u8) !?StoredCode {
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
 
     var buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
 
-    return read(testing.io, try fixture(&tmp, &buffer, "code", contents));
+    return readCode(testing.io, try fixture(&tmp, &buffer, "code", contents));
 }
 
 fn signerOfFixture(contents: []const u8, signature: wire_crypto.Signature) !?Signer {
@@ -315,37 +324,39 @@ fn controllers(buffer: []u8, count: usize, last: Token) ![]const u8 {
     return writer.buffered();
 }
 
-test "credentials: reads the digits a file holds" {
-    const code = (try readFixture("19524002")).?;
+test "credentials: reads the code and the time atolla pair wrote" {
+    const stored = (try readFixture(written_code)).?;
 
-    try testing.expectEqualStrings("19524002", &code);
+    try testing.expectEqualStrings("19524002", &stored.code);
+    try testing.expectEqual(1765567200000, stored.created_at_ms);
 }
 
-test "credentials: reads a file written with a trailing newline" {
-    const code = (try readFixture("19524002\n")).?;
+test "credentials: refuses a code that is not eight digits" {
+    for ([_][]const u8{ "1952400", "195240021", "1952400x", "1952 4002", "" }) |code| {
+        var buffer: [max_file_bytes]u8 = undefined;
+        const contents = try std.mem.print(&buffer, "{{\"code\":\"{s}\",\"createdAt\":1765567200000}}", .{code});
 
-    try testing.expectEqualStrings("19524002", &code);
+        try testing.expectEqual(null, try readFixture(contents));
+    }
 }
 
-test "credentials: reads a file provisioned with the code spaced out" {
-    const code = (try readFixture(" 1952 4002 \n")).?;
-
-    try testing.expectEqualStrings("19524002", &code);
+test "credentials: refuses a time that is not a whole number of milliseconds" {
+    try testing.expectEqual(null, try readFixture(
+        \\{"code":"19524002","createdAt":1765567200000.5}
+    ));
+    try testing.expectEqual(null, try readFixture(
+        \\{"code":"19524002"}
+    ));
 }
 
-test "credentials: refuses a file holding the wrong number of digits" {
-    try testing.expectEqual(null, try readFixture("1952400"));
-    try testing.expectEqual(null, try readFixture("195240021"));
-}
-
-test "credentials: refuses a file holding something other than digits" {
-    try testing.expectEqual(null, try readFixture("password"));
-    try testing.expectEqual(null, try readFixture("1952400x"));
+test "credentials: refuses a file holding only the digits" {
+    try testing.expectEqual(null, try readFixture("19524002"));
+    try testing.expectEqual(null, try readFixture("19524002\n"));
 }
 
 test "credentials: refuses a file with no code in it" {
     try testing.expectEqual(null, try readFixture(""));
-    try testing.expectEqual(null, try readFixture("\n\n"));
+    try testing.expectEqual(null, try readFixture("{}"));
 }
 
 test "credentials: refuses a file too large to be a code" {
@@ -355,7 +366,7 @@ test "credentials: refuses a file too large to be a code" {
 }
 
 test "credentials: a file that is not there is not an error" {
-    try testing.expectEqual(null, read(testing.io, "/nonexistent/atolla/pairing"));
+    try testing.expectEqual(null, readCode(testing.io, "/nonexistent/atolla/pairing/code"));
 }
 
 test "credentials: a directory where the file should be is not an error" {
@@ -365,31 +376,7 @@ test "credentials: a directory where the file should be is not an error" {
     var buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
     const path = try std.mem.print(&buffer, ".zig-cache/tmp/{s}", .{tmp.sub_path});
 
-    try testing.expectEqual(null, read(testing.io, path));
-}
-
-test "credentials: accepts the code exactly as it is stored" {
-    try testing.expect(matches("19524002", provisioned));
-}
-
-test "credentials: accepts the spaced form the app displays" {
-    try testing.expect(matches("1952 4002", provisioned));
-    try testing.expect(matches(" 19524002\n", provisioned));
-}
-
-test "credentials: refuses a code that is merely close" {
-    try testing.expect(!matches("19524003", provisioned));
-    try testing.expect(!matches("29524002", provisioned));
-}
-
-test "credentials: refuses a code of the wrong length" {
-    try testing.expect(!matches("1952400", provisioned));
-    try testing.expect(!matches("195240020", provisioned));
-    try testing.expect(!matches("", provisioned));
-}
-
-test "credentials: refuses a submission that is only whitespace" {
-    try testing.expect(!matches("        ", provisioned));
+    try testing.expectEqual(null, readCode(testing.io, path));
 }
 
 test "credentials: finds the paired token that signed a request" {

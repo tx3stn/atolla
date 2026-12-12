@@ -244,9 +244,10 @@ atolla:atolla"
 	assert_output --regexp 'code: [0-9]{4} [0-9]{4}'
 }
 
-@test "reinstalling keeps the config and the pairing code" {
+@test "reinstalling keeps the config and the paired controllers" {
 	install_atolla --name kitchen
-	before="$(pairing_code)"
+	echo '[{"controllerId":"phone-1","controllerName":"pixel 8","pairedAt":1756857600000,"token":"7c1e5a9b3d8f204617ca0be9352d8f7461a0c3d95e28b7f4016cad3928bf5e7d"}]' |
+		sudo -u atolla tee /var/lib/atolla/pairing/controllers >/dev/null
 
 	install_atolla --name lounge
 
@@ -255,8 +256,8 @@ atolla:atolla"
 	refute_output --partial "lounge"
 	run cat "$CONFIG"
 	assert_output --partial '"name": "kitchen"'
-	run pairing_code
-	assert_output "$before"
+	run sudo -u atolla atolla --no-color pair
+	assert_output --partial "phone-1"
 	run hello
 	assert_output --partial '"name":"kitchen"'
 }

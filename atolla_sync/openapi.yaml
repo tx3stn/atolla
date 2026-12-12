@@ -117,9 +117,10 @@ paths:
         with its own. Neither share gives away the code. Send `POST /pair/confirm` from the same
         address within 60 seconds.
 
-        Every start counts as a failed attempt until a confirm succeeds. After three failures, an
-        address has to wait (`429`). After ten from any address, pairing locks (`423`) until the
-        player restarts.
+        Pairing is open for 5 minutes after `atolla pair` makes a code. At other times the player
+        answers `423`. Every start counts as a failed attempt until a confirm succeeds. After three
+        failures, an address has to wait (`429`). After ten from any address, the code is void and
+        the player answers `423` until `atolla pair` makes a new one.
 
         Bodies are capped at 4 KiB and must declare a `Content-Length`.
       parameters:
@@ -147,8 +148,6 @@ paths:
                 share: 6a493210f7499cd17fecb510ae0cea23a110e8d5b901f8acadd3095c73a3b919
         '400':
           $ref: '#/components/responses/PairBadRequest'
-        '401':
-          $ref: '#/components/responses/InvalidPairingCode'
         '411':
           $ref: '#/components/responses/LengthRequired'
         '413':
@@ -156,7 +155,7 @@ paths:
         '417':
           $ref: '#/components/responses/ExpectationFailed'
         '423':
-          $ref: '#/components/responses/PairingLocked'
+          $ref: '#/components/responses/PairingClosed'
         '429':
           $ref: '#/components/responses/TooManyAttempts'
         '500':
@@ -786,7 +785,7 @@ components:
             - not_found
             - not_implemented
             - not_in_window
-            - pairing_locked
+            - pairing_closed
             - pairing_unknown
             - player_taken
             - replayed_request
@@ -1883,12 +1882,12 @@ components:
         code: media_server_user_mismatch
         status: 422
         title: media server user mismatch
-    pairingLocked:
-      description: Too many failed pairing attempts, so pairing is locked until the player restarts.
+    pairingClosed:
+      description: No pairing code is live, so the player won't pair until `atolla pair` makes a new one.
       value:
-        code: pairing_locked
+        code: pairing_closed
         status: 423
-        title: pairing locked
+        title: pairing closed
     invalidPairingCode:
       description: The code did not match, or the daemon has none provisioned.
       value:
@@ -2182,9 +2181,7 @@ components:
               $ref: '#/components/examples/internalError'
 
     InvalidPairingCode:
-      description: |
-        The code doesn't match, or the daemon has no code set up. Both get the same answer on
-        purpose.
+      description: The code doesn't match.
       content:
         application/problem+json:
           schema:
@@ -2205,17 +2202,18 @@ components:
             pairingUnknown:
               $ref: '#/components/examples/pairingUnknown'
 
-    PairingLocked:
+    PairingClosed:
       description: |
-        Ten pairing attempts have failed since the last success, so the player won't pair until it
-        restarts. Controllers that are already paired keep working.
+        No pairing code is live: none was made, the last one is more than 5 minutes old, or ten
+        failed attempts voided it. Run `atolla pair` on the player for a new code. Controllers that
+        are already paired keep working.
       content:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
           examples:
-            pairingLocked:
-              $ref: '#/components/examples/pairingLocked'
+            pairingClosed:
+              $ref: '#/components/examples/pairingClosed'
 
     PairFailed:
       description: The player couldn't get the random bytes it needs for its share.
