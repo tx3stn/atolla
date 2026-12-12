@@ -4,7 +4,7 @@ import type { Track } from 'atolla_core/src/models/Track';
 import { InMemoryKeyValueStore } from 'atolla_core/src/stores/KeyValueStore';
 import { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import type { StateSnapshot } from 'atolla_sync/src/api/generated';
-import { makeMediaServerCredentials } from '../mediaServer/Credentials';
+import { makeMediaServerCredentials } from '../media-server/Credentials';
 import type { PlayerIdentity } from '../PlayerIdentity';
 import { makeQueueOwner } from '../state/QueueOwner';
 import { makeStateVersion } from '../state/Version';

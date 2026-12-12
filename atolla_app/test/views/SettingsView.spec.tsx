@@ -1,11 +1,11 @@
 import 'jasmine/src/jasmine';
-import { AtollaStatsClient } from 'atolla_app/src/integrations/atollaStats/Client';
-import { AtollaStatsConnection } from 'atolla_app/src/integrations/atollaStats/Connection';
+import { AtollaStatsClient } from 'atolla_app/src/integrations/atolla-stats/Client';
+import { AtollaStatsConnection } from 'atolla_app/src/integrations/atolla-stats/Connection';
 import { LidarrClient } from 'atolla_app/src/integrations/lidarr/Client';
 import { LidarrConnection } from 'atolla_app/src/integrations/lidarr/Connection';
 import { UpcomingService } from 'atolla_app/src/integrations/lidarr/UpcomingService';
-import { PlaybackReportingClient } from 'atolla_app/src/integrations/playbackReporting/Client';
-import { PlaybackReportingConnection } from 'atolla_app/src/integrations/playbackReporting/Connection';
+import { PlaybackReportingClient } from 'atolla_app/src/integrations/playback-reporting/Client';
+import { PlaybackReportingConnection } from 'atolla_app/src/integrations/playback-reporting/Connection';
 import { CardSizes, type ConnectionMode, ConnectionModes } from 'atolla_app/src/models/App';
 import type { ArtworkPaletteService } from 'atolla_app/src/services/ArtworkPaletteService';
 import type { LyricsService } from 'atolla_app/src/services/LyricsService';

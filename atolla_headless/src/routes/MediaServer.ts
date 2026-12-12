@@ -1,8 +1,8 @@
 import { getLogger } from 'atolla_core/src/services/Logger';
 import type { MediaServer } from 'atolla_sync/src/api/generated';
 import type { Answer } from '../Http';
-import { type MediaServerCredentials, PushOutcomes } from '../mediaServer/Credentials';
-import { type MediaServerTransports, VerifyOutcomes } from '../mediaServer/Transports';
+import { type MediaServerCredentials, PushOutcomes } from '../media-server/Credentials';
+import { type MediaServerTransports, VerifyOutcomes } from '../media-server/Transports';
 import type { StateVersion } from '../state/Version';
 
 export interface MediaServerDeps {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { isErrorConst } from 'atolla_core/src/utils/Errors';
-import type { MakeHttpClient } from '../mediaServer/Transports';
+import type { MakeHttpClient } from '../media-server/Transports';
 import { DEFAULT_BIND_ADDRESS, DEFAULT_DATA_DIR, type PlayerConfig } from '../PlayerConfig';
 import type { PortInUse } from '../PortCheck';
 import { makeTerminal } from '../terminal/Terminal';

@@ -1,6 +1,6 @@
 import type { CacheWindow } from 'atolla_sync/src/api/generated';
 import type { Answer } from '../Http';
-import type { FetchList } from '../mediaServer/FetchList';
+import type { FetchList } from '../media-server/FetchList';
 
 export interface MediaDeps {
 	fetchList: FetchList;

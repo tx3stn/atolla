@@ -3,7 +3,7 @@ import type { LogLevel } from 'atolla_core/src/services/Logger';
 import type { AudioDevices, AudioEngine } from '../audio/Engine';
 import type { StoreFiles } from '../FileKeyValueStore';
 import type { HttpServer } from '../Http';
-import type { MakeHttpClient } from '../mediaServer/Transports';
+import type { MakeHttpClient } from '../media-server/Transports';
 import type { ConfigStore } from '../PlayerConfig';
 import type { PortInUse } from '../PortCheck';
 import type { RandomBytes } from '../Random';

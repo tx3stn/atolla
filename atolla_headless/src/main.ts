@@ -61,7 +61,7 @@ import {
 } from './commands/Flags';
 import { commandHelp, help } from './commands/Help';
 import type { HttpServer } from './Http';
-import type { MakeHttpClient } from './mediaServer/Transports';
+import type { MakeHttpClient } from './media-server/Transports';
 import {
 	type ConfigStore,
 	DEFAULT_CONFIG_PATH,

@@ -10,9 +10,9 @@ import type { NavigationController } from 'valdi_navigation/src/NavigationContro
 import type { View } from 'valdi_tsx/src/NativeTemplateElements';
 import type { DevTools } from './dev/DevTools';
 import type { FeatureFlags } from './FeatureFlags';
-import type { AtollaStatsConnection } from './integrations/atollaStats/Connection';
+import type { AtollaStatsConnection } from './integrations/atolla-stats/Connection';
 import type { LidarrConnection } from './integrations/lidarr/Connection';
-import type { PlaybackReportingConnection } from './integrations/playbackReporting/Connection';
+import type { PlaybackReportingConnection } from './integrations/playback-reporting/Connection';
 import { type ConnectionMode, type FooterTab, FooterTabs } from './models/App';
 import type { ArtworkPaletteService } from './services/ArtworkPaletteService';
 import { backNavRouter } from './services/BackNavRouter';

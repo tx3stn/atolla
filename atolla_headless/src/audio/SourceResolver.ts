@@ -1,6 +1,6 @@
 import type { Track } from 'atolla_core/src/models/Track';
 import type { StoreFiles } from '../FileKeyValueStore';
-import type { MediaServerTransports } from '../mediaServer/Transports';
+import type { MediaServerTransports } from '../media-server/Transports';
 import { mediaDir, type PlayerConfig } from '../PlayerConfig';
 import type { QueueOwner } from '../state/QueueOwner';
 

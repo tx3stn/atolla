@@ -50,14 +50,14 @@ import {
 	setAtollaImageLoaderAuthHeader,
 	setAtollaImageLoaderDiskCacheMaxBytes,
 } from './ImageLoaderBootstrap';
-import { AtollaStatsClient } from './integrations/atollaStats/Client';
-import { AtollaStatsConnection } from './integrations/atollaStats/Connection';
+import { AtollaStatsClient } from './integrations/atolla-stats/Client';
+import { AtollaStatsConnection } from './integrations/atolla-stats/Connection';
 import { IntegrationErrors } from './integrations/IntegrationErrors';
 import { LidarrClient } from './integrations/lidarr/Client';
 import { LidarrConnection } from './integrations/lidarr/Connection';
 import { UpcomingService } from './integrations/lidarr/UpcomingService';
-import { PlaybackReportingClient } from './integrations/playbackReporting/Client';
-import { PlaybackReportingConnection } from './integrations/playbackReporting/Connection';
+import { PlaybackReportingClient } from './integrations/playback-reporting/Client';
+import { PlaybackReportingConnection } from './integrations/playback-reporting/Connection';
 import { reportAtollaFullyDrawn } from './LaunchNative';
 import { clearAtollaLog, shareAtollaLog, writeAtollaLog } from './LoggerNative';
 import { type ConnectionMode, ConnectionModes } from './models/App';

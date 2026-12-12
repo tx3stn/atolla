@@ -2,7 +2,7 @@ import type { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import type { PlayerState, StateSnapshot } from 'atolla_sync/src/api/generated';
 import type { AudioStream } from '../audio/Stream';
 import type { Answer } from '../Http';
-import type { MediaServerCredentials } from '../mediaServer/Credentials';
+import type { MediaServerCredentials } from '../media-server/Credentials';
 import type { PlayerIdentity } from '../PlayerIdentity';
 import type { Assignment } from '../state/Assignment';
 import type { PlayerDriver } from '../state/PlayerDriver';

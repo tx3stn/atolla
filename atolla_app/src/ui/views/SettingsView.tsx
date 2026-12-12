@@ -22,9 +22,9 @@ import {
 	requestAtollaImageLoaderDiskCacheStats,
 	setAtollaImageLoaderDiskCacheMaxBytes,
 } from '../../ImageLoaderBootstrap';
-import type { AtollaStatsConnection } from '../../integrations/atollaStats/Connection';
+import type { AtollaStatsConnection } from '../../integrations/atolla-stats/Connection';
 import type { LidarrConnection } from '../../integrations/lidarr/Connection';
-import type { PlaybackReportingConnection } from '../../integrations/playbackReporting/Connection';
+import type { PlaybackReportingConnection } from '../../integrations/playback-reporting/Connection';
 import { type CardSize, CardSizes } from '../../models/App';
 import type { ArtworkPaletteService } from '../../services/ArtworkPaletteService';
 import type { LyricsService } from '../../services/LyricsService';

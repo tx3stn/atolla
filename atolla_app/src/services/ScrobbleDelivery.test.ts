@@ -10,10 +10,10 @@ import {
 } from 'atolla_player/src/services/ScrobbleService';
 import type { HttpTransport } from 'atolla_sync/src/api/Transport';
 import type { IHTTPClient } from 'valdi_http/src/IHTTPClient';
-import { AtollaStatsClient } from '../integrations/atollaStats/Client';
-import { AtollaStatsConnection } from '../integrations/atollaStats/Connection';
-import { PlaybackReportingClient } from '../integrations/playbackReporting/Client';
-import { PlaybackReportingConnection } from '../integrations/playbackReporting/Connection';
+import { AtollaStatsClient } from '../integrations/atolla-stats/Client';
+import { AtollaStatsConnection } from '../integrations/atolla-stats/Connection';
+import { PlaybackReportingClient } from '../integrations/playback-reporting/Client';
+import { PlaybackReportingConnection } from '../integrations/playback-reporting/Connection';
 
 const TEST_NOW = Date.UTC(2026, 0, 15, 0, 0, 0);
 

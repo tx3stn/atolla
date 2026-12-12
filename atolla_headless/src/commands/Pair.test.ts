@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { isErrorConst } from 'atolla_core/src/utils/Errors';
 import Strings from 'atolla_headless/src/Strings';
-import type { MakeHttpClient } from '../mediaServer/Transports';
+import type { MakeHttpClient } from '../media-server/Transports';
 import type { PairedController } from '../Pairing';
 import {
 	type ConfigStore,
