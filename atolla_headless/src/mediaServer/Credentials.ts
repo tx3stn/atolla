@@ -1,5 +1,5 @@
 import type { MediaServer } from 'atolla_sync/src/api/generated';
-import type { StateVersion } from './StateVersion';
+import type { StateVersion } from '../state/Version';
 
 export const PushOutcomes = {
 	idMismatch: 'id_mismatch',

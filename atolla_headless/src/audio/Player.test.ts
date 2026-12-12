@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import type { Track } from 'atolla_core/src/models/Track';
 import { LoopModes, PlaybackStore } from 'atolla_player/src/stores/Playback';
-import type { AudioEngine } from './Audio';
-import { type AudioPlayer, makeAudioPlayer } from './AudioPlayer';
+import type { AudioEngine } from './Engine';
+import { type AudioPlayer, makeAudioPlayer } from './Player';
 import type { ResolvedSource } from './SourceResolver';
 
 function track(id: string): Track {

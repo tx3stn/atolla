@@ -46,7 +46,7 @@ import {
 import { fs } from 'file_system/src/FileSystem';
 import { beginKeepAlive, endKeepAlive } from 'valdi_core/src/utils/KeepAliveCallback';
 import { HTTPClient } from 'valdi_http/src/HTTPClient';
-import type { AudioDevices, AudioEngine } from './Audio';
+import type { AudioDevices, AudioEngine } from './audio/Engine';
 import { AllCmds } from './commands/All';
 import { parseArguments } from './commands/Arguments';
 import type { Cmd, Runnable } from './commands/Command';
@@ -61,7 +61,7 @@ import {
 } from './commands/Flags';
 import { commandHelp, help } from './commands/Help';
 import type { HttpServer } from './Http';
-import type { MakeHttpClient } from './MediaServerTransports';
+import type { MakeHttpClient } from './mediaServer/Transports';
 import {
 	type ConfigStore,
 	DEFAULT_CONFIG_PATH,

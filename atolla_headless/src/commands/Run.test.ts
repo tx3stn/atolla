@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import { consoleLogWriter, Logger } from 'atolla_core/src/services/Logger';
 import { type InternalError, isErrorConst } from 'atolla_core/src/utils/Errors';
 import Strings from 'atolla_headless/src/Strings';
-import type { MakeHttpClient } from '../MediaServerTransports';
+import type { MakeHttpClient } from '../mediaServer/Transports';
 import {
 	type ConfigStore,
 	DEFAULT_ALLOWED_NETWORKS,

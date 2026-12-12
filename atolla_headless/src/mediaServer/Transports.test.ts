@@ -3,10 +3,10 @@ import { AuthErrors } from 'atolla_core/src/services/AuthErrors';
 import { TransportErrors } from 'atolla_core/src/transports/Errors';
 import type { MediaServer } from 'atolla_sync/src/api/generated';
 import type { IHTTPClient } from 'valdi_http/src/IHTTPClient';
-import { makeMediaServerCredentials } from './MediaServerCredentials';
-import { makeMediaServerTransports, VerifyOutcomes } from './MediaServerTransports';
-import type { PlayerIdentity } from './PlayerIdentity';
-import { makeStateVersion } from './StateVersion';
+import type { PlayerIdentity } from '../PlayerIdentity';
+import { makeStateVersion } from '../state/Version';
+import { makeMediaServerCredentials } from './Credentials';
+import { makeMediaServerTransports, VerifyOutcomes } from './Transports';
 
 const IDENTITY: PlayerIdentity = {
 	id: 'c2be50c9b97e1c53',

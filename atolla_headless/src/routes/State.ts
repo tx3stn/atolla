@@ -1,13 +1,13 @@
 import type { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import type { PlayerState, StateSnapshot } from 'atolla_sync/src/api/generated';
-import type { Assignment } from '../Assignment';
-import type { AudioStream } from '../AudioStream';
+import type { AudioStream } from '../audio/Stream';
 import type { Answer } from '../Http';
-import type { MediaServerCredentials } from '../MediaServerCredentials';
-import type { PlayerDriver } from '../PlayerDriver';
+import type { MediaServerCredentials } from '../mediaServer/Credentials';
 import type { PlayerIdentity } from '../PlayerIdentity';
-import type { QueueOwner } from '../QueueOwner';
-import type { StateVersion } from '../StateVersion';
+import type { Assignment } from '../state/Assignment';
+import type { PlayerDriver } from '../state/PlayerDriver';
+import type { QueueOwner } from '../state/QueueOwner';
+import type { StateVersion } from '../state/Version';
 
 export interface StateDeps {
 	assignment: Assignment;

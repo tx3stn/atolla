@@ -1,4 +1,4 @@
-import type { StateVersion } from './StateVersion';
+import type { StateVersion } from './Version';
 
 export interface Assignment {
 	assign: () => void;

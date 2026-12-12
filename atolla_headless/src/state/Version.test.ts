@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { LoopModes, PlaybackStore } from 'atolla_player/src/stores/Playback';
-import { makeStateVersion, playbackSignature } from './StateVersion';
+import { makeStateVersion, playbackSignature } from './Version';
 
 const NO_WAIT = 0;
 const A_WHILE = 10_000;

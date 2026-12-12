@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import type { Transport } from 'atolla_core/src/transports/Transport';
+import type { QueueOwner } from '../state/QueueOwner';
 import { type FetchEntry, makeFetchList } from './FetchList';
-import type { MediaServerAccess, MediaServerTransports } from './MediaServerTransports';
-import type { QueueOwner } from './QueueOwner';
+import type { MediaServerAccess, MediaServerTransports } from './Transports';
 
 const AUTH_HEADER = 'MediaBrowser Token="abc"';
 

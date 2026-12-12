@@ -1,6 +1,6 @@
 import type { Driver } from 'atolla_sync/src/api/generated';
 import type { Answer } from '../Http';
-import type { PlayerDriver } from '../PlayerDriver';
+import type { PlayerDriver } from '../state/PlayerDriver';
 
 export interface DriverDeps {
 	driver: Pick<PlayerDriver, 'set'>;

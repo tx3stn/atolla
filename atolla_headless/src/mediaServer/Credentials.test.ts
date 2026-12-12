@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { MediaServer } from 'atolla_sync/src/api/generated';
-import { makeMediaServerCredentials, PushOutcomes } from './MediaServerCredentials';
-import { makeStateVersion } from './StateVersion';
+import { makeStateVersion } from '../state/Version';
+import { makeMediaServerCredentials, PushOutcomes } from './Credentials';
 
 function credential(userId: string, overrides: Partial<MediaServer> = {}): MediaServer {
 	return {

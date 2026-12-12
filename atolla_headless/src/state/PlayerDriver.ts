@@ -1,5 +1,5 @@
 import type { Driver } from 'atolla_sync/src/api/generated';
-import type { StateVersion } from './StateVersion';
+import type { StateVersion } from './Version';
 
 export interface PlayerDriver {
 	get: () => Driver | null;

@@ -3,11 +3,11 @@ import { isTrack, type Track } from 'atolla_core/src/models/Track';
 import { getLogger } from 'atolla_core/src/services/Logger';
 import { LoopModes, type PlaybackStore } from 'atolla_player/src/stores/Playback';
 import type { Command } from 'atolla_sync/src/api/generated';
-import type { Assignment } from '../Assignment';
-import type { AudioStream } from '../AudioStream';
+import type { AudioStream } from '../audio/Stream';
 import type { Answer } from '../Http';
-import type { QueueOwner } from '../QueueOwner';
-import type { StateVersion } from '../StateVersion';
+import type { Assignment } from '../state/Assignment';
+import type { QueueOwner } from '../state/QueueOwner';
+import type { StateVersion } from '../state/Version';
 
 export interface CommandDeps {
 	assignment: Assignment;

@@ -3,10 +3,10 @@ import type { Album } from 'atolla_core/src/models/Album';
 import type { Track } from 'atolla_core/src/models/Track';
 import { InMemoryKeyValueStore } from 'atolla_core/src/stores/KeyValueStore';
 import { LoopModes, PlaybackStore } from 'atolla_player/src/stores/Playback';
-import { type Assignment, makeAssignment } from '../Assignment';
-import type { SourceTarget } from '../AudioStream';
-import { makeQueueOwner } from '../QueueOwner';
-import { makeStateVersion } from '../StateVersion';
+import type { SourceTarget } from '../audio/Stream';
+import { type Assignment, makeAssignment } from '../state/Assignment';
+import { makeQueueOwner } from '../state/QueueOwner';
+import { makeStateVersion } from '../state/Version';
 import { type CommandDeps, handleCommand } from './Command';
 
 const ALBUM: Album = {

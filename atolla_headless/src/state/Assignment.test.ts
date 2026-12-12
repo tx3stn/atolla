@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { makeAssignment } from './Assignment';
-import { makeStateVersion } from './StateVersion';
+import { makeStateVersion } from './Version';
 
 describe('makeAssignment', () => {
 	it('starts out unassigned', () => {

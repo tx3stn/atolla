@@ -1,7 +1,7 @@
 import { getLogger } from 'atolla_core/src/services/Logger';
 import type { MemberSource } from 'atolla_sync/src/api/generated';
-import type { AudioEngine } from './Audio';
-import type { StateVersion } from './StateVersion';
+import type { StateVersion } from '../state/Version';
+import type { AudioEngine } from './Engine';
 
 export interface SourceTarget {
 	host: string;

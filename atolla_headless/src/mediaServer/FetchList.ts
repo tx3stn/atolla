@@ -1,5 +1,5 @@
-import type { MediaServerTransports } from './MediaServerTransports';
-import type { QueueOwner } from './QueueOwner';
+import type { QueueOwner } from '../state/QueueOwner';
+import type { MediaServerTransports } from './Transports';
 
 export interface FetchEntry {
 	authHeader: string;

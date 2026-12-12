@@ -4,10 +4,10 @@ import type { Track } from 'atolla_core/src/models/Track';
 import { InMemoryKeyValueStore } from 'atolla_core/src/stores/KeyValueStore';
 import { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import type { StateSnapshot } from 'atolla_sync/src/api/generated';
-import { makeMediaServerCredentials } from '../MediaServerCredentials';
+import { makeMediaServerCredentials } from '../mediaServer/Credentials';
 import type { PlayerIdentity } from '../PlayerIdentity';
-import { makeQueueOwner } from '../QueueOwner';
-import { makeStateVersion } from '../StateVersion';
+import { makeQueueOwner } from '../state/QueueOwner';
+import { makeStateVersion } from '../state/Version';
 import { handleState, type StateDeps } from './State';
 
 const IDENTITY: PlayerIdentity = {

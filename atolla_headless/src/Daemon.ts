@@ -6,25 +6,25 @@ import {
 	type LogWriter,
 } from 'atolla_core/src/services/Logger';
 import { PlaybackStore } from 'atolla_player/src/stores/Playback';
-import { makeAssignment } from './Assignment';
-import type { AudioEngine } from './Audio';
-import { makeAudioPlayer, POLL_INTERVAL_MS } from './AudioPlayer';
-import { makeAudioStream } from './AudioStream';
+import type { AudioEngine } from './audio/Engine';
+import { makeAudioPlayer, POLL_INTERVAL_MS } from './audio/Player';
+import { makeSourceResolver } from './audio/SourceResolver';
+import { makeAudioStream } from './audio/Stream';
 import { ensureDirectory } from './EnsureDirectory';
-import { makeFetchList } from './FetchList';
 import { makeFileKeyValueStore, type StoreFiles } from './FileKeyValueStore';
 import { helloBody } from './Hello';
 import type { HttpServer } from './Http';
-import { makeMediaServerCredentials } from './MediaServerCredentials';
-import { type MakeHttpClient, makeMediaServerTransports } from './MediaServerTransports';
+import { makeMediaServerCredentials } from './mediaServer/Credentials';
+import { makeFetchList } from './mediaServer/FetchList';
+import { type MakeHttpClient, makeMediaServerTransports } from './mediaServer/Transports';
 import { CONTROLLERS_KEY, PAIRING_KEY } from './Pairing';
 import { mediaCacheBytes, mediaDir, type PlayerConfig, pairingDir, stateDir } from './PlayerConfig';
-import { makePlayerDriver } from './PlayerDriver';
 import type { PlayerIdentity } from './PlayerIdentity';
-import { makeQueueOwner } from './QueueOwner';
 import { attachServer } from './Server';
-import { makeSourceResolver } from './SourceResolver';
-import { makeStateVersion, playbackSignature } from './StateVersion';
+import { makeAssignment } from './state/Assignment';
+import { makePlayerDriver } from './state/PlayerDriver';
+import { makeQueueOwner } from './state/QueueOwner';
+import { makeStateVersion, playbackSignature } from './state/Version';
 
 export interface DaemonDeps {
 	audio: AudioEngine;

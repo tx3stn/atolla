@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
-import type { AudioEngine } from './Audio';
-import { makeAudioStream } from './AudioStream';
-import { makeStateVersion } from './StateVersion';
+import { makeStateVersion } from '../state/Version';
+import type { AudioEngine } from './Engine';
+import { makeAudioStream } from './Stream';
 
 const KITCHEN = {
 	host: '192.168.1.42',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import type { AudioDevices } from '../Audio';
+import type { AudioDevices } from '../audio/Engine';
 import { makeTerminal } from '../terminal/Terminal';
 import { parseArguments } from './Arguments';
 import type { CommandContext } from './Command';

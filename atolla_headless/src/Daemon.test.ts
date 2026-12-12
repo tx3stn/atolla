@@ -5,11 +5,11 @@ import {
 	Logger,
 	type LogWriter,
 } from 'atolla_core/src/services/Logger';
-import type { AudioEngine } from './Audio';
+import type { AudioEngine } from './audio/Engine';
 import { filterLogWriter, startDaemon } from './Daemon';
 import { makeFileKeyValueStore, type StoreFiles } from './FileKeyValueStore';
 import type { HttpServer } from './Http';
-import type { MakeHttpClient } from './MediaServerTransports';
+import type { MakeHttpClient } from './mediaServer/Transports';
 import { CONTROLLERS_KEY, PAIRING_KEY } from './Pairing';
 import { pairingDir } from './PlayerConfig';
 import type { PlayerIdentity } from './PlayerIdentity';

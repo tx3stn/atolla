@@ -6,8 +6,8 @@ import { CLIENT_HEADLESS, createClientHeader } from 'atolla_jellyfin/src/ClientI
 import { LiveTransport } from 'atolla_jellyfin/src/transports/Live';
 import type { MediaServer } from 'atolla_sync/src/api/generated';
 import type { IHTTPClient } from 'valdi_http/src/IHTTPClient';
-import type { MediaServerCredentials } from './MediaServerCredentials';
-import type { PlayerIdentity } from './PlayerIdentity';
+import type { PlayerIdentity } from '../PlayerIdentity';
+import type { MediaServerCredentials } from './Credentials';
 
 // Under the daemon's 28s handler budget with room for the file write `POST /pair` does after it.
 const VERIFY_TIMEOUT_MS = 10_000;

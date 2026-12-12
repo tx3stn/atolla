@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import type { Track } from 'atolla_core/src/models/Track';
 import type { Transport } from 'atolla_core/src/transports/Transport';
-import type { StoreFiles } from './FileKeyValueStore';
-import type { MediaServerAccess, MediaServerTransports } from './MediaServerTransports';
-import type { PlayerConfig } from './PlayerConfig';
-import type { QueueOwner } from './QueueOwner';
+import type { StoreFiles } from '../FileKeyValueStore';
+import type { MediaServerAccess, MediaServerTransports } from '../mediaServer/Transports';
+import type { PlayerConfig } from '../PlayerConfig';
+import type { QueueOwner } from '../state/QueueOwner';
 import { isMediaTrackId, makeSourceResolver, resolveLocalSource } from './SourceResolver';
 
 const CONFIG: PlayerConfig = {

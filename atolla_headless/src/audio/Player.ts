@@ -6,7 +6,7 @@ import {
 	parseNativeAudioJumpedEvent,
 } from 'atolla_player/src/services/NativeAudioPlaybackEventSync';
 import { LoopModes, type PlaybackStore, PlayheadMoves } from 'atolla_player/src/stores/Playback';
-import type { AudioEngine } from './Audio';
+import type { AudioEngine } from './Engine';
 import type { ResolvedSource } from './SourceResolver';
 
 export const POLL_INTERVAL_MS = 200;

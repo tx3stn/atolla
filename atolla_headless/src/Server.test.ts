@@ -2,11 +2,11 @@ import { describe, expect, it } from 'bun:test';
 import { InMemoryKeyValueStore } from 'atolla_core/src/stores/KeyValueStore';
 import { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import type { HttpServer, RequestHandler } from './Http';
-import { makeMediaServerCredentials } from './MediaServerCredentials';
-import { type MediaServerTransports, VerifyOutcomes } from './MediaServerTransports';
-import { makeQueueOwner } from './QueueOwner';
+import { makeMediaServerCredentials } from './mediaServer/Credentials';
+import { type MediaServerTransports, VerifyOutcomes } from './mediaServer/Transports';
 import { attachServer, ROUTE, type ServerDeps } from './Server';
-import { makeStateVersion } from './StateVersion';
+import { makeQueueOwner } from './state/QueueOwner';
+import { makeStateVersion } from './state/Version';
 
 const PAIR_CONFIRM_BODY = JSON.stringify({
 	controllerId: 'c1',
