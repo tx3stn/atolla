@@ -60,6 +60,6 @@ describe('upcoming releases', () => {
 		await footer.tapHome();
 		await homePage.waitForLoad();
 
-		expect(await homePage.upcomingReleaseDay('2')).toBe('out today');
+		expect(await homePage.upcomingReleaseDay('2')).toBe('OUT TODAY');
 	});
 });
