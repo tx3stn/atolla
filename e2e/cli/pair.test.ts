@@ -23,7 +23,7 @@ describe('atolla pair', () => {
 	}
 
 	function storedCode(): string {
-		return readFileSync(join(dataDir, 'secrets', 'pairing'), 'utf8');
+		return readFileSync(join(dataDir, 'pairing', 'code'), 'utf8');
 	}
 
 	beforeEach(() => {
@@ -44,7 +44,7 @@ describe('atolla pair', () => {
 		const result = cli.pair();
 
 		expect(result.code).toBe(0);
-		expect(existsSync(join(dataDir, 'secrets', 'pairing'))).toBe(true);
+		expect(existsSync(join(dataDir, 'pairing', 'code'))).toBe(true);
 	});
 
 	it('prints the code it stored', () => {
@@ -82,7 +82,7 @@ describe('atolla pair', () => {
 		expect(pairingCode(cli.pair().stdout)).toBe(pairingCode(result.stdout));
 	});
 
-	it('rotates again when the secrets directory already exists', () => {
+	it('rotates again when the pairing directory already exists', () => {
 		cli.pair();
 		const first = cli.pair('--reset');
 		const second = cli.pair('--reset');

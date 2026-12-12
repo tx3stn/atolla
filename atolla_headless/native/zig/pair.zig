@@ -349,15 +349,15 @@ const Attempt = struct {
     }
 };
 
-const unprovisioned = "/nonexistent/atolla/pairing";
+const unprovisioned = "/nonexistent/atolla/pairing/code";
 
 const caller: rate_limit.Key = 0x0a00_0001;
 const stranger: rate_limit.Key = 0x0a00_0002;
 
 fn provision(tmp: *testing.TmpDir, buffer: []u8, code: []const u8) !void {
-    try tmp.dir.writeFile(testing.io, .{ .sub_path = "pairing", .data = code });
+    try tmp.dir.writeFile(testing.io, .{ .sub_path = "code", .data = code });
 
-    try setCodePath(try std.mem.print(buffer, ".zig-cache/tmp/{s}/pairing", .{tmp.sub_path}));
+    try setCodePath(try std.mem.print(buffer, ".zig-cache/tmp/{s}/code", .{tmp.sub_path}));
     try hello.set(example.hello_body);
 }
 

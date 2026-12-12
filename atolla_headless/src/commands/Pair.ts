@@ -8,7 +8,7 @@ import {
 	type PairedController,
 	resetPairing,
 } from '../Pairing';
-import { secretsDir } from '../PlayerConfig';
+import { pairingDir } from '../PlayerConfig';
 import type { Terminal } from '../terminal/Terminal';
 import type { Cmd, CommandContext } from './Command';
 import { CLI_ERROR, USAGE_ERROR } from './Errors';
@@ -34,7 +34,7 @@ export const CmdPair = {
 			throw CLI_ERROR.withDetail(Strings.errorConfigMissing(config.path));
 		}
 
-		const secrets = makeFileKeyValueStore(files, secretsDir(current));
+		const pairingStore = makeFileKeyValueStore(files, pairingDir(current));
 		const reset = args.flag(FLAG_RESET);
 		const forget = reset ? undefined : args.value(FLAG_FORGET);
 		if (forget === '') {
@@ -46,8 +46,8 @@ export const CmdPair = {
 		};
 
 		const pairing = await (reset
-			? resetPairing(secrets, randomBytes)
-			: loadPairing(secrets, randomBytes)
+			? resetPairing(pairingStore, randomBytes)
+			: loadPairing(pairingStore, randomBytes)
 		).catch(unreadable);
 
 		if (reset) {
@@ -56,7 +56,7 @@ export const CmdPair = {
 		}
 
 		if (forget) {
-			const forgotten = await forgetController(secrets, forget).catch(unreadable);
+			const forgotten = await forgetController(pairingStore, forget).catch(unreadable);
 			if (forgotten === undefined) {
 				throw CLI_ERROR.withDetail(Strings.errorUnknownController(forget));
 			}

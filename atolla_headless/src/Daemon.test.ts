@@ -11,7 +11,7 @@ import { makeFileKeyValueStore, type StoreFiles } from './FileKeyValueStore';
 import type { HttpServer } from './Http';
 import type { MakeHttpClient } from './MediaServerTransports';
 import { CONTROLLERS_KEY, PAIRING_KEY } from './Pairing';
-import { secretsDir } from './PlayerConfig';
+import { pairingDir } from './PlayerConfig';
 import type { PlayerIdentity } from './PlayerIdentity';
 
 const CONFIG = {
@@ -219,7 +219,7 @@ describe('startDaemon', () => {
 		expect(started).toEqual([['hw:2,0', 250]]);
 	});
 
-	it('points the native side at the file the secrets store keeps the code in', async () => {
+	it('points the native side at the file the pairing store keeps the code in', async () => {
 		const { log } = capture();
 		const contents = new Map<string, string>();
 		let codePath = '';
@@ -240,7 +240,7 @@ describe('startDaemon', () => {
 			makeHttpClient: unusedHttpClient,
 			now: () => 1758000000000,
 		});
-		await makeFileKeyValueStore(fakeFiles(contents), secretsDir(CONFIG)).storeString(
+		await makeFileKeyValueStore(fakeFiles(contents), pairingDir(CONFIG)).storeString(
 			PAIRING_KEY,
 			'19524002',
 		);
@@ -248,7 +248,7 @@ describe('startDaemon', () => {
 		expect(contents.get(codePath)).toBe('19524002');
 	});
 
-	it('points the native side at the file the secrets store keeps the tokens in', async () => {
+	it('points the native side at the file the pairing store keeps the tokens in', async () => {
 		const { log } = capture();
 		const contents = new Map<string, string>();
 		let controllersPath = '';
@@ -269,7 +269,7 @@ describe('startDaemon', () => {
 			makeHttpClient: unusedHttpClient,
 			now: () => 1758000000000,
 		});
-		await makeFileKeyValueStore(fakeFiles(contents), secretsDir(CONFIG)).storeString(
+		await makeFileKeyValueStore(fakeFiles(contents), pairingDir(CONFIG)).storeString(
 			CONTROLLERS_KEY,
 			'[]',
 		);

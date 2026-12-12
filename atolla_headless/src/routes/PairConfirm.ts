@@ -4,7 +4,7 @@ import type { Answer } from '../Http';
 import { addController, type PairedController } from '../Pairing';
 
 export interface PairConfirmDeps {
-	secrets: KeyValueStore;
+	pairingStore: KeyValueStore;
 }
 
 const log = getLogger('pair');
@@ -12,7 +12,7 @@ const log = getLogger('pair');
 export async function handlePairConfirm(deps: PairConfirmDeps, body: string): Promise<Answer> {
 	const controller = JSON.parse(body) as Omit<PairedController, 'pairedAt'>;
 
-	await addController(deps.secrets, controller);
+	await addController(deps.pairingStore, controller);
 
 	log.info('paired', { controllerId: controller.controllerId });
 

@@ -187,7 +187,7 @@ atolla:atolla"
 @test "keeps the pairing code from other accounts" {
 	install_atolla --name kitchen
 
-	run cat /var/lib/atolla/secrets/pairing
+	run cat /var/lib/atolla/pairing/code
 
 	assert_failure
 	assert_output --partial "Permission denied"
@@ -199,7 +199,7 @@ atolla:atolla"
 
 	install_atolla --name kitchen
 
-	run cat /var/lib/atolla/secrets/pairing
+	run cat /var/lib/atolla/pairing/code
 	assert_failure
 	assert_output --partial "Permission denied"
 }

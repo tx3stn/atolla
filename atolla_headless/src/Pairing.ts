@@ -3,7 +3,7 @@ import type { RandomBytes } from './Random';
 
 export const CONTROLLERS_KEY = 'controllers';
 export const MAX_CONTROLLERS = 32;
-export const PAIRING_KEY = 'pairing';
+export const PAIRING_KEY = 'code';
 
 const CODE_DIGITS = 8;
 const CODE_GROUP = 4;

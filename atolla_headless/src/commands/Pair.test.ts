@@ -21,7 +21,7 @@ import { CLI_ERROR, USAGE_ERROR } from './Errors';
 import { CmdPair } from './Pair';
 
 const PATH = '/etc/atolla/player.json';
-const CONTROLLERS_PATH = `${DEFAULT_DATA_DIR}/secrets/controllers`;
+const CONTROLLERS_PATH = `${DEFAULT_DATA_DIR}/pairing/controllers`;
 
 const PHONE: PairedController = {
 	controllerId: 'atolla-4f3c9a1de8b27065',
@@ -206,12 +206,12 @@ describe('CmdPair', () => {
 		expect(second).toBe(first);
 	});
 
-	it('writes the code under the configured secrets directory', async () => {
+	it('writes the code under the configured pairing directory', async () => {
 		const pair = harness();
 
 		await pair.run();
 
-		expect([...pair.stored.keys()]).toContain(`${DEFAULT_DATA_DIR}/secrets/pairing`);
+		expect([...pair.stored.keys()]).toContain(`${DEFAULT_DATA_DIR}/pairing/code`);
 	});
 
 	it('rotates the code with --reset', async () => {
@@ -236,7 +236,7 @@ describe('CmdPair', () => {
 		const pair = harness();
 		await pair.run();
 		pair.stored.set(
-			`${DEFAULT_DATA_DIR}/secrets/controllers`,
+			`${DEFAULT_DATA_DIR}/pairing/controllers`,
 			JSON.stringify([
 				{
 					controllerId: 'c1',
@@ -250,7 +250,7 @@ describe('CmdPair', () => {
 		await pair.run(['--reset']);
 
 		expect(
-			JSON.parse(pair.stored.get(`${DEFAULT_DATA_DIR}/secrets/controllers`) ?? 'null'),
+			JSON.parse(pair.stored.get(`${DEFAULT_DATA_DIR}/pairing/controllers`) ?? 'null'),
 		).toEqual([]);
 	});
 

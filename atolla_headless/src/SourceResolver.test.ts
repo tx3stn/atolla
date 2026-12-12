@@ -33,7 +33,7 @@ describe('resolveLocalSource', () => {
 	});
 
 	it('refuses an id that would climb out of the media directory', () => {
-		expect(resolveLocalSource(CONFIG, '../../secrets/controllers')).toBeNull();
+		expect(resolveLocalSource(CONFIG, '../../pairing/controllers')).toBeNull();
 		expect(resolveLocalSource(CONFIG, '..')).toBeNull();
 		expect(resolveLocalSource(CONFIG, 'a/b')).toBeNull();
 		expect(resolveLocalSource(CONFIG, '/etc/passwd')).toBeNull();
@@ -139,6 +139,6 @@ describe('makeSourceResolver', () => {
 	it('resolves nothing for an id the media directory would refuse', () => {
 		const resolve = resolver({ files: files(), owner: null });
 
-		expect(resolve({ ...TRACK, id: '../../secrets/controllers' })).toBeNull();
+		expect(resolve({ ...TRACK, id: '../../pairing/controllers' })).toBeNull();
 	});
 });

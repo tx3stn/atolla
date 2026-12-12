@@ -33,7 +33,7 @@ describe('POST /pair', () => {
 	let playerId: string;
 
 	function controllers(): Array<PairedController> {
-		return JSON.parse(secret('controllers')) as Array<PairedController>;
+		return JSON.parse(pairingFile('controllers')) as Array<PairedController>;
 	}
 
 	function pair(
@@ -48,8 +48,8 @@ describe('POST /pair', () => {
 		});
 	}
 
-	function secret(name: string): string {
-		return readFileSync(join(dataDir, 'secrets', name), 'utf8');
+	function pairingFile(name: string): string {
+		return readFileSync(join(dataDir, 'pairing', name), 'utf8');
 	}
 
 	async function tokenFrom(pairing: Promise<PairingOutcome>): Promise<string> {
@@ -151,7 +151,7 @@ describe('POST /pair', () => {
 			kind: 'refused',
 			problem: expect.objectContaining({ code: 'invalid_pairing_code', status: 401 }),
 		});
-		expect(existsSync(join(dataDir, 'secrets', 'controllers'))).toBe(false);
+		expect(existsSync(join(dataDir, 'pairing', 'controllers'))).toBe(false);
 	});
 
 	it('refuses a controller name carrying a control character', async () => {
@@ -159,7 +159,7 @@ describe('POST /pair', () => {
 			kind: 'refused',
 			problem: expect.objectContaining({ code: 'malformed_body', status: 400 }),
 		});
-		expect(existsSync(join(dataDir, 'secrets', 'controllers'))).toBe(false);
+		expect(existsSync(join(dataDir, 'pairing', 'controllers'))).toBe(false);
 	});
 
 	// The curve only advances when an attempt actually reaches the credential, so a throttled

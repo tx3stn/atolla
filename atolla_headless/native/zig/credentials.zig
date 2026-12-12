@@ -274,7 +274,7 @@ fn readFixture(contents: []const u8) !?Code {
 
     var buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
 
-    return read(testing.io, try fixture(&tmp, &buffer, "pairing", contents));
+    return read(testing.io, try fixture(&tmp, &buffer, "code", contents));
 }
 
 fn signerOfFixture(contents: []const u8, signature: wire_crypto.Signature) !?Signer {

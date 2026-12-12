@@ -4,7 +4,7 @@ import { controlUrl, type LocalAddress } from '../ControlUrl';
 import { filterLogWriter, startDaemon } from '../Daemon';
 import { makeFileKeyValueStore } from '../FileKeyValueStore';
 import { loadPairing, type Pairing } from '../Pairing';
-import { type PlayerConfig, secretsDir, stateDir } from '../PlayerConfig';
+import { type PlayerConfig, pairingDir, stateDir } from '../PlayerConfig';
 import { loadPlayerIdentity, type PlayerIdentity } from '../PlayerIdentity';
 import type { PortInUse } from '../PortCheck';
 import { beside, fields } from '../terminal/Layout';
@@ -42,7 +42,7 @@ export const CmdRun = {
 			current.name,
 		);
 		const pairing = await loadPairing(
-			makeFileKeyValueStore(files, secretsDir(current)),
+			makeFileKeyValueStore(files, pairingDir(current)),
 			randomBytes,
 		);
 

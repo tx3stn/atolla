@@ -31,9 +31,9 @@ describe('ensureDirectory', () => {
 	it('builds every missing level, so a fresh install can persist', () => {
 		const files = leafOnlyFiles(['/var']);
 
-		ensureDirectory(files, '/var/lib/atolla/secrets');
+		ensureDirectory(files, '/var/lib/atolla/pairing');
 
-		expect(files.created).toEqual(['/var/lib', '/var/lib/atolla', '/var/lib/atolla/secrets']);
+		expect(files.created).toEqual(['/var/lib', '/var/lib/atolla', '/var/lib/atolla/pairing']);
 	});
 
 	it('leaves a directory that is already there alone', () => {
@@ -45,9 +45,9 @@ describe('ensureDirectory', () => {
 	it('creates a relative directory without reaching for the root', () => {
 		const files = leafOnlyFiles();
 
-		ensureDirectory(files, 'data/secrets');
+		ensureDirectory(files, 'data/pairing');
 
-		expect(files.created).toEqual(['./data', './data/secrets']);
+		expect(files.created).toEqual(['./data', './data/pairing']);
 	});
 
 	it('swallows a failure at every level, so the write decides success', () => {

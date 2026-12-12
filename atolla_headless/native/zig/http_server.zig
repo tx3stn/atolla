@@ -1189,9 +1189,9 @@ fn hexMember(comptime Bytes: type, json: []const u8, name: []const u8) !Bytes {
 }
 
 fn provisionPairing(tmp: *testing.TmpDir, buffer: []u8) !void {
-    try tmp.dir.writeFile(testing.io, .{ .sub_path = "pairing", .data = pairing_code });
+    try tmp.dir.writeFile(testing.io, .{ .sub_path = "code", .data = pairing_code });
 
-    const path = try std.mem.print(buffer, ".zig-cache/tmp/{s}/pairing", .{tmp.sub_path});
+    const path = try std.mem.print(buffer, ".zig-cache/tmp/{s}/code", .{tmp.sub_path});
     try testing.expect(atolla_http_set_pairing_code_path(path.ptr, path.len));
     try hello.set("{\"id\":\"kitchen\"}");
 }
@@ -3000,7 +3000,7 @@ test "http_server: answers 404 for an upload whose track id isn't letters, digit
     var harness = try Harness.start(&server);
     defer harness.stop();
 
-    try testing.expectEqual(404, try sendSignedUpload(&server, "..%2Fsecrets", "x"));
+    try testing.expectEqual(404, try sendSignedUpload(&server, "..%2Fpairing", "x"));
     try testing.expectEqual(404, try sendSignedUpload(&server, ".hidden", "x"));
     try testing.expect(try cache.isEmpty());
 }
@@ -3229,7 +3229,7 @@ test "http_server: refuses a cache window it can't parse" {
 
     var request: [request_bytes]u8 = undefined;
     try connection.send(signedRequest(&request, &server, "PUT", "/media",
-        \\{"trackIds":["../secrets"]}
+        \\{"trackIds":["../pairing"]}
     ));
 
     try testing.expectEqual(400, try connection.status());

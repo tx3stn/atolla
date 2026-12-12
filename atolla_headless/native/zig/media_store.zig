@@ -284,7 +284,7 @@ test "media_store: a track id is letters, digits, dashes and underscores, up to 
 
     try testing.expect(!isTrackId(""));
     try testing.expect(!isTrackId(&too_long));
-    try testing.expect(!isTrackId("../secrets"));
+    try testing.expect(!isTrackId("../pairing"));
     try testing.expect(!isTrackId(".hidden"));
     try testing.expect(!isTrackId("a/b"));
     try testing.expect(!isTrackId("a b"));

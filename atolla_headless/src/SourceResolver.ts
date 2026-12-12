@@ -50,7 +50,7 @@ export function makeSourceResolver(
 	};
 }
 
-// Composed from a validated id rather than joined with one: an id of `../../secrets/controllers`
+// Composed from a validated id rather than joined with one: an id of `../../pairing/controllers`
 // would otherwise read, and at step 11 write, outside the media directory.
 export function resolveLocalSource(config: PlayerConfig, trackId: string): string | null {
 	if (!isMediaTrackId(trackId)) {

@@ -92,7 +92,7 @@ test "cache_window: refuses an id that isn't letters, digits, dashes and undersc
     var scratch: [max_body_bytes]u8 = undefined;
 
     try testing.expectError(error.Malformed, parse(&scratch,
-        \\{"trackIds":["a","../secrets"]}
+        \\{"trackIds":["a","../pairing"]}
     ));
     try testing.expectError(error.Malformed, parse(&scratch,
         \\{"trackIds":[""]}

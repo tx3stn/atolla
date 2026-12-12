@@ -110,8 +110,8 @@ export function mediaDir(config: PlayerConfig): string {
 	return `${config.dataDir}/media`;
 }
 
-export function secretsDir(config: PlayerConfig): string {
-	return `${config.dataDir}/secrets`;
+export function pairingDir(config: PlayerConfig): string {
+	return `${config.dataDir}/pairing`;
 }
 
 export function stateDir(config: PlayerConfig): string {

@@ -34,7 +34,7 @@ function deps(): ServerDeps {
 		driver: { driver: { set: () => {} } },
 		media: { fetchList: { rebuild: () => {}, setWindow: () => {} } },
 		mediaServer: { credentials, transports: verifyingTransports, version: makeStateVersion() },
-		pairConfirm: { secrets: new InMemoryKeyValueStore() },
+		pairConfirm: { pairingStore: new InMemoryKeyValueStore() },
 		state: {
 			assignment: { assign: () => {}, assigned: () => false },
 			credentials,
