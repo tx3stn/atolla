@@ -107,7 +107,7 @@ After=network-online.target sound.target
 [Service]
 User=$SERVICE_USER
 Group=$SERVICE_USER
-ExecStart=$BINARY --no-color run
+ExecStart=$BINARY --config $CONFIG --no-color run
 Restart=on-failure
 RestartSec=5
 NoNewPrivileges=yes
@@ -186,11 +186,11 @@ if [ -f "$CONFIG" ]; then
 	log "keeping the existing config at $CONFIG"
 else
 	log "initialising..."
-	as_service_user init --name "$name"
+	as_service_user init --system --name "$name"
 fi
 
-pairing="$(as_service_user pair)"
-player_config="$(as_service_user config)"
+pairing="$(as_service_user --config "$CONFIG" pair)"
+player_config="$(as_service_user --config "$CONFIG" config)"
 
 write_service
 systemctl daemon-reload

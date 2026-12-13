@@ -1,7 +1,6 @@
 import Strings from 'atolla_headless/src/Strings';
-import { readLanguage, readPort } from '../PlayerConfig';
+import { missingConfigError, readLanguage, readPort } from '../PlayerConfig';
 import type { Cmd, CommandContext } from './Command';
-import { CLI_ERROR } from './Errors';
 import { FLAG_AUDIO_DEVICE, FLAG_LANGUAGE, FLAG_NAME, FLAG_PORT } from './Flags';
 
 export const CmdConfig = {
@@ -16,7 +15,7 @@ export const CmdConfig = {
 	run: async ({ args, config, setLanguage, terminal }: CommandContext): Promise<number> => {
 		const current = config.read();
 		if (current === undefined) {
-			throw CLI_ERROR.withDetail(Strings.errorConfigMissing(config.path));
+			throw missingConfigError(config);
 		}
 
 		const audioDevice = args.value(FLAG_AUDIO_DEVICE);

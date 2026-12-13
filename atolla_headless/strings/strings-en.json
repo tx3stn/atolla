@@ -58,6 +58,10 @@
 		"defaultMessage": "no config at {path%s} — run \"atolla init\"",
 		"example": "no config at /etc/atolla/player.json — run \"atolla init\""
 	},
+	"error_config_missing_either": {
+		"defaultMessage": "no config at {user%s} or {system%s}, run \"atolla init\"",
+		"example": "no config at /home/pi/.config/atolla/player.json or /etc/atolla/player.json, run \"atolla init\""
+	},
 	"error_config_problems": {
 		"defaultMessage": "fix these in {path%s}:",
 		"example": "fix these in /etc/atolla/player.json:"
@@ -69,6 +73,9 @@
 	"error_flag_required": {
 		"defaultMessage": "{flag%s} is required",
 		"example": "--name is required"
+	},
+	"error_home_unset": {
+		"defaultMessage": "HOME isn't set, use --system or --config to choose where the config goes"
 	},
 	"error_invalid_port": {
 		"defaultMessage": "port must be a whole number between 1 and 65535, not {value%s}",
@@ -186,6 +193,9 @@
 	"flag_port": {
 		"defaultMessage": "port the control server listens on"
 	},
+	"flag_system": {
+		"defaultMessage": "create the system service's config instead of your own"
+	},
 	"flag_version": {
 		"defaultMessage": "the current version of the app"
 	},
@@ -263,10 +273,7 @@
 		"defaultMessage": "updated atolla {from%s} to {to%s}",
 		"example": "updated atolla 1.2.0 to 1.3.0"
 	},
-	"update_restart_linux": {
-		"defaultMessage": "restart to use it: sudo systemctl restart atolla"
-	},
-	"update_restart_macos": {
+	"update_restart": {
 		"defaultMessage": "restart atolla to use it"
 	},
 	"update_up_to_date": {

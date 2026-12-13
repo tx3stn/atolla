@@ -56,10 +56,15 @@ export interface ConfigFiles {
 export interface ConfigStore {
 	path: string;
 	read(): PlayerConfig | undefined;
+	searched: ReadonlyArray<string>;
 	write(config: PlayerConfig): void;
 }
 
-export function makeConfigStore(files: ConfigFiles, path: string): ConfigStore {
+export function makeConfigStore(
+	files: ConfigFiles,
+	path: string,
+	searched: ReadonlyArray<string> = [path],
+): ConfigStore {
 	return {
 		path,
 		read: () => {
@@ -72,6 +77,7 @@ export function makeConfigStore(files: ConfigFiles, path: string): ConfigStore {
 
 			return parse(raw, path);
 		},
+		searched,
 		write: (config) => {
 			const directory = path.substring(0, path.lastIndexOf('/'));
 			if (directory !== '') {
@@ -84,6 +90,16 @@ export function makeConfigStore(files: ConfigFiles, path: string): ConfigStore {
 			);
 		},
 	};
+}
+
+export function missingConfigError(config: ConfigStore) {
+	const [first, second] = config.searched;
+
+	return CLI_ERROR.withDetail(
+		second === undefined
+			? Strings.errorConfigMissing(first)
+			: Strings.errorConfigMissingEither(first, second),
+	);
 }
 
 export function readLanguage(value: string | undefined): LanguageCode {

@@ -13,12 +13,13 @@ import {
 } from '../PlayerConfig';
 import type { Cmd, CommandContext } from './Command';
 import { CLI_ERROR, USAGE_ERROR } from './Errors';
-import { FLAG_LANGUAGE, FLAG_NAME } from './Flags';
+import { FLAG_LANGUAGE, FLAG_NAME, FLAG_SYSTEM } from './Flags';
 
 export const CmdInit = {
 	flags: {
 		[FLAG_LANGUAGE]: { describe: Strings.flagLanguage, kind: 'value' },
 		[FLAG_NAME]: { describe: Strings.flagName, kind: 'value' },
+		[FLAG_SYSTEM]: { describe: Strings.flagSystem, kind: 'boolean' },
 	},
 	helpTextLong: Strings.initHelpLong,
 	helpTextShort: Strings.initHelpShort,

@@ -17,6 +17,7 @@ import {
 	MAX_ALLOWED_NETWORKS,
 	makeConfigStore,
 	mediaCacheBytes,
+	missingConfigError,
 	type PlayerConfig,
 	readLogLevel,
 	readPort,
@@ -287,6 +288,25 @@ describe('makeConfigStore write', () => {
 		makeConfigStore(files, PATH).write({ ...CONFIG, name: 'hall' });
 
 		expect(written[0][1].endsWith('\n')).toBe(true);
+	});
+});
+
+describe('missingConfigError', () => {
+	it('names the one file it looked for', () => {
+		const { files } = fakeFiles();
+
+		expect(missingConfigError(makeConfigStore(files, PATH)).detail).toBe(
+			Strings.errorConfigMissing(PATH),
+		);
+	});
+
+	it('names both files when it looked for your own config and then the system one', () => {
+		const { files } = fakeFiles();
+		const own = '/home/kitchen/.config/atolla/player.json';
+
+		expect(missingConfigError(makeConfigStore(files, PATH, [own, PATH])).detail).toBe(
+			Strings.errorConfigMissingEither(own, PATH),
+		);
 	});
 });
 

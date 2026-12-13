@@ -58,6 +58,10 @@
 		"defaultMessage": "aucune configuration dans {path%s} — lancez \"atolla init\"",
 		"example": "aucune configuration dans /etc/atolla/player.json — lancez \"atolla init\""
 	},
+	"error_config_missing_either": {
+		"defaultMessage": "aucune configuration dans {user%s} ni dans {system%s}, lancez \"atolla init\"",
+		"example": "aucune configuration dans /home/pi/.config/atolla/player.json ni dans /etc/atolla/player.json, lancez \"atolla init\""
+	},
 	"error_config_problems": {
 		"defaultMessage": "corrigez ceci dans {path%s} :",
 		"example": "corrigez ceci dans /etc/atolla/player.json :"
@@ -69,6 +73,9 @@
 	"error_flag_required": {
 		"defaultMessage": "{flag%s} est obligatoire",
 		"example": "--name est obligatoire"
+	},
+	"error_home_unset": {
+		"defaultMessage": "HOME n'est pas défini, utilisez --system ou --config pour choisir où écrire la configuration"
 	},
 	"error_invalid_port": {
 		"defaultMessage": "le port doit être un nombre entier entre 1 et 65535, et non {value%s}",
@@ -186,6 +193,9 @@
 	"flag_port": {
 		"defaultMessage": "port d'écoute du serveur de contrôle"
 	},
+	"flag_system": {
+		"defaultMessage": "créer la configuration du service système plutôt que la vôtre"
+	},
 	"flag_version": {
 		"defaultMessage": "la version actuelle de l'application"
 	},
@@ -263,10 +273,7 @@
 		"defaultMessage": "atolla mis à jour de {from%s} vers {to%s}",
 		"example": "atolla mis à jour de 1.2.0 vers 1.3.0"
 	},
-	"update_restart_linux": {
-		"defaultMessage": "redémarrez pour l'utiliser : sudo systemctl restart atolla"
-	},
-	"update_restart_macos": {
+	"update_restart": {
 		"defaultMessage": "redémarrez atolla pour l'utiliser"
 	},
 	"update_up_to_date": {

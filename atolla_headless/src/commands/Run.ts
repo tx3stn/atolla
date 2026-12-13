@@ -5,7 +5,7 @@ import { filterLogWriter, startDaemon } from '../Daemon';
 import { refuseOpenDataDir } from '../DataDir';
 import { makeFileKeyValueStore } from '../FileKeyValueStore';
 import { type PairedController, readControllers } from '../Pairing';
-import { type PlayerConfig, pairingDir, stateDir } from '../PlayerConfig';
+import { missingConfigError, type PlayerConfig, pairingDir, stateDir } from '../PlayerConfig';
 import { loadPlayerIdentity, type PlayerIdentity } from '../PlayerIdentity';
 import type { PortInUse } from '../PortCheck';
 import { beside, fields } from '../terminal/Layout';
@@ -36,7 +36,7 @@ export const CmdRun = {
 
 		const current = config.read();
 		if (current === undefined) {
-			throw CLI_ERROR.withDetail(Strings.errorConfigMissing(config.path));
+			throw missingConfigError(config);
 		}
 
 		refuseOpenDataDir(prepareDataDir, current.dataDir);

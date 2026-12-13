@@ -105,7 +105,7 @@ function harness(
 					start: () => true,
 				},
 				audioDevices: () => [],
-				config: { path: PATH, read, write: () => {} },
+				config: { path: PATH, read, searched: [PATH], write: () => {} },
 				disableCoreDumps: () => {},
 				files: {
 					createDirectorySync: () => true,

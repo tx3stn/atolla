@@ -164,28 +164,19 @@ describe('CmdUpdate', () => {
 		]);
 	});
 
-	it('says what it updated and how to restart the linux service', async () => {
-		const { lines, run } = harness([release('1.3.0'), { body: RELEASE_BYTES }]);
+	it('says what it updated and that atolla needs a restart, the same on every platform', async () => {
+		for (const [platform, assetName] of [
+			['linux-arm64', 'atolla-linux-arm64'],
+			['macos-arm64', 'atolla-macos-arm64'],
+		]) {
+			const { lines, run } = harness(
+				[release('1.3.0', [asset({ name: assetName })]), { body: RELEASE_BYTES }],
+				{ platform },
+			);
 
-		expect(await run()).toBe(0);
-		expect(lines).toEqual([
-			Strings.updateInstalled('1.2.0', '1.3.0'),
-			Strings.updateRestartLinux(),
-		]);
-	});
-
-	it('says how to restart on macos', async () => {
-		const { lines, run } = harness(
-			[release('1.3.0', [asset({ name: 'atolla-macos-arm64' })]), { body: RELEASE_BYTES }],
-			{ platform: 'macos-arm64' },
-		);
-
-		await run();
-
-		expect(lines).toEqual([
-			Strings.updateInstalled('1.2.0', '1.3.0'),
-			Strings.updateRestartMacos(),
-		]);
+			expect(await run()).toBe(0);
+			expect(lines).toEqual([Strings.updateInstalled('1.2.0', '1.3.0'), Strings.updateRestart()]);
+		}
 	});
 
 	it('reports a release with no build for its platform', async () => {

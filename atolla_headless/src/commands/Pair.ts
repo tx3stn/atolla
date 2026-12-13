@@ -10,7 +10,7 @@ import {
 	readControllers,
 	resetPairing,
 } from '../Pairing';
-import { pairingDir } from '../PlayerConfig';
+import { missingConfigError, pairingDir } from '../PlayerConfig';
 import type { Terminal } from '../terminal/Terminal';
 import type { Cmd, CommandContext } from './Command';
 import { CLI_ERROR, USAGE_ERROR } from './Errors';
@@ -34,7 +34,7 @@ export const CmdPair = {
 	}: CommandContext): Promise<number> => {
 		const current = config.read();
 		if (current === undefined) {
-			throw CLI_ERROR.withDetail(Strings.errorConfigMissing(config.path));
+			throw missingConfigError(config);
 		}
 
 		refuseOpenDataDir(prepareDataDir, current.dataDir);

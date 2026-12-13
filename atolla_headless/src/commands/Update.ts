@@ -63,9 +63,7 @@ export const CmdUpdate = {
 		);
 
 		terminal.write(Strings.updateInstalled(version, latest.tag_name));
-		terminal.write(
-			platform.startsWith('linux-') ? Strings.updateRestartLinux() : Strings.updateRestartMacos(),
-		);
+		terminal.write(Strings.updateRestart());
 
 		return 0;
 	},

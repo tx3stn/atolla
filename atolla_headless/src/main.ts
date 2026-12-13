@@ -58,13 +58,14 @@ import {
 	FLAG_HELP,
 	FLAG_LOG_LEVEL,
 	FLAG_NO_COLOR,
+	FLAG_SYSTEM,
 	FLAG_VERSION,
 	RootFlags,
 } from './commands/Flags';
 import { commandHelp, help } from './commands/Help';
 import type { HttpServer } from './Http';
 import type { MakeHttpClient } from './media-server/Transports';
-import { type Paths, systemPaths } from './Paths';
+import { chooseConfig, type Paths, systemPaths, userPaths } from './Paths';
 import { type ConfigStore, DEFAULT_LOG_LEVEL, makeConfigStore, readLogLevel } from './PlayerConfig';
 import type { PortInUse } from './PortCheck';
 import { makeTerminal, stdout, type Terminal } from './terminal/Terminal';
@@ -74,6 +75,7 @@ import type { Updater } from './Update';
 // valdi_core/src/utils/Buffer.ts does not typecheck under TypeScript 7, so declare the two members
 // of the global this CLI actually uses.
 declare const valdiStandalone: { arguments: Array<string>; exit(code: number): void };
+declare const process: { env: Record<string, string | undefined> };
 
 const audioDevices: AudioDevices = () =>
 	atollaAudioDevices()
@@ -125,13 +127,11 @@ const update: Updater = {
 	platform: atollaUpdatePlatform,
 };
 
-const paths: Paths = systemPaths(atollaUpdatePlatform());
-
 interface Invocation {
 	colour: boolean;
 	command: string | undefined;
 	commandArgs: Array<string>;
-	configPath: string;
+	configFlag: string | undefined;
 	// unvalidated: --config decides which file supplies the language the error is reported in
 	logLevel: string | undefined;
 }
@@ -198,6 +198,7 @@ function report(terminal: Terminal, command: string | undefined, error: unknown)
 async function runCommand(
 	terminal: Terminal,
 	config: ConfigStore,
+	paths: Paths,
 	command: string,
 	commandArgs: Array<string>,
 	logLevel: LogLevel,
@@ -239,7 +240,7 @@ async function runCommand(
 function parseInvocation(argv: Array<string>): Invocation {
 	const rest: Array<string> = [];
 	let colour = true;
-	let configPath = paths.configPath;
+	let configFlag: string | undefined;
 	let logLevel: string | undefined;
 
 	for (let index = 0; index < argv.length; index++) {
@@ -255,7 +256,7 @@ function parseInvocation(argv: Array<string>): Invocation {
 			if (index >= argv.length) {
 				throw USAGE_ERROR.withDetail(Strings.errorMissingValue(FLAG_CONFIG));
 			}
-			configPath = argv[index];
+			configFlag = argv[index];
 			continue;
 		}
 
@@ -277,7 +278,7 @@ function parseInvocation(argv: Array<string>): Invocation {
 		colour,
 		command: named ? rest[0] : undefined,
 		commandArgs: named ? rest.slice(1) : rest,
-		configPath,
+		configFlag,
 		logLevel,
 	};
 }
@@ -296,7 +297,17 @@ function main(): void {
 		const invocation = parseInvocation(argv);
 		command = invocation.command;
 
-		const config = makeConfigStore(fs, invocation.configPath);
+		const platform = atollaUpdatePlatform();
+		const choice = chooseConfig({
+			command,
+			configFlag: invocation.configFlag,
+			exists: (path) => fs.existsSync(path),
+			system: systemPaths(platform),
+			systemFlag: command === 'init' && invocation.commandArgs.includes(FLAG_SYSTEM),
+			user: userPaths(platform, (name) => process.env[name]),
+		});
+
+		const config = makeConfigStore(fs, choice.configPath, choice.searched);
 		applyLanguage(configuredLanguage(config), Strings);
 
 		// validated after the language is applied, so a bad level is reported in the operator's language
@@ -316,7 +327,7 @@ function main(): void {
 					httpServer,
 					logLevel,
 					makeHttpClient,
-					paths,
+					paths: choice.paths,
 					portInUse,
 					prepareDataDir: atollaHttpPrepareDataDir,
 					randomBytes: atollaRandomBytes,
@@ -325,7 +336,7 @@ function main(): void {
 					update,
 					version,
 				})
-			: runCommand(terminal, config, command, invocation.commandArgs, logLevel);
+			: runCommand(terminal, config, choice.paths, command, invocation.commandArgs, logLevel);
 	};
 
 	const keepAlive = beginKeepAlive();

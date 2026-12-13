@@ -46,6 +46,21 @@ describe('atolla init', () => {
 		expect(readFileSync(configPath, 'utf8')).toBe(before);
 	});
 
+	it('creates your own config under your home directory without --config, and finds it again', () => {
+		const own = new Cli({ home: dir });
+		const ownConfig =
+			process.platform === 'darwin'
+				? join(dir, 'Library', 'Application Support', 'atolla', 'player.json')
+				: join(dir, '.config', 'atolla', 'player.json');
+
+		expect(own.init('--name', 'Kitchen').code).toBe(0);
+
+		const written = JSON.parse(readFileSync(ownConfig, 'utf8'));
+		expect(written.dataDir.startsWith(dir)).toBe(true);
+		expect(written.mediaCacheDir.startsWith(dir)).toBe(true);
+		expect(own.config().stdout).toContain(ownConfig);
+	});
+
 	it('rejects an unknown language and writes nothing', () => {
 		const result = cli.init('--name', 'Kitchen', '--language', 'xx');
 

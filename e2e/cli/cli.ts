@@ -9,8 +9,11 @@ const READY_POLL_MS = 50;
 
 export interface CliGlobals {
 	config?: string;
+	home?: string;
 	logLevel?: string;
 }
+
+const XDG_HOMES = ['XDG_CACHE_HOME', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME'];
 
 export interface CliResult {
 	code: number | null;
@@ -98,7 +101,7 @@ export class Cli {
 			throw new Error('the config sets no port, so the control port to wait on is unknown');
 		}
 
-		const child = spawn(this.binary, this.argv(['run', ...args]));
+		const child = spawn(this.binary, this.argv(['run', ...args]), { env: this.environment() });
 		if (child.pid === undefined) {
 			throw new Error(`run did not start ${this.binary}`);
 		}
@@ -155,9 +158,17 @@ export class Cli {
 		];
 	}
 
+	private environment(): NodeJS.ProcessEnv {
+		const inherited = Object.fromEntries(
+			Object.entries(process.env).filter(([name]) => !XDG_HOMES.includes(name)),
+		);
+
+		return this.globals.home === undefined ? inherited : { ...inherited, HOME: this.globals.home };
+	}
+
 	private exec(args: Array<string>): CliResult {
 		const argv = this.argv(args);
-		const result = spawnSync(this.binary, argv, { encoding: 'utf8' });
+		const result = spawnSync(this.binary, argv, { encoding: 'utf8', env: this.environment() });
 		if (result.error !== undefined) {
 			throw spawnFailure(this.binary, result.error);
 		}

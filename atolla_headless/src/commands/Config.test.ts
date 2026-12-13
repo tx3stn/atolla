@@ -76,6 +76,7 @@ function context(argv: Array<string>) {
 			config: {
 				path: PATH,
 				read: () => stored,
+				searched: [PATH],
 				write: (config: PlayerConfig) => {
 					written.push(config);
 					stored = config;
