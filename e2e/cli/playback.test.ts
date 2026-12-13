@@ -75,7 +75,8 @@ describe('playback', () => {
 		const configPath = join(dir, 'etc', 'player.json');
 
 		mkdirSync(dirname(configPath), { recursive: true });
-		mkdirSync(join(dataDir, 'media'), { recursive: true });
+		mkdirSync(dataDir, { mode: 0o700 });
+		mkdirSync(join(dataDir, 'media'));
 
 		for (const track of TRACKS) {
 			writeFileSync(join(dataDir, 'media', track.id), silence(track.duration));

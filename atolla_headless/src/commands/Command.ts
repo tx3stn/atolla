@@ -1,6 +1,7 @@
 import type { LanguageCode } from 'atolla_core/src/Language';
 import type { LogLevel } from 'atolla_core/src/services/Logger';
 import type { AudioDevices, AudioEngine } from '../audio/Engine';
+import type { PrepareDataDir } from '../DataDir';
 import type { StoreFiles } from '../FileKeyValueStore';
 import type { HttpServer } from '../Http';
 import type { MakeHttpClient } from '../media-server/Transports';
@@ -25,6 +26,7 @@ export interface CommandContext {
 	logLevel: LogLevel;
 	makeHttpClient: MakeHttpClient;
 	portInUse: PortInUse;
+	prepareDataDir: PrepareDataDir;
 	randomBytes: RandomBytes;
 	setLanguage: (language: LanguageCode) => void;
 	terminal: Terminal;

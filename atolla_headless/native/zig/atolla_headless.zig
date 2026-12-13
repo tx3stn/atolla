@@ -13,6 +13,7 @@ comptime {
     _ = @import("command.zig");
     _ = @import("core_dumps.zig");
     _ = @import("credentials.zig");
+    _ = @import("data_dir.zig");
     _ = @import("driver.zig");
     _ = @import("dscp.zig");
     _ = @import("fuzz_corpus.zig");

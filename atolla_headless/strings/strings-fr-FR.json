@@ -26,6 +26,10 @@
 		"defaultMessage": "aucune configuration dans {path%s} — lancez \"atolla init\"",
 		"example": "aucune configuration dans /etc/atolla/player.json — lancez \"atolla init\""
 	},
+	"error_data_dir_open": {
+		"defaultMessage": "nous vous recommandons de définir les permissions de dataDir avec chmod 700 '{path%s}'",
+		"example": "nous vous recommandons de définir les permissions de dataDir avec chmod 700 '/var/lib/atolla'"
+	},
 	"error_invalid_port": {
 		"defaultMessage": "le port doit être un nombre entier entre 1 et 65535, et non {value%s}",
 		"example": "le port doit être un nombre entier entre 1 et 65535, et non http"

@@ -65,6 +65,7 @@ cli:control)
 		--test-filter "state.test." \
 		--test-filter "pair.test." \
 		--test-filter "credentials.test." \
+		--test-filter "data_dir.test." \
 		--test-filter "driver.test." \
 		--test-filter "stream_key.test." \
 		--test-filter "media_server.test." \

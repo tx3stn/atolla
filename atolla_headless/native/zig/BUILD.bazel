@@ -58,6 +58,7 @@ zig_static_library(
         "command.zig",
         "core_dumps.zig",
         "credentials.zig",
+        "data_dir.zig",
         "driver.zig",
         "dscp.zig",
         "fuzz_corpus.zig",
@@ -109,6 +110,16 @@ cc_library(
 )
 
 cc_library(
+    name = "data_dir",
+    hdrs = ["data_dir.h"],
+    includes = ["."],
+    deps = select({
+        "@platforms//os:macos": [":atolla_headless_zig_apple"],
+        "//conditions:default": [":atolla_headless_zig"],
+    }),
+)
+
+cc_library(
     name = "http_server",
     hdrs = ["http_server.h"],
     includes = ["."],
@@ -149,6 +160,7 @@ cc_library(
     }),
     deps = [
         ":core_dumps",
+        ":data_dir",
         ":http_server",
         ":local_address",
         ":port_check",

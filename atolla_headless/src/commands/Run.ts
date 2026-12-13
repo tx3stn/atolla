@@ -2,6 +2,7 @@ import { version } from 'atolla_core/src/version';
 import Strings from 'atolla_headless/src/Strings';
 import { controlUrl, type LocalAddress } from '../ControlUrl';
 import { filterLogWriter, startDaemon } from '../Daemon';
+import { refuseOpenDataDir } from '../DataDir';
 import { makeFileKeyValueStore } from '../FileKeyValueStore';
 import { type PairedController, readControllers } from '../Pairing';
 import { type PlayerConfig, pairingDir, stateDir } from '../PlayerConfig';
@@ -27,6 +28,7 @@ export const CmdRun = {
 		logLevel,
 		makeHttpClient,
 		portInUse,
+		prepareDataDir,
 		randomBytes,
 		terminal,
 	}: CommandContext): Promise<number> => {
@@ -36,6 +38,8 @@ export const CmdRun = {
 		if (current === undefined) {
 			throw CLI_ERROR.withDetail(Strings.errorConfigMissing(config.path));
 		}
+
+		refuseOpenDataDir(prepareDataDir, current.dataDir);
 
 		refuseTakenPorts(portInUse, current);
 

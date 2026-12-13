@@ -1,5 +1,6 @@
 import Strings from 'atolla_headless/src/Strings';
 import { controlUrl } from '../ControlUrl';
+import { refuseOpenDataDir } from '../DataDir';
 import { makeFileKeyValueStore } from '../FileKeyValueStore';
 import {
 	forgetController,
@@ -27,6 +28,7 @@ export const CmdPair = {
 		config,
 		files,
 		httpServer,
+		prepareDataDir,
 		randomBytes,
 		terminal,
 	}: CommandContext): Promise<number> => {
@@ -34,6 +36,8 @@ export const CmdPair = {
 		if (current === undefined) {
 			throw CLI_ERROR.withDetail(Strings.errorConfigMissing(config.path));
 		}
+
+		refuseOpenDataDir(prepareDataDir, current.dataDir);
 
 		const pairingStore = makeFileKeyValueStore(files, pairingDir(current));
 		const reset = args.flag(FLAG_RESET);

@@ -37,4 +37,6 @@ export function atollaHttpPortInUse(host: string, port: number, udp: boolean): b
 
 export function atollaHttpDisableCoreDumps(): void;
 
+export function atollaHttpPrepareDataDir(path: string): number;
+
 export function atollaHttpStop(): void;

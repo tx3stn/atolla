@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import { consoleLogWriter, Logger } from 'atolla_core/src/services/Logger';
 import { type InternalError, isErrorConst } from 'atolla_core/src/utils/Errors';
 import Strings from 'atolla_headless/src/Strings';
+import { DATA_DIR_RESULT } from '../DataDir';
 import type { MakeHttpClient } from '../media-server/Transports';
 import {
 	type ConfigStore,
@@ -114,6 +115,7 @@ function context(
 		logLevel: CONFIG.logLevel,
 		makeHttpClient: noHttpClient,
 		portInUse,
+		prepareDataDir: (_path: string): number => DATA_DIR_RESULT.private,
 		randomBytes: (count: number) => Uint8Array.from({ length: count }, () => next++ & 0xff),
 		setLanguage: () => {},
 		terminal: makeTerminal((text) => lines.push(text.replace(/\n$/, '')), false),
@@ -177,6 +179,50 @@ describe('CmdRun', () => {
 		await flush();
 
 		expect(calls).toEqual(['core dumps', 'listen']);
+	});
+
+	it('refuses to run when its data directory is open to other users, before writing or printing anything', async () => {
+		const lines: Array<string> = [];
+		const written: Array<string> = [];
+		const base = context(() => CONFIG, lines);
+
+		const error = await refusal(() =>
+			CmdRun.run({
+				...base,
+				files: {
+					...base.files,
+					writeFileSync: (path: string) => {
+						written.push(path);
+					},
+				},
+				prepareDataDir: (path) =>
+					path === CONFIG.dataDir ? DATA_DIR_RESULT.open : DATA_DIR_RESULT.private,
+			}),
+		);
+
+		expect(error.detail).toBe(Strings.errorDataDirOpen(CONFIG.dataDir));
+		expect(written).toEqual([]);
+		expect(lines).toEqual([]);
+	});
+
+	it('carries on when its data directory cannot be prepared, leaving the first write to report it', async () => {
+		const calls: Array<string> = [];
+		const base = context(() => CONFIG);
+
+		void CmdRun.run({
+			...base,
+			httpServer: {
+				...base.httpServer,
+				start: (_host: string, port: number) => {
+					calls.push('listen');
+					return port;
+				},
+			},
+			prepareDataDir: () => DATA_DIR_RESULT.failed,
+		});
+		await flush();
+
+		expect(calls).toEqual(['listen']);
 	});
 
 	it('checks each port on the bind address with the protocol it serves', async () => {

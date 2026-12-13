@@ -1,4 +1,5 @@
 #include "core_dumps.h"
+#include "data_dir.h"
 #include "http_server.h"
 #include "local_address.h"
 #include "port_check.h"
@@ -295,6 +296,20 @@ public:
                                      bytes.size(),
                                      static_cast<uint16_t>(port),
                                      udp));
+                             })))
+            .setMapValue("atollaHttpPrepareDataDir",
+                         Valdi::Value(Valdi::makeShared<Valdi::ValueFunctionWithCallable>(
+                             [](const Valdi::ValueFunctionCallContext& callContext) -> Valdi::Value {
+                                 const Valdi::StringBox path = callContext.getParameterAsString(0);
+                                 if (!callContext.getExceptionTracker()) {
+                                     return Valdi::Value::undefined();
+                                 }
+
+                                 const std::string_view bytes = path.toStringView();
+
+                                 return Valdi::Value(static_cast<int32_t>(atolla_data_dir_prepare(
+                                     reinterpret_cast<const unsigned char*>(bytes.data()),
+                                     bytes.size())));
                              })))
             .setMapValue("atollaHttpDisableCoreDumps",
                          Valdi::Value(Valdi::makeShared<Valdi::ValueFunctionWithCallable>(

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { isErrorConst } from 'atolla_core/src/utils/Errors';
+import { DATA_DIR_RESULT } from '../DataDir';
 import type { MakeHttpClient } from '../media-server/Transports';
 import { DEFAULT_BIND_ADDRESS, DEFAULT_DATA_DIR, type PlayerConfig } from '../PlayerConfig';
 import type { PortInUse } from '../PortCheck';
@@ -102,6 +103,7 @@ function context(argv: Array<string>) {
 			logLevel: CONFIG.logLevel,
 			makeHttpClient: noHttpClient,
 			portInUse: noPortCheck,
+			prepareDataDir: () => DATA_DIR_RESULT.private,
 			randomBytes: (count: number) => new Uint8Array(count),
 			setLanguage: () => {},
 			terminal: makeTerminal((text) => lines.push(text.replace(/\n$/, '')), false),
