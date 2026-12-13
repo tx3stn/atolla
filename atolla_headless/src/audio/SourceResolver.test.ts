@@ -16,6 +16,7 @@ const CONFIG: PlayerConfig = {
 	dataDir: '/var/lib/atolla',
 	language: 'en',
 	logLevel: 'info',
+	mediaCacheDir: '/var/lib/atolla/media',
 	mediaCacheGb: 3,
 	name: 'Kitchen',
 	port: 45889,
@@ -25,6 +26,12 @@ const CONFIG: PlayerConfig = {
 describe('resolveLocalSource', () => {
 	it('places a track under the media directory by its id alone', () => {
 		expect(resolveLocalSource(CONFIG, '9f2c1a4b8e')).toBe('/var/lib/atolla/media/9f2c1a4b8e');
+	});
+
+	it('places a track in the media cache directory when it is apart from the data directory', () => {
+		const config = { ...CONFIG, mediaCacheDir: '/srv/atolla-cache' };
+
+		expect(resolveLocalSource(config, '9f2c1a4b8e')).toBe('/srv/atolla-cache/9f2c1a4b8e');
 	});
 
 	it('accepts the id shapes a media server actually issues', () => {

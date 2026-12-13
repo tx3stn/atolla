@@ -1,7 +1,7 @@
 import type { Track } from 'atolla_core/src/models/Track';
 import type { StoreFiles } from '../FileKeyValueStore';
 import type { MediaServerTransports } from '../media-server/Transports';
-import { mediaDir, type PlayerConfig } from '../PlayerConfig';
+import type { PlayerConfig } from '../PlayerConfig';
 import type { QueueOwner } from '../state/QueueOwner';
 
 // Matches audio_player.zig's max_track_id_bytes, so an id this accepts is one the engine can hold.
@@ -57,5 +57,5 @@ export function resolveLocalSource(config: PlayerConfig, trackId: string): strin
 		return null;
 	}
 
-	return `${mediaDir(config)}/${trackId}`;
+	return `${config.mediaCacheDir}/${trackId}`;
 }

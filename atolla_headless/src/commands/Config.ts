@@ -45,6 +45,7 @@ export const CmdConfig = {
 			dataDir: current.dataDir,
 			language: language === undefined ? current.language : readLanguage(language),
 			logLevel: current.logLevel,
+			mediaCacheDir: current.mediaCacheDir,
 			mediaCacheGb: current.mediaCacheGb,
 			name: name ?? current.name,
 			port: port === undefined ? current.port : readPort(port),

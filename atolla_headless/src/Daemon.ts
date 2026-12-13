@@ -18,7 +18,7 @@ import { makeMediaServerCredentials } from './media-server/Credentials';
 import { makeFetchList } from './media-server/FetchList';
 import { type MakeHttpClient, makeMediaServerTransports } from './media-server/Transports';
 import { CONTROLLERS_KEY, PAIRING_KEY } from './Pairing';
-import { mediaCacheBytes, mediaDir, type PlayerConfig, pairingDir, stateDir } from './PlayerConfig';
+import { mediaCacheBytes, type PlayerConfig, pairingDir, stateDir } from './PlayerConfig';
 import type { PlayerIdentity } from './PlayerIdentity';
 import { attachServer } from './Server';
 import { makeAssignment } from './state/Assignment';
@@ -144,8 +144,8 @@ export async function startDaemon(deps: DaemonDeps): Promise<number> {
 	deps.httpServer.setHelloBody(helloBody(deps.identity, stream.served()));
 	deps.httpServer.setControllersPath(pairingStore.pathFor(CONTROLLERS_KEY));
 	deps.httpServer.setPairingCodePath(pairingStore.pathFor(PAIRING_KEY));
-	ensureDirectory(deps.files, mediaDir(deps.config));
-	deps.httpServer.setMedia(mediaDir(deps.config), mediaCacheBytes(deps.config));
+	ensureDirectory(deps.files, deps.config.mediaCacheDir);
+	deps.httpServer.setMedia(deps.config.mediaCacheDir, mediaCacheBytes(deps.config));
 
 	const fetchList = makeFetchList({
 		currentTrackId: () => playback.track?.id ?? null,

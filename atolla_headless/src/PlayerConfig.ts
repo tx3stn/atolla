@@ -41,6 +41,7 @@ export interface PlayerConfig {
 	dataDir: string;
 	language: LanguageCode;
 	logLevel: LogLevel;
+	mediaCacheDir: string;
 	mediaCacheGb: number;
 	name: string;
 	port: number;
@@ -119,8 +120,8 @@ export function mediaCacheBytes(config: PlayerConfig): number {
 	return Math.round(config.mediaCacheGb * 1_000_000_000);
 }
 
-export function mediaDir(config: PlayerConfig): string {
-	return `${config.dataDir}/media`;
+export function defaultMediaCacheDir(dataDir: string): string {
+	return `${dataDir}/media`;
 }
 
 export function pairingDir(config: PlayerConfig): string {
@@ -192,11 +193,15 @@ function parse(raw: string, path: string): PlayerConfig {
 		dataDir?: unknown;
 		language?: unknown;
 		logLevel?: unknown;
+		mediaCacheDir?: unknown;
 		mediaCacheGb?: unknown;
 		name?: unknown;
 		port?: unknown;
 		streamLatencyMs?: unknown;
 	};
+
+	const dataDir =
+		typeof value.dataDir === 'string' && value.dataDir !== '' ? value.dataDir : DEFAULT_DATA_DIR;
 
 	return {
 		allowedNetworks: isNetworkList(value.allowedNetworks)
@@ -209,10 +214,13 @@ function parse(raw: string, path: string): PlayerConfig {
 		audioPort: isPort(value.audioPort) ? value.audioPort : DEFAULT_AUDIO_PORT,
 		bindAddress: isBindAddress(value.bindAddress) ? value.bindAddress : DEFAULT_BIND_ADDRESS,
 		clockPort: isPort(value.clockPort) ? value.clockPort : DEFAULT_CLOCK_PORT,
-		dataDir:
-			typeof value.dataDir === 'string' && value.dataDir !== '' ? value.dataDir : DEFAULT_DATA_DIR,
+		dataDir,
 		language: isLanguageCode(value.language) ? value.language : DEFAULT_LANGUAGE,
 		logLevel: isLogLevel(value.logLevel) ? value.logLevel : DEFAULT_LOG_LEVEL,
+		mediaCacheDir:
+			typeof value.mediaCacheDir === 'string' && value.mediaCacheDir !== ''
+				? value.mediaCacheDir
+				: defaultMediaCacheDir(dataDir),
 		mediaCacheGb: isMediaCacheGb(value.mediaCacheGb) ? value.mediaCacheGb : DEFAULT_MEDIA_CACHE_GB,
 		name: typeof value.name === 'string' ? value.name : '',
 		port: isPort(value.port) ? value.port : DEFAULT_PORT,

@@ -10,6 +10,7 @@ import {
 	DEFAULT_MEDIA_CACHE_GB,
 	DEFAULT_PORT,
 	DEFAULT_STREAM_LATENCY_MS,
+	defaultMediaCacheDir,
 	readLanguage,
 } from '../PlayerConfig';
 import type { Cmd, CommandContext } from './Command';
@@ -37,6 +38,7 @@ export const CmdInit = {
 			dataDir: DEFAULT_DATA_DIR,
 			language: readLanguage(args.value(FLAG_LANGUAGE)),
 			logLevel: DEFAULT_LOG_LEVEL,
+			mediaCacheDir: defaultMediaCacheDir(DEFAULT_DATA_DIR),
 			mediaCacheGb: DEFAULT_MEDIA_CACHE_GB,
 			name: args.value(FLAG_NAME) ?? '',
 			port: DEFAULT_PORT,

@@ -65,6 +65,7 @@ const CONFIG: PlayerConfig = {
 	dataDir: DEFAULT_DATA_DIR,
 	language: 'en',
 	logLevel: 'info',
+	mediaCacheDir: `${DEFAULT_DATA_DIR}/media`,
 	mediaCacheGb: DEFAULT_MEDIA_CACHE_GB,
 	name: 'Kitchen',
 	port: 45889,

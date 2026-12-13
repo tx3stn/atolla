@@ -53,7 +53,7 @@
 		},
 		"dataDir": {
 			"default": "/var/lib/atolla",
-			"description": "Directory for atolla to write data to such as cached tracks and saved state.",
+			"description": "Directory atolla keeps its saved state and pairing data in.",
 			"minLength": 1,
 			"type": "string"
 		},
@@ -66,6 +66,12 @@
 			"default": "info",
 			"description": "How much detail to log.",
 			"enum": ["debug", "info", "warn", "error"]
+		},
+		"mediaCacheDir": {
+			"default": "/var/lib/atolla/media",
+			"description": "Directory for cached tracks. If it isn't set, the cache goes in media inside dataDir. It can be on a different drive from dataDir.",
+			"minLength": 1,
+			"type": "string"
 		},
 		"mediaCacheGb": {
 			"default": 3,

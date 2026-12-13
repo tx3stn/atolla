@@ -38,6 +38,7 @@ const CONFIG: PlayerConfig = {
 	dataDir: DEFAULT_DATA_DIR,
 	language: 'en',
 	logLevel: 'info',
+	mediaCacheDir: '/srv/atolla-cache',
 	mediaCacheGb: 20,
 	name: 'Kitchen',
 	port: 45889,

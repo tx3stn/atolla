@@ -23,6 +23,7 @@ const CONFIG = {
 	dataDir: '/var/lib/atolla',
 	language: 'en',
 	logLevel: 'info',
+	mediaCacheDir: '/var/lib/atolla/media',
 	mediaCacheGb: 3,
 	name: 'Kitchen',
 	port: 45889,
@@ -320,7 +321,7 @@ describe('startDaemon', () => {
 
 		void startDaemon({
 			audio: unavailableAudio(),
-			config: { ...CONFIG, dataDir: '/mnt/usb/atolla', mediaCacheGb: 1.5 },
+			config: { ...CONFIG, mediaCacheDir: '/srv/atolla-cache', mediaCacheGb: 1.5 },
 			files: {
 				...fakeFiles(),
 				createDirectorySync: (path) => {
@@ -341,7 +342,7 @@ describe('startDaemon', () => {
 			now: () => 1758000000000,
 		});
 
-		expect(media).toEqual([['/mnt/usb/atolla/media', 1_500_000_000, true]]);
+		expect(media).toEqual([['/srv/atolla-cache', 1_500_000_000, true]]);
 	});
 
 	it('starts the control server before reading the queue, so a slow restore cannot delay it', async () => {

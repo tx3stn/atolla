@@ -33,6 +33,7 @@ const CONFIG: PlayerConfig = {
 	dataDir: DEFAULT_DATA_DIR,
 	language: 'en',
 	logLevel: DEFAULT_LOG_LEVEL,
+	mediaCacheDir: `${DEFAULT_DATA_DIR}/media`,
 	mediaCacheGb: DEFAULT_MEDIA_CACHE_GB,
 	name: 'kitchen',
 	port: DEFAULT_PORT,
@@ -222,6 +223,30 @@ describe('makeConfigStore read', () => {
 		const { files } = fakeFiles('{"dataDir":"/mnt/usb/atolla","language":"en","name":"kitchen"}');
 
 		expect(makeConfigStore(files, PATH).read()?.dataDir).toBe('/mnt/usb/atolla');
+	});
+
+	it('reads a media cache directory the operator has set apart from the data directory', () => {
+		const { files } = fakeFiles(
+			'{"dataDir":"/var/lib/atolla","mediaCacheDir":"/srv/atolla-cache","name":"kitchen"}',
+		);
+
+		expect(makeConfigStore(files, PATH).read()?.mediaCacheDir).toBe('/srv/atolla-cache');
+	});
+
+	it('keeps the media cache inside the data directory when none is set', () => {
+		const { files } = fakeFiles('{"dataDir":"/srv/atolla","name":"kitchen"}');
+
+		expect(makeConfigStore(files, PATH).read()?.mediaCacheDir).toBe('/srv/atolla/media');
+	});
+
+	it('falls back to the media directory inside the data directory on a media cache directory that is not one', () => {
+		for (const directory of ['""', '3', 'null', '["/srv/atolla-cache"]']) {
+			const { files } = fakeFiles(
+				`{"dataDir":"/srv/atolla","mediaCacheDir":${directory},"name":"kitchen"}`,
+			);
+
+			expect(makeConfigStore(files, PATH).read()?.mediaCacheDir).toBe('/srv/atolla/media');
+		}
 	});
 
 	it('reports a file that exists but cannot be parsed', () => {
