@@ -77,6 +77,7 @@ function context(argv: Array<string>) {
 					stored = config;
 				},
 			},
+			disableCoreDumps: () => {},
 			files: {
 				createDirectorySync: () => true,
 				existsSync: () => false,

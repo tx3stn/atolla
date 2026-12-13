@@ -81,6 +81,7 @@ function context(
 		},
 		audioDevices: () => [],
 		config: { path: PATH, read, write: () => {} },
+		disableCoreDumps: () => {},
 		files: {
 			createDirectorySync: () => true,
 			existsSync: (path: string) => stored.has(path),
@@ -153,6 +154,28 @@ describe('CmdRun', () => {
 		}
 
 		throw new Error('expected a cli error');
+	});
+
+	it('turns off core dumps before the server starts listening', async () => {
+		const calls: Array<string> = [];
+		const base = context(() => CONFIG);
+
+		void CmdRun.run({
+			...base,
+			disableCoreDumps: () => {
+				calls.push('core dumps');
+			},
+			httpServer: {
+				...base.httpServer,
+				start: (_host: string, port: number) => {
+					calls.push('listen');
+					return port;
+				},
+			},
+		});
+		await flush();
+
+		expect(calls).toEqual(['core dumps', 'listen']);
 	});
 
 	it('checks each port on the bind address with the protocol it serves', async () => {

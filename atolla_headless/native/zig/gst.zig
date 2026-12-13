@@ -501,6 +501,7 @@ fn onSourceSetup(_: *Object, source: *Object, user_data: ?*anyopaque) callconv(.
         return;
     };
 
+    context.gst.gstreamer.gst_util_set_object_arg(source, "http-log-level", "none");
     context.gst.gstreamer.gst_util_set_object_arg(source, "extra-headers", text.ptr);
 }
 
@@ -1140,6 +1141,38 @@ test "gst: sends the authorization header it was given to an http source" {
     }
 
     try testing.expectEqualStrings(test_auth_header, upstream.authorization());
+}
+
+test "gst: turns off the http source's own header log when it hands the source a credential" {
+    var gst = try loaded();
+    defer gst.close();
+
+    gst.initialise();
+
+    if (!gst.hasElement("souphttpsrc")) return error.SkipZigTest;
+
+    const refSink = try lookup(&gst.gstreamer_library, *const fn (*Object) callconv(.c) *Object, "gst_object_ref_sink");
+    const typeFromName = try lookup(&gst.gobject_library, *const fn ([*:0]const u8) callconv(.c) usize, "g_type_from_name");
+    const getProperty = try lookup(&gst.gobject_library, *const fn (*Object, [*:0]const u8, *Value) callconv(.c) void, "g_object_get_property");
+    const getEnum = try lookup(&gst.gobject_library, *const fn (*const Value) callconv(.c) c_int, "g_value_get_enum");
+
+    const made = gst.gstreamer.gst_element_factory_make("souphttpsrc", null) orelse return error.TestUnexpectedResult;
+    const source = refSink(made);
+    defer gst.gstreamer.gst_object_unref(source);
+
+    var setup: SourceSetup = .{ .gst = &gst };
+    setup.setHeader(test_auth_header);
+
+    onSourceSetup(source, source, &setup);
+
+    var level: Value = .{};
+    _ = gst.gobject.g_value_init(&level, typeFromName("SoupLoggerLogLevel"));
+    defer gst.gobject.g_value_unset(&level);
+
+    getProperty(source, "http-log-level", &level);
+
+    const soup_logger_log_none = 0;
+    try testing.expectEqual(soup_logger_log_none, getEnum(&level));
 }
 
 test "gst: turns a path into a uri it can play" {

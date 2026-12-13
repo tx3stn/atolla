@@ -21,6 +21,7 @@ import {
 	atollaAudioStart,
 } from 'atolla_headless/src/AudioNative';
 import {
+	atollaHttpDisableCoreDumps,
 	atollaHttpLocalAddress,
 	atollaHttpPortInUse,
 	atollaHttpRespond,
@@ -218,6 +219,7 @@ async function runCommand(
 		audio,
 		audioDevices,
 		config,
+		disableCoreDumps: atollaHttpDisableCoreDumps,
 		files: fs,
 		httpServer,
 		logLevel,
@@ -309,6 +311,7 @@ function main(): void {
 					audio,
 					audioDevices,
 					config,
+					disableCoreDumps: atollaHttpDisableCoreDumps,
 					files: fs,
 					httpServer,
 					logLevel,

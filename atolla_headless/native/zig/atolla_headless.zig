@@ -11,6 +11,7 @@ comptime {
     _ = @import("cache_window.zig");
     _ = @import("clock.zig");
     _ = @import("command.zig");
+    _ = @import("core_dumps.zig");
     _ = @import("credentials.zig");
     _ = @import("driver.zig");
     _ = @import("dscp.zig");

@@ -19,6 +19,7 @@ export interface CommandContext {
 	audio: AudioEngine;
 	audioDevices: AudioDevices;
 	config: ConfigStore;
+	disableCoreDumps: () => void;
 	files: StoreFiles;
 	httpServer: HttpServer;
 	logLevel: LogLevel;

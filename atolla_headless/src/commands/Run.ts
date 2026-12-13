@@ -21,6 +21,7 @@ export const CmdRun = {
 	run: async ({
 		audio,
 		config,
+		disableCoreDumps,
 		files,
 		httpServer,
 		logLevel,
@@ -29,6 +30,8 @@ export const CmdRun = {
 		randomBytes,
 		terminal,
 	}: CommandContext): Promise<number> => {
+		disableCoreDumps();
+
 		const current = config.read();
 		if (current === undefined) {
 			throw CLI_ERROR.withDetail(Strings.errorConfigMissing(config.path));

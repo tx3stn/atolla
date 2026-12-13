@@ -1,3 +1,4 @@
+#include "core_dumps.h"
 #include "http_server.h"
 #include "local_address.h"
 #include "port_check.h"
@@ -294,6 +295,13 @@ public:
                                      bytes.size(),
                                      static_cast<uint16_t>(port),
                                      udp));
+                             })))
+            .setMapValue("atollaHttpDisableCoreDumps",
+                         Valdi::Value(Valdi::makeShared<Valdi::ValueFunctionWithCallable>(
+                             [](const Valdi::ValueFunctionCallContext&) -> Valdi::Value {
+                                 atolla_disable_core_dumps();
+
+                                 return Valdi::Value::undefined();
                              })))
             .setMapValue("atollaHttpStop",
                          Valdi::Value(Valdi::makeShared<Valdi::ValueFunctionWithCallable>(
