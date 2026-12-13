@@ -21,8 +21,6 @@ export const SILENT_AUDIO_DEVICE = 'none';
 export const DEFAULT_AUDIO_PORT = 45891;
 export const DEFAULT_BIND_ADDRESS = '0.0.0.0';
 export const DEFAULT_CLOCK_PORT = 45890;
-export const DEFAULT_CONFIG_PATH = '/etc/atolla/player.json';
-export const DEFAULT_DATA_DIR = '/var/lib/atolla';
 export const DEFAULT_LOG_LEVEL: LogLevel = 'info';
 export const DEFAULT_MEDIA_CACHE_GB = 3;
 export const DEFAULT_PORT = 45889;
@@ -120,10 +118,6 @@ export function mediaCacheBytes(config: PlayerConfig): number {
 	return Math.round(config.mediaCacheGb * 1_000_000_000);
 }
 
-export function defaultMediaCacheDir(dataDir: string): string {
-	return `${dataDir}/media`;
-}
-
 export function pairingDir(config: PlayerConfig): string {
 	return `${config.dataDir}/pairing`;
 }
@@ -132,8 +126,6 @@ export function stateDir(config: PlayerConfig): string {
 	return `${config.dataDir}/state`;
 }
 
-// the native side parses it again and refuses to bind what it cannot read; this is only so a typo
-// falls back to the default with the other fields rather than failing at startup
 function isBindAddress(value: unknown): value is string {
 	if (typeof value !== 'string') {
 		return false;
@@ -174,8 +166,10 @@ function isStreamLatency(value: unknown): value is number {
 	return typeof value === 'number' && Number.isInteger(value) && value >= 1;
 }
 
-// a file that exists but cannot be parsed is an error worth reporting; individual fields fall back,
-// so hand-editing one value badly does not lock the operator out of the whole config
+function isText(value: unknown): value is string {
+	return typeof value === 'string' && value !== '';
+}
+
 function parse(raw: string, path: string): PlayerConfig {
 	let parsed: unknown;
 	try {
@@ -184,48 +178,54 @@ function parse(raw: string, path: string): PlayerConfig {
 		throw CLI_ERROR.withDetail(Strings.errorConfigInvalid(path));
 	}
 
-	const value = parsed as {
-		allowedNetworks?: unknown;
-		audioDevice?: unknown;
-		audioPort?: unknown;
-		bindAddress?: unknown;
-		clockPort?: unknown;
-		dataDir?: unknown;
-		language?: unknown;
-		logLevel?: unknown;
-		mediaCacheDir?: unknown;
-		mediaCacheGb?: unknown;
-		name?: unknown;
-		port?: unknown;
-		streamLatencyMs?: unknown;
+	if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+		throw CLI_ERROR.withDetail(Strings.errorConfigInvalid(path));
+	}
+
+	const value = parsed as Record<string, unknown>;
+	const problems: Array<string> = [];
+
+	function field<T>(
+		name: keyof PlayerConfig,
+		valid: (candidate: unknown) => candidate is T,
+		problem: (name: string) => string,
+	): T {
+		if (!(name in value)) {
+			problems.push(Strings.configProblemMissing(name));
+		} else if (!valid(value[name])) {
+			problems.push(problem(name));
+		}
+
+		return value[name] as T;
+	}
+
+	const config: PlayerConfig = {
+		allowedNetworks: field('allowedNetworks', isNetworkList, (name) =>
+			Strings.configProblemNetworks(name, `${MAX_ALLOWED_NETWORKS}`),
+		),
+		audioDevice: field('audioDevice', isText, Strings.configProblemText),
+		audioPort: field('audioPort', isPort, Strings.configProblemPort),
+		bindAddress: field('bindAddress', isBindAddress, Strings.configProblemAddress),
+		clockPort: field('clockPort', isPort, Strings.configProblemPort),
+		dataDir: field('dataDir', isText, Strings.configProblemText),
+		language: field('language', isLanguageCode, (name) =>
+			Strings.configProblemOneOf(name, LANGUAGE_OPTIONS.map((option) => option.code).join(', ')),
+		),
+		logLevel: field('logLevel', isLogLevel, (name) =>
+			Strings.configProblemOneOf(name, LOG_LEVELS.join(', ')),
+		),
+		mediaCacheDir: field('mediaCacheDir', isText, Strings.configProblemText),
+		mediaCacheGb: field('mediaCacheGb', isMediaCacheGb, Strings.configProblemAboveZero),
+		name: field('name', isText, Strings.configProblemText),
+		port: field('port', isPort, Strings.configProblemPort),
+		streamLatencyMs: field('streamLatencyMs', isStreamLatency, Strings.configProblemWholeNumber),
 	};
 
-	const dataDir =
-		typeof value.dataDir === 'string' && value.dataDir !== '' ? value.dataDir : DEFAULT_DATA_DIR;
+	if (problems.length > 0) {
+		throw CLI_ERROR.withDetail(
+			[Strings.errorConfigProblems(path), ...problems.map((problem) => `  ${problem}`)].join('\n'),
+		);
+	}
 
-	return {
-		allowedNetworks: isNetworkList(value.allowedNetworks)
-			? value.allowedNetworks
-			: DEFAULT_ALLOWED_NETWORKS,
-		audioDevice:
-			typeof value.audioDevice === 'string' && value.audioDevice !== ''
-				? value.audioDevice
-				: DEFAULT_AUDIO_DEVICE,
-		audioPort: isPort(value.audioPort) ? value.audioPort : DEFAULT_AUDIO_PORT,
-		bindAddress: isBindAddress(value.bindAddress) ? value.bindAddress : DEFAULT_BIND_ADDRESS,
-		clockPort: isPort(value.clockPort) ? value.clockPort : DEFAULT_CLOCK_PORT,
-		dataDir,
-		language: isLanguageCode(value.language) ? value.language : DEFAULT_LANGUAGE,
-		logLevel: isLogLevel(value.logLevel) ? value.logLevel : DEFAULT_LOG_LEVEL,
-		mediaCacheDir:
-			typeof value.mediaCacheDir === 'string' && value.mediaCacheDir !== ''
-				? value.mediaCacheDir
-				: defaultMediaCacheDir(dataDir),
-		mediaCacheGb: isMediaCacheGb(value.mediaCacheGb) ? value.mediaCacheGb : DEFAULT_MEDIA_CACHE_GB,
-		name: typeof value.name === 'string' ? value.name : '',
-		port: isPort(value.port) ? value.port : DEFAULT_PORT,
-		streamLatencyMs: isStreamLatency(value.streamLatencyMs)
-			? value.streamLatencyMs
-			: DEFAULT_STREAM_LATENCY_MS,
-	};
+	return config;
 }

@@ -47,7 +47,7 @@ describe('atolla init', () => {
 	});
 
 	it('rejects an unknown language and writes nothing', () => {
-		const result = cli.init('--language', 'xx');
+		const result = cli.init('--name', 'Kitchen', '--language', 'xx');
 
 		expect(result.code).toBe(1);
 		expect(result.stdout).toContain('xx');

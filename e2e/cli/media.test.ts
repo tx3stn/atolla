@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import type { CacheWindowHeld } from 'atolla_sync/src/api/generated';
 import { PlayerClient } from 'atolla_sync/src/api/PlayerClient';
 import { SpeakerSigner } from 'atolla_sync/src/api/SpeakerSigner';
-import { Cli, type Daemon, pairingCode } from './cli';
+import { Cli, type Daemon, pairingCode, playerConfig } from './cli';
 import { controllerCrypto } from './controller-crypto';
 import { putCacheWindow, putMedia } from './media';
 import { pairedToken } from './paired';
@@ -35,12 +35,13 @@ describe('media cache', () => {
 		mkdirSync(dirname(configPath), { recursive: true });
 		writeFileSync(
 			configPath,
-			JSON.stringify({
+			playerConfig({
 				audioPort: AUDIO_PORT,
 				bindAddress: '127.0.0.1',
 				clockPort: CLOCK_PORT,
 				dataDir,
 				language: 'en',
+				mediaCacheDir: join(dataDir, 'media'),
 				mediaCacheGb: CACHE_BYTES / 1_000_000_000,
 				name: 'Kitchen',
 				port: PORT,

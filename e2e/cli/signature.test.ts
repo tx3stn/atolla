@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import type { Problem } from 'atolla_sync/src/api/generated';
 import { PlayerClient } from 'atolla_sync/src/api/PlayerClient';
 import { SpeakerSigner } from 'atolla_sync/src/api/SpeakerSigner';
-import { Cli, type Daemon, pairingCode } from './cli';
+import { Cli, type Daemon, pairingCode, playerConfig } from './cli';
 import { controllerCrypto } from './controller-crypto';
 import { pairedToken } from './paired';
 import { FetchTransport } from './transport';
@@ -37,12 +37,13 @@ describe('signed requests', () => {
 		mkdirSync(dirname(configPath), { recursive: true });
 		writeFileSync(
 			configPath,
-			JSON.stringify({
+			playerConfig({
 				audioPort: AUDIO_PORT,
 				bindAddress: '127.0.0.1',
 				clockPort: CLOCK_PORT,
 				dataDir: join(dir, 'data'),
 				language: 'en',
+				mediaCacheDir: join(dir, 'data', 'media'),
 				name: 'Kitchen',
 				port: PORT,
 			}),

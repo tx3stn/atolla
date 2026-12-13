@@ -6,6 +6,7 @@ BINARY="/usr/local/bin/atolla"
 CONFIG_DIR="/etc/atolla"
 CONFIG="$CONFIG_DIR/player.json"
 DATA_DIR="/var/lib/atolla"
+CACHE_DIR="/var/cache/atolla"
 SERVICE="/etc/systemd/system/atolla.service"
 SERVICE_USER="atolla"
 STAGED="$BINARY.new"
@@ -68,8 +69,7 @@ check_platform() {
 
 prompt_name() {
 	if ! { true </dev/tty; } 2>/dev/null; then
-		log "no terminal to ask for a player name, continuing without one"
-		return
+		fail "no terminal to ask for a player name, run again with --name <name>"
 	fi
 
 	while [ -z "$name" ]; do
@@ -92,6 +92,7 @@ create_user() {
 
 	install -d -o "$SERVICE_USER" -g "$SERVICE_USER" -m 0755 "$CONFIG_DIR"
 	install -d -o "$SERVICE_USER" -g "$SERVICE_USER" -m 0700 "$DATA_DIR"
+	install -d -o "$SERVICE_USER" -g "$SERVICE_USER" -m 0755 "$CACHE_DIR"
 	log "atolla user configured"
 }
 
@@ -112,7 +113,7 @@ RestartSec=5
 NoNewPrivileges=yes
 CapabilityBoundingSet=
 ProtectSystem=strict
-ReadWritePaths=$DATA_DIR
+ReadWritePaths=$DATA_DIR $CACHE_DIR
 ProtectHome=yes
 PrivateTmp=yes
 DevicePolicy=closed

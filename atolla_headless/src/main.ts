@@ -64,13 +64,8 @@ import {
 import { commandHelp, help } from './commands/Help';
 import type { HttpServer } from './Http';
 import type { MakeHttpClient } from './media-server/Transports';
-import {
-	type ConfigStore,
-	DEFAULT_CONFIG_PATH,
-	DEFAULT_LOG_LEVEL,
-	makeConfigStore,
-	readLogLevel,
-} from './PlayerConfig';
+import { type Paths, systemPaths } from './Paths';
+import { type ConfigStore, DEFAULT_LOG_LEVEL, makeConfigStore, readLogLevel } from './PlayerConfig';
 import type { PortInUse } from './PortCheck';
 import { makeTerminal, stdout, type Terminal } from './terminal/Terminal';
 import type { Updater } from './Update';
@@ -129,6 +124,8 @@ const update: Updater = {
 	install: atollaUpdateInstall,
 	platform: atollaUpdatePlatform,
 };
+
+const paths: Paths = systemPaths(atollaUpdatePlatform());
 
 interface Invocation {
 	colour: boolean;
@@ -225,6 +222,7 @@ async function runCommand(
 		httpServer,
 		logLevel,
 		makeHttpClient,
+		paths,
 		portInUse,
 		prepareDataDir: atollaHttpPrepareDataDir,
 		randomBytes: atollaRandomBytes,
@@ -241,7 +239,7 @@ async function runCommand(
 function parseInvocation(argv: Array<string>): Invocation {
 	const rest: Array<string> = [];
 	let colour = true;
-	let configPath = DEFAULT_CONFIG_PATH;
+	let configPath = paths.configPath;
 	let logLevel: string | undefined;
 
 	for (let index = 0; index < argv.length; index++) {
@@ -318,6 +316,7 @@ function main(): void {
 					httpServer,
 					logLevel,
 					makeHttpClient,
+					paths,
 					portInUse,
 					prepareDataDir: atollaHttpPrepareDataDir,
 					randomBytes: atollaRandomBytes,

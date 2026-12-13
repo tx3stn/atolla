@@ -11,6 +11,38 @@
 	"config_help_short": {
 		"defaultMessage": "show or change the player configuration"
 	},
+	"config_problem_above_zero": {
+		"defaultMessage": "{field%s} must be a number above 0",
+		"example": "mediaCacheGb must be a number above 0"
+	},
+	"config_problem_address": {
+		"defaultMessage": "{field%s} must be an IPv4 address",
+		"example": "bindAddress must be an IPv4 address"
+	},
+	"config_problem_missing": {
+		"defaultMessage": "{field%s} is missing",
+		"example": "mediaCacheDir is missing"
+	},
+	"config_problem_networks": {
+		"defaultMessage": "{field%s} must be a list of up to {max%s} IPv4 addresses or networks",
+		"example": "allowedNetworks must be a list of up to 64 IPv4 addresses or networks"
+	},
+	"config_problem_one_of": {
+		"defaultMessage": "{field%s} must be one of {options%s}",
+		"example": "logLevel must be one of debug, info, warn, error"
+	},
+	"config_problem_port": {
+		"defaultMessage": "{field%s} must be a whole number from 1 to 65535",
+		"example": "port must be a whole number from 1 to 65535"
+	},
+	"config_problem_text": {
+		"defaultMessage": "{field%s} must be a non-empty string",
+		"example": "dataDir must be a non-empty string"
+	},
+	"config_problem_whole_number": {
+		"defaultMessage": "{field%s} must be a whole number of 1 or more",
+		"example": "streamLatencyMs must be a whole number of 1 or more"
+	},
 	"config_updated": {
 		"defaultMessage": "config file updated:"
 	},
@@ -26,9 +58,17 @@
 		"defaultMessage": "no config at {path%s} — run \"atolla init\"",
 		"example": "no config at /etc/atolla/player.json — run \"atolla init\""
 	},
+	"error_config_problems": {
+		"defaultMessage": "fix these in {path%s}:",
+		"example": "fix these in /etc/atolla/player.json:"
+	},
 	"error_data_dir_open": {
 		"defaultMessage": "we recommend you set the permissions of the dataDir with chmod 700 '{path%s}'",
 		"example": "we recommend you set the permissions of the dataDir with chmod 700 '/var/lib/atolla'"
+	},
+	"error_flag_required": {
+		"defaultMessage": "{flag%s} is required",
+		"example": "--name is required"
 	},
 	"error_invalid_port": {
 		"defaultMessage": "port must be a whole number between 1 and 65535, not {value%s}",

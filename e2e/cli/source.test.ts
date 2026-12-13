@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { Hello, StateSnapshot, StreamKeyAnswer, Track } from 'atolla_sync/src/api/generated';
 import { PlayerClient } from 'atolla_sync/src/api/PlayerClient';
 import { SpeakerSigner } from 'atolla_sync/src/api/SpeakerSigner';
-import { Cli, type Daemon, pairingCode } from './cli';
+import { Cli, type Daemon, pairingCode, playerConfig } from './cli';
 import { controllerCrypto } from './controller-crypto';
 import { pairedToken } from './paired';
 import { silence } from './silence';
@@ -57,13 +57,14 @@ describe('joining a source', () => {
 
 		writeFileSync(
 			configPath,
-			JSON.stringify({
+			playerConfig({
 				audioDevice: 'none',
 				audioPort: speaker.audioPort,
 				bindAddress: '127.0.0.1',
 				clockPort: speaker.clockPort,
 				dataDir,
 				language: 'en',
+				mediaCacheDir: join(dataDir, 'media'),
 				name: speaker.name,
 				port: speaker.port,
 				streamLatencyMs: STREAM_LATENCY_MS,

@@ -28,6 +28,28 @@ export interface PlayerConfigFile {
 	port?: number;
 }
 
+export interface RequiredConfigFields {
+	dataDir: string;
+	mediaCacheDir: string;
+	name: string;
+}
+
+const SCHEMA_DEFAULTS: Record<string, unknown> = Object.fromEntries(
+	Object.entries(
+		(
+			JSON.parse(readFileSync(join(REPO_ROOT, 'atolla_headless/schema.json'), 'utf8')) as {
+				properties: Record<string, { default?: unknown }>;
+			}
+		).properties,
+	)
+		.filter(([, property]) => 'default' in property)
+		.map(([field, property]) => [field, property.default]),
+);
+
+export function playerConfig(fields: RequiredConfigFields & Record<string, unknown>): string {
+	return JSON.stringify({ ...SCHEMA_DEFAULTS, ...fields });
+}
+
 export interface Daemon {
 	output: () => string;
 	pid: number;

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { Hello, MediaServer, StreamKeyAnswer } from 'atolla_sync/src/api/generated';
 import { PlayerClient } from 'atolla_sync/src/api/PlayerClient';
 import { SpeakerSigner } from 'atolla_sync/src/api/SpeakerSigner';
-import { Cli, type Daemon, pairingCode } from './cli';
+import { Cli, type Daemon, pairingCode, playerConfig } from './cli';
 import { controllerCrypto } from './controller-crypto';
 import { type FakeJellyfin, startJellyfin } from './jellyfin';
 import { putCacheWindow, putMedia } from './media';
@@ -71,13 +71,14 @@ describe('secrets on the control port', () => {
 		mkdirSync(root, { recursive: true });
 		writeFileSync(
 			configPath,
-			JSON.stringify({
+			playerConfig({
 				audioDevice: 'none',
 				audioPort: speaker.audioPort,
 				bindAddress: '127.0.0.1',
 				clockPort: speaker.clockPort,
 				dataDir: join(root, 'data'),
 				language: 'en',
+				mediaCacheDir: join(root, 'data', 'media'),
 				name: speaker.name,
 				port: speaker.port,
 			}),

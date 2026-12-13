@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { Cli, type Daemon } from './cli';
+import { Cli, type Daemon, playerConfig } from './cli';
 
 // away from the 45889 default, so a daemon left running on this machine cannot make these pass
 const PORT = 45991;
@@ -24,13 +24,14 @@ describe('atolla run', () => {
 		mkdirSync(dirname(configPath), { recursive: true });
 		writeFileSync(
 			configPath,
-			JSON.stringify({
+			playerConfig({
 				audioDevice: 'none',
 				audioPort: AUDIO_PORT,
 				bindAddress: '127.0.0.1',
 				clockPort: CLOCK_PORT,
 				dataDir: join(dir, 'data'),
 				language: 'en',
+				mediaCacheDir: join(dir, 'data', 'media'),
 				name: 'Kitchen',
 				port: PORT,
 			}),
@@ -170,11 +171,12 @@ function secondCli(
 	mkdirSync(dirname(configPath), { recursive: true });
 	writeFileSync(
 		configPath,
-		JSON.stringify({
+		playerConfig({
 			audioDevice: 'none',
 			bindAddress: '127.0.0.1',
 			dataDir: join(dir, 'second', 'data'),
 			language: 'en',
+			mediaCacheDir: join(dir, 'second', 'data', 'media'),
 			name: 'Lounge',
 			...ports,
 		}),

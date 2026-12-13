@@ -4,13 +4,13 @@ import Strings from 'atolla_headless/src/Strings';
 import { DATA_DIR_RESULT, type PrepareDataDir } from '../DataDir';
 import type { MakeHttpClient } from '../media-server/Transports';
 import type { PairedController } from '../Pairing';
+import { systemPaths } from '../Paths';
 import {
 	type ConfigStore,
 	DEFAULT_ALLOWED_NETWORKS,
 	DEFAULT_AUDIO_PORT,
 	DEFAULT_BIND_ADDRESS,
 	DEFAULT_CLOCK_PORT,
-	DEFAULT_DATA_DIR,
 	DEFAULT_MEDIA_CACHE_GB,
 	DEFAULT_STREAM_LATENCY_MS,
 	type PlayerConfig,
@@ -22,8 +22,9 @@ import { parseArguments } from './Arguments';
 import { CLI_ERROR, USAGE_ERROR } from './Errors';
 import { CmdPair } from './Pair';
 
-const PATH = '/etc/atolla/player.json';
-const CONTROLLERS_PATH = `${DEFAULT_DATA_DIR}/pairing/controllers`;
+const SYSTEM_PATHS = systemPaths('linux-aarch64');
+const PATH = SYSTEM_PATHS.configPath;
+const CONTROLLERS_PATH = `${SYSTEM_PATHS.dataDir}/pairing/controllers`;
 
 const PHONE: PairedController = {
 	controllerId: 'atolla-4f3c9a1de8b27065',
@@ -63,10 +64,10 @@ const CONFIG: PlayerConfig = {
 	audioPort: DEFAULT_AUDIO_PORT,
 	bindAddress: DEFAULT_BIND_ADDRESS,
 	clockPort: DEFAULT_CLOCK_PORT,
-	dataDir: DEFAULT_DATA_DIR,
+	dataDir: SYSTEM_PATHS.dataDir,
 	language: 'en',
 	logLevel: 'info',
-	mediaCacheDir: `${DEFAULT_DATA_DIR}/media`,
+	mediaCacheDir: SYSTEM_PATHS.mediaCacheDir,
 	mediaCacheGb: DEFAULT_MEDIA_CACHE_GB,
 	name: 'Kitchen',
 	port: 45889,
@@ -139,6 +140,7 @@ function harness(
 				},
 				logLevel: CONFIG.logLevel,
 				makeHttpClient: noHttpClient,
+				paths: SYSTEM_PATHS,
 				portInUse: noPortCheck,
 				prepareDataDir,
 				randomBytes: (count: number) => Uint8Array.from({ length: count }, () => next++ & 0xff),
@@ -177,14 +179,16 @@ describe('CmdPair', () => {
 
 	it('refuses when its data directory is open to other users, before writing anything', async () => {
 		const pair = harness(undefined, undefined, undefined, (path) =>
-			path === DEFAULT_DATA_DIR ? DATA_DIR_RESULT.open : DATA_DIR_RESULT.private,
+			path === SYSTEM_PATHS.dataDir ? DATA_DIR_RESULT.open : DATA_DIR_RESULT.private,
 		);
 
 		try {
 			await pair.run();
 		} catch (error) {
 			expect(isErrorConst(error) && error.err === CLI_ERROR.err).toBe(true);
-			expect(isErrorConst(error) && error.detail).toBe(Strings.errorDataDirOpen(DEFAULT_DATA_DIR));
+			expect(isErrorConst(error) && error.detail).toBe(
+				Strings.errorDataDirOpen(SYSTEM_PATHS.dataDir),
+			);
 			expect(pair.stored.size).toBe(0);
 			return;
 		}
@@ -243,7 +247,7 @@ describe('CmdPair', () => {
 
 		await pair.run();
 
-		expect([...pair.stored.keys()]).toContain(`${DEFAULT_DATA_DIR}/pairing/code`);
+		expect([...pair.stored.keys()]).toContain(`${SYSTEM_PATHS.dataDir}/pairing/code`);
 	});
 
 	it('makes a new code with --reset', async () => {
@@ -260,7 +264,7 @@ describe('CmdPair', () => {
 		const pair = harness();
 		await pair.run();
 		pair.stored.set(
-			`${DEFAULT_DATA_DIR}/pairing/controllers`,
+			`${SYSTEM_PATHS.dataDir}/pairing/controllers`,
 			JSON.stringify([
 				{
 					controllerId: 'c1',
@@ -274,7 +278,7 @@ describe('CmdPair', () => {
 		await pair.run(['--reset']);
 
 		expect(
-			JSON.parse(pair.stored.get(`${DEFAULT_DATA_DIR}/pairing/controllers`) ?? 'null'),
+			JSON.parse(pair.stored.get(`${SYSTEM_PATHS.dataDir}/pairing/controllers`) ?? 'null'),
 		).toEqual([]);
 	});
 
@@ -317,7 +321,7 @@ describe('CmdPair', () => {
 
 		expect(codeFrom(lines)).toBeUndefined();
 		expect(urlFrom(lines)).toBeUndefined();
-		expect(pair.stored.has(`${DEFAULT_DATA_DIR}/pairing/code`)).toBe(false);
+		expect(pair.stored.has(`${SYSTEM_PATHS.dataDir}/pairing/code`)).toBe(false);
 	});
 
 	it('refuses to forget an id no controller paired under, and changes nothing', async () => {

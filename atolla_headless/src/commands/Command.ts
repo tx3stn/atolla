@@ -5,6 +5,7 @@ import type { PrepareDataDir } from '../DataDir';
 import type { StoreFiles } from '../FileKeyValueStore';
 import type { HttpServer } from '../Http';
 import type { MakeHttpClient } from '../media-server/Transports';
+import type { Paths } from '../Paths';
 import type { ConfigStore } from '../PlayerConfig';
 import type { PortInUse } from '../PortCheck';
 import type { RandomBytes } from '../Random';
@@ -25,6 +26,7 @@ export interface CommandContext {
 	httpServer: HttpServer;
 	logLevel: LogLevel;
 	makeHttpClient: MakeHttpClient;
+	paths: Paths;
 	portInUse: PortInUse;
 	prepareDataDir: PrepareDataDir;
 	randomBytes: RandomBytes;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { isErrorConst } from 'atolla_core/src/utils/Errors';
+import Strings from 'atolla_headless/src/Strings';
 import { CLI_ERROR } from './commands/Errors';
 import {
 	CONFIG_SCHEMA_URL,
@@ -9,7 +10,6 @@ import {
 	DEFAULT_AUDIO_PORT,
 	DEFAULT_BIND_ADDRESS,
 	DEFAULT_CLOCK_PORT,
-	DEFAULT_DATA_DIR,
 	DEFAULT_LOG_LEVEL,
 	DEFAULT_MEDIA_CACHE_GB,
 	DEFAULT_PORT,
@@ -30,15 +30,41 @@ const CONFIG: PlayerConfig = {
 	audioPort: DEFAULT_AUDIO_PORT,
 	bindAddress: DEFAULT_BIND_ADDRESS,
 	clockPort: DEFAULT_CLOCK_PORT,
-	dataDir: DEFAULT_DATA_DIR,
+	dataDir: '/var/lib/atolla',
 	language: 'en',
 	logLevel: DEFAULT_LOG_LEVEL,
-	mediaCacheDir: `${DEFAULT_DATA_DIR}/media`,
+	mediaCacheDir: '/var/cache/atolla',
 	mediaCacheGb: DEFAULT_MEDIA_CACHE_GB,
 	name: 'kitchen',
 	port: DEFAULT_PORT,
 	streamLatencyMs: DEFAULT_STREAM_LATENCY_MS,
 };
+
+function configWith(fields: Record<string, unknown>): string {
+	return JSON.stringify({ ...CONFIG, ...fields });
+}
+
+function configWithout(field: string): string {
+	const { [field]: _, ...rest } = CONFIG as unknown as Record<string, unknown>;
+	return JSON.stringify(rest);
+}
+
+function readProblems(contents: string): Array<string> {
+	const { files } = fakeFiles(contents);
+
+	try {
+		makeConfigStore(files, PATH).read();
+	} catch (error) {
+		if (!isErrorConst(error) || error.err !== CLI_ERROR.err) {
+			throw error;
+		}
+		const [header, ...problems] = error.detail.split('\n');
+		expect(header).toBe(Strings.errorConfigProblems(PATH));
+		return problems.map((problem) => problem.trim());
+	}
+
+	throw new Error(`expected the config to be refused: ${contents}`);
+}
 
 function fakeFiles(initial?: string) {
 	const written: Array<[string, string]> = [];
@@ -72,195 +98,152 @@ describe('makeConfigStore read', () => {
 		expect(makeConfigStore(files, PATH).read()).toBeUndefined();
 	});
 
-	it('reads the stored language and name', () => {
-		const { files } = fakeFiles('{"language":"fr","name":"kitchen"}');
-
-		expect(makeConfigStore(files, PATH).read()).toEqual({ ...CONFIG, language: 'fr' });
-	});
-
-	it('reads the stored daemon fields', () => {
-		const { files } = fakeFiles(
-			'{"audioDevice":"hw:2,0","audioPort":45991,"clockPort":45990,"logLevel":"debug","name":"kitchen","port":45890,"streamLatencyMs":250}',
-		);
-
-		expect(makeConfigStore(files, PATH).read()).toEqual({
-			...CONFIG,
+	it('reads every field the operator set', () => {
+		const config: PlayerConfig = {
+			allowedNetworks: ['192.168.1.0/24', '203.0.113.7', '0.0.0.0/0'],
 			audioDevice: 'hw:2,0',
 			audioPort: 45991,
+			bindAddress: '192.168.1.42',
 			clockPort: 45990,
+			dataDir: '/srv/atolla',
+			language: 'fr',
 			logLevel: 'debug',
+			mediaCacheDir: '/srv/atolla-cache',
+			mediaCacheGb: 1.5,
+			name: 'living room',
 			port: 45890,
 			streamLatencyMs: 250,
-		});
-	});
+		};
+		const { files } = fakeFiles(JSON.stringify(config));
 
-	it('falls back per field rather than rejecting the whole file', () => {
-		const { files } = fakeFiles('{"language":"martian"}');
-
-		expect(makeConfigStore(files, PATH).read()).toEqual({ ...CONFIG, name: '' });
-	});
-
-	it('falls back on a port that could not be bound', () => {
-		for (const port of ['"45890"', '45890.5', '0', '70000']) {
-			const { files } = fakeFiles(`{"name":"kitchen","port":${port}}`);
-
-			expect(makeConfigStore(files, PATH).read()?.port).toBe(DEFAULT_PORT);
-		}
-	});
-
-	it('falls back on a clock port that could not be bound', () => {
-		for (const port of ['"45990"', '45990.5', '0', '70000']) {
-			const { files } = fakeFiles(`{"clockPort":${port},"name":"kitchen"}`);
-
-			expect(makeConfigStore(files, PATH).read()?.clockPort).toBe(DEFAULT_CLOCK_PORT);
-		}
-	});
-
-	it('falls back on an audio port that could not be bound', () => {
-		for (const port of ['"45991"', '45991.5', '0', '70000']) {
-			const { files } = fakeFiles(`{"audioPort":${port},"name":"kitchen"}`);
-
-			expect(makeConfigStore(files, PATH).read()?.audioPort).toBe(DEFAULT_AUDIO_PORT);
-		}
-	});
-
-	it('falls back on a stream latency that is not a whole number of milliseconds above zero', () => {
-		for (const latency of ['"250"', '250.5', '0', '-250']) {
-			const { files } = fakeFiles(`{"name":"kitchen","streamLatencyMs":${latency}}`);
-
-			expect(makeConfigStore(files, PATH).read()?.streamLatencyMs).toBe(DEFAULT_STREAM_LATENCY_MS);
-		}
-	});
-
-	it('reads whatever media cache size the operator set, decimals included', () => {
-		for (const size of [1, 1.5, 20]) {
-			const { files } = fakeFiles(`{"mediaCacheGb":${size},"name":"kitchen"}`);
-
-			expect(makeConfigStore(files, PATH).read()?.mediaCacheGb).toBe(size);
-		}
-	});
-
-	it('falls back on a media cache size that is not a number above zero', () => {
-		for (const size of ['"3"', '0', '-1', 'null']) {
-			const { files } = fakeFiles(`{"mediaCacheGb":${size},"name":"kitchen"}`);
-
-			expect(makeConfigStore(files, PATH).read()?.mediaCacheGb).toBe(DEFAULT_MEDIA_CACHE_GB);
-		}
-	});
-
-	it('reads a bind address that names one interface', () => {
-		const { files } = fakeFiles('{"bindAddress":"192.168.1.42","name":"kitchen"}');
-
-		expect(makeConfigStore(files, PATH).read()?.bindAddress).toBe('192.168.1.42');
-	});
-
-	it('falls back on a bind address that is not one', () => {
-		for (const address of ['"localhost"', '"192.168.1"', '"192.168.1.256"', '"::1"', '45889']) {
-			const { files } = fakeFiles(`{"bindAddress":${address},"name":"kitchen"}`);
-
-			expect(makeConfigStore(files, PATH).read()?.bindAddress).toBe(DEFAULT_BIND_ADDRESS);
-		}
-	});
-
-	it('falls back on an unrecognised log level', () => {
-		const { files } = fakeFiles('{"logLevel":"chatty","name":"kitchen"}');
-
-		expect(makeConfigStore(files, PATH).read()?.logLevel).toBe(DEFAULT_LOG_LEVEL);
-	});
-
-	it('reads the networks and single addresses the operator allows', () => {
-		const { files } = fakeFiles(
-			'{"allowedNetworks":["192.168.1.0/24","203.0.113.7","0.0.0.0/0"],"name":"kitchen"}',
-		);
-
-		expect(makeConfigStore(files, PATH).read()?.allowedNetworks).toEqual([
-			'192.168.1.0/24',
-			'203.0.113.7',
-			'0.0.0.0/0',
-		]);
+		expect(makeConfigStore(files, PATH).read()).toEqual(config);
 	});
 
 	it('reads an empty list of allowed networks as it is', () => {
-		const { files } = fakeFiles('{"allowedNetworks":[],"name":"kitchen"}');
+		const { files } = fakeFiles(configWith({ allowedNetworks: [] }));
 
 		expect(makeConfigStore(files, PATH).read()?.allowedNetworks).toEqual([]);
 	});
 
-	it('falls back to the default networks when any entry is not an IPv4 network', () => {
-		for (const networks of [
-			'"192.168.0.0/16"',
-			'null',
-			'["192.168.0.0/16",7]',
-			'["192.168.0.0/33"]',
-			'["192.168.0.0/08"]',
-			'["192.168.0.0/"]',
-			'["192.168.0"]',
-			'["192.168.0.256"]',
-			'["010.0.0.0/8"]',
-			'[" 10.0.0.0/8"]',
-			'["fd00::/8"]',
-			'["192.168.0.0/16","::1"]',
-		]) {
-			const { files } = fakeFiles(`{"allowedNetworks":${networks},"name":"kitchen"}`);
-
-			expect(makeConfigStore(files, PATH).read()?.allowedNetworks).toEqual(
-				DEFAULT_ALLOWED_NETWORKS,
-			);
+	it('names every field that is missing', () => {
+		for (const field of Object.keys(CONFIG)) {
+			expect(readProblems(configWithout(field))).toEqual([Strings.configProblemMissing(field)]);
 		}
 	});
 
-	it('falls back to the default networks when the list is longer than the player holds', () => {
+	it('names a port that could not be bound', () => {
+		for (const field of ['audioPort', 'clockPort', 'port']) {
+			for (const port of ['45890', 45890.5, 0, 70000, null]) {
+				expect(readProblems(configWith({ [field]: port }))).toEqual([
+					Strings.configProblemPort(field),
+				]);
+			}
+		}
+	});
+
+	it('names a stream latency that is not a whole number of milliseconds above zero', () => {
+		for (const latency of ['250', 250.5, 0, -250]) {
+			expect(readProblems(configWith({ streamLatencyMs: latency }))).toEqual([
+				Strings.configProblemWholeNumber('streamLatencyMs'),
+			]);
+		}
+	});
+
+	it('names a media cache size that is not a number above zero', () => {
+		for (const size of ['3', 0, -1, null]) {
+			expect(readProblems(configWith({ mediaCacheGb: size }))).toEqual([
+				Strings.configProblemAboveZero('mediaCacheGb'),
+			]);
+		}
+	});
+
+	it('names a bind address that is not one IPv4 address', () => {
+		for (const address of ['localhost', '192.168.1', '192.168.1.256', '::1', 45889]) {
+			expect(readProblems(configWith({ bindAddress: address }))).toEqual([
+				Strings.configProblemAddress('bindAddress'),
+			]);
+		}
+	});
+
+	it('names a log level or language it does not know, listing the ones it does', () => {
+		expect(readProblems(configWith({ logLevel: 'chatty' }))).toEqual([
+			Strings.configProblemOneOf('logLevel', 'debug, info, warn, error'),
+		]);
+		expect(readProblems(configWith({ language: 'martian' }))).toEqual([
+			Strings.configProblemOneOf('language', 'en, fr'),
+		]);
+	});
+
+	it('names an allowed networks list with any entry that is not an IPv4 network', () => {
+		for (const networks of [
+			'192.168.0.0/16',
+			null,
+			['192.168.0.0/16', 7],
+			['192.168.0.0/33'],
+			['192.168.0.0/08'],
+			['192.168.0.0/'],
+			['192.168.0'],
+			['192.168.0.256'],
+			['010.0.0.0/8'],
+			[' 10.0.0.0/8'],
+			['fd00::/8'],
+			['192.168.0.0/16', '::1'],
+		]) {
+			expect(readProblems(configWith({ allowedNetworks: networks }))).toEqual([
+				Strings.configProblemNetworks('allowedNetworks', `${MAX_ALLOWED_NETWORKS}`),
+			]);
+		}
+	});
+
+	it('names an allowed networks list longer than the player holds', () => {
 		const networks = Array.from(
 			{ length: MAX_ALLOWED_NETWORKS + 1 },
 			(_, index) => `10.0.0.${index}`,
 		);
-		const { files } = fakeFiles(JSON.stringify({ allowedNetworks: networks, name: 'kitchen' }));
 
-		expect(makeConfigStore(files, PATH).read()?.allowedNetworks).toEqual(DEFAULT_ALLOWED_NETWORKS);
+		expect(readProblems(configWith({ allowedNetworks: networks }))).toEqual([
+			Strings.configProblemNetworks('allowedNetworks', `${MAX_ALLOWED_NETWORKS}`),
+		]);
 	});
 
-	it('respects a data directory the operator has set by hand', () => {
-		const { files } = fakeFiles('{"dataDir":"/mnt/usb/atolla","language":"en","name":"kitchen"}');
-
-		expect(makeConfigStore(files, PATH).read()?.dataDir).toBe('/mnt/usb/atolla');
-	});
-
-	it('reads a media cache directory the operator has set apart from the data directory', () => {
-		const { files } = fakeFiles(
-			'{"dataDir":"/var/lib/atolla","mediaCacheDir":"/srv/atolla-cache","name":"kitchen"}',
-		);
-
-		expect(makeConfigStore(files, PATH).read()?.mediaCacheDir).toBe('/srv/atolla-cache');
-	});
-
-	it('keeps the media cache inside the data directory when none is set', () => {
-		const { files } = fakeFiles('{"dataDir":"/srv/atolla","name":"kitchen"}');
-
-		expect(makeConfigStore(files, PATH).read()?.mediaCacheDir).toBe('/srv/atolla/media');
-	});
-
-	it('falls back to the media directory inside the data directory on a media cache directory that is not one', () => {
-		for (const directory of ['""', '3', 'null', '["/srv/atolla-cache"]']) {
-			const { files } = fakeFiles(
-				`{"dataDir":"/srv/atolla","mediaCacheDir":${directory},"name":"kitchen"}`,
-			);
-
-			expect(makeConfigStore(files, PATH).read()?.mediaCacheDir).toBe('/srv/atolla/media');
+	it('names a text field that is empty or not text', () => {
+		for (const field of ['audioDevice', 'dataDir', 'mediaCacheDir', 'name']) {
+			for (const text of ['', 3, null, ['/srv/atolla']]) {
+				expect(readProblems(configWith({ [field]: text }))).toEqual([
+					Strings.configProblemText(field),
+				]);
+			}
 		}
 	});
 
-	it('reports a file that exists but cannot be parsed', () => {
-		const { files } = fakeFiles('not json');
+	it('lists every problem in one error, so the file can be fixed in one go', () => {
+		const contents = JSON.stringify({
+			...JSON.parse(configWithout('mediaCacheDir')),
+			logLevel: 'chatty',
+			port: '45889',
+		});
 
-		try {
-			makeConfigStore(files, PATH).read();
-		} catch (error) {
-			expect(isErrorConst(error) && error.err === CLI_ERROR.err).toBe(true);
-			expect(isErrorConst(error) && error.detail).toContain(PATH);
-			return;
+		expect(readProblems(contents)).toEqual([
+			Strings.configProblemOneOf('logLevel', 'debug, info, warn, error'),
+			Strings.configProblemMissing('mediaCacheDir'),
+			Strings.configProblemPort('port'),
+		]);
+	});
+
+	it('reports a file that exists but cannot be parsed as a config', () => {
+		for (const contents of ['not json', 'null', '[]', '3']) {
+			const { files } = fakeFiles(contents);
+
+			try {
+				makeConfigStore(files, PATH).read();
+			} catch (error) {
+				expect(isErrorConst(error) && error.err === CLI_ERROR.err).toBe(true);
+				expect(isErrorConst(error) && error.detail).toBe(Strings.errorConfigInvalid(PATH));
+				continue;
+			}
+
+			throw new Error(`expected a cli error for ${contents}`);
 		}
-
-		throw new Error('expected a cli error');
 	});
 });
 

@@ -11,6 +11,38 @@
 	"config_help_short": {
 		"defaultMessage": "afficher ou modifier la configuration du lecteur"
 	},
+	"config_problem_above_zero": {
+		"defaultMessage": "{field%s} doit être un nombre supérieur à 0",
+		"example": "mediaCacheGb doit être un nombre supérieur à 0"
+	},
+	"config_problem_address": {
+		"defaultMessage": "{field%s} doit être une adresse IPv4",
+		"example": "bindAddress doit être une adresse IPv4"
+	},
+	"config_problem_missing": {
+		"defaultMessage": "{field%s} est manquant",
+		"example": "mediaCacheDir est manquant"
+	},
+	"config_problem_networks": {
+		"defaultMessage": "{field%s} doit être une liste d'au plus {max%s} adresses ou réseaux IPv4",
+		"example": "allowedNetworks doit être une liste d'au plus 64 adresses ou réseaux IPv4"
+	},
+	"config_problem_one_of": {
+		"defaultMessage": "{field%s} doit valoir l'une de ces valeurs : {options%s}",
+		"example": "logLevel doit valoir l'une de ces valeurs : debug, info, warn, error"
+	},
+	"config_problem_port": {
+		"defaultMessage": "{field%s} doit être un nombre entier de 1 à 65535",
+		"example": "port doit être un nombre entier de 1 à 65535"
+	},
+	"config_problem_text": {
+		"defaultMessage": "{field%s} doit être une chaîne non vide",
+		"example": "dataDir doit être une chaîne non vide"
+	},
+	"config_problem_whole_number": {
+		"defaultMessage": "{field%s} doit être un nombre entier supérieur ou égal à 1",
+		"example": "streamLatencyMs doit être un nombre entier supérieur ou égal à 1"
+	},
 	"config_updated": {
 		"defaultMessage": "fichier de configuration mis à jour :"
 	},
@@ -26,9 +58,17 @@
 		"defaultMessage": "aucune configuration dans {path%s} — lancez \"atolla init\"",
 		"example": "aucune configuration dans /etc/atolla/player.json — lancez \"atolla init\""
 	},
+	"error_config_problems": {
+		"defaultMessage": "corrigez ceci dans {path%s} :",
+		"example": "corrigez ceci dans /etc/atolla/player.json :"
+	},
 	"error_data_dir_open": {
 		"defaultMessage": "nous vous recommandons de définir les permissions de dataDir avec chmod 700 '{path%s}'",
 		"example": "nous vous recommandons de définir les permissions de dataDir avec chmod 700 '/var/lib/atolla'"
+	},
+	"error_flag_required": {
+		"defaultMessage": "{flag%s} est obligatoire",
+		"example": "--name est obligatoire"
 	},
 	"error_invalid_port": {
 		"defaultMessage": "le port doit être un nombre entier entre 1 et 65535, et non {value%s}",

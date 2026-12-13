@@ -12,6 +12,7 @@ assert_nothing_installed() {
 	assert_failure
 	assert [ ! -e /etc/atolla ]
 	assert [ ! -e /var/lib/atolla ]
+	assert [ ! -e /var/cache/atolla ]
 	assert [ ! -e /usr/local/bin/atolla ]
 	assert [ ! -e /usr/local/bin/atolla.new ]
 	assert [ ! -e /etc/systemd/system/atolla.service ]
@@ -78,7 +79,7 @@ teardown() {
 	sudo systemctl daemon-reload
 	sudo userdel atolla 2>/dev/null || true
 	sudo groupdel atolla 2>/dev/null || true
-	sudo rm -rf /etc/atolla /var/lib/atolla
+	sudo rm -rf /etc/atolla /var/lib/atolla /var/cache/atolla
 }
 
 @test "refuses to install without root" {
@@ -135,12 +136,12 @@ teardown() {
 	assert_output --partial '"name": "kitchen"'
 }
 
-@test "installs without a name when there is no terminal to ask on" {
-	install_atolla
+@test "refuses to install without a name when there is no terminal to ask on" {
+	run setsid --wait sudo "$INSTALLER" "$ATOLLA_CLI"
 
-	assert_output --partial "no terminal to ask for a player name, continuing without one"
-	run cat "$CONFIG"
-	assert_output --partial '"name": ""'
+	assert_failure
+	assert_output --partial "no terminal to ask for a player name, run again with --name <name>"
+	assert_nothing_installed
 }
 
 @test "uses the name passed with --name" {
@@ -175,12 +176,13 @@ teardown() {
 	assert_output --regexp '(^| )audio( |$)'
 }
 
-@test "gives the atolla user its config and data folders" {
+@test "gives the atolla user its config, data and cache directories" {
 	install_atolla --name kitchen
 
-	run stat -c %U:%G /etc/atolla /var/lib/atolla
+	run stat -c %U:%G /etc/atolla /var/lib/atolla /var/cache/atolla
 
 	assert_output "atolla:atolla
+atolla:atolla
 atolla:atolla"
 }
 

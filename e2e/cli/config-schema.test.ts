@@ -43,7 +43,7 @@ describe('config schema', () => {
 
 	it('atolla init writes a config that adheres to the schema', () => {
 		const validate = new Ajv2020({ strict: true }).compile(readSchema());
-		cli.init();
+		cli.init('--name', 'Kitchen');
 
 		validate(written());
 
@@ -52,12 +52,14 @@ describe('config schema', () => {
 
 	it('default values documented in schema align with code', () => {
 		const defaults = Object.fromEntries(
-			Object.entries(readSchema().properties).map(([field, property]) => [field, property.default]),
+			Object.entries(readSchema().properties)
+				.filter(([, property]) => 'default' in property)
+				.map(([field, property]) => [field, property.default]),
 		);
 
-		cli.init();
+		cli.init('--name', 'Kitchen');
 
-		expect(written()).toEqual(defaults);
+		expect(written()).toMatchObject(defaults);
 	});
 
 	it('language codes match the ones defined in atolla_core', () => {
@@ -67,7 +69,7 @@ describe('config schema', () => {
 	});
 
 	it('atolla init links the config to the schema in this repo', () => {
-		cli.init();
+		cli.init('--name', 'Kitchen');
 
 		expect(written().$schema).toBe(
 			`https://raw.githubusercontent.com/tx3stn/atolla/refs/heads/main/${SCHEMA_PATH}`,

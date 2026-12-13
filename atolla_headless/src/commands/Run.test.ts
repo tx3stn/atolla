@@ -4,13 +4,13 @@ import { type InternalError, isErrorConst } from 'atolla_core/src/utils/Errors';
 import Strings from 'atolla_headless/src/Strings';
 import { DATA_DIR_RESULT } from '../DataDir';
 import type { MakeHttpClient } from '../media-server/Transports';
+import { systemPaths } from '../Paths';
 import {
 	type ConfigStore,
 	DEFAULT_ALLOWED_NETWORKS,
 	DEFAULT_AUDIO_PORT,
 	DEFAULT_BIND_ADDRESS,
 	DEFAULT_CLOCK_PORT,
-	DEFAULT_DATA_DIR,
 	DEFAULT_MEDIA_CACHE_GB,
 	DEFAULT_STREAM_LATENCY_MS,
 	type PlayerConfig,
@@ -22,7 +22,8 @@ import { parseArguments } from './Arguments';
 import { CLI_ERROR } from './Errors';
 import { CmdRun } from './Run';
 
-const PATH = '/etc/atolla/player.json';
+const SYSTEM_PATHS = systemPaths('linux-aarch64');
+const PATH = SYSTEM_PATHS.configPath;
 
 const noHttpClient: MakeHttpClient = () => {
 	throw new Error('this command has no media server to reach');
@@ -44,10 +45,10 @@ const CONFIG: PlayerConfig = {
 	audioPort: DEFAULT_AUDIO_PORT,
 	bindAddress: DEFAULT_BIND_ADDRESS,
 	clockPort: DEFAULT_CLOCK_PORT,
-	dataDir: DEFAULT_DATA_DIR,
+	dataDir: SYSTEM_PATHS.dataDir,
 	language: 'en',
 	logLevel: 'info',
-	mediaCacheDir: `${DEFAULT_DATA_DIR}/media`,
+	mediaCacheDir: SYSTEM_PATHS.mediaCacheDir,
 	mediaCacheGb: DEFAULT_MEDIA_CACHE_GB,
 	name: 'Kitchen',
 	port: 45889,
@@ -114,6 +115,7 @@ function context(
 		},
 		logLevel: CONFIG.logLevel,
 		makeHttpClient: noHttpClient,
+		paths: SYSTEM_PATHS,
 		portInUse,
 		prepareDataDir: (_path: string): number => DATA_DIR_RESULT.private,
 		randomBytes: (count: number) => Uint8Array.from({ length: count }, () => next++ & 0xff),

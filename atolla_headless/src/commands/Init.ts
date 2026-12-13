@@ -5,16 +5,14 @@ import {
 	DEFAULT_AUDIO_PORT,
 	DEFAULT_BIND_ADDRESS,
 	DEFAULT_CLOCK_PORT,
-	DEFAULT_DATA_DIR,
 	DEFAULT_LOG_LEVEL,
 	DEFAULT_MEDIA_CACHE_GB,
 	DEFAULT_PORT,
 	DEFAULT_STREAM_LATENCY_MS,
-	defaultMediaCacheDir,
 	readLanguage,
 } from '../PlayerConfig';
 import type { Cmd, CommandContext } from './Command';
-import { CLI_ERROR } from './Errors';
+import { CLI_ERROR, USAGE_ERROR } from './Errors';
 import { FLAG_LANGUAGE, FLAG_NAME } from './Flags';
 
 export const CmdInit = {
@@ -24,7 +22,12 @@ export const CmdInit = {
 	},
 	helpTextLong: Strings.initHelpLong,
 	helpTextShort: Strings.initHelpShort,
-	run: async ({ args, config, setLanguage, terminal }: CommandContext): Promise<number> => {
+	run: async ({ args, config, paths, setLanguage, terminal }: CommandContext): Promise<number> => {
+		const name = args.value(FLAG_NAME);
+		if (name === undefined || name === '') {
+			throw USAGE_ERROR.withDetail(Strings.errorFlagRequired(FLAG_NAME));
+		}
+
 		if (config.read() !== undefined) {
 			throw CLI_ERROR.withDetail(Strings.errorConfigExists(config.path));
 		}
@@ -35,12 +38,12 @@ export const CmdInit = {
 			audioPort: DEFAULT_AUDIO_PORT,
 			bindAddress: DEFAULT_BIND_ADDRESS,
 			clockPort: DEFAULT_CLOCK_PORT,
-			dataDir: DEFAULT_DATA_DIR,
+			dataDir: paths.dataDir,
 			language: readLanguage(args.value(FLAG_LANGUAGE)),
 			logLevel: DEFAULT_LOG_LEVEL,
-			mediaCacheDir: defaultMediaCacheDir(DEFAULT_DATA_DIR),
+			mediaCacheDir: paths.mediaCacheDir,
 			mediaCacheGb: DEFAULT_MEDIA_CACHE_GB,
-			name: args.value(FLAG_NAME) ?? '',
+			name,
 			port: DEFAULT_PORT,
 			streamLatencyMs: DEFAULT_STREAM_LATENCY_MS,
 		};

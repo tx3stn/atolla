@@ -2,7 +2,8 @@ import { describe, expect, it } from 'bun:test';
 import { isErrorConst } from 'atolla_core/src/utils/Errors';
 import { DATA_DIR_RESULT } from '../DataDir';
 import type { MakeHttpClient } from '../media-server/Transports';
-import { DEFAULT_BIND_ADDRESS, DEFAULT_DATA_DIR, type PlayerConfig } from '../PlayerConfig';
+import { systemPaths } from '../Paths';
+import { DEFAULT_BIND_ADDRESS, type PlayerConfig } from '../PlayerConfig';
 import type { PortInUse } from '../PortCheck';
 import { makeTerminal } from '../terminal/Terminal';
 import type { Updater } from '../Update';
@@ -10,7 +11,8 @@ import { parseArguments } from './Arguments';
 import { CmdConfig } from './Config';
 import { CLI_ERROR } from './Errors';
 
-const PATH = '/etc/atolla/player.json';
+const SYSTEM_PATHS = systemPaths('linux-aarch64');
+const PATH = SYSTEM_PATHS.configPath;
 
 const noHttpClient: MakeHttpClient = () => {
 	throw new Error('this command has no media server to reach');
@@ -36,7 +38,7 @@ const CONFIG: PlayerConfig = {
 	audioPort: 45991,
 	bindAddress: DEFAULT_BIND_ADDRESS,
 	clockPort: 45990,
-	dataDir: DEFAULT_DATA_DIR,
+	dataDir: SYSTEM_PATHS.dataDir,
 	language: 'en',
 	logLevel: 'info',
 	mediaCacheDir: '/srv/atolla-cache',
@@ -102,6 +104,7 @@ function context(argv: Array<string>) {
 			},
 			logLevel: CONFIG.logLevel,
 			makeHttpClient: noHttpClient,
+			paths: SYSTEM_PATHS,
 			portInUse: noPortCheck,
 			prepareDataDir: () => DATA_DIR_RESULT.private,
 			randomBytes: (count: number) => new Uint8Array(count),

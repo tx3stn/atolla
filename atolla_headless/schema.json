@@ -1,7 +1,7 @@
 {
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"additionalProperties": false,
-	"description": "Config for an atolla headless player. `atolla init` creates the config file, at /etc/atolla/player.json by default. The player reads it only when it starts, so restart the player after changing it, e.g.: `sudo systemctl restart atolla`.",
+	"description": "Config for an atolla headless player. `atolla init` creates it. The player reads it only when it starts, so restart the player after changing it.",
 	"properties": {
 		"$schema": {
 			"default": "https://raw.githubusercontent.com/tx3stn/atolla/refs/heads/main/atolla_headless/schema.json",
@@ -17,7 +17,7 @@
 				"169.254.0.0/16",
 				"100.64.0.0/10"
 			],
-			"description": "IPv4 networks or single addresses that may connect to the control server and the audio stream. The player closes a connection from any other address before reading from it. The clock port isn't covered. The default is loopback, the private and link-local ranges, and 100.64.0.0/10, which Tailscale uses. Your list replaces the default, so it can narrow access as well as widen it. If any entry isn't a valid IPv4 address or network, the player ignores the whole list and uses the default.",
+			"description": "IPv4 networks or single addresses that may connect to the control server and the audio stream. The player closes a connection from any other address before reading from it. The list doesn't apply to the clock port. `atolla init` writes loopback, the private and link-local ranges, and 100.64.0.0/10, which Tailscale uses. Edit the list to narrow or widen access.",
 			"items": {
 				"pattern": "^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])(\\/(3[0-2]|[12]?[0-9]))?$",
 				"type": "string"
@@ -52,8 +52,7 @@
 			"type": "integer"
 		},
 		"dataDir": {
-			"default": "/var/lib/atolla",
-			"description": "Directory atolla keeps its saved state and pairing data in.",
+			"description": "Directory atolla keeps its saved state and pairing data in. `atolla init` sets it to `/var/lib/atolla` on Linux and `/Library/Application Support/atolla/data` on macOS.",
 			"minLength": 1,
 			"type": "string"
 		},
@@ -68,8 +67,7 @@
 			"enum": ["debug", "info", "warn", "error"]
 		},
 		"mediaCacheDir": {
-			"default": "/var/lib/atolla/media",
-			"description": "Directory for cached tracks. If it isn't set, the cache goes in media inside dataDir. It can be on a different drive from dataDir.",
+			"description": "Directory for cached tracks. `atolla init` sets it to `/var/cache/atolla` on Linux and `/Library/Caches/atolla` on macOS. It can be on a different drive from `dataDir`.",
 			"minLength": 1,
 			"type": "string"
 		},
@@ -80,8 +78,8 @@
 			"type": "number"
 		},
 		"name": {
-			"default": "",
 			"description": "Name the app shows for this player.",
+			"minLength": 1,
 			"type": "string"
 		},
 		"port": {
@@ -98,6 +96,21 @@
 			"type": "integer"
 		}
 	},
+	"required": [
+		"allowedNetworks",
+		"audioDevice",
+		"audioPort",
+		"bindAddress",
+		"clockPort",
+		"dataDir",
+		"language",
+		"logLevel",
+		"mediaCacheDir",
+		"mediaCacheGb",
+		"name",
+		"port",
+		"streamLatencyMs"
+	],
 	"title": "atolla player config",
 	"type": "object"
 }

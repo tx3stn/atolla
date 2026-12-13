@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { Cli, pairingCode } from './cli';
+import { Cli, pairingCode, playerConfig } from './cli';
 
 describe('atolla pair', () => {
 	let dir: string;
@@ -14,7 +14,13 @@ describe('atolla pair', () => {
 		mkdirSync(dirname(configPath), { recursive: true });
 		writeFileSync(
 			configPath,
-			JSON.stringify({ dataDir, language: 'en', name: 'Kitchen', ...extra }),
+			playerConfig({
+				dataDir,
+				language: 'en',
+				mediaCacheDir: join(dataDir, 'media'),
+				name: 'Kitchen',
+				...extra,
+			}),
 		);
 	}
 
