@@ -129,17 +129,32 @@ There is currently no App store release, but you can install with your sideloade
 
 ### cli
 
-Run the install script to download and setup the cli:
+There are two ways to configure the headless player:
+
+* as an always on daemon running as a service
+* as a user installed cli you can run when needed
+
+#### always on daemon
+
+To set up a player that's always on (like a Raspberry Pi etc) run the install script which will install everythign and set up a systemd service.
 
 ```
-curl https://raw.githubusercontent.com/tx3stn/atolla/refs/heads/main/atolla_headless/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/tx3stn/atolla/refs/heads/main/atolla_headless/install.sh | sudo bash
 ```
 
 > [!NOTE]
 > The cli requires [GStreamer](https://gstreamer.freedesktop.org/) so the installer will
 > also fetch the required packages.
 
-If the installer doesn't work for your setup see the guide on manually installing and setting up.
+#### user install
+
+1. Download the cli from [GitHub Releases](https://github.com/tx3stn/atolla/releases/latest) and put the binary on your system PATH.
+2. Install [GStreamer](https://gstreamer.freedesktop.org/download/)
+3. Run `atolla init --name <player>` to create the config.
+4. Run `atolla pair` to create the pairing code to pair with the app.
+5. Run `atolla run` to start the headless player.
+
+For more details about the setup heck the [cli guide](./atolla_headless/README.md).
 
 ## Integrations
 
