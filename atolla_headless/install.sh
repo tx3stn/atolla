@@ -29,7 +29,7 @@ fail() {
 }
 
 usage() {
-	fail "usage: sudo $0 [--name <player name>] <path to atolla binary>"
+	fail "usage: sudo $0 [--name <player name>] [<path to atolla binary>]"
 }
 
 check_platform() {
@@ -46,26 +46,23 @@ check_platform() {
 	[ -d /run/systemd/system ] || fail "systemd not found, unable to run atolla as a service"
 }
 
-# TODO: download the binary from the github release once the CLI is published there, and call this
-# in place of copying a local binary when no path is given
-# download_binary() {
-# 	log "downloading atolla cli"
-# 	local arch
-# 	case "$(uname -m)" in
-# 	aarch64) arch="arm64" ;;
-# 	x86_64) arch="amd64" ;;
-# 	esac
-#
-# 	local url="https://github.com/tx3stn/atolla/releases/latest/download/atolla-linux-$arch"
-# 	curl -fsSL --retry 3 --retry-delay 2 -o "$STAGED" "$url"
-# 	curl -fsSL --retry 3 --retry-delay 2 -o "$STAGED.sha256" "$url.sha256"
-#
-# 	log "verifying checksum"
-# 	echo "$(cut -d ' ' -f 1 "$STAGED.sha256")  $STAGED" | sha256sum --check --status || fail "checksum mismatch for $url"
-# 	rm "$STAGED.sha256"
-# 	chmod 0755 "$STAGED"
-# 	log "installed"
-# }
+download_binary() {
+	log "downloading atolla cli"
+	local arch
+	case "$(uname -m)" in
+	aarch64) arch="arm64" ;;
+	x86_64) arch="amd64" ;;
+	esac
+
+	local url="https://github.com/tx3stn/atolla/releases/latest/download/atolla-linux-$arch"
+	curl -fsSL --retry 3 --retry-delay 2 -o "$STAGED" "$url"
+	curl -fsSL --retry 3 --retry-delay 2 -o "$STAGED.sha256" "$url.sha256"
+
+	log "verifying checksum"
+	echo "$(cut -d ' ' -f 1 "$STAGED.sha256")  $STAGED" | sha256sum --check --status || fail "checksum mismatch for $url"
+	rm "$STAGED.sha256"
+	chmod 0755 "$STAGED"
+}
 
 prompt_name() {
 	if ! { true </dev/tty; } 2>/dev/null; then
@@ -164,15 +161,20 @@ while [ $# -gt 0 ]; do
 	esac
 done
 
-[ -n "$source_binary" ] || usage
-[ -f "$source_binary" ] || fail "no file at $source_binary"
+if [ -n "$source_binary" ]; then
+	[ -f "$source_binary" ] || fail "no file at $source_binary"
+fi
 [ "$(id -u)" -eq 0 ] || fail "install needs root, run with: sudo $0"
 
 check_platform
 
-trap 'rm -f "$STAGED"' EXIT
-install -m 0755 "$source_binary" "$STAGED"
-version="$("$STAGED" --version)" || fail "$source_binary doesn't run here, check it was built for linux $(uname -m)"
+trap 'rm -f "$STAGED" "$STAGED.sha256"' EXIT
+if [ -n "$source_binary" ]; then
+	install -m 0755 "$source_binary" "$STAGED"
+else
+	download_binary
+fi
+version="$("$STAGED" --version)" || fail "${source_binary:-the downloaded binary} doesn't run here, check it was built for linux $(uname -m)"
 
 if [ ! -f "$CONFIG" ] && [ -z "$name" ]; then
 	prompt_name

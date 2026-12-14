@@ -51,6 +51,20 @@ EOF
 	chmod +x "$BATS_TEST_TMPDIR/stubs/uname"
 }
 
+stub_download() {
+	mkdir -p "$BATS_TEST_TMPDIR/stubs"
+	cat >"$BATS_TEST_TMPDIR/stubs/curl" <<EOF
+#!/usr/bin/env bash
+while [ "\$1" != "-o" ]; do shift; done
+echo "\$3" >>"$BATS_TEST_TMPDIR/downloads"
+case "\$3" in
+*.sha256) echo "$1  atolla" >"\$2" ;;
+*) cp "$ATOLLA_CLI" "\$2" ;;
+esac
+EOF
+	chmod +x "$BATS_TEST_TMPDIR/stubs/curl"
+}
+
 setup_file() {
 	sudo -n true 2>/dev/null || fail "the tests run the installer with sudo, so they need passwordless sudo"
 
@@ -75,7 +89,7 @@ setup() {
 
 teardown() {
 	sudo systemctl disable --now atolla.service 2>/dev/null || true
-	sudo rm -f /etc/systemd/system/atolla.service /usr/local/bin/atolla /usr/local/bin/atolla.new
+	sudo rm -f /etc/systemd/system/atolla.service /usr/local/bin/atolla /usr/local/bin/atolla.new /usr/local/bin/atolla.new.sha256
 	sudo systemctl daemon-reload
 	sudo userdel atolla 2>/dev/null || true
 	sudo groupdel atolla 2>/dev/null || true
@@ -120,12 +134,38 @@ teardown() {
 	assert_nothing_installed
 }
 
-@test "prints usage when no binary is given" {
-	run "$INSTALLER"
+@test "prints usage for an unknown flag" {
+	run "$INSTALLER" --unknown
 
 	assert_failure
 	assert_output --partial "usage: sudo"
 	assert_nothing_installed
+}
+
+@test "downloads the latest release's binary when no binary is given" {
+	stub_machine x86_64
+	stub_download "$(sha256sum "$ATOLLA_CLI" | cut -d ' ' -f 1)"
+
+	run setsid --wait sudo env PATH="$BATS_TEST_TMPDIR/stubs:$PATH" "$INSTALLER" --name Kitchen
+
+	assert_success
+	run cat "$BATS_TEST_TMPDIR/downloads"
+	assert_output "https://github.com/tx3stn/atolla/releases/latest/download/atolla-linux-amd64
+https://github.com/tx3stn/atolla/releases/latest/download/atolla-linux-amd64.sha256"
+	run cmp "$ATOLLA_CLI" /usr/local/bin/atolla
+	assert_success
+	assert [ ! -e /usr/local/bin/atolla.new.sha256 ]
+}
+
+@test "refuses a download whose checksum doesn't match" {
+	stub_download "0000000000000000000000000000000000000000000000000000000000000000"
+
+	run sudo env PATH="$BATS_TEST_TMPDIR/stubs:$PATH" "$INSTALLER" --name Kitchen
+
+	assert_failure
+	assert_output --partial "checksum mismatch for https://github.com/tx3stn/atolla/releases/latest/download/atolla-linux-"
+	assert_nothing_installed
+	assert [ ! -e /usr/local/bin/atolla.new.sha256 ]
 }
 
 @test "asks for a player name when there is a terminal" {
