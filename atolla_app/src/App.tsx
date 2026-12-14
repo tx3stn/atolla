@@ -156,7 +156,7 @@ export interface AppViewModel {
 export class App extends StatefulComponent<AppViewModel, AppState> {
 	private readonly createdAt = Date.now();
 	private readonly deviceUserScopeKey = this.resolveDeviceUserScopeKey();
-	private readonly featureFlags: FeatureFlags = this.viewModel.featureFlags ?? { multiRoom: false };
+	private readonly featureFlags: FeatureFlags = this.viewModel.featureFlags ?? { multiRoom: true };
 	private authService = this.createAuthService();
 	// the window width is fixed for the process lifetime (the app is portrait-only and opts out of
 	// iPad multitasking), so grid sizing reads it once here rather than re-measuring per render
