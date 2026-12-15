@@ -37,8 +37,12 @@
 		"cheerio": {
 			"undici": "^7.30.1"
 		},
+		"css-what": "^8.1.0",
 		"diff": "^8.0.4",
 		"fast-uri": "^3.1.9",
+		"file-entry-cache": {
+			"flat-cache": "^4.0.1"
+		},
 		"follow-redirects": "^1.16.2",
 		"js-yaml": "^4.3.1",
 		"mocha": {
