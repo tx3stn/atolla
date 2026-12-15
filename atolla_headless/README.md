@@ -66,6 +66,46 @@ To remove them all and get a new code, run `atolla pair --reset`.
 
 On a service install, run these as the `atolla` account, for example `sudo -u atolla atolla pair --reset`.
 
+## security
+
+### your media server login
+
+The player never gets your media server password or the app's own login.
+When you add a player, the app asks your media server for a new token for that player, under the player's name, and sends it over.
+If a player is lost or compromised, you can revoke that one token on your media server and the app stays signed in.
+
+The player keeps the token in memory and never writes it to disk.
+It turns off crash dumps when it starts, so a crash can't write it out either.
+A restarted player has no token until the app sends it a fresh one, which it does the next time it connects.
+The player's logs name the account a token belongs to, never the token.
+
+### pairing and requests
+
+`atolla pair` makes an 8 digit code.
+The app and the player use it to agree on a shared secret with [CPace](https://datatracker.ietf.org/doc/draft-irtf-cfrg-cpace/), a password authenticated key exchange (PAKE).
+The code is never sent over the network, and someone watching the exchange can't work it out from what they see.
+Before the player saves the pairing, each side proves to the other that it used the same code.
+
+Guessing is limited. An address that gets the code wrong three times has to wait before it can try again, and ten wrong guesses from any address cancel the code until you run `atolla pair` again.
+
+The shared secret is never sent either. The app signs every request with it, along with a timestamp and a random value used only once, so the player refuses requests from anything it hasn't paired with and won't accept a recorded request sent again.
+Requests that carry something private are also encrypted with it (XChaCha20-Poly1305).
+That covers the media server token, playback commands and the key speakers use to join a group.
+
+The full details are in the [control API spec](../atolla_sync/openapi.yaml).
+
+The player saves each paired phone's secret in its data directory, so pairing survives a restart.
+It creates that directory so only its own account can read it, and won't start if other accounts can.
+
+### recommendations
+
+Use the service install for a player that's always on.
+It runs atolla as its own `atolla` account, which can't log in, and systemd limits what that account can do: it can only write to its own data and cache directories, can't see anyone's home directory and can only open sound devices.
+If you write your own service, the unit in [install.sh](./install.sh) is a good starting point.
+A user install runs as you, so the player can reach everything your account can.
+
+Use https for your media server. `atolla` encrypts the token on its way from the app to the player, but the app and the player both send their tokens with every request to the media server.
+
 ## uninstalling
 
 For a user install, delete the `atolla` binary and these directories:
