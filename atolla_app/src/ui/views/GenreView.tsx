@@ -80,7 +80,11 @@ interface GenreCachePayload {
 	tracks: Array<Track>;
 }
 
-type GenreTracksPage = { hasMore: boolean; items: Array<Track>; totalCount?: number };
+type GenreTracksPage = {
+	hasMore: boolean;
+	items: Array<Track>;
+	totalCount?: number;
+};
 
 @NavigationPage(module)
 export class GenreView extends NavigationPageStatefulComponent<GenreViewModel, GenreState> {
@@ -215,7 +219,10 @@ export class GenreView extends NavigationPageStatefulComponent<GenreViewModel, G
 		</layout>;
 	}
 
-	private cachedDerivedTracks: DerivedTracks = { entries: [], totalDuration: 0 };
+	private cachedDerivedTracks: DerivedTracks = {
+		entries: [],
+		totalDuration: 0,
+	};
 	private cachedDerivedTracksSource: Array<Track> | null = null;
 	private currentPage = 0;
 	private hasMoreTracks = true;
@@ -225,7 +232,9 @@ export class GenreView extends NavigationPageStatefulComponent<GenreViewModel, G
 	private triggeredAutoLoadForTrackCount: number | null = null;
 
 	private bump = (): void => {
-		this.setState({ revision: this.state.revision + 1 });
+		this.setState({
+			revision: this.state.revision + 1,
+		});
 	};
 
 	private cancelInFlightReads(): void {
@@ -258,7 +267,10 @@ export class GenreView extends NavigationPageStatefulComponent<GenreViewModel, G
 
 	private handleArtworkLongPress = (): void => {
 		const { modalSlot, pinnedItemsStore, playbackStore, toastService } = this.viewModel;
-		const card: CardContextMenuCard = { genre: this.resolvedGenre(), kind: 'genre' };
+		const card: CardContextMenuCard = {
+			genre: this.resolvedGenre(),
+			kind: 'genre',
+		};
 		const id = pinnedItemId(card);
 
 		openCardContextMenu(modalSlot, {
@@ -291,7 +303,9 @@ export class GenreView extends NavigationPageStatefulComponent<GenreViewModel, G
 			'genre-download',
 			readAllPages(this.trackSource(), TRACK_PAGE_SIZE)
 				.then((allTracks) =>
-					resolveDownloadTracks(transport, allTracks, { resolveMissingLogos: true }),
+					resolveDownloadTracks(transport, allTracks, {
+						resolveMissingLogos: true,
+					}),
 				)
 				.then(
 					({ albums, artists, resolvedGenres, tracks }) => {
@@ -299,7 +313,13 @@ export class GenreView extends NavigationPageStatefulComponent<GenreViewModel, G
 							downloadService.cancelDownloadRequest('genre', genre.id);
 							return;
 						}
-						downloadService.downloadGenre({ albums, artists, genre, resolvedGenres, tracks });
+						downloadService.downloadGenre({
+							albums,
+							artists,
+							genre,
+							resolvedGenres,
+							tracks,
+						});
 					},
 					() => downloadService.cancelDownloadRequest('genre', genre.id),
 				),
@@ -320,7 +340,9 @@ export class GenreView extends NavigationPageStatefulComponent<GenreViewModel, G
 	private handleHeaderShuffleTap = (): void => {
 		startPagedPlayback(
 			this.viewModel.playbackStore,
-			this.trackSource({ sort: 'random' }),
+			this.trackSource({
+				sort: 'random',
+			}),
 			TRACK_PAGE_SIZE,
 		);
 	};
@@ -434,7 +456,9 @@ export class GenreView extends NavigationPageStatefulComponent<GenreViewModel, G
 			return;
 		}
 		this.inFlightHydrateRead = undefined;
-		this.setState({ hydratedGenre: fetched });
+		this.setState({
+			hydratedGenre: fetched,
+		});
 	}
 
 	private async loadNextPage(): Promise<void> {
@@ -446,7 +470,10 @@ export class GenreView extends NavigationPageStatefulComponent<GenreViewModel, G
 		const isFirstPage = nextPage === 1;
 		this.isLoadingPage = true;
 		if (!isFirstPage) {
-			this.setState({ isLoadingNextPage: true, nextPageFailed: false });
+			this.setState({
+				isLoadingNextPage: true,
+				nextPageFailed: false,
+			});
 		}
 
 		try {
@@ -456,7 +483,12 @@ export class GenreView extends NavigationPageStatefulComponent<GenreViewModel, G
 			if (this.isDestroyed()) return;
 			this.inFlightPageRead = undefined;
 
-			const tracks = isFirstPage ? result.items : [...this.state.tracks, ...result.items];
+			const tracks = isFirstPage
+				? result.items
+				: [
+						...this.state.tracks,
+						...result.items,
+					];
 
 			this.currentPage = nextPage;
 			this.hasMoreTracks = result.hasMore;
@@ -508,7 +540,10 @@ export class GenreView extends NavigationPageStatefulComponent<GenreViewModel, G
 		}
 		this.viewModel.viewCache.invalidate(this.cacheKey());
 		this.resetTrackPaging();
-		this.setState({ isRefreshing: true, nextPageFailed: false });
+		this.setState({
+			isRefreshing: true,
+			nextPageFailed: false,
+		});
 		void this.loadNextPage();
 	};
 
@@ -523,7 +558,9 @@ export class GenreView extends NavigationPageStatefulComponent<GenreViewModel, G
 		}
 		this.activeTransport = transport;
 		this.resetTrackPaging();
-		this.setState({ nextPageFailed: false });
+		this.setState({
+			nextPageFailed: false,
+		});
 		void this.loadNextPage();
 		void this.hydrateGenreIfNeeded();
 	};
@@ -538,18 +575,27 @@ export class GenreView extends NavigationPageStatefulComponent<GenreViewModel, G
 
 	// self-heal: a genre pushed from an album/track chip may lack imageUrl; merge the fetched one
 	private resolvedGenre(): Genre {
-		return { ...this.viewModel.genre, ...(this.state.hydratedGenre ?? {}) };
+		return {
+			...this.viewModel.genre,
+			...(this.state.hydratedGenre ?? {}),
+		};
 	}
 
 	private seedFromCache(): void {
 		const cached = this.viewModel.viewCache.get<GenreCachePayload>(this.cacheKey());
 		if (cached) {
-			this.setState({ ...cached, isLoading: false });
+			this.setState({
+				...cached,
+				isLoading: false,
+			});
 			return;
 		}
 		void this.viewModel.viewCache.load<GenreCachePayload>(this.cacheKey()).then((disk) => {
 			if (disk && !this.isDestroyed() && this.state.tracks.length === 0) {
-				this.setState({ ...disk, isLoading: false });
+				this.setState({
+					...disk,
+					isLoading: false,
+				});
 			}
 		});
 	}

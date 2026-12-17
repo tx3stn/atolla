@@ -45,7 +45,11 @@ async function waitForLabel(component: unknown, label: string): Promise<void> {
 function longPress(component: unknown, label: string): void {
 	jasmine.clock().install();
 	try {
-		findByLabel(component, label)?.getAttribute('onTouch')?.(touchEventWith({ state: 0 }));
+		findByLabel(component, label)?.getAttribute('onTouch')?.(
+			touchEventWith({
+				state: 0,
+			}),
+		);
 		jasmine.clock().tick(500);
 	} finally {
 		jasmine.clock().uninstall();
@@ -72,11 +76,19 @@ const playbackStore = {
 	track: null,
 };
 
-const networkStatus = { getTransport: () => 'wifi', subscribe: () => () => {} };
+const networkStatus = {
+	getTransport: () => 'wifi',
+	subscribe: () => () => {},
+};
 
-const paletteQueue = { enqueueAlbums: () => {} };
+const paletteQueue = {
+	enqueueAlbums: () => {},
+};
 
-const preferences = new Preferences({ fetchString: async () => '', storeString: async () => {} });
+const preferences = new Preferences({
+	fetchString: async () => '',
+	storeString: async () => {},
+});
 
 async function flushAsyncWork() {
 	for (let i = 0; i < 10; i += 1) {
@@ -95,7 +107,10 @@ function baseTransport() {
 
 describe('ArtistView', () => {
 	valdiIt('self-heals the header image and logo when the artist has neither', async (driver) => {
-		const artist = { id: 'artist-1', name: 'Artist One' };
+		const artist = {
+			id: 'artist-1',
+			name: 'Artist One',
+		};
 		let getArtistCalls = 0;
 		const transport = {
 			...baseTransport(),
@@ -122,9 +137,14 @@ describe('ArtistView', () => {
 				transport,
 				viewCache: makeTestViewCache(),
 			},
-			{ navigator: mockNavigator },
+			{
+				navigator: mockNavigator,
+			},
 		);
-		component.setState({ albumsLoaded: true, topTracksLoaded: true });
+		component.setState({
+			albumsLoaded: true,
+			topTracksLoaded: true,
+		});
 
 		await flushAsyncWork();
 
@@ -143,7 +163,10 @@ describe('ArtistView', () => {
 		let serverLogoUrl = 'https://l.png?tag=old';
 		const transport = {
 			...baseTransport(),
-			getArtist: async () => ({ ...artist, logoUrl: serverLogoUrl }),
+			getArtist: async () => ({
+				...artist,
+				logoUrl: serverLogoUrl,
+			}),
 		};
 
 		const component = driver.renderComponent(
@@ -158,7 +181,9 @@ describe('ArtistView', () => {
 				transport,
 				viewCache: makeTestViewCache(),
 			},
-			{ navigator: mockNavigator },
+			{
+				navigator: mockNavigator,
+			},
 		);
 		await flushAsyncWork();
 
@@ -185,7 +210,12 @@ describe('ArtistView', () => {
 			id: 'track-1',
 			name: 'Top Track',
 		};
-		const transport = { ...baseTransport(), getArtistTopTracks: async () => [topTrack] };
+		const transport = {
+			...baseTransport(),
+			getArtistTopTracks: async () => [
+				topTrack,
+			],
+		};
 
 		const component = driver.renderComponent(
 			ArtistView,
@@ -199,7 +229,9 @@ describe('ArtistView', () => {
 				transport,
 				viewCache: makeTestViewCache(),
 			},
-			{ navigator: mockNavigator },
+			{
+				navigator: mockNavigator,
+			},
 		);
 		await flushAsyncWork();
 
@@ -237,15 +269,27 @@ describe('ArtistView', () => {
 					paletteQueue,
 					playbackStore,
 					preferences,
-					transport: { ...baseTransport(), getArtist: async () => null },
+					transport: {
+						...baseTransport(),
+						getArtist: async () => null,
+					},
 					viewCache: makeTestViewCache(),
 				},
-				{ navigator: mockNavigator },
+				{
+					navigator: mockNavigator,
+				},
 			);
 			await flushAsyncWork();
 			expect(component.state.topTracks.length).toBe(0);
 
-			const topTracks = [{ duration: 120, id: 'track-1', name: 'Song One', trackNumber: 1 }];
+			const topTracks = [
+				{
+					duration: 120,
+					id: 'track-1',
+					name: 'Song One',
+					trackNumber: 1,
+				},
+			];
 			setTestAppServices({
 				transport: {
 					...baseTransport(),
@@ -282,13 +326,17 @@ describe('ArtistView', () => {
 					transport,
 					viewCache: makeTestViewCache(),
 				},
-				{ navigator: mockNavigator },
+				{
+					navigator: mockNavigator,
+				},
 			);
 			await flushAsyncWork();
 			expect(getArtistTopTracksCalls).toBe(1);
 
 			// a download-progress notification carries the same transport, so it must not re-fetch
-			setTestAppServices({ transport: transport as unknown as AppServicesBag['transport'] });
+			setTestAppServices({
+				transport: transport as unknown as AppServicesBag['transport'],
+			});
 			await flushAsyncWork();
 
 			expect(getArtistTopTracksCalls).toBe(1);
@@ -296,7 +344,10 @@ describe('ArtistView', () => {
 	});
 
 	describe('header artwork context menu', () => {
-		const artist = { id: 'artist-1', name: 'Artist One' };
+		const artist = {
+			id: 'artist-1',
+			name: 'Artist One',
+		};
 		const album = {
 			artistId: 'artist-1',
 			artistName: 'Artist One',
@@ -311,7 +362,9 @@ describe('ArtistView', () => {
 			});
 			await menuPreferences.setAnimationsEnabled(false);
 			return (
-				driver as { renderComponent: (c: unknown, vm: unknown, ctx: unknown) => unknown }
+				driver as {
+					renderComponent: (c: unknown, vm: unknown, ctx: unknown) => unknown;
+				}
 			).renderComponent(
 				ArtistViewWithSlot,
 				{
@@ -321,20 +374,29 @@ describe('ArtistView', () => {
 					paletteQueue,
 					playbackStore,
 					preferences: menuPreferences,
-					toastService: { show: () => {} },
+					toastService: {
+						show: () => {},
+					},
 					transport: {
 						...baseTransport(),
-						getAlbumsByArtist: async () => [album],
+						getAlbumsByArtist: async () => [
+							album,
+						],
 						getArtist: async () => null,
 						getArtistLogoUrl: async () => null,
-						getPlaylists: async () => ({ hasMore: false, items: [] }),
+						getPlaylists: async () => ({
+							hasMore: false,
+							items: [],
+						}),
 						getTracksByAlbum: async () => [],
 						peekArtistLogoUrl: () => undefined,
 					},
 					viewCache: makeTestViewCache(),
 					...overrides,
 				},
-				{ navigator: mockNavigator },
+				{
+					navigator: mockNavigator,
+				},
 			);
 		}
 
@@ -363,14 +425,24 @@ describe('ArtistView', () => {
 				subscribe: () => () => {},
 				unpin: () => Promise.resolve(),
 			};
-			const component = await renderWithSlot({ pinnedItemsStore }, driver);
+			const component = await renderWithSlot(
+				{
+					pinnedItemsStore,
+				},
+				driver,
+			);
 			await waitForLabel(component, 'detail-header-artwork');
 
 			longPress(component, 'detail-header-artwork');
 			await waitForLabel(component, 'card-context-pin');
 			findByLabel(component, 'card-context-pin')?.getAttribute('onTap')?.(touchEvent);
 
-			expect(pinned).toEqual([{ artist, kind: 'artist' }]);
+			expect(pinned).toEqual([
+				{
+					artist,
+					kind: 'artist',
+				},
+			]);
 		});
 
 		// the album grid's menu keeps its own bookkeeping; the header path must not touch it

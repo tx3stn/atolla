@@ -65,9 +65,18 @@ export interface SearchViewModel {
 }
 
 export type SearchLibraryNavigationTarget =
-	| { album: Album; kind: 'album' }
-	| { artist: Artist; kind: 'artist' }
-	| { kind: 'playlist'; playlist: Playlist };
+	| {
+			album: Album;
+			kind: 'album';
+	  }
+	| {
+			artist: Artist;
+			kind: 'artist';
+	  }
+	| {
+			kind: 'playlist';
+			playlist: Playlist;
+	  };
 
 interface SearchState {
 	contextMenuCard: CardContextMenuCard | null;
@@ -125,7 +134,9 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 			if (this.isDestroyed()) {
 				return;
 			}
-			this.setState({ recentSearches });
+			this.setState({
+				recentSearches,
+			});
 		});
 	}
 
@@ -303,7 +314,9 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 	}
 
 	private bump = (): void => {
-		this.setState({ revision: this.state.revision + 1 });
+		this.setState({
+			revision: this.state.revision + 1,
+		});
 	};
 
 	private cancelInFlightSearch(): void {
@@ -403,7 +416,9 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 
 		const createdHandler = (): void => {
 			this.blurSearchInput();
-			this.setState({ query: term });
+			this.setState({
+				query: term,
+			});
 			this.handleSubmitSearch(term);
 		};
 		this.recentSearchTapHandlers.set(term, createdHandler);
@@ -416,8 +431,16 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 	}): void => {
 		const album = this.state.results.albums.find((a) => a.id === card.id);
 		if (!album) return;
-		this.setState({ contextMenuCard: { album, kind: 'album' } });
-		this.openCardContextMenu({ album, kind: 'album' });
+		this.setState({
+			contextMenuCard: {
+				album,
+				kind: 'album',
+			},
+		});
+		this.openCardContextMenu({
+			album,
+			kind: 'album',
+		});
 	};
 
 	private handleArtistCardLongPress = (card: {
@@ -426,19 +449,31 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 	}): void => {
 		const artist = this.state.results.artists.find((a) => a.id === card.id);
 		if (!artist) return;
-		this.setState({ contextMenuCard: { artist, kind: 'artist' } });
-		this.openCardContextMenu({ artist, kind: 'artist' });
+		this.setState({
+			contextMenuCard: {
+				artist,
+				kind: 'artist',
+			},
+		});
+		this.openCardContextMenu({
+			artist,
+			kind: 'artist',
+		});
 	};
 
 	private handleClearTap = (): void => {
-		this.setState({ query: '' });
+		this.setState({
+			query: '',
+		});
 		this.focusSearchInput();
 	};
 
 	private handleContextMenuDismiss = (): void => {
 		closeSlot(this.viewModel.modalSlot);
 
-		this.setState({ contextMenuCard: null });
+		this.setState({
+			contextMenuCard: null,
+		});
 	};
 
 	private handlePlaylistCardLongPress = (card: {
@@ -447,8 +482,16 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 	}): void => {
 		const playlist = this.state.results.playlists.find((p) => p.id === card.id);
 		if (!playlist) return;
-		this.setState({ contextMenuCard: { kind: 'playlist', playlist } });
-		this.openCardContextMenu({ kind: 'playlist', playlist });
+		this.setState({
+			contextMenuCard: {
+				kind: 'playlist',
+				playlist,
+			},
+		});
+		this.openCardContextMenu({
+			kind: 'playlist',
+			playlist,
+		});
 	};
 
 	handleSubmitSearch = (query: unknown): void => {
@@ -491,7 +534,9 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 				return;
 			}
 
-			this.setState({ recentSearches });
+			this.setState({
+				recentSearches,
+			});
 		});
 
 		const search = this.viewModel.transport.search(trimmedQuery);
@@ -574,7 +619,10 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 			return;
 		}
 		// best-effort: navigate on the id; ArtistView self-heals the name/image
-		pushArtist(this.viewModel.navigationController, this.detailDeps(), { id: artistId, name: '' });
+		pushArtist(this.viewModel.navigationController, this.detailDeps(), {
+			id: artistId,
+			name: '',
+		});
 	}
 
 	private openCardContextMenu(card: CardContextMenuCard): void {
@@ -632,7 +680,9 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 	};
 
 	private handleQueryChange = (value: unknown): void => {
-		this.setState({ query: normalizeSearchInput(value) });
+		this.setState({
+			query: normalizeSearchInput(value),
+		});
 	};
 
 	private handleSearchKeyboardSubmit = (value?: unknown): void => {
@@ -656,7 +706,9 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 		}
 
 		const track = this.state.results.tracks[trackIndex];
-		this.viewModel.playbackStore.playTracks([track]);
+		this.viewModel.playbackStore.playTracks([
+			track,
+		]);
 		if (track.artistId) {
 			this.viewModel.transport.getArtistLogoUrl(track.artistId).then((logoUrl) => {
 				this.viewModel.playbackStore.setArtistLogoUrl(logoUrl);
@@ -701,7 +753,10 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 		}
 
 		if (this.viewModel.onNavigateToLibraryResult) {
-			this.viewModel.onNavigateToLibraryResult({ album, kind: 'album' });
+			this.viewModel.onNavigateToLibraryResult({
+				album,
+				kind: 'album',
+			});
 			return;
 		}
 
@@ -715,7 +770,10 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 		}
 
 		if (this.viewModel.onNavigateToLibraryResult) {
-			this.viewModel.onNavigateToLibraryResult({ artist, kind: 'artist' });
+			this.viewModel.onNavigateToLibraryResult({
+				artist,
+				kind: 'artist',
+			});
 			return;
 		}
 
@@ -729,7 +787,10 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 		}
 
 		if (this.viewModel.onNavigateToLibraryResult) {
-			this.viewModel.onNavigateToLibraryResult({ kind: 'playlist', playlist });
+			this.viewModel.onNavigateToLibraryResult({
+				kind: 'playlist',
+				playlist,
+			});
 			return;
 		}
 
@@ -752,7 +813,10 @@ function normalizeSearchInput(value: unknown): string {
 
 	if (value && typeof value === 'object') {
 		const candidate = value as {
-			nativeEvent?: { text?: unknown; value?: unknown };
+			nativeEvent?: {
+				text?: unknown;
+				value?: unknown;
+			};
 			query?: unknown;
 			text?: unknown;
 			value?: unknown;

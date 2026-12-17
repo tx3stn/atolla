@@ -5,10 +5,22 @@ import { FLAG_AUDIO_DEVICE, FLAG_LANGUAGE, FLAG_NAME, FLAG_PORT } from './Flags'
 
 export const CmdConfig = {
 	flags: {
-		[FLAG_AUDIO_DEVICE]: { describe: Strings.flagAudioDevice, kind: 'value' },
-		[FLAG_LANGUAGE]: { describe: Strings.flagLanguage, kind: 'value' },
-		[FLAG_NAME]: { describe: Strings.flagName, kind: 'value' },
-		[FLAG_PORT]: { describe: Strings.flagPort, kind: 'value' },
+		[FLAG_AUDIO_DEVICE]: {
+			describe: Strings.flagAudioDevice,
+			kind: 'value',
+		},
+		[FLAG_LANGUAGE]: {
+			describe: Strings.flagLanguage,
+			kind: 'value',
+		},
+		[FLAG_NAME]: {
+			describe: Strings.flagName,
+			kind: 'value',
+		},
+		[FLAG_PORT]: {
+			describe: Strings.flagPort,
+			kind: 'value',
+		},
 	},
 	helpTextLong: Strings.configHelpLong,
 	helpTextShort: Strings.configHelpShort,

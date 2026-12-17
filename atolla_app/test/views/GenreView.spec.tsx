@@ -44,7 +44,9 @@ function longPressArtwork(component: unknown): void {
 	jasmine.clock().install();
 	try {
 		findByLabel(component, 'detail-header-artwork')?.getAttribute('onTouch')?.(
-			touchEventWith({ state: 0 }),
+			touchEventWith({
+				state: 0,
+			}),
 		);
 		jasmine.clock().tick(500);
 	} finally {
@@ -72,9 +74,15 @@ const playbackStore = {
 	track: null,
 };
 
-const networkStatus = { getTransport: () => 'wifi', subscribe: () => () => {} };
+const networkStatus = {
+	getTransport: () => 'wifi',
+	subscribe: () => () => {},
+};
 
-const preferences = new Preferences({ fetchString: async () => '', storeString: async () => {} });
+const preferences = new Preferences({
+	fetchString: async () => '',
+	storeString: async () => {},
+});
 
 async function flushAsyncWork() {
 	for (let i = 0; i < 10; i += 1) {
@@ -82,7 +90,11 @@ async function flushAsyncWork() {
 	}
 }
 
-const emptyTracksPage = async () => ({ hasMore: false, items: [], totalCount: 0 });
+const emptyTracksPage = async () => ({
+	hasMore: false,
+	items: [],
+	totalCount: 0,
+});
 
 // track paging keys off the trigger becoming visible, so a layout pass is not the signal to send
 function scrollLoadMoreTriggerIntoView(
@@ -97,12 +109,19 @@ function scrollLoadMoreTriggerIntoView(
 
 describe('GenreView', () => {
 	valdiIt('self-heals the header image when the genre has no imageUrl', async (driver) => {
-		const genre = { id: 'genre-1', name: 'Rock' };
+		const genre = {
+			id: 'genre-1',
+			name: 'Rock',
+		};
 		let getGenreCalls = 0;
 		const transport = {
 			getGenre: async () => {
 				getGenreCalls += 1;
-				return { id: 'genre-1', imageUrl: 'https://g.png', name: 'Rock' };
+				return {
+					id: 'genre-1',
+					imageUrl: 'https://g.png',
+					name: 'Rock',
+				};
 			},
 			getTracksByGenre: emptyTracksPage,
 		};
@@ -118,9 +137,13 @@ describe('GenreView', () => {
 				transport,
 				viewCache: makeTestViewCache(),
 			},
-			{ navigator: mockNavigator },
+			{
+				navigator: mockNavigator,
+			},
 		);
-		component.setState({ isLoading: false });
+		component.setState({
+			isLoading: false,
+		});
 
 		await flushAsyncWork();
 
@@ -129,7 +152,11 @@ describe('GenreView', () => {
 	});
 
 	valdiIt('does not fetch the genre when it already has an image', async (driver) => {
-		const genre = { id: 'genre-1', imageUrl: 'https://existing.png', name: 'Rock' };
+		const genre = {
+			id: 'genre-1',
+			imageUrl: 'https://existing.png',
+			name: 'Rock',
+		};
 		let getGenreCalls = 0;
 		const transport = {
 			getGenre: async () => {
@@ -150,9 +177,13 @@ describe('GenreView', () => {
 				transport,
 				viewCache: makeTestViewCache(),
 			},
-			{ navigator: mockNavigator },
+			{
+				navigator: mockNavigator,
+			},
 		);
-		component.setState({ isLoading: false });
+		component.setState({
+			isLoading: false,
+		});
 
 		await flushAsyncWork();
 
@@ -161,14 +192,22 @@ describe('GenreView', () => {
 	});
 
 	valdiIt('loads the next track page when the trigger scrolls into view', async (driver) => {
-		const allTracks = Array.from({ length: TRACK_PAGE_SIZE * 3 }, (_, index) => ({
-			artistName: 'Converge',
-			duration: 100 + index,
-			id: `track-${index}`,
-			name: `Track ${index}`,
-		}));
+		const allTracks = Array.from(
+			{
+				length: TRACK_PAGE_SIZE * 3,
+			},
+			(_, index) => ({
+				artistName: 'Converge',
+				duration: 100 + index,
+				id: `track-${index}`,
+				name: `Track ${index}`,
+			}),
+		);
 		const transport = {
-			getGenre: async () => ({ id: 'genre-1', name: 'Hardcore' }),
+			getGenre: async () => ({
+				id: 'genre-1',
+				name: 'Hardcore',
+			}),
 			getTracksByGenre: async (_id: string, page: number, size: number) => {
 				const start = (page - 1) * size;
 				return {
@@ -183,14 +222,19 @@ describe('GenreView', () => {
 			GenreView,
 			{
 				downloadService,
-				genre: { id: 'genre-1', name: 'Hardcore' },
+				genre: {
+					id: 'genre-1',
+					name: 'Hardcore',
+				},
 				networkStatus,
 				playbackStore,
 				preferences,
 				transport,
 				viewCache: makeTestViewCache(),
 			},
-			{ navigator: mockNavigator },
+			{
+				navigator: mockNavigator,
+			},
 		);
 		await flushAsyncWork();
 		expect(component.state.tracks.length).toBe(TRACK_PAGE_SIZE);
@@ -205,22 +249,32 @@ describe('GenreView', () => {
 	describe('header actions with only the first page rendered', () => {
 		function makePagedTransport(totalTracks: number) {
 			const sorts: Array<string | undefined> = [];
-			const allTracks = Array.from({ length: totalTracks }, (_, index) => ({
-				artistName: 'Converge',
-				duration: 100 + index,
-				id: `track-${index}`,
-				name: `Track ${index}`,
-			}));
+			const allTracks = Array.from(
+				{
+					length: totalTracks,
+				},
+				(_, index) => ({
+					artistName: 'Converge',
+					duration: 100 + index,
+					id: `track-${index}`,
+					name: `Track ${index}`,
+				}),
+			);
 			return {
 				sorts,
 				transport: {
-					getGenre: async () => ({ id: 'genre-1', name: 'Hardcore' }),
+					getGenre: async () => ({
+						id: 'genre-1',
+						name: 'Hardcore',
+					}),
 					getTrackCacheUrl: (id: string) => `https://stream/${id}`,
 					getTracksByGenre: async (
 						_id: string,
 						page: number,
 						size: number,
-						options?: { sort?: string },
+						options?: {
+							sort?: string;
+						},
 					) => {
 						sorts.push(options?.sort);
 						const start = (page - 1) * size;
@@ -236,14 +290,30 @@ describe('GenreView', () => {
 
 		function makeRecordingPlaybackStore() {
 			return {
-				addToQueue(tracks: Array<{ id: string }>) {
+				addToQueue(
+					tracks: Array<{
+						id: string;
+					}>,
+				) {
 					this.queued.push(tracks);
 				},
-				played: [] as Array<Array<{ id: string }>>,
-				playTracks(tracks: Array<{ id: string }>) {
+				played: [] as Array<
+					Array<{
+						id: string;
+					}>
+				>,
+				playTracks(
+					tracks: Array<{
+						id: string;
+					}>,
+				) {
 					this.played.push(tracks);
 				},
-				queued: [] as Array<Array<{ id: string }>>,
+				queued: [] as Array<
+					Array<{
+						id: string;
+					}>
+				>,
 				queueFiller: null as unknown,
 				setQueueFiller(filler: unknown) {
 					this.queueFiller = filler;
@@ -251,7 +321,9 @@ describe('GenreView', () => {
 				subscribe: () => () => {},
 				track: null,
 				trackIndex: 0,
-				tracks: [] as Array<{ id: string }>,
+				tracks: [] as Array<{
+					id: string;
+				}>,
 			};
 		}
 
@@ -277,14 +349,19 @@ describe('GenreView', () => {
 						cancelDownloadRequest: () => {},
 						downloadGenre: ({ tracks }: { tracks: Array<unknown> }) => downloaded.push(tracks),
 					},
-					genre: { id: 'genre-1', name: 'Hardcore' },
+					genre: {
+						id: 'genre-1',
+						name: 'Hardcore',
+					},
 					networkStatus,
 					playbackStore: store,
 					preferences,
 					transport,
 					viewCache: makeTestViewCache(),
 				},
-				{ navigator: mockNavigator },
+				{
+					navigator: mockNavigator,
+				},
 			);
 			await flushAsyncWork();
 			expect(component.state.tracks.length).toBe(TRACK_PAGE_SIZE);
@@ -298,19 +375,28 @@ describe('GenreView', () => {
 				() => downloaded.length > 0 || store.queued.length > 0 || store.played.length > 0,
 			);
 
-			return { component, downloaded, sorts, store };
+			return {
+				component,
+				downloaded,
+				sorts,
+				store,
+			};
 		}
 
 		valdiIt('downloads every track, not just the loaded page', async (driver) => {
 			const { downloaded } = await renderAndTap(driver, 'detail-header-download-button');
 
-			expect(downloaded.map((tracks) => tracks.length)).toEqual([TRACK_PAGE_SIZE * 3]);
+			expect(downloaded.map((tracks) => tracks.length)).toEqual([
+				TRACK_PAGE_SIZE * 3,
+			]);
 		});
 
 		valdiIt('queues every track, not just the loaded page', async (driver) => {
 			const { store } = await renderAndTap(driver, 'detail-header-add-to-queue-button');
 
-			expect(store.queued.map((tracks) => tracks.length)).toEqual([TRACK_PAGE_SIZE * 3]);
+			expect(store.queued.map((tracks) => tracks.length)).toEqual([
+				TRACK_PAGE_SIZE * 3,
+			]);
 		});
 
 		valdiIt('arms queue backfill when play is tapped', async (driver) => {
@@ -330,7 +416,11 @@ describe('GenreView', () => {
 	});
 
 	describe('connection mode changes', () => {
-		const genre = { id: 'genre-1', imageUrl: 'https://g.png', name: 'Rock' };
+		const genre = {
+			id: 'genre-1',
+			imageUrl: 'https://g.png',
+			name: 'Rock',
+		};
 
 		afterEach(() => {
 			appServices.clear();
@@ -345,19 +435,35 @@ describe('GenreView', () => {
 					networkStatus,
 					playbackStore,
 					preferences,
-					transport: { getGenre: async () => null, getTracksByGenre: emptyTracksPage },
+					transport: {
+						getGenre: async () => null,
+						getTracksByGenre: emptyTracksPage,
+					},
 					viewCache: makeTestViewCache(),
 				},
-				{ navigator: mockNavigator },
+				{
+					navigator: mockNavigator,
+				},
 			);
 			await flushAsyncWork();
 			expect(component.state.tracks.length).toBe(0);
 
-			const items = [{ duration: 120, id: 'track-1', name: 'Song One', trackNumber: 1 }];
+			const items = [
+				{
+					duration: 120,
+					id: 'track-1',
+					name: 'Song One',
+					trackNumber: 1,
+				},
+			];
 			setTestAppServices({
 				transport: {
 					getGenre: async () => null,
-					getTracksByGenre: async () => ({ hasMore: false, items, totalCount: 1 }),
+					getTracksByGenre: async () => ({
+						hasMore: false,
+						items,
+						totalCount: 1,
+					}),
 				} as unknown as AppServicesBag['transport'],
 			});
 			await flushAsyncWork();
@@ -376,10 +482,15 @@ describe('GenreView', () => {
 					networkStatus,
 					playbackStore,
 					preferences,
-					transport: { getGenre: async () => null, getTracksByGenre: emptyTracksPage },
+					transport: {
+						getGenre: async () => null,
+						getTracksByGenre: emptyTracksPage,
+					},
 					viewCache: makeTestViewCache(),
 				},
-				{ navigator: mockNavigator },
+				{
+					navigator: mockNavigator,
+				},
 			);
 			await flushAsyncWork();
 
@@ -388,14 +499,20 @@ describe('GenreView', () => {
 					getGenre: async () => null,
 					getTracksByGenre: async (_id: string, page: number) => {
 						requestedPages.push(page);
-						return { hasMore: false, items: [], totalCount: 0 };
+						return {
+							hasMore: false,
+							items: [],
+							totalCount: 0,
+						};
 					},
 				} as unknown as AppServicesBag['transport'],
 			});
 			await flushAsyncWork();
 
 			// paging is 1-based, so a reset cursor re-reads page 1 rather than appending page 2
-			expect(requestedPages).toEqual([1]);
+			expect(requestedPages).toEqual([
+				1,
+			]);
 			expect(component.state.nextPageFailed).toBe(false);
 		});
 
@@ -405,7 +522,11 @@ describe('GenreView', () => {
 				getGenre: async () => null,
 				getTracksByGenre: async () => {
 					getTracksByGenreCalls += 1;
-					return { hasMore: false, items: [], totalCount: 0 };
+					return {
+						hasMore: false,
+						items: [],
+						totalCount: 0,
+					};
 				},
 			};
 
@@ -420,20 +541,28 @@ describe('GenreView', () => {
 					transport,
 					viewCache: makeTestViewCache(),
 				},
-				{ navigator: mockNavigator },
+				{
+					navigator: mockNavigator,
+				},
 			);
 			await flushAsyncWork();
 			expect(getTracksByGenreCalls).toBe(1);
 
 			// a download-progress notification carries the same transport, so it must not re-fetch
-			setTestAppServices({ transport: transport as unknown as AppServicesBag['transport'] });
+			setTestAppServices({
+				transport: transport as unknown as AppServicesBag['transport'],
+			});
 			await flushAsyncWork();
 
 			expect(getTracksByGenreCalls).toBe(1);
 		});
 	});
 	describe('header artwork context menu', () => {
-		const hydrated = { id: 'genre-1', imageUrl: 'https://g.png', name: 'Rock' };
+		const hydrated = {
+			id: 'genre-1',
+			imageUrl: 'https://g.png',
+			name: 'Rock',
+		};
 
 		async function renderWithSlot(overrides: Record<string, unknown>, driver: unknown) {
 			const menuPreferences = new Preferences({
@@ -442,25 +571,37 @@ describe('GenreView', () => {
 			});
 			await menuPreferences.setAnimationsEnabled(false);
 			return (
-				driver as { renderComponent: (c: unknown, vm: unknown, ctx: unknown) => unknown }
+				driver as {
+					renderComponent: (c: unknown, vm: unknown, ctx: unknown) => unknown;
+				}
 			).renderComponent(
 				GenreViewWithSlot,
 				{
 					downloadService,
-					genre: { id: 'genre-1', name: 'Rock' },
+					genre: {
+						id: 'genre-1',
+						name: 'Rock',
+					},
 					networkStatus,
 					playbackStore,
 					preferences: menuPreferences,
-					toastService: { show: () => {} },
+					toastService: {
+						show: () => {},
+					},
 					transport: {
 						getGenre: async () => hydrated,
-						getPlaylists: async () => ({ hasMore: false, items: [] }),
+						getPlaylists: async () => ({
+							hasMore: false,
+							items: [],
+						}),
 						getTracksByGenre: emptyTracksPage,
 					},
 					viewCache: makeTestViewCache(),
 					...overrides,
 				},
-				{ navigator: mockNavigator },
+				{
+					navigator: mockNavigator,
+				},
 			);
 		}
 
@@ -489,14 +630,24 @@ describe('GenreView', () => {
 				subscribe: () => () => {},
 				unpin: () => Promise.resolve(),
 			};
-			const component = await renderWithSlot({ pinnedItemsStore }, driver);
+			const component = await renderWithSlot(
+				{
+					pinnedItemsStore,
+				},
+				driver,
+			);
 			await waitForLabel(component, 'detail-header-artwork');
 
 			longPressArtwork(component);
 			await waitForLabel(component, 'card-context-pin');
 			findByLabel(component, 'card-context-pin')?.getAttribute('onTap')?.(touchEvent);
 
-			expect(pinned).toEqual([{ genre: hydrated, kind: 'genre' }]);
+			expect(pinned).toEqual([
+				{
+					genre: hydrated,
+					kind: 'genre',
+				},
+			]);
 		});
 	});
 });

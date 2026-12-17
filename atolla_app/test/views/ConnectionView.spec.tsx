@@ -67,7 +67,9 @@ describe('ConnectionView', () => {
 
 		getConnectButton(component)?.getAttribute('onTap')?.(touchEvent);
 
-		expect(calls).toEqual(['demo.jellyfin.local']);
+		expect(calls).toEqual([
+			'demo.jellyfin.local',
+		]);
 	});
 
 	valdiIt('keeps connect button disabled for whitespace-only input', async (driver) => {
@@ -106,7 +108,9 @@ describe('ConnectionView', () => {
 		textField.getAttribute('onChange')?.(editTextEvent('mock'));
 		getConnectButton(component)?.getAttribute('onTap')?.(touchEvent);
 
-		expect(calls).toEqual(['mock']);
+		expect(calls).toEqual([
+			'mock',
+		]);
 	});
 
 	// ConnectionView.onViewModelUpdate calls setState, so re-rendering it through the shared
@@ -223,7 +227,10 @@ describe('ConnectionView', () => {
 	valdiIt('drops the spinner and re-enables connect once the cancel lands', async () => {
 		const instrumented = InstrumentedComponentJSX.create(
 			ConnectionView,
-			makeViewModel({ isConnecting: true, serverUrl: 'https://wrong:8096' }),
+			makeViewModel({
+				isConnecting: true,
+				serverUrl: 'https://wrong:8096',
+			}),
 			undefined,
 		);
 		const component = instrumented.getComponent();
@@ -248,7 +255,9 @@ describe('ConnectionView', () => {
 	valdiIt('shows spinner immediately when isConnecting is true', async (driver) => {
 		const component = driver.renderComponent(
 			ConnectionView,
-			makeViewModel({ isConnecting: true }),
+			makeViewModel({
+				isConnecting: true,
+			}),
 			undefined,
 		);
 		expect(findSpinner(component)).toBeDefined();
@@ -301,7 +310,9 @@ describe('ConnectionView', () => {
 			textField.getAttribute('onChange')?.(editTextEvent('https://127.0.0.1:18096'));
 			getConnectButton(component)?.getAttribute('onTap')?.(touchEvent);
 
-			expect(calls).toEqual(['https://127.0.0.1:18096']);
+			expect(calls).toEqual([
+				'https://127.0.0.1:18096',
+			]);
 		},
 	);
 });

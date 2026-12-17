@@ -10,7 +10,17 @@ import {
 
 // the scale exists to make a tablet readable, so no phone may move a single point
 describe('deriveUiScale on phone widths', () => {
-	const phoneWidths = [320, 360, 375, 390, 393, 402, 411, 430, 440];
+	const phoneWidths = [
+		320,
+		360,
+		375,
+		390,
+		393,
+		402,
+		411,
+		430,
+		440,
+	];
 
 	for (const width of phoneWidths) {
 		it(`stays exactly 1 at ${width}pt`, () => {
@@ -42,7 +52,17 @@ describe('deriveUiScale with an unusable width', () => {
 });
 
 describe('deriveGestureScale on phone widths', () => {
-	const phoneWidths = [320, 360, 375, 390, 393, 402, 411, 430, 440];
+	const phoneWidths = [
+		320,
+		360,
+		375,
+		390,
+		393,
+		402,
+		411,
+		430,
+		440,
+	];
 
 	for (const width of phoneWidths) {
 		it(`stays exactly 1 at ${width}pt`, () => {
@@ -80,7 +100,17 @@ describe('deriveGestureScale with an unusable width', () => {
 });
 
 describe('deriveNavScale on phone widths', () => {
-	const phoneWidths = [320, 360, 375, 390, 393, 402, 411, 430, 440];
+	const phoneWidths = [
+		320,
+		360,
+		375,
+		390,
+		393,
+		402,
+		411,
+		430,
+		440,
+	];
 
 	for (const width of phoneWidths) {
 		it(`stays exactly 1 at ${width}pt`, () => {
@@ -117,7 +147,17 @@ describe('deriveNavScale with an unusable width', () => {
 });
 
 describe('derivePlayerScale on phone widths', () => {
-	const phoneWidths = [320, 360, 375, 390, 393, 402, 411, 430, 440];
+	const phoneWidths = [
+		320,
+		360,
+		375,
+		390,
+		393,
+		402,
+		411,
+		430,
+		440,
+	];
 
 	for (const width of phoneWidths) {
 		it(`stays exactly 1 at ${width}pt`, () => {
@@ -154,7 +194,17 @@ describe('derivePlayerScale with an unusable width', () => {
 });
 
 describe('deriveHeroScale on phone widths', () => {
-	const phoneWidths = [320, 360, 375, 390, 393, 402, 411, 430, 440];
+	const phoneWidths = [
+		320,
+		360,
+		375,
+		390,
+		393,
+		402,
+		411,
+		430,
+		440,
+	];
 
 	for (const width of phoneWidths) {
 		it(`stays exactly 1 at ${width}pt`, () => {
@@ -190,7 +240,17 @@ describe('deriveHeroScale with an unusable width', () => {
 });
 
 describe('deriveArtworkWidthFraction on phone widths', () => {
-	const phoneWidths = [320, 360, 375, 390, 393, 402, 411, 430, 440];
+	const phoneWidths = [
+		320,
+		360,
+		375,
+		390,
+		393,
+		402,
+		411,
+		430,
+		440,
+	];
 
 	for (const width of phoneWidths) {
 		it(`keeps the full width at ${width}pt`, () => {

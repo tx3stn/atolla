@@ -39,7 +39,17 @@ const track = {
 	name: 'The Track',
 };
 
-const lyrics = { lines: [{ text: 'line one' }, { text: 'line two' }], synced: false };
+const lyrics = {
+	lines: [
+		{
+			text: 'line one',
+		},
+		{
+			text: 'line two',
+		},
+	],
+	synced: false,
+};
 
 function stubLyricsService(overrides: Record<string, unknown> = {}) {
 	return {
@@ -52,7 +62,10 @@ function stubLyricsService(overrides: Record<string, unknown> = {}) {
 // lyricsService is required in production, and setViewModel replaces the whole view model rather
 // than merging, so the default has to be reapplied on every update and not just at mount
 function withLyricsService(viewModel: object): object {
-	return { lyricsService: stubLyricsService(), ...viewModel };
+	return {
+		lyricsService: stubLyricsService(),
+		...viewModel,
+	};
 }
 
 function mockPlaybackStore(overrides: Record<string, unknown> = {}): PlaybackStore {
@@ -126,11 +139,18 @@ function mountNowPlayingWithSlot(viewModel: object) {
 				withLyricsService(next) as Omit<NowPlayingSurfaceViewModel, 'modalSlot'>,
 			),
 	};
-	return { instrumented, surface: (): NowPlayingSurface => surfaceUnderTest as NowPlayingSurface };
+	return {
+		instrumented,
+		surface: (): NowPlayingSurface => surfaceUnderTest as NowPlayingSurface,
+	};
 }
 
 function openContextMenu(surface: NowPlayingSurface, track: object): void {
-	(surface as unknown as { handleTrackLongPress: (t: object) => void }).handleTrackLongPress(track);
+	(
+		surface as unknown as {
+			handleTrackLongPress: (t: object) => void;
+		}
+	).handleTrackLongPress(track);
 }
 
 function createNowPlayingComponent(
@@ -158,7 +178,9 @@ function createNowPlayingComponent(
 		playbackStore: mockPlaybackStore(),
 		track: mergedTrack,
 		trackIndex: 0,
-		tracks: [mergedTrack],
+		tracks: [
+			mergedTrack,
+		],
 		...viewModelOverrides,
 	});
 }
@@ -169,11 +191,16 @@ function getLabelValues(component: Parameters<typeof componentGetElements>[0]): 
 }
 
 function createQueueTracks(count: number) {
-	return Array.from({ length: count }, (_, index) => ({
-		...track,
-		id: `track-${index + 1}`,
-		name: `Track ${index + 1}`,
-	}));
+	return Array.from(
+		{
+			length: count,
+		},
+		(_, index) => ({
+			...track,
+			id: `track-${index + 1}`,
+			name: `Track ${index + 1}`,
+		}),
+	);
 }
 
 function getQueuePageRows(
@@ -221,7 +248,9 @@ describe('NowPlayingSurface', () => {
 			playbackStore: mockPlaybackStore(),
 			track,
 			trackIndex: 0,
-			tracks: [track],
+			tracks: [
+				track,
+			],
 		});
 		const component = instrumented.getComponent();
 
@@ -249,10 +278,17 @@ describe('NowPlayingSurface', () => {
 			onNext: () => {},
 			onPlayPause: () => {},
 			onPrevious: () => {},
-			playbackStore: mockPlaybackStore({ progressSeconds: 90, track: { duration: 240 } }),
+			playbackStore: mockPlaybackStore({
+				progressSeconds: 90,
+				track: {
+					duration: 240,
+				},
+			}),
 			track,
 			trackIndex: 0,
-			tracks: [track],
+			tracks: [
+				track,
+			],
 		});
 		const component = instrumented.getComponent();
 
@@ -283,10 +319,17 @@ describe('NowPlayingSurface', () => {
 			onNext: () => {},
 			onPlayPause: () => {},
 			onPrevious: () => {},
-			playbackStore: mockPlaybackStore({ progressSeconds: 90, track: { duration: 240 } }),
+			playbackStore: mockPlaybackStore({
+				progressSeconds: 90,
+				track: {
+					duration: 240,
+				},
+			}),
 			track,
 			trackIndex: 0,
-			tracks: [track],
+			tracks: [
+				track,
+			],
 		});
 
 		expect(getFillWidth()).toBe('38%');
@@ -328,7 +371,9 @@ describe('NowPlayingSurface', () => {
 				playbackStore: mockPlaybackStore(),
 				track,
 				trackIndex: 0,
-				tracks: [track],
+				tracks: [
+					track,
+				],
 			});
 			const component = instrumented.getComponent();
 
@@ -370,10 +415,18 @@ describe('NowPlayingSurface', () => {
 			};
 
 			const newPalette: Palette = {
-				accent: { hex: '#aabbcc' },
-				muted_on_surface: { hex: '#778899' },
-				on_surface: { hex: '#445566' },
-				surface: { hex: '#112233' },
+				accent: {
+					hex: '#aabbcc',
+				},
+				muted_on_surface: {
+					hex: '#778899',
+				},
+				on_surface: {
+					hex: '#445566',
+				},
+				surface: {
+					hex: '#112233',
+				},
 			};
 
 			const baseViewModel = {
@@ -392,7 +445,9 @@ describe('NowPlayingSurface', () => {
 				playbackStore: mockPlaybackStore(),
 				track,
 				trackIndex: 0,
-				tracks: [track],
+				tracks: [
+					track,
+				],
 			};
 
 			const instrumented = mountNowPlaying(baseViewModel);
@@ -400,7 +455,9 @@ describe('NowPlayingSurface', () => {
 
 			// surface is open, but a backgrounded expand animation never resolved, so the
 			// completion callback that clears isTransitioning never ran; the flag is stuck
-			component.setState({ isExpanded: true });
+			component.setState({
+				isExpanded: true,
+			});
 			const stuck = component as unknown as {
 				isTransitioning: boolean;
 				transitionStartedAt: number;
@@ -411,7 +468,10 @@ describe('NowPlayingSurface', () => {
 			stuck.transitionTarget = 'expanded';
 
 			// a track change after foregrounding pushes a new palette
-			instrumented.setViewModel({ ...baseViewModel, palette: newPalette });
+			instrumented.setViewModel({
+				...baseViewModel,
+				palette: newPalette,
+			});
 
 			expect(barColors.footer).toEqual({
 				activeIconColor: '#445566',
@@ -464,10 +524,18 @@ describe('NowPlayingSurface', () => {
 			barColors.setNavigationBarColor = () => {};
 
 			const palette: Palette = {
-				accent: { hex: '#aabbcc' },
-				muted_on_surface: { hex: '#778899' },
-				on_surface: { hex: '#445566' },
-				surface: { hex: '#112233' },
+				accent: {
+					hex: '#aabbcc',
+				},
+				muted_on_surface: {
+					hex: '#778899',
+				},
+				on_surface: {
+					hex: '#445566',
+				},
+				surface: {
+					hex: '#112233',
+				},
 			};
 
 			const baseViewModel = {
@@ -486,7 +554,9 @@ describe('NowPlayingSurface', () => {
 				playbackStore: mockPlaybackStore(),
 				track,
 				trackIndex: 0,
-				tracks: [track],
+				tracks: [
+					track,
+				],
 			};
 
 			const instrumented = mountNowPlaying(baseViewModel);
@@ -494,7 +564,9 @@ describe('NowPlayingSurface', () => {
 
 			// mid-open freeze: the open set isExpanded and the footer/nav-bar colours, but the
 			// completion that applies the header colour never ran, leaving the flag stuck
-			component.setState({ isExpanded: true });
+			component.setState({
+				isExpanded: true,
+			});
 			const stuck = component as unknown as {
 				isTransitioning: boolean;
 				transitionStartedAt: number;
@@ -506,7 +578,9 @@ describe('NowPlayingSurface', () => {
 			headerColors.length = 0;
 
 			// foregrounding pushes a fresh view model (same palette, only recovery should re-tint)
-			instrumented.setViewModel({ ...baseViewModel });
+			instrumented.setViewModel({
+				...baseViewModel,
+			});
 
 			expect(headerColors).toContain('#112233');
 			expect(stuck.isTransitioning).toBe(false);
@@ -521,10 +595,18 @@ describe('NowPlayingSurface', () => {
 			barColors.setNavigationBarColor = () => {};
 
 			const newPalette: Palette = {
-				accent: { hex: '#aabbcc' },
-				muted_on_surface: { hex: '#778899' },
-				on_surface: { hex: '#445566' },
-				surface: { hex: '#112233' },
+				accent: {
+					hex: '#aabbcc',
+				},
+				muted_on_surface: {
+					hex: '#778899',
+				},
+				on_surface: {
+					hex: '#445566',
+				},
+				surface: {
+					hex: '#112233',
+				},
 			};
 
 			const baseViewModel = {
@@ -543,7 +625,9 @@ describe('NowPlayingSurface', () => {
 				playbackStore: mockPlaybackStore(),
 				track,
 				trackIndex: 0,
-				tracks: [track],
+				tracks: [
+					track,
+				],
 			};
 
 			const instrumented = mountNowPlaying(baseViewModel);
@@ -551,7 +635,9 @@ describe('NowPlayingSurface', () => {
 
 			// mid-close freeze: the close reset the chrome and set the flag, but the completion that
 			// flips isExpanded false never ran, so the surface still reports itself as expanded
-			component.setState({ isExpanded: true });
+			component.setState({
+				isExpanded: true,
+			});
 			const stuck = component as unknown as {
 				isTransitioning: boolean;
 				transitionStartedAt: number;
@@ -562,7 +648,10 @@ describe('NowPlayingSurface', () => {
 			stuck.transitionTarget = 'collapsed';
 
 			// a track change on foreground pushes a new palette
-			instrumented.setViewModel({ ...baseViewModel, palette: newPalette });
+			instrumented.setViewModel({
+				...baseViewModel,
+				palette: newPalette,
+			});
 
 			expect(component.state.isExpanded).toBe(false);
 			expect(barColors.footer).toEqual(defaultFooterColors);
@@ -580,10 +669,18 @@ describe('NowPlayingSurface', () => {
 			barColors.setNavigationBarColor = () => {};
 
 			const palette: Palette = {
-				accent: { hex: '#aabbcc' },
-				muted_on_surface: { hex: '#778899' },
-				on_surface: { hex: '#445566' },
-				surface: { hex: '#112233' },
+				accent: {
+					hex: '#aabbcc',
+				},
+				muted_on_surface: {
+					hex: '#778899',
+				},
+				on_surface: {
+					hex: '#445566',
+				},
+				surface: {
+					hex: '#112233',
+				},
 			};
 
 			const instrumented = mountNowPlaying({
@@ -602,7 +699,9 @@ describe('NowPlayingSurface', () => {
 				playbackStore: mockPlaybackStore(),
 				track,
 				trackIndex: 0,
-				tracks: [track],
+				tracks: [
+					track,
+				],
 			});
 			const component = instrumented.getComponent();
 
@@ -643,16 +742,32 @@ describe('NowPlayingSurface', () => {
 			};
 
 			const paletteA: Palette = {
-				accent: { hex: '#aabbcc' },
-				muted_on_surface: { hex: '#778899' },
-				on_surface: { hex: '#445566' },
-				surface: { hex: '#112233' },
+				accent: {
+					hex: '#aabbcc',
+				},
+				muted_on_surface: {
+					hex: '#778899',
+				},
+				on_surface: {
+					hex: '#445566',
+				},
+				surface: {
+					hex: '#112233',
+				},
 			};
 			const paletteB: Palette = {
-				accent: { hex: '#0a0b0c' },
-				muted_on_surface: { hex: '#998877' },
-				on_surface: { hex: '#665544' },
-				surface: { hex: '#221100' },
+				accent: {
+					hex: '#0a0b0c',
+				},
+				muted_on_surface: {
+					hex: '#998877',
+				},
+				on_surface: {
+					hex: '#665544',
+				},
+				surface: {
+					hex: '#221100',
+				},
 			};
 
 			const baseViewModel = {
@@ -671,7 +786,9 @@ describe('NowPlayingSurface', () => {
 				playbackStore: mockPlaybackStore(),
 				track,
 				trackIndex: 0,
-				tracks: [track],
+				tracks: [
+					track,
+				],
 			};
 
 			const instrumented = mountNowPlaying(baseViewModel);
@@ -694,14 +811,20 @@ describe('NowPlayingSurface', () => {
 
 			// track change: the new palette hasn't been extracted yet (prop is undefined). the chrome
 			// must not flash to the default colours; it holds palette A until the new palette arrives
-			instrumented.setViewModel({ ...baseViewModel, palette: undefined });
+			instrumented.setViewModel({
+				...baseViewModel,
+				palette: undefined,
+			});
 
 			expect(headerColors).toEqual([]);
 			expect(navBarColors).toEqual([]);
 			expect(barColors.footer).toEqual(paletteAFooter);
 
 			// once the new palette is available, the chrome re-tints to it
-			instrumented.setViewModel({ ...baseViewModel, palette: paletteB });
+			instrumented.setViewModel({
+				...baseViewModel,
+				palette: paletteB,
+			});
 
 			expect(headerColors).toContain('#221100');
 			expect(barColors.footer).toEqual({
@@ -741,7 +864,9 @@ describe('NowPlayingSurface', () => {
 			toastService,
 			track,
 			trackIndex: 0,
-			tracks: [track],
+			tracks: [
+				track,
+			],
 			transport,
 		});
 		const component = instrumented.getComponent();
@@ -759,7 +884,12 @@ describe('NowPlayingSurface', () => {
 	});
 
 	valdiIt('context menu artist tap targets the selected track, not the playing one', async () => {
-		let capturedArtistTrack: { artistId?: string; id?: string } | undefined;
+		let capturedArtistTrack:
+			| {
+					artistId?: string;
+					id?: string;
+			  }
+			| undefined;
 		const contextTrack = {
 			albumId: 'album-2',
 			albumImageUrl: 'https://example.com/other.jpg',
@@ -794,7 +924,9 @@ describe('NowPlayingSurface', () => {
 			toastService: new ToastService(),
 			track,
 			trackIndex: 0,
-			tracks: [track],
+			tracks: [
+				track,
+			],
 			transport,
 		});
 		const component = instrumented.getComponent();
@@ -813,7 +945,12 @@ describe('NowPlayingSurface', () => {
 	});
 
 	valdiIt('context menu album tap targets the selected track album', async () => {
-		let capturedAlbumTrack: { albumId?: string; id?: string } | undefined;
+		let capturedAlbumTrack:
+			| {
+					albumId?: string;
+					id?: string;
+			  }
+			| undefined;
 		const contextTrack = {
 			albumId: 'album-2',
 			albumImageUrl: 'https://example.com/other.jpg',
@@ -848,7 +985,9 @@ describe('NowPlayingSurface', () => {
 			toastService: new ToastService(),
 			track,
 			trackIndex: 0,
-			tracks: [track],
+			tracks: [
+				track,
+			],
 			transport,
 		});
 		const component = instrumented.getComponent();
@@ -873,9 +1012,21 @@ describe('NowPlayingSurface', () => {
 				removeFromQueueAt: jasmine.createSpy('removeFromQueueAt'),
 			});
 			const tracks = [
-				{ ...track, id: 'track-1', name: 'Track One' },
-				{ ...track, id: 'track-2', name: 'Track Two' },
-				{ ...track, id: 'track-3', name: 'Track Three' },
+				{
+					...track,
+					id: 'track-1',
+					name: 'Track One',
+				},
+				{
+					...track,
+					id: 'track-2',
+					name: 'Track Two',
+				},
+				{
+					...track,
+					id: 'track-3',
+					name: 'Track Three',
+				},
 			];
 
 			const instrumented = mountNowPlaying({
@@ -908,7 +1059,11 @@ describe('NowPlayingSurface', () => {
 				(view) =>
 					view.getAttribute('accessibilityLabel') === 'track-row-swipe-region-up-next-track-3-0',
 			);
-			artworkTouch?.getAttribute('onTouch')?.(touchEventWith({ state: 0 }));
+			artworkTouch?.getAttribute('onTouch')?.(
+				touchEventWith({
+					state: 0,
+				}),
+			);
 			jasmine.clock().tick(500);
 
 			views = elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View);
@@ -941,10 +1096,26 @@ describe('NowPlayingSurface', () => {
 
 	valdiIt('jumps to the tapped copy of a track that appears twice in the queue', async () => {
 		const tracks = [
-			{ ...track, id: 'track-1', name: 'Track One' },
-			{ ...track, id: 'track-2', name: 'Track Two' },
-			{ ...track, id: 'track-1', name: 'Track One' },
-			{ ...track, id: 'track-3', name: 'Track Three' },
+			{
+				...track,
+				id: 'track-1',
+				name: 'Track One',
+			},
+			{
+				...track,
+				id: 'track-2',
+				name: 'Track Two',
+			},
+			{
+				...track,
+				id: 'track-1',
+				name: 'Track One',
+			},
+			{
+				...track,
+				id: 'track-3',
+				name: 'Track Three',
+			},
 		];
 		const playbackStore = mockPlaybackStore({
 			jumpToIndex: jasmine.createSpy('jumpToIndex'),
@@ -986,10 +1157,26 @@ describe('NowPlayingSurface', () => {
 
 	valdiIt('jumps to the tapped copy of a duplicated track in the back-to list', async () => {
 		const tracks = [
-			{ ...track, id: 'track-1', name: 'Track One' },
-			{ ...track, id: 'track-2', name: 'Track Two' },
-			{ ...track, id: 'track-1', name: 'Track One' },
-			{ ...track, id: 'track-4', name: 'Track Four' },
+			{
+				...track,
+				id: 'track-1',
+				name: 'Track One',
+			},
+			{
+				...track,
+				id: 'track-2',
+				name: 'Track Two',
+			},
+			{
+				...track,
+				id: 'track-1',
+				name: 'Track One',
+			},
+			{
+				...track,
+				id: 'track-4',
+				name: 'Track Four',
+			},
 		];
 		const playbackStore = mockPlaybackStore({
 			jumpToIndex: jasmine.createSpy('jumpToIndex'),
@@ -1041,10 +1228,26 @@ describe('NowPlayingSurface', () => {
 			removeFromQueueAt: jasmine.createSpy('removeFromQueueAt'),
 		});
 		const tracks = [
-			{ ...track, id: 'track-1', name: 'Track One' },
-			{ ...track, id: 'track-2', name: 'Track Two' },
-			{ ...track, id: 'track-3', name: 'Track Three' },
-			{ ...track, id: 'track-4', name: 'Track Four' },
+			{
+				...track,
+				id: 'track-1',
+				name: 'Track One',
+			},
+			{
+				...track,
+				id: 'track-2',
+				name: 'Track Two',
+			},
+			{
+				...track,
+				id: 'track-3',
+				name: 'Track Three',
+			},
+			{
+				...track,
+				id: 'track-4',
+				name: 'Track Four',
+			},
 		];
 
 		const instrumented = mountNowPlaying({
@@ -1075,8 +1278,18 @@ describe('NowPlayingSurface', () => {
 			(view) =>
 				view.getAttribute('accessibilityLabel') === 'track-row-edit-handle-up-next-track-3-0',
 		);
-		firstUpNextHandle?.getAttribute('onLongPress')?.(touchEventWith({ absoluteY: 0, state: 0 }));
-		firstUpNextHandle?.getAttribute('onTouch')?.(touchEventWith({ absoluteY: 90, state: 2 }));
+		firstUpNextHandle?.getAttribute('onLongPress')?.(
+			touchEventWith({
+				absoluteY: 0,
+				state: 0,
+			}),
+		);
+		firstUpNextHandle?.getAttribute('onTouch')?.(
+			touchEventWith({
+				absoluteY: 90,
+				state: 2,
+			}),
+		);
 
 		expect(playbackStore.moveQueueTrack).toHaveBeenCalledWith(2, 3);
 	});
@@ -1087,10 +1300,26 @@ describe('NowPlayingSurface', () => {
 			removeFromQueueAt: jasmine.createSpy('removeFromQueueAt'),
 		});
 		const tracks = [
-			{ ...track, id: 'track-1', name: 'Track One' },
-			{ ...track, id: 'track-2', name: 'Track Two' },
-			{ ...track, id: 'track-3', name: 'Track Three' },
-			{ ...track, id: 'track-4', name: 'Track Four' },
+			{
+				...track,
+				id: 'track-1',
+				name: 'Track One',
+			},
+			{
+				...track,
+				id: 'track-2',
+				name: 'Track Two',
+			},
+			{
+				...track,
+				id: 'track-3',
+				name: 'Track Three',
+			},
+			{
+				...track,
+				id: 'track-4',
+				name: 'Track Four',
+			},
 		];
 
 		const instrumented = mountNowPlaying({
@@ -1127,18 +1356,44 @@ describe('NowPlayingSurface', () => {
 			(view) =>
 				view.getAttribute('accessibilityLabel') === 'track-row-edit-handle-back-to-track-2-0',
 		);
-		firstBackToHandle?.getAttribute('onLongPress')?.(touchEventWith({ absoluteY: 0, state: 0 }));
-		firstBackToHandle?.getAttribute('onTouch')?.(touchEventWith({ absoluteY: 90, state: 2 }));
+		firstBackToHandle?.getAttribute('onLongPress')?.(
+			touchEventWith({
+				absoluteY: 0,
+				state: 0,
+			}),
+		);
+		firstBackToHandle?.getAttribute('onTouch')?.(
+			touchEventWith({
+				absoluteY: 90,
+				state: 2,
+			}),
+		);
 
 		expect(playbackStore.moveQueueTrack).toHaveBeenCalledWith(1, 0);
 	});
 
 	valdiIt('shows bypassed up-next tracks in back-to after jumping ahead in queue', async () => {
 		const tracks = [
-			{ ...track, id: 'track-1', name: 'Track One' },
-			{ ...track, id: 'track-2', name: 'Track Two' },
-			{ ...track, id: 'track-3', name: 'Track Three' },
-			{ ...track, id: 'track-4', name: 'Track Four' },
+			{
+				...track,
+				id: 'track-1',
+				name: 'Track One',
+			},
+			{
+				...track,
+				id: 'track-2',
+				name: 'Track Two',
+			},
+			{
+				...track,
+				id: 'track-3',
+				name: 'Track Three',
+			},
+			{
+				...track,
+				id: 'track-4',
+				name: 'Track Four',
+			},
 		];
 
 		const instrumented = mountNowPlaying({
@@ -1260,7 +1515,12 @@ describe('NowPlayingSurface', () => {
 			albumImageUrl: 'https://example.com/other.jpg',
 			id: 'track-2',
 		};
-		const instrumented = createNowPlayingComponent({}, album, { tracks: [track, queued] });
+		const instrumented = createNowPlayingComponent({}, album, {
+			tracks: [
+				track,
+				queued,
+			],
+		});
 		const component = instrumented.getComponent();
 
 		elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View)
@@ -1302,7 +1562,9 @@ describe('NowPlayingSurface', () => {
 			playbackStore: mockPlaybackStore(),
 			track,
 			trackIndex: 0,
-			tracks: [track],
+			tracks: [
+				track,
+			],
 		});
 
 		views = elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View);
@@ -1359,7 +1621,9 @@ describe('NowPlayingSurface', () => {
 			playbackStore: mockPlaybackStore(),
 			track,
 			trackIndex: 0,
-			tracks: [track],
+			tracks: [
+				track,
+			],
 		});
 		const component = instrumented.getComponent();
 
@@ -1396,7 +1660,9 @@ describe('NowPlayingSurface', () => {
 			playbackStore: mockPlaybackStore(),
 			track,
 			trackIndex: 0,
-			tracks: [track],
+			tracks: [
+				track,
+			],
 		});
 		const component = instrumented.getComponent();
 
@@ -1448,7 +1714,9 @@ describe('NowPlayingSurface', () => {
 			}),
 			track,
 			trackIndex: 0,
-			tracks: [track],
+			tracks: [
+				track,
+			],
 		});
 		const component = instrumented.getComponent();
 
@@ -1470,8 +1738,12 @@ describe('NowPlayingSurface', () => {
 	valdiIt('writes only the visible time labels while collapsed', async () => {
 		const playbackStore = mockPlaybackStore({
 			progressSeconds: 90,
-			track: { duration: 240 },
-		}) as unknown as { progressSeconds: number };
+			track: {
+				duration: 240,
+			},
+		}) as unknown as {
+			progressSeconds: number;
+		};
 
 		const instrumented = mountNowPlaying({
 			album,
@@ -1488,12 +1760,18 @@ describe('NowPlayingSurface', () => {
 			playbackStore,
 			track,
 			trackIndex: 0,
-			tracks: [track],
+			tracks: [
+				track,
+			],
 		});
 		const component = instrumented.getComponent();
 
 		playbackStore.progressSeconds = 120;
-		(component as unknown as { updateProgressRefs(): void }).updateProgressRefs();
+		(
+			component as unknown as {
+				updateProgressRefs(): void;
+			}
+		).updateProgressRefs();
 
 		const labelValues = elementTypeFind(
 			componentGetElements(component),
@@ -1549,11 +1827,31 @@ describe('NowPlayingSurface', () => {
 
 	valdiIt('renders both queue pages simultaneously without requiring a tab switch', async () => {
 		const tracks = [
-			{ ...track, id: 'track-1', name: 'Track One' },
-			{ ...track, id: 'track-2', name: 'Track Two' },
-			{ ...track, id: 'track-3', name: 'Track Three' },
-			{ ...track, id: 'track-4', name: 'Track Four' },
-			{ ...track, id: 'track-5', name: 'Track Five' },
+			{
+				...track,
+				id: 'track-1',
+				name: 'Track One',
+			},
+			{
+				...track,
+				id: 'track-2',
+				name: 'Track Two',
+			},
+			{
+				...track,
+				id: 'track-3',
+				name: 'Track Three',
+			},
+			{
+				...track,
+				id: 'track-4',
+				name: 'Track Four',
+			},
+			{
+				...track,
+				id: 'track-5',
+				name: 'Track Five',
+			},
 		];
 
 		const instrumented = mountNowPlaying({
@@ -1582,8 +1880,14 @@ describe('NowPlayingSurface', () => {
 		const backToRows = getQueuePageRows(component, 'now-playing-queue-page-back-to');
 		const upNextRows = getQueuePageRows(component, 'now-playing-queue-page-up-next');
 
-		expect(backToRows).toEqual(['track-row-back-to-track-2-0', 'track-row-back-to-track-1-1']);
-		expect(upNextRows).toEqual(['track-row-up-next-track-4-0', 'track-row-up-next-track-5-1']);
+		expect(backToRows).toEqual([
+			'track-row-back-to-track-2-0',
+			'track-row-back-to-track-1-1',
+		]);
+		expect(upNextRows).toEqual([
+			'track-row-up-next-track-4-0',
+			'track-row-up-next-track-5-1',
+		]);
 	});
 
 	valdiIt('queue pages show correct tracks after track changes mid-session', async () => {
@@ -1638,7 +1942,9 @@ describe('NowPlayingSurface', () => {
 			'track-row-back-to-track-2-1',
 			'track-row-back-to-track-1-2',
 		]);
-		expect(upNextRows).toEqual(['track-row-up-next-track-5-0']);
+		expect(upNextRows).toEqual([
+			'track-row-up-next-track-5-0',
+		]);
 	});
 
 	valdiIt(
@@ -1692,10 +1998,19 @@ describe('NowPlayingSurface', () => {
 		'collapses the surface and opens the playlist after creating from the queue',
 		async () => {
 			const tracks = createQueueTracks(3);
-			let openedPlaylist: { id: string; name: string } | undefined;
+			let openedPlaylist:
+				| {
+						id: string;
+						name: string;
+				  }
+				| undefined;
 			const transport = {
 				addItemsToPlaylist: () => Promise.resolve(),
-				createPlaylist: (name: string) => Promise.resolve({ id: 'pl-new', name }),
+				createPlaylist: (name: string) =>
+					Promise.resolve({
+						id: 'pl-new',
+						name,
+					}),
 			};
 			const { instrumented, surface } = mountNowPlayingWithSlot({
 				album,
@@ -1741,7 +2056,10 @@ describe('NowPlayingSurface', () => {
 
 			await new Promise((resolve) => setTimeout(resolve, 0));
 
-			expect(openedPlaylist).toEqual({ id: 'pl-new', name: 'My Queue Playlist' });
+			expect(openedPlaylist).toEqual({
+				id: 'pl-new',
+				name: 'My Queue Playlist',
+			});
 			expect(surface().state.isExpanded).toBe(false);
 		},
 	);
@@ -1777,8 +2095,22 @@ describe('NowPlayingSurface', () => {
 		velocityX: number,
 	): void {
 		const pager = findByLabel(component, 'now-playing-artwork-pager');
-		pager?.getAttribute('onDrag')?.(dragEvent({ deltaX, deltaY: 2, state: 1, velocityX }));
-		pager?.getAttribute('onDrag')?.(dragEvent({ deltaX, deltaY: 2, state: 2, velocityX }));
+		pager?.getAttribute('onDrag')?.(
+			dragEvent({
+				deltaX,
+				deltaY: 2,
+				state: 1,
+				velocityX,
+			}),
+		);
+		pager?.getAttribute('onDrag')?.(
+			dragEvent({
+				deltaX,
+				deltaY: 2,
+				state: 2,
+				velocityX,
+			}),
+		);
 	}
 
 	function stripLeft(component: Parameters<typeof componentGetElements>[0]): unknown {
@@ -1831,17 +2163,32 @@ describe('NowPlayingSurface', () => {
 			playbackStore: mockPlaybackStore(),
 			track,
 			trackIndex: 0,
-			tracks: [track],
+			tracks: [
+				track,
+			],
 		};
 		const instrumented = mountNowPlaying(viewModel);
 		const component = instrumented.getComponent();
 		expandSurface(component);
 
-		const nextTrack = { ...track, id: 'track-2', name: 'Second Track' };
-		instrumented.setViewModel({ ...viewModel, track: nextTrack, tracks: [nextTrack] });
+		const nextTrack = {
+			...track,
+			id: 'track-2',
+			name: 'Second Track',
+		};
+		instrumented.setViewModel({
+			...viewModel,
+			track: nextTrack,
+			tracks: [
+				nextTrack,
+			],
+		});
 		await new Promise((resolve) => setTimeout(resolve, 0));
 
-		expect(requested).toEqual(['track-1', 'track-2']);
+		expect(requested).toEqual([
+			'track-1',
+			'track-2',
+		]);
 		expect(getLabelValues(component)).toContain('line one');
 	});
 
@@ -1860,21 +2207,47 @@ describe('NowPlayingSurface', () => {
 						? new Promise((resolve) => {
 								resolveFirstTrack = resolve;
 							})
-						: Promise.resolve({ lines: [{ text: 'second track line' }], synced: false }),
+						: Promise.resolve({
+								lines: [
+									{
+										text: 'second track line',
+									},
+								],
+								synced: false,
+							}),
 			}),
 			playbackStore: mockPlaybackStore(),
 			track,
 			trackIndex: 0,
-			tracks: [track],
+			tracks: [
+				track,
+			],
 		};
 		const instrumented = mountNowPlaying(viewModel);
 		const component = instrumented.getComponent();
 		expandSurface(component);
 
-		const nextTrack = { ...track, id: 'track-2', name: 'Second Track' };
-		instrumented.setViewModel({ ...viewModel, track: nextTrack, tracks: [nextTrack] });
+		const nextTrack = {
+			...track,
+			id: 'track-2',
+			name: 'Second Track',
+		};
+		instrumented.setViewModel({
+			...viewModel,
+			track: nextTrack,
+			tracks: [
+				nextTrack,
+			],
+		});
 		await new Promise((resolve) => setTimeout(resolve, 0));
-		resolveFirstTrack({ lines: [{ text: 'first track line' }], synced: false });
+		resolveFirstTrack({
+			lines: [
+				{
+					text: 'first track line',
+				},
+			],
+			synced: false,
+		});
 		await new Promise((resolve) => setTimeout(resolve, 0));
 
 		expect(getLabelValues(component)).toContain('second track line');
@@ -1948,7 +2321,9 @@ describe('NowPlayingSurface', () => {
 			playbackStore: mockPlaybackStore(),
 			track,
 			trackIndex: 0,
-			tracks: [track],
+			tracks: [
+				track,
+			],
 		};
 		const instrumented = mountNowPlaying(viewModel);
 		const component = instrumented.getComponent();
@@ -1958,7 +2333,10 @@ describe('NowPlayingSurface', () => {
 		dragPager(component, -140, -50);
 		expect(component.state.artworkPage).toBe('lyrics');
 
-		instrumented.setViewModel({ ...viewModel, collapseSignal: 1 });
+		instrumented.setViewModel({
+			...viewModel,
+			collapseSignal: 1,
+		});
 		await new Promise((resolve) => setTimeout(resolve, 0));
 
 		expect(component.state.artworkPage).toBe('artwork');
@@ -1971,7 +2349,13 @@ describe('NowPlayingSurface', () => {
 
 		const pager = findByLabel(component, 'now-playing-artwork-pager');
 		pager?.getAttribute('onDrag')?.(
-			dragEvent({ deltaX: 2, deltaY: 80, state: 2, velocityX: 0, velocityY: 900 }),
+			dragEvent({
+				deltaX: 2,
+				deltaY: 80,
+				state: 2,
+				velocityX: 0,
+				velocityY: 900,
+			}),
 		);
 		await new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -1981,7 +2365,9 @@ describe('NowPlayingSurface', () => {
 	describe('pulling down on the lyrics page', () => {
 		async function expandWithLyrics() {
 			const component = createNowPlayingComponent({}, album, {
-				lyricsService: stubLyricsService({ get: () => lyrics }),
+				lyricsService: stubLyricsService({
+					get: () => lyrics,
+				}),
 			}).getComponent();
 			expandSurface(component);
 			await new Promise((resolve) => setTimeout(resolve, 0));
@@ -2006,7 +2392,11 @@ describe('NowPlayingSurface', () => {
 			component: Parameters<typeof componentGetElements>[0],
 			offsetY: number,
 		): void {
-			lyricsScroll(component)?.getAttribute('onScroll')?.(scrollEvent({ y: offsetY }));
+			lyricsScroll(component)?.getAttribute('onScroll')?.(
+				scrollEvent({
+					y: offsetY,
+				}),
+			);
 		}
 
 		function dragLyrics(
@@ -2014,8 +2404,18 @@ describe('NowPlayingSurface', () => {
 			deltaY: number,
 		): void {
 			const page = findByLabel(component, 'now-playing-lyrics-page');
-			page?.getAttribute('onTouch')?.(touchEventWith({ absoluteY: 100, state: 0 }));
-			page?.getAttribute('onTouch')?.(touchEventWith({ absoluteY: 100 + deltaY, state: 1 }));
+			page?.getAttribute('onTouch')?.(
+				touchEventWith({
+					absoluteY: 100,
+					state: 0,
+				}),
+			);
+			page?.getAttribute('onTouch')?.(
+				touchEventWith({
+					absoluteY: 100 + deltaY,
+					state: 1,
+				}),
+			);
 		}
 
 		function releaseLyrics(
@@ -2023,7 +2423,10 @@ describe('NowPlayingSurface', () => {
 			deltaY: number,
 		): void {
 			findByLabel(component, 'now-playing-lyrics-page')?.getAttribute('onTouch')?.(
-				touchEventWith({ absoluteY: 100 + deltaY, state: 2 }),
+				touchEventWith({
+					absoluteY: 100 + deltaY,
+					state: 2,
+				}),
 			);
 		}
 

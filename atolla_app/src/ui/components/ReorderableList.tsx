@@ -54,7 +54,11 @@ export class ReorderableList extends Component<ReorderableListViewModel> {
 				return;
 			}
 			this.animate(
-				{ beginFromCurrentState: true, curve: AnimationCurve.EaseOut, duration: durationSeconds },
+				{
+					beginFromCurrentState: true,
+					curve: AnimationCurve.EaseOut,
+					duration: durationSeconds,
+				},
 				() => {
 					this.setRowVerticalOffset(identity, offset);
 				},
@@ -144,7 +148,10 @@ export class ReorderableList extends Component<ReorderableListViewModel> {
 			const identity = this.rowIdentitiesByIndex[i];
 			const frame = identity ? this.rowRefByIdentity.get(identity)?.all()?.[0]?.frame : undefined;
 			if (!frame?.height) break;
-			measured.push({ height: frame.height, top: frame.y });
+			measured.push({
+				height: frame.height,
+				top: frame.y,
+			});
 		}
 
 		if (measured.length === count) {
@@ -153,7 +160,10 @@ export class ReorderableList extends Component<ReorderableListViewModel> {
 
 		const slots: Array<RowSlot> = [];
 		for (let i = 0; i < count; i++) {
-			slots.push({ height: ROW_SLOT_HEIGHT, top: i * ROW_SLOT_HEIGHT });
+			slots.push({
+				height: ROW_SLOT_HEIGHT,
+				top: i * ROW_SLOT_HEIGHT,
+			});
 		}
 		return slots;
 	}

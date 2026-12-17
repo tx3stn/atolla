@@ -23,7 +23,9 @@ interface DevGalleryState {
 export class DevGalleryView extends StatefulComponent<DevGalleryViewModel, DevGalleryState> {
 	private readonly runHandlers = new Map<string, () => void>();
 
-	state: DevGalleryState = { revision: 0 };
+	state: DevGalleryState = {
+		revision: 0,
+	};
 
 	onCreate(): void {
 		const services = appServices.get();
@@ -74,7 +76,9 @@ export class DevGalleryView extends StatefulComponent<DevGalleryViewModel, DevGa
 	}
 
 	private bump = (): void => {
-		this.setState({ revision: this.state.revision + 1 });
+		this.setState({
+			revision: this.state.revision + 1,
+		});
 	};
 
 	private getRunHandler = (accessibilityId: string): (() => void) => {

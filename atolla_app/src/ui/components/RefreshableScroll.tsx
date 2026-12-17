@@ -33,7 +33,9 @@ export class RefreshableScroll extends StatefulComponent<
 	RefreshableScrollViewModel,
 	RefreshableScrollState
 > {
-	state: RefreshableScrollState = { spinning: false };
+	state: RefreshableScrollState = {
+		spinning: false,
+	};
 	private readonly overlayRef = new ElementRef<View>();
 	private readonly spinnerRef = new ElementRef<AnimatedImage>();
 	private maxPull = 0;
@@ -130,14 +132,18 @@ export class RefreshableScroll extends StatefulComponent<
 		this.clearSpinTimer();
 		this.setOverlayOpacity(1);
 		if (!this.state.spinning) {
-			this.setState({ spinning: true });
+			this.setState({
+				spinning: true,
+			});
 		}
 		this.spinTimer = setTimeout(() => {
 			this.spinTimer = undefined;
 			if (this.isDestroyed()) {
 				return;
 			}
-			this.setState({ spinning: false });
+			this.setState({
+				spinning: false,
+			});
 			// keep it up if the caller's refresh is still running; onViewModelUpdate hides it later
 			if (!this.viewModel.isRefreshing) {
 				this.setOverlayOpacity(0);
@@ -195,8 +201,14 @@ const overlayLayout = {
 };
 
 const styles = {
-	overlayHidden: new Style<View>({ ...overlayLayout, opacity: 0 }),
-	overlayVisible: new Style<View>({ ...overlayLayout, opacity: 1 }),
+	overlayHidden: new Style<View>({
+		...overlayLayout,
+		opacity: 0,
+	}),
+	overlayVisible: new Style<View>({
+		...overlayLayout,
+		opacity: 1,
+	}),
 	root: new Style<View>({
 		flexGrow: 1,
 		position: 'relative',

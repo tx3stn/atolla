@@ -25,7 +25,9 @@ describe('LoadingSpinner', () => {
 	});
 
 	valdiIt('renders the provided accessibility label', async (driver) => {
-		const viewModel = { accessibilityId: 'detail-header-downloading-spinner' };
+		const viewModel = {
+			accessibilityId: 'detail-header-downloading-spinner',
+		};
 		const component = driver.renderComponent(LoadingSpinner, viewModel, undefined);
 		const views = elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View);
 		const root = views.find(
@@ -45,7 +47,9 @@ describe('LoadingSpinner', () => {
 	});
 
 	valdiIt('advances at the provided speed', async (driver) => {
-		const viewModel = { speed: 3 };
+		const viewModel = {
+			speed: 3,
+		};
 		const component = driver.renderComponent(LoadingSpinner, viewModel, undefined);
 		const animation = findAnimation(component);
 
@@ -53,7 +57,9 @@ describe('LoadingSpinner', () => {
 	});
 
 	valdiIt('pauses without unmounting when not spinning', async (driver) => {
-		const viewModel = { spinning: false };
+		const viewModel = {
+			spinning: false,
+		};
 		const component = driver.renderComponent(LoadingSpinner, viewModel, undefined);
 		const animation = findAnimation(component);
 

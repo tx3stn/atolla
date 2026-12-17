@@ -23,7 +23,11 @@ const REDACTABLE_KEY = fc.constantFrom(
 const BENIGN_KEY = fc.constantFrom('tag', 'maxWidth', 'c', 'u', 'static', 'trackId', 'limit');
 
 function stringOf(alphabet: string, minLength: number, maxLength: number): fc.Arbitrary<string> {
-	return fc.string({ maxLength, minLength, unit: fc.constantFrom(...alphabet.split('')) });
+	return fc.string({
+		maxLength,
+		minLength,
+		unit: fc.constantFrom(...alphabet.split('')),
+	});
 }
 
 // The longest fixed run in the scaffolding these secrets are embedded in is
@@ -34,13 +38,27 @@ const benignValue = stringOf('0123456789', 1, 6);
 
 describe('SENSITIVE_PARAM', () => {
 	it('matches token-carrying param names', () => {
-		for (const key of ['api_key', 'apikey', 'access_token', 'token', 'tok', 'X-Emby-Token']) {
+		for (const key of [
+			'api_key',
+			'apikey',
+			'access_token',
+			'token',
+			'tok',
+			'X-Emby-Token',
+		]) {
 			expect(SENSITIVE_PARAM.test(key)).toBe(true);
 		}
 	});
 
 	it('does not match benign or PII param names', () => {
-		for (const key of ['tag', 'maxWidth', 'c', 'u', 'userId', 'deviceId']) {
+		for (const key of [
+			'tag',
+			'maxWidth',
+			'c',
+			'u',
+			'userId',
+			'deviceId',
+		]) {
 			expect(SENSITIVE_PARAM.test(key)).toBe(false);
 		}
 	});
@@ -48,13 +66,23 @@ describe('SENSITIVE_PARAM', () => {
 
 describe('PII_PARAM', () => {
 	it('matches user/device identifier param names', () => {
-		for (const key of ['userId', 'user_id', 'deviceId', 'device_id']) {
+		for (const key of [
+			'userId',
+			'user_id',
+			'deviceId',
+			'device_id',
+		]) {
 			expect(PII_PARAM.test(key)).toBe(true);
 		}
 	});
 
 	it('does not match benign or secret param names', () => {
-		for (const key of ['tag', 'trackId', 'api_key', 'token']) {
+		for (const key of [
+			'tag',
+			'trackId',
+			'api_key',
+			'token',
+		]) {
 			expect(PII_PARAM.test(key)).toBe(false);
 		}
 	});
@@ -99,7 +127,10 @@ describe('redactSensitiveUrlParams', () => {
 
 	it('redacts a secret embedded as a JSON field value', () => {
 		const redacted = redactSensitiveUrlParams(
-			JSON.stringify({ accessToken: 'SECRET', trackId: '42' }),
+			JSON.stringify({
+				accessToken: 'SECRET',
+				trackId: '42',
+			}),
 		);
 		expect(redacted).not.toContain('SECRET');
 		expect(redacted).toContain('"accessToken":"<redacted>"');
@@ -107,13 +138,20 @@ describe('redactSensitiveUrlParams', () => {
 	});
 
 	it('redacts userId embedded as a JSON field value', () => {
-		expect(redactSensitiveUrlParams(JSON.stringify({ userId: 'U123' }))).toBe(
-			'{"userId":"<redacted>"}',
-		);
+		expect(
+			redactSensitiveUrlParams(
+				JSON.stringify({
+					userId: 'U123',
+				}),
+			),
+		).toBe('{"userId":"<redacted>"}');
 	});
 
 	it('redacts secrets embedded in a serialized URL blob without touching the rest', () => {
-		const blob = JSON.stringify({ next: 'https://host/a?api_key=SECRET', trackId: '42' });
+		const blob = JSON.stringify({
+			next: 'https://host/a?api_key=SECRET',
+			trackId: '42',
+		});
 		const redacted = redactSensitiveUrlParams(blob);
 		expect(redacted).not.toContain('SECRET');
 		expect(redacted).toContain('api_key=<redacted>');
@@ -133,9 +171,14 @@ describe('redactSensitiveUrlParams properties', () => {
 			fc.property(
 				REDACTABLE_KEY,
 				secretValue,
-				fc.array(fc.tuple(BENIGN_KEY, benignValue), { maxLength: 4 }),
+				fc.array(fc.tuple(BENIGN_KEY, benignValue), {
+					maxLength: 4,
+				}),
 				(key, secret, benign) => {
-					const params = [`${key}=${secret}`, ...benign.map(([k, v]) => `${k}=${v}`)];
+					const params = [
+						`${key}=${secret}`,
+						...benign.map(([k, v]) => `${k}=${v}`),
+					];
 					const url = `https://music.example.com/Items?${params.join('&')}`;
 
 					expect(redactSensitiveUrlParams(url)).not.toContain(secret);
@@ -147,7 +190,13 @@ describe('redactSensitiveUrlParams properties', () => {
 	it('never leaks a secret carried by a sensitive JSON field', () => {
 		fc.assert(
 			fc.property(REDACTABLE_KEY, secretValue, benignValue, (key, secret, trackId) => {
-				const blob = JSON.stringify({ [key]: secret, nested: { trackId }, trackId });
+				const blob = JSON.stringify({
+					[key]: secret,
+					nested: {
+						trackId,
+					},
+					trackId,
+				});
 
 				expect(redactSensitiveUrlParams(blob)).not.toContain(secret);
 			}),
@@ -157,7 +206,9 @@ describe('redactSensitiveUrlParams properties', () => {
 	it('never leaks a secret embedded in a URL inside a serialized blob', () => {
 		fc.assert(
 			fc.property(REDACTABLE_KEY, secretValue, (key, secret) => {
-				const blob = JSON.stringify({ next: `https://music.example.com/a?${key}=${secret}` });
+				const blob = JSON.stringify({
+					next: `https://music.example.com/a?${key}=${secret}`,
+				});
 
 				expect(redactSensitiveUrlParams(blob)).not.toContain(secret);
 			}),
@@ -176,18 +227,26 @@ describe('redactSensitiveUrlParams properties', () => {
 
 	it('strips the scheme and authority of every http(s) URL, including any userinfo', () => {
 		fc.assert(
-			fc.property(fc.webAuthority({ withPort: true, withUserInfo: true }), (authority) => {
-				const redacted = redactSensitiveUrlParams(`https://${authority}/Audio/42/stream.mp3`);
+			fc.property(
+				fc.webAuthority({
+					withPort: true,
+					withUserInfo: true,
+				}),
+				(authority) => {
+					const redacted = redactSensitiveUrlParams(`https://${authority}/Audio/42/stream.mp3`);
 
-				expect(redacted).toBe('<host>/Audio/42/stream.mp3');
-			}),
+					expect(redacted).toBe('<host>/Audio/42/stream.mp3');
+				},
+			),
 		);
 	});
 
 	it('is idempotent', () => {
 		fc.assert(
 			fc.property(
-				fc.array(fc.tuple(fc.oneof(REDACTABLE_KEY, BENIGN_KEY), benignValue), { maxLength: 5 }),
+				fc.array(fc.tuple(fc.oneof(REDACTABLE_KEY, BENIGN_KEY), benignValue), {
+					maxLength: 5,
+				}),
 				(params) => {
 					const query =
 						params.length === 0 ? '' : `?${params.map(([k, v]) => `${k}=${v}`).join('&')}`;

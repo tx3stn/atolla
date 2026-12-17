@@ -11,7 +11,9 @@ export class GenreDetailPage extends BasePage {
 
 	async waitForLoad(): Promise<void> {
 		try {
-			await this.elementByID(this.root).waitForExist({ timeout: 2_000 });
+			await this.elementByID(this.root).waitForExist({
+				timeout: 2_000,
+			});
 		} catch {
 			// on iOS this root accessibility node can be unreliable; track rows are the source of truth
 		}

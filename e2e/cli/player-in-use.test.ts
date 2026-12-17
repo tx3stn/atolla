@@ -18,10 +18,22 @@ const CLOCK_PORT = 45968;
 
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 
-const TRACKS: Array<Track> = [{ duration: 2, id: 'tone1', name: 'tone one' }];
+const TRACKS: Array<Track> = [
+	{
+		duration: 2,
+		id: 'tone1',
+		name: 'tone one',
+	},
+];
 
-const PHONE = { controllerId: 'phone-1', controllerName: 'pixel 8' };
-const TABLET = { controllerId: 'tablet-1', controllerName: 'lounge tablet' };
+const PHONE = {
+	controllerId: 'phone-1',
+	controllerName: 'pixel 8',
+};
+const TABLET = {
+	controllerId: 'tablet-1',
+	controllerName: 'lounge tablet',
+};
 
 function controller(): PlayerClient {
 	return new PlayerClient(
@@ -44,7 +56,9 @@ describe('a player that is already in use', () => {
 		dir = mkdtempSync(join(tmpdir(), 'atolla-cli-'));
 		const configPath = join(dir, 'etc', 'player.json');
 
-		mkdirSync(dirname(configPath), { recursive: true });
+		mkdirSync(dirname(configPath), {
+			recursive: true,
+		});
 
 		writeFileSync(
 			configPath,
@@ -61,7 +75,9 @@ describe('a player that is already in use', () => {
 			}),
 		);
 
-		const cli = new Cli({ config: configPath });
+		const cli = new Cli({
+			config: configPath,
+		});
 		const code = pairingCode(cli.pair().stdout);
 		daemon = await cli.run();
 
@@ -73,13 +89,20 @@ describe('a player that is already in use', () => {
 
 	afterEach(async () => {
 		await daemon.stop();
-		rmSync(dir, { force: true, recursive: true });
+		rmSync(dir, {
+			force: true,
+			recursive: true,
+		});
 	});
 
 	it('is driven by nobody once started, then by the first controller to use it', async () => {
 		const started = (await phone.state(phoneToken)).json as StateSnapshot;
 
-		await phone.command(phoneToken, { command: 'setQueue', trackIndex: 0, tracks: TRACKS });
+		await phone.command(phoneToken, {
+			command: 'setQueue',
+			trackIndex: 0,
+			tracks: TRACKS,
+		});
 		const used = (await tablet.state(tabletToken)).json as StateSnapshot;
 
 		expect(started.members[0]?.driver).toBeUndefined();
@@ -87,9 +110,15 @@ describe('a player that is already in use', () => {
 	});
 
 	it("refuses another controller's command, naming the one driving it", async () => {
-		await phone.command(phoneToken, { command: 'setQueue', trackIndex: 0, tracks: TRACKS });
+		await phone.command(phoneToken, {
+			command: 'setQueue',
+			trackIndex: 0,
+			tracks: TRACKS,
+		});
 
-		const refused = await tablet.command(tabletToken, { command: 'pause' });
+		const refused = await tablet.command(tabletToken, {
+			command: 'pause',
+		});
 
 		expect(refused.status).toBe(409);
 		expect(refused.json as Problem).toMatchObject({
@@ -99,29 +128,49 @@ describe('a player that is already in use', () => {
 	});
 
 	it('refuses the stream key to a controller that is not driving it', async () => {
-		await phone.command(phoneToken, { command: 'setQueue', trackIndex: 0, tracks: TRACKS });
+		await phone.command(phoneToken, {
+			command: 'setQueue',
+			trackIndex: 0,
+			tracks: TRACKS,
+		});
 
 		const refused = await tablet.streamKey(tabletToken);
 
 		expect(refused.status).toBe(409);
-		expect(refused.json as Problem).toMatchObject({ code: 'player_taken' });
+		expect(refused.json as Problem).toMatchObject({
+			code: 'player_taken',
+		});
 	});
 
 	it('hands the player to a controller that takes it over, and refuses the one that had it', async () => {
-		await phone.command(phoneToken, { command: 'setQueue', trackIndex: 0, tracks: TRACKS });
+		await phone.command(phoneToken, {
+			command: 'setQueue',
+			trackIndex: 0,
+			tracks: TRACKS,
+		});
 
 		const taken = await tablet.driver(tabletToken);
-		const admitted = await tablet.command(tabletToken, { command: 'pause' });
-		const refused = await phone.command(phoneToken, { command: 'pause' });
+		const admitted = await tablet.command(tabletToken, {
+			command: 'pause',
+		});
+		const refused = await phone.command(phoneToken, {
+			command: 'pause',
+		});
 
 		expect(taken.status).toBe(204);
 		expect(admitted.status).toBe(202);
 		expect(refused.status).toBe(409);
-		expect(refused.json as Problem).toMatchObject({ controllerName: TABLET.controllerName });
+		expect(refused.json as Problem).toMatchObject({
+			controllerName: TABLET.controllerName,
+		});
 	});
 
 	it('answers a long poll with the new driver as soon as the player is taken over', async () => {
-		await phone.command(phoneToken, { command: 'setQueue', trackIndex: 0, tracks: TRACKS });
+		await phone.command(phoneToken, {
+			command: 'setQueue',
+			trackIndex: 0,
+			tracks: TRACKS,
+		});
 		const { version } = (await phone.state(phoneToken)).json as StateSnapshot;
 
 		const waiting = phone.state(phoneToken, version);

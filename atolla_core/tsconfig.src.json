@@ -4,7 +4,12 @@
 		"skipLibCheck": true,
 		"strict": true
 	},
-	"exclude": ["src/**/*.test.ts"],
+	"exclude": [
+		"src/**/*.test.ts"
+	],
 	"extends": "./tsconfig.json",
-	"include": ["src/**/*.ts", "src/**/*.d.ts"]
+	"include": [
+		"src/**/*.ts",
+		"src/**/*.d.ts"
+	]
 }

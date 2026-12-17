@@ -22,12 +22,20 @@ const KEYS: PairingKeys = {
 };
 
 function answer(status: number, json: unknown): PlayerAnswer<never> {
-	return { headers: {}, json: json as never, status };
+	return {
+		headers: {},
+		json: json as never,
+		status,
+	};
 }
 
 function harness(
-	started: PlayerAnswer<unknown> = answer(200, { share: PLAYER_SHARE }),
-	confirmed: PlayerAnswer<unknown> = answer(200, { confirmation: KEYS.responderConfirmation }),
+	started: PlayerAnswer<unknown> = answer(200, {
+		share: PLAYER_SHARE,
+	}),
+	confirmed: PlayerAnswer<unknown> = answer(200, {
+		confirmation: KEYS.responderConfirmation,
+	}),
 ) {
 	const startedWith: Array<Array<string>> = [];
 	const sent: Array<PairRequest | PairConfirmRequest> = [];
@@ -41,11 +49,18 @@ function harness(
 				? KEYS
 				: undefined,
 		seal: () => '',
-		signRequest: () => ({ header: '', nonce: '' }),
+		signRequest: () => ({
+			header: '',
+			nonce: '',
+		}),
 		startPairing: (...args) => {
 			startedWith.push(args);
 
-			return { secret: 'secret', sessionId: SESSION_ID, share: CONTROLLER_SHARE };
+			return {
+				secret: 'secret',
+				sessionId: SESSION_ID,
+				share: CONTROLLER_SHARE,
+			};
 		},
 		unseal: () => undefined,
 		verifyStaleRefusal: () => false,
@@ -62,7 +77,12 @@ function harness(
 		},
 	};
 
-	return { client, crypto, sent, startedWith };
+	return {
+		client,
+		crypto,
+		sent,
+		startedWith,
+	};
 }
 
 describe('pairController', () => {
@@ -80,7 +100,10 @@ describe('pairController', () => {
 				sessionId: SESSION_ID,
 				share: CONTROLLER_SHARE,
 			},
-			{ confirmation: KEYS.initiatorConfirmation, sessionId: SESSION_ID },
+			{
+				confirmation: KEYS.initiatorConfirmation,
+				sessionId: SESSION_ID,
+			},
 		]);
 	});
 
@@ -90,35 +113,56 @@ describe('pairController', () => {
 		await pairController(client, crypto, PAIRING);
 
 		expect(startedWith).toEqual([
-			['19524002', PAIRING.controllerId, PAIRING.controllerName, PAIRING.playerId],
+			[
+				'19524002',
+				PAIRING.controllerId,
+				PAIRING.controllerName,
+				PAIRING.playerId,
+			],
 		]);
 	});
 
 	it('throws the token away when the player cannot prove it used the same code', async () => {
 		const { client, crypto } = harness(
 			undefined,
-			answer(200, { confirmation: 'someone-else-confirmation' }),
+			answer(200, {
+				confirmation: 'someone-else-confirmation',
+			}),
 		);
 
-		expect(await pairController(client, crypto, PAIRING)).toEqual({ kind: 'unverified' });
+		expect(await pairController(client, crypto, PAIRING)).toEqual({
+			kind: 'unverified',
+		});
 	});
 
 	it('does not confirm with a player whose share it cannot use', async () => {
-		const { client, crypto, sent } = harness(answer(200, { share: CONTROLLER_SHARE }));
+		const { client, crypto, sent } = harness(
+			answer(200, {
+				share: CONTROLLER_SHARE,
+			}),
+		);
 
-		expect(await pairController(client, crypto, PAIRING)).toEqual({ kind: 'unverified' });
+		expect(await pairController(client, crypto, PAIRING)).toEqual({
+			kind: 'unverified',
+		});
 		expect(sent).toHaveLength(1);
 	});
 
 	it('does not confirm with a player that answers without a share', async () => {
 		const { client, crypto, sent } = harness(answer(200, {}));
 
-		expect(await pairController(client, crypto, PAIRING)).toEqual({ kind: 'unverified' });
+		expect(await pairController(client, crypto, PAIRING)).toEqual({
+			kind: 'unverified',
+		});
 		expect(sent).toHaveLength(1);
 	});
 
 	it('passes on a player that refuses to start, without confirming', async () => {
-		const closed: Problem = { code: 'pairing_closed', status: 423, title: 'pairing closed' };
+		const closed: Problem = {
+			code: 'pairing_closed',
+			status: 423,
+			title: 'pairing closed',
+		};
 		const { client, crypto, sent } = harness(answer(423, closed));
 
 		expect(await pairController(client, crypto, PAIRING)).toEqual({

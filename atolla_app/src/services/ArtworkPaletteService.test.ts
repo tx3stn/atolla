@@ -30,10 +30,18 @@ class MockPaletteStore implements PaletteStorage {
 }
 
 const SAMPLE_PALETTE: Palette = {
-	accent: { hex: '#ff6b6b' },
-	muted_on_surface: { hex: '#f4b7b7' },
-	on_surface: { hex: '#ffe0e0' },
-	surface: { hex: '#800000' },
+	accent: {
+		hex: '#ff6b6b',
+	},
+	muted_on_surface: {
+		hex: '#f4b7b7',
+	},
+	on_surface: {
+		hex: '#ffe0e0',
+	},
+	surface: {
+		hex: '#800000',
+	},
 };
 
 describe('ArtworkPaletteService', () => {
@@ -69,7 +77,9 @@ describe('ArtworkPaletteService', () => {
 			mockStore.seed(url, SAMPLE_PALETTE);
 
 			const service = new ArtworkPaletteService(mockStore);
-			await service.warmUp([url]);
+			await service.warmUp([
+				url,
+			]);
 
 			expect(service.getPalette(url)).toBe(service.getPalette(url));
 		});
@@ -89,16 +99,26 @@ describe('ArtworkPaletteService', () => {
 		it('loads persisted palettes from the store', async () => {
 			const mockStore = new MockPaletteStore();
 			const storedPalette: Palette = {
-				accent: { hex: '#ff6b6b' },
-				muted_on_surface: { hex: '#f4b7b7' },
-				on_surface: { hex: '#ffe0e0' },
-				surface: { hex: '#800000' },
+				accent: {
+					hex: '#ff6b6b',
+				},
+				muted_on_surface: {
+					hex: '#f4b7b7',
+				},
+				on_surface: {
+					hex: '#ffe0e0',
+				},
+				surface: {
+					hex: '#800000',
+				},
 			};
 			const url = 'https://example.com/art.png';
 			mockStore.seed(url, storedPalette);
 
 			const service = new ArtworkPaletteService(mockStore);
-			await service.warmUp([url]);
+			await service.warmUp([
+				url,
+			]);
 
 			expect(service.getPalette(url)).toEqual(storedPalette);
 		});
@@ -107,12 +127,18 @@ describe('ArtworkPaletteService', () => {
 			const mockStore = new MockPaletteStore();
 			const url = 'https://example.com/art-legacy.png';
 			mockStore.seed(url, {
-				on_surface: { hex: '#d8dee9' },
-				surface: { hex: '#111a2b' },
+				on_surface: {
+					hex: '#d8dee9',
+				},
+				surface: {
+					hex: '#111a2b',
+				},
 			} as unknown as Palette);
 
 			const service = new ArtworkPaletteService(mockStore);
-			await service.warmUp([url]);
+			await service.warmUp([
+				url,
+			]);
 
 			expect(service.getPalette(url)?.muted_on_surface.hex).toBeDefined();
 		});
@@ -121,13 +147,21 @@ describe('ArtworkPaletteService', () => {
 			const mockStore = new MockPaletteStore();
 			const url = 'https://example.com/art-legacy-accent.png';
 			mockStore.seed(url, {
-				muted_on_surface: { hex: '#9aa3b2' },
-				on_surface: { hex: '#d8dee9' },
-				surface: { hex: '#111a2b' },
+				muted_on_surface: {
+					hex: '#9aa3b2',
+				},
+				on_surface: {
+					hex: '#d8dee9',
+				},
+				surface: {
+					hex: '#111a2b',
+				},
 			} as unknown as Palette);
 
 			const service = new ArtworkPaletteService(mockStore);
-			await service.warmUp([url]);
+			await service.warmUp([
+				url,
+			]);
 
 			expect(service.getPalette(url)?.accent.hex).toBe('#111a2b');
 		});
@@ -140,7 +174,9 @@ describe('ArtworkPaletteService', () => {
 			const service = new ArtworkPaletteService(mockStore);
 			let calls = 0;
 			service.subscribe(() => calls++);
-			await service.warmUp([url]);
+			await service.warmUp([
+				url,
+			]);
 
 			expect(calls).toBe(1);
 		});
@@ -166,17 +202,27 @@ describe('ArtworkPaletteService', () => {
 			const mockStore = new MockPaletteStore();
 			const url = 'https://example.com/art.png';
 			mockStore.seed(url, {
-				accent: { hex: '#7f87ff' },
-				muted_on_surface: { hex: '#2b2b2b' },
-				on_surface: { hex: '#333333' },
-				surface: { hex: '#222222' },
+				accent: {
+					hex: '#7f87ff',
+				},
+				muted_on_surface: {
+					hex: '#2b2b2b',
+				},
+				on_surface: {
+					hex: '#333333',
+				},
+				surface: {
+					hex: '#222222',
+				},
 			});
 
 			const service = new ArtworkPaletteService(mockStore);
 			service.persistPalette(url, SAMPLE_PALETTE);
 			const afterPersist = service.getPalette(url);
 
-			await service.warmUp([url]);
+			await service.warmUp([
+				url,
+			]);
 			expect(service.getPalette(url)).toEqual(afterPersist);
 		});
 
@@ -206,7 +252,9 @@ describe('ArtworkPaletteService', () => {
 
 			service.persistPalette('https://example.com/a.png', SAMPLE_PALETTE);
 
-			expect(notified).toEqual(['https://example.com/a.png']);
+			expect(notified).toEqual([
+				'https://example.com/a.png',
+			]);
 		});
 
 		// warm-up and clear both change many urls at once, so they carry no single url and every
@@ -218,9 +266,13 @@ describe('ArtworkPaletteService', () => {
 			const notified: Array<string | undefined> = [];
 			service.subscribe((imageUrl) => notified.push(imageUrl));
 
-			await service.warmUp(['https://example.com/a.png']);
+			await service.warmUp([
+				'https://example.com/a.png',
+			]);
 
-			expect(notified).toEqual([undefined]);
+			expect(notified).toEqual([
+				undefined,
+			]);
 		});
 
 		// warmUp runs per track play, so a miss must not announce a change that did not happen
@@ -229,7 +281,9 @@ describe('ArtworkPaletteService', () => {
 			let calls = 0;
 			service.subscribe(() => calls++);
 
-			await service.warmUp(['https://example.com/never-persisted.png']);
+			await service.warmUp([
+				'https://example.com/never-persisted.png',
+			]);
 
 			expect(calls).toBe(0);
 		});
@@ -252,7 +306,9 @@ describe('ArtworkPaletteService', () => {
 
 			await service.clearAll();
 
-			expect(notified).toEqual([undefined]);
+			expect(notified).toEqual([
+				undefined,
+			]);
 		});
 	});
 });

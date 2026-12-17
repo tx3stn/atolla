@@ -37,7 +37,12 @@ const HOME_SCROLLS = 2;
 const ARTIST_SCROLLS = 3;
 const ALBUM_SCROLLS = 2;
 
-async function scrollDownBy(page: { scrollDown(): Promise<void> }, times: number): Promise<void> {
+async function scrollDownBy(
+	page: {
+		scrollDown(): Promise<void>;
+	},
+	times: number,
+): Promise<void> {
 	for (let scroll = 0; scroll < times; scroll += 1) {
 		await page.scrollDown();
 	}

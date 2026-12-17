@@ -37,7 +37,10 @@ export class IntegrationEnableModal extends StatefulComponent<
 			return;
 		}
 
-		this.setState({ busy: true, error: null });
+		this.setState({
+			busy: true,
+			error: null,
+		});
 		this.viewModel.onEnable().then(
 			() => {
 				this.viewModel.onCancel();

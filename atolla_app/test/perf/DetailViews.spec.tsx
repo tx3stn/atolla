@@ -31,7 +31,10 @@ const playbackStore = {
 	track: null,
 };
 
-const networkStatus = { getTransport: () => 'wifi', subscribe: () => () => {} };
+const networkStatus = {
+	getTransport: () => 'wifi',
+	subscribe: () => () => {},
+};
 
 const paletteQueue = {
 	enqueueAlbums: () => {},
@@ -57,7 +60,10 @@ const tracks = [
 ];
 
 function makePreferences(): Preferences {
-	return new Preferences({ fetchString: async () => '', storeString: async () => {} });
+	return new Preferences({
+		fetchString: async () => '',
+		storeString: async () => {},
+	});
 }
 
 async function flushAsyncWork() {
@@ -77,21 +83,35 @@ describe('detail view render identity', () => {
 				networkStatus,
 				paletteQueue,
 				playbackStore,
-				playlist: { id: 'playlist-1', name: 'Roadtrip' },
+				playlist: {
+					id: 'playlist-1',
+					name: 'Roadtrip',
+				},
 				preferences: makePreferences(),
 				transport: {
-					getPlaylist: async () => ({ id: 'playlist-1', name: 'Roadtrip' }),
-					getTracksByPlaylist: async () => ({ hasMore: false, items: tracks, totalCount: 2 }),
+					getPlaylist: async () => ({
+						id: 'playlist-1',
+						name: 'Roadtrip',
+					}),
+					getTracksByPlaylist: async () => ({
+						hasMore: false,
+						items: tracks,
+						totalCount: 2,
+					}),
 				},
 				viewCache: makeTestViewCache(),
 			},
-			{ navigator: mockNavigator },
+			{
+				navigator: mockNavigator,
+			},
 		);
 		await flushAsyncWork();
 		expect(component.state.tracks.length).toBe(2);
 
 		const stats = attachRenderStats(component);
-		component.setState({ revision: component.state.revision + 1 });
+		component.setState({
+			revision: component.state.revision + 1,
+		});
 		await flushAsyncWork();
 
 		expect(stats.visits('TrackList')).toBe(1);
@@ -103,24 +123,38 @@ describe('detail view render identity', () => {
 			GenreView,
 			{
 				downloadService,
-				genre: { id: 'genre-1', name: 'Hardcore' },
+				genre: {
+					id: 'genre-1',
+					name: 'Hardcore',
+				},
 				networkStatus,
 				paletteQueue,
 				playbackStore,
 				preferences: makePreferences(),
 				transport: {
-					getGenre: async () => ({ id: 'genre-1', name: 'Hardcore' }),
-					getTracksByGenre: async () => ({ hasMore: false, items: tracks, totalCount: 2 }),
+					getGenre: async () => ({
+						id: 'genre-1',
+						name: 'Hardcore',
+					}),
+					getTracksByGenre: async () => ({
+						hasMore: false,
+						items: tracks,
+						totalCount: 2,
+					}),
 				},
 				viewCache: makeTestViewCache(),
 			},
-			{ navigator: mockNavigator },
+			{
+				navigator: mockNavigator,
+			},
 		);
 		await flushAsyncWork();
 		expect(component.state.tracks.length).toBe(2);
 
 		const stats = attachRenderStats(component);
-		component.setState({ revision: component.state.revision + 1 });
+		component.setState({
+			revision: component.state.revision + 1,
+		});
 		await flushAsyncWork();
 
 		expect(stats.visits('TrackList')).toBe(1);
@@ -128,7 +162,12 @@ describe('detail view render identity', () => {
 	});
 
 	valdiIt('AlbumView bypasses the track list on a preference bump', async (driver) => {
-		const album = { artistId: 'artist-1', artistName: 'Converge', id: 'album-1', name: 'Jane Doe' };
+		const album = {
+			artistId: 'artist-1',
+			artistName: 'Converge',
+			id: 'album-1',
+			name: 'Jane Doe',
+		};
 		const component = driver.renderComponent(
 			AlbumView,
 			{
@@ -139,20 +178,29 @@ describe('detail view render identity', () => {
 				playbackStore,
 				preferences: makePreferences(),
 				transport: {
-					getAlbumsByIds: async () => [album],
-					getArtist: async () => ({ id: 'artist-1', name: 'Converge' }),
+					getAlbumsByIds: async () => [
+						album,
+					],
+					getArtist: async () => ({
+						id: 'artist-1',
+						name: 'Converge',
+					}),
 					getArtistLogoUrl: async () => null,
 					getTracksByAlbum: async () => tracks,
 				},
 				viewCache: makeTestViewCache(),
 			},
-			{ navigator: mockNavigator },
+			{
+				navigator: mockNavigator,
+			},
 		);
 		await flushAsyncWork();
 		expect(component.state.tracks.length).toBe(2);
 
 		const stats = attachRenderStats(component);
-		component.setState({ revision: component.state.revision + 1 });
+		component.setState({
+			revision: component.state.revision + 1,
+		});
 		await flushAsyncWork();
 
 		expect(stats.visits('TrackList')).toBe(1);
@@ -160,9 +208,17 @@ describe('detail view render identity', () => {
 	});
 
 	valdiIt('ArtistView bypasses its cards and tracks on a preference bump', async (driver) => {
-		const artist = { id: 'artist-1', name: 'Converge' };
+		const artist = {
+			id: 'artist-1',
+			name: 'Converge',
+		};
 		const albums = [
-			{ artistId: 'artist-1', artistName: 'Converge', id: 'album-1', name: 'Jane Doe' },
+			{
+				artistId: 'artist-1',
+				artistName: 'Converge',
+				id: 'album-1',
+				name: 'Jane Doe',
+			},
 		];
 		const component = driver.renderComponent(
 			ArtistView,
@@ -182,13 +238,17 @@ describe('detail view render identity', () => {
 				},
 				viewCache: makeTestViewCache(),
 			},
-			{ navigator: mockNavigator },
+			{
+				navigator: mockNavigator,
+			},
 		);
 		await flushAsyncWork();
 		expect(component.state.albums.length).toBe(1);
 
 		const stats = attachRenderStats(component);
-		component.setState({ revision: component.state.revision + 1 });
+		component.setState({
+			revision: component.state.revision + 1,
+		});
 		await flushAsyncWork();
 
 		expect(stats.visits('CardGrid')).toBe(1);

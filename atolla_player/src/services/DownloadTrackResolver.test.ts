@@ -22,7 +22,13 @@ function makeTrack(id: string, overrides: Partial<Track> = {}): Track {
 interface StubOptions {
 	albums?: Record<string, Album>;
 	artists?: Record<string, Artist>;
-	genrePages?: Record<number, { hasMore: boolean; items: Array<Genre> }>;
+	genrePages?: Record<
+		number,
+		{
+			hasMore: boolean;
+			items: Array<Genre>;
+		}
+	>;
 	logos?: Record<string, string | null>;
 	noCacheUrlFor?: ReadonlyArray<string>;
 	onGetAlbumsByIds?: (ids: Array<string>) => void;
@@ -53,7 +59,12 @@ function createTransport(options: StubOptions = {}): DownloadTrackResolverTransp
 			return Promise.resolve(options.logos?.[artistId] ?? null);
 		},
 		getGenres: (page) =>
-			Promise.resolve(options.genrePages?.[page] ?? { hasMore: false, items: [] }),
+			Promise.resolve(
+				options.genrePages?.[page] ?? {
+					hasMore: false,
+					items: [],
+				},
+			),
 		getTrackCacheUrl: (trackId) =>
 			options.noCacheUrlFor?.includes(trackId) ? null : `http://s/${trackId}`,
 	};
@@ -62,11 +73,21 @@ function createTransport(options: StubOptions = {}): DownloadTrackResolverTransp
 describe('resolveDownloadTracks', () => {
 	it('builds stream urls and keeps existing logos without fetching', async () => {
 		const calls: Array<string> = [];
-		const transport = createTransport({ onGetArtistLogoUrl: (id) => calls.push(id) });
-
-		const result = await resolveDownloadTracks(transport, [makeTrack('track-1')], {
-			existingLogos: ['https://logo/existing.png'],
+		const transport = createTransport({
+			onGetArtistLogoUrl: (id) => calls.push(id),
 		});
+
+		const result = await resolveDownloadTracks(
+			transport,
+			[
+				makeTrack('track-1'),
+			],
+			{
+				existingLogos: [
+					'https://logo/existing.png',
+				],
+			},
+		);
 
 		expect(result.tracks).toEqual([
 			{
@@ -81,51 +102,87 @@ describe('resolveDownloadTracks', () => {
 	it('fetches missing logos when resolveMissingLogos is set', async () => {
 		const calls: Array<string> = [];
 		const transport = createTransport({
-			logos: { 'artist-1': 'https://logo/artist-1.png' },
+			logos: {
+				'artist-1': 'https://logo/artist-1.png',
+			},
 			onGetArtistLogoUrl: (id) => calls.push(id),
 		});
 
-		const result = await resolveDownloadTracks(transport, [makeTrack('track-1')], {
-			resolveMissingLogos: true,
-		});
+		const result = await resolveDownloadTracks(
+			transport,
+			[
+				makeTrack('track-1'),
+			],
+			{
+				resolveMissingLogos: true,
+			},
+		);
 
 		expect(result.tracks[0].artistLogoUrl).toBe('https://logo/artist-1.png');
-		expect(calls).toEqual(['artist-1']);
+		expect(calls).toEqual([
+			'artist-1',
+		]);
 	});
 
 	it('does not fetch logos when resolveMissingLogos is false', async () => {
 		const calls: Array<string> = [];
-		const transport = createTransport({ onGetArtistLogoUrl: (id) => calls.push(id) });
+		const transport = createTransport({
+			onGetArtistLogoUrl: (id) => calls.push(id),
+		});
 
-		const result = await resolveDownloadTracks(transport, [makeTrack('track-1')]);
+		const result = await resolveDownloadTracks(transport, [
+			makeTrack('track-1'),
+		]);
 
 		expect(result.tracks[0].artistLogoUrl).toBeNull();
 		expect(calls).toEqual([]);
 	});
 
 	it('drops tracks without a cache url', async () => {
-		const transport = createTransport({ noCacheUrlFor: ['track-2'] });
+		const transport = createTransport({
+			noCacheUrlFor: [
+				'track-2',
+			],
+		});
 
 		const result = await resolveDownloadTracks(transport, [
 			makeTrack('track-1'),
 			makeTrack('track-2'),
 		]);
 
-		expect(result.tracks.map((t) => t.track.id)).toEqual(['track-1']);
+		expect(result.tracks.map((t) => t.track.id)).toEqual([
+			'track-1',
+		]);
 	});
 
 	it('resolves unique artists and swallows artist lookup failures', async () => {
 		const transport = createTransport({
-			artists: { 'artist-1': { id: 'artist-1', name: 'Artist One' } },
+			artists: {
+				'artist-1': {
+					id: 'artist-1',
+					name: 'Artist One',
+				},
+			},
 		});
 
 		const result = await resolveDownloadTracks(transport, [
-			makeTrack('track-1', { artistId: 'artist-1' }),
-			makeTrack('track-2', { artistId: 'artist-1' }),
-			makeTrack('track-3', { artistId: 'artist-missing' }),
+			makeTrack('track-1', {
+				artistId: 'artist-1',
+			}),
+			makeTrack('track-2', {
+				artistId: 'artist-1',
+			}),
+			makeTrack('track-3', {
+				artistId: 'artist-missing',
+			}),
 		]);
 
-		expect(result.artists).toEqual([{ id: 'artist-1', name: 'Artist One' }]);
+		expect(result.artists).toEqual([
+			{
+				id: 'artist-1',
+				name: 'Artist One',
+			},
+		]);
 	});
 
 	it('resolves genre image urls from the genre endpoint', async () => {
@@ -133,13 +190,26 @@ describe('resolveDownloadTracks', () => {
 			genrePages: {
 				1: {
 					hasMore: false,
-					items: [{ id: 'genre-1', imageUrl: 'https://img/genre-1.jpg', name: 'Rock' }],
+					items: [
+						{
+							id: 'genre-1',
+							imageUrl: 'https://img/genre-1.jpg',
+							name: 'Rock',
+						},
+					],
 				},
 			},
 		});
 
 		const result = await resolveDownloadTracks(transport, [
-			makeTrack('track-1', { genres: [{ id: 'genre-1', name: 'Rock' }] }),
+			makeTrack('track-1', {
+				genres: [
+					{
+						id: 'genre-1',
+						name: 'Rock',
+					},
+				],
+			}),
 		]);
 
 		expect(result.resolvedGenres.find((g) => g.id === 'genre-1')?.imageUrl).toBe(
@@ -151,29 +221,54 @@ describe('resolveDownloadTracks', () => {
 		const requested: Array<Array<string>> = [];
 		const transport = createTransport({
 			albums: {
-				'album-1': { artistId: 'artist-1', artistName: 'Artist One', id: 'album-1', name: 'One' },
+				'album-1': {
+					artistId: 'artist-1',
+					artistName: 'Artist One',
+					id: 'album-1',
+					name: 'One',
+				},
 			},
 			onGetAlbumsByIds: (ids) => requested.push(ids),
 		});
 
 		const result = await resolveDownloadTracks(transport, [
-			makeTrack('track-1', { albumId: 'album-1' }),
-			makeTrack('track-2', { albumId: 'album-1' }),
-			makeTrack('track-3', { albumId: 'album-missing' }),
+			makeTrack('track-1', {
+				albumId: 'album-1',
+			}),
+			makeTrack('track-2', {
+				albumId: 'album-1',
+			}),
+			makeTrack('track-3', {
+				albumId: 'album-missing',
+			}),
 		]);
 
-		expect(requested).toEqual([['album-1', 'album-missing']]);
+		expect(requested).toEqual([
+			[
+				'album-1',
+				'album-missing',
+			],
+		]);
 		expect(result.albums).toEqual([
-			{ artistId: 'artist-1', artistName: 'Artist One', id: 'album-1', name: 'One' },
+			{
+				artistId: 'artist-1',
+				artistName: 'Artist One',
+				id: 'album-1',
+				name: 'One',
+			},
 		]);
 	});
 
 	it('resolves no albums when the tracks carry no album id', async () => {
 		const requested: Array<Array<string>> = [];
-		const transport = createTransport({ onGetAlbumsByIds: (ids) => requested.push(ids) });
+		const transport = createTransport({
+			onGetAlbumsByIds: (ids) => requested.push(ids),
+		});
 
 		const result = await resolveDownloadTracks(transport, [
-			makeTrack('track-1', { albumId: undefined }),
+			makeTrack('track-1', {
+				albumId: undefined,
+			}),
 		]);
 
 		expect(requested).toEqual([]);
@@ -181,20 +276,36 @@ describe('resolveDownloadTracks', () => {
 	});
 
 	it('swallows album lookup failures', async () => {
-		const transport = createTransport({ rejectAlbums: true });
+		const transport = createTransport({
+			rejectAlbums: true,
+		});
 
-		const result = await resolveDownloadTracks(transport, [makeTrack('track-1')]);
+		const result = await resolveDownloadTracks(transport, [
+			makeTrack('track-1'),
+		]);
 
 		expect(result.albums).toEqual([]);
-		expect(result.tracks.map((t) => t.track.id)).toEqual(['track-1']);
+		expect(result.tracks.map((t) => t.track.id)).toEqual([
+			'track-1',
+		]);
 	});
 
 	it('falls back to a null logo when the lookup rejects', async () => {
-		const transport = createTransport({ rejectLogoFor: ['artist-1'] });
-
-		const result = await resolveDownloadTracks(transport, [makeTrack('track-1')], {
-			resolveMissingLogos: true,
+		const transport = createTransport({
+			rejectLogoFor: [
+				'artist-1',
+			],
 		});
+
+		const result = await resolveDownloadTracks(
+			transport,
+			[
+				makeTrack('track-1'),
+			],
+			{
+				resolveMissingLogos: true,
+			},
+		);
 
 		expect(result.tracks[0].artistLogoUrl).toBeNull();
 	});

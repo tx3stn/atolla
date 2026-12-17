@@ -47,8 +47,16 @@ function searchItems(term: string): Array<unknown> {
 }
 
 function jsonResponse(items: Array<unknown>): Response {
-	const body = JSON.stringify({ Items: items, StartIndex: 0, TotalRecordCount: items.length });
-	return new Response(body, { headers: { 'content-type': 'application/json' } });
+	const body = JSON.stringify({
+		Items: items,
+		StartIndex: 0,
+		TotalRecordCount: items.length,
+	});
+	return new Response(body, {
+		headers: {
+			'content-type': 'application/json',
+		},
+	});
 }
 
 function firstExisting(candidates: Array<string>): string | null {
@@ -63,16 +71,26 @@ function resolveMediaPath(pathname: string): string | null {
 	const audio = pathname.match(/^\/Audio\/([^/]+)\/(?:universal|stream)/);
 	if (audio) {
 		const id = decodeURIComponent(audio[1]);
-		return firstExisting([`audio/${id}.mp3`, `audio/${id}.m4a`, 'audio/default.mp3']);
+		return firstExisting([
+			`audio/${id}.mp3`,
+			`audio/${id}.m4a`,
+			'audio/default.mp3',
+		]);
 	}
 	const image = pathname.match(/^\/Items\/([^/]+)\/Images\/([^/?]+)/);
 	if (image) {
 		const id = decodeURIComponent(image[1]);
 		const type = image[2].toLowerCase();
 		if (type === 'logo') {
-			return firstExisting([`images/${id}-logo.png`]);
+			return firstExisting([
+				`images/${id}-logo.png`,
+			]);
 		}
-		return firstExisting([`images/${id}.jpg`, `images/${id}.png`, 'images/default.jpg']);
+		return firstExisting([
+			`images/${id}.jpg`,
+			`images/${id}.png`,
+			'images/default.jpg',
+		]);
 	}
 	return null;
 }
@@ -95,7 +113,11 @@ Bun.serve({
 
 		// scrobble / playstate are fire-and-forget POSTs; answer 200 so they don't error
 		if (req.method === 'POST' && url.pathname.startsWith('/UserPlayedItems')) {
-			return new Response('{}', { headers: { 'content-type': 'application/json' } });
+			return new Response('{}', {
+				headers: {
+					'content-type': 'application/json',
+				},
+			});
 		}
 
 		// search: wiretap proxies /Items?searchTerm=... here when no fixture matches
@@ -106,7 +128,9 @@ Bun.serve({
 
 		const path = resolveMediaPath(url.pathname);
 		if (!path) {
-			return new Response('no media fixture for this path', { status: 404 });
+			return new Response('no media fixture for this path', {
+				status: 404,
+			});
 		}
 
 		const file = Bun.file(path);

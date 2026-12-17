@@ -153,11 +153,19 @@ export class AlbumsView extends StatefulComponent<AlbumsViewModel, AlbumsState> 
 		const album = this.state.albums.find((candidate) => candidate.id === card.id);
 		if (!album) return;
 
-		this.setState({ contextMenuCard: { album, kind: 'album' } });
+		this.setState({
+			contextMenuCard: {
+				album,
+				kind: 'album',
+			},
+		});
 
 		openCardContextMenu(this.viewModel.modalSlot, {
 			animationsEnabled: this.viewModel.preferences.animationsEnabled,
-			card: { album, kind: 'album' },
+			card: {
+				album,
+				kind: 'album',
+			},
 			gridColumns: this.viewModel.preferences.gridColumns,
 			isPinned: this.viewModel.pinnedItemsStore?.isPinned('album', album.id) ?? false,
 			onArtistTap: album.artistId
@@ -176,7 +184,10 @@ export class AlbumsView extends StatefulComponent<AlbumsViewModel, AlbumsState> 
 			onDismiss: this.handleContextMenuDismiss,
 			onEntityTap: this.handleContextMenuEntityTap,
 			onPin: () => {
-				void this.viewModel.pinnedItemsStore?.pin({ album, kind: 'album' });
+				void this.viewModel.pinnedItemsStore?.pin({
+					album,
+					kind: 'album',
+				});
 			},
 			onUnpin: () => {
 				void this.viewModel.pinnedItemsStore?.unpin('album', album.id);
@@ -193,7 +204,9 @@ export class AlbumsView extends StatefulComponent<AlbumsViewModel, AlbumsState> 
 	};
 
 	private bump = (): void => {
-		this.setState({ revision: this.state.revision + 1 });
+		this.setState({
+			revision: this.state.revision + 1,
+		});
 	};
 
 	private cachedAlbumCards: Array<Card> = [];
@@ -214,10 +227,17 @@ export class AlbumsView extends StatefulComponent<AlbumsViewModel, AlbumsState> 
 		}
 		this.viewModel.viewCache.invalidate(this.cacheKey());
 		this.pagedGridController.reset();
-		this.setState({ hasMore: true, isRefreshing: true, nextPageFailed: false, page: 0 });
+		this.setState({
+			hasMore: true,
+			isRefreshing: true,
+			nextPageFailed: false,
+			page: 0,
+		});
 		void this.pagedGridController.loadNextPage().then(() => {
 			if (!this.isDestroyed()) {
-				this.setState({ isRefreshing: false });
+				this.setState({
+					isRefreshing: false,
+				});
 			}
 		});
 	};
@@ -226,12 +246,16 @@ export class AlbumsView extends StatefulComponent<AlbumsViewModel, AlbumsState> 
 		const key = this.cacheKey();
 		const cached = this.viewModel.viewCache.get<Array<Album>>(key);
 		if (cached && cached.length > 0) {
-			this.setState({ albums: cached });
+			this.setState({
+				albums: cached,
+			});
 			return;
 		}
 		void this.viewModel.viewCache.load<Array<Album>>(key).then((disk) => {
 			if (disk && disk.length > 0 && !this.isDestroyed() && this.state.albums.length === 0) {
-				this.setState({ albums: disk });
+				this.setState({
+					albums: disk,
+				});
 			}
 		});
 	}
@@ -262,7 +286,11 @@ export class AlbumsView extends StatefulComponent<AlbumsViewModel, AlbumsState> 
 		try {
 			preloadAtollaImages(
 				items.map((item) =>
-					buildImageSource({ category: 'album_art_thumb', id: item.id, url: item.imageUrl }),
+					buildImageSource({
+						category: 'album_art_thumb',
+						id: item.id,
+						url: item.imageUrl,
+					}),
 				),
 			);
 		} catch {
@@ -307,7 +335,9 @@ export class AlbumsView extends StatefulComponent<AlbumsViewModel, AlbumsState> 
 	};
 
 	private handleContextMenuDismiss = (): void => {
-		this.setState({ contextMenuCard: null });
+		this.setState({
+			contextMenuCard: null,
+		});
 	};
 
 	private handleContextMenuEntityTap = (): void => {

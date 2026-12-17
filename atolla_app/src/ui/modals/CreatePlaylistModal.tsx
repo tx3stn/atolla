@@ -33,18 +33,27 @@ export class CreatePlaylistModal extends StatefulComponent<
 		const { onCancel, onCreate } = this.viewModel;
 		const name = this.state.playlistName.trim();
 		if (!name || this.state.isCreating) return;
-		this.setState({ errorMessage: null, isCreating: true });
+		this.setState({
+			errorMessage: null,
+			isCreating: true,
+		});
 		onCreate(name)
 			.then(() => {
 				onCancel();
 			})
 			.catch((e: unknown) => {
-				this.setState({ errorMessage: extractErrorMessage(e), isCreating: false });
+				this.setState({
+					errorMessage: extractErrorMessage(e),
+					isCreating: false,
+				});
 			});
 	};
 
 	handleNameChange = (value: unknown): void => {
-		this.setState({ errorMessage: null, playlistName: normalizeInputValue(value) });
+		this.setState({
+			errorMessage: null,
+			playlistName: normalizeInputValue(value),
+		});
 	};
 
 	onRender(): void {

@@ -24,7 +24,9 @@ export function makeQueueOwner(store: KeyValueStore): QueueOwner {
 
 		owner = next;
 		store.storeString(QUEUE_OWNER_KEY, next ?? '').catch((error: unknown) => {
-			log.warn('could not persist the owner', { error: String(error) });
+			log.warn('could not persist the owner', {
+				error: String(error),
+			});
 		});
 	};
 

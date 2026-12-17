@@ -11,11 +11,26 @@ import type { User } from '../models/User';
 export const INSTANT_MIX_LIMIT = 200;
 
 export type InstantMixSeed =
-	| { kind: 'album'; id: string }
-	| { kind: 'artist'; id: string }
-	| { kind: 'genre'; id: string }
-	| { kind: 'playlist'; id: string }
-	| { kind: 'track'; id: string };
+	| {
+			kind: 'album';
+			id: string;
+	  }
+	| {
+			kind: 'artist';
+			id: string;
+	  }
+	| {
+			kind: 'genre';
+			id: string;
+	  }
+	| {
+			kind: 'playlist';
+			id: string;
+	  }
+	| {
+			kind: 'track';
+			id: string;
+	  };
 
 // how a paged track collection should be ordered. 'random' reshuffles per request, so
 // consecutive pages can overlap — consumers that stitch pages together must de-dupe
@@ -27,12 +42,23 @@ export interface Transport {
 	getAlbumReleaseDates(
 		page: number,
 		pageSize: number,
-	): CancelablePromise<{ hasMore: boolean; items: Array<{ id: string; releaseDate?: string }> }>;
+	): CancelablePromise<{
+		hasMore: boolean;
+		items: Array<{
+			id: string;
+			releaseDate?: string;
+		}>;
+	}>;
 	getAlbums(
 		page: number,
 		pageSize: number,
-		options?: { startsWith?: string },
-	): CancelablePromise<{ hasMore: boolean; items: Array<Album> }>;
+		options?: {
+			startsWith?: string;
+		},
+	): CancelablePromise<{
+		hasMore: boolean;
+		items: Array<Album>;
+	}>;
 	getAlbumsByArtist(artistId: string): CancelablePromise<Array<Album>>;
 	getAlbumsByIds(ids: Array<string>): CancelablePromise<Array<Album>>;
 	getArtist(artistId: string): CancelablePromise<Artist | null>;
@@ -40,30 +66,46 @@ export interface Transport {
 	getArtists(
 		page: number,
 		pageSize: number,
-		options?: { startsWith?: string },
-	): CancelablePromise<{ hasMore: boolean; items: Array<Artist> }>;
+		options?: {
+			startsWith?: string;
+		},
+	): CancelablePromise<{
+		hasMore: boolean;
+		items: Array<Artist>;
+	}>;
 	getArtistsByIds(ids: Array<string>): CancelablePromise<Array<Artist>>;
 	getArtistTopTracks(artistId: string): CancelablePromise<Array<Track>>;
 	getGenre(genreId: string): CancelablePromise<Genre | null>;
 	getGenres(
 		page: number,
 		pageSize: number,
-	): CancelablePromise<{ hasMore: boolean; items: Array<Genre> }>;
+	): CancelablePromise<{
+		hasMore: boolean;
+		items: Array<Genre>;
+	}>;
 	getInstantMix(seed: InstantMixSeed, limit: number): CancelablePromise<Array<Track>>;
 	getLyrics(trackId: string): CancelablePromise<Lyrics | null>;
 	getPlaylist(playlistId: string): CancelablePromise<Playlist | null>;
 	getPlaylists(
 		page: number,
 		pageSize: number,
-		options?: { startsWith?: string },
-	): CancelablePromise<{ hasMore: boolean; items: Array<Playlist> }>;
+		options?: {
+			startsWith?: string;
+		},
+	): CancelablePromise<{
+		hasMore: boolean;
+		items: Array<Playlist>;
+	}>;
 	getRandomAlbum(): CancelablePromise<Album | null>;
 	getRandomMusicYears(limit: number): CancelablePromise<Array<number>>;
 	getRecentlyAddedAlbums(limit: number): CancelablePromise<Array<Album>>;
 	getShuffledLibraryTracks(
 		page: number,
 		pageSize: number,
-	): CancelablePromise<{ hasMore: boolean; items: Array<Track> }>;
+	): CancelablePromise<{
+		hasMore: boolean;
+		items: Array<Track>;
+	}>;
 	getTrackCacheUrl(trackId: string): string | null;
 	getTracksByAlbum(albumId: string): CancelablePromise<Array<Track>>;
 	getTracksByArtist(artistId: string): CancelablePromise<Array<Track>>;
@@ -71,14 +113,22 @@ export interface Transport {
 		genreId: string,
 		page: number,
 		pageSize: number,
-		options?: { sort?: TrackPageSort },
-	): CancelablePromise<{ hasMore: boolean; items: Array<Track>; totalCount: number }>;
+		options?: {
+			sort?: TrackPageSort;
+		},
+	): CancelablePromise<{
+		hasMore: boolean;
+		items: Array<Track>;
+		totalCount: number;
+	}>;
 	getTracksByIds(ids: Array<string>): CancelablePromise<Array<Track>>;
 	getTracksByPlaylist(
 		playlistId: string,
 		page: number,
 		pageSize: number,
-		options?: { sort?: TrackPageSort },
+		options?: {
+			sort?: TrackPageSort;
+		},
 	): CancelablePromise<{
 		hasMore: boolean;
 		items: Array<Track>;
@@ -89,7 +139,10 @@ export interface Transport {
 		year: number,
 		page: number,
 		pageSize: number,
-	): CancelablePromise<{ hasMore: boolean; items: Array<Track> }>;
+	): CancelablePromise<{
+		hasMore: boolean;
+		items: Array<Track>;
+	}>;
 	getUser(): CancelablePromise<User>;
 	movePlaylistTrack(playlistId: string, trackId: string, toIndex: number): Promise<void>;
 	peekArtistLogoUrl(artistId: string): string | null | undefined;

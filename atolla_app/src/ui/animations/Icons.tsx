@@ -58,22 +58,34 @@ export function animateRipple(
 	ref.setAttribute('opacity', 0.52);
 
 	component
-		.animatePromise({ curve: 'easeOut', duration: 0.07 }, () => {
-			ref.setAttribute('left', impactOffset);
-			ref.setAttribute('top', impactOffset);
-			ref.setAttribute('width', impactSize);
-			ref.setAttribute('height', impactSize);
-			ref.setAttribute('borderRadius', impactSize / 2);
-			ref.setAttribute('opacity', 0.34);
-		})
+		.animatePromise(
+			{
+				curve: 'easeOut',
+				duration: 0.07,
+			},
+			() => {
+				ref.setAttribute('left', impactOffset);
+				ref.setAttribute('top', impactOffset);
+				ref.setAttribute('width', impactSize);
+				ref.setAttribute('height', impactSize);
+				ref.setAttribute('borderRadius', impactSize / 2);
+				ref.setAttribute('opacity', 0.34);
+			},
+		)
 		.then(() => {
-			return component.animatePromise({ curve: 'easeOut', duration: 0.34 }, () => {
-				ref.setAttribute('left', rippleOffset);
-				ref.setAttribute('top', rippleOffset);
-				ref.setAttribute('width', rippleSize);
-				ref.setAttribute('height', rippleSize);
-				ref.setAttribute('borderRadius', rippleSize / 2);
-				ref.setAttribute('opacity', 0);
-			});
+			return component.animatePromise(
+				{
+					curve: 'easeOut',
+					duration: 0.34,
+				},
+				() => {
+					ref.setAttribute('left', rippleOffset);
+					ref.setAttribute('top', rippleOffset);
+					ref.setAttribute('width', rippleSize);
+					ref.setAttribute('height', rippleSize);
+					ref.setAttribute('borderRadius', rippleSize / 2);
+					ref.setAttribute('opacity', 0);
+				},
+			);
 		});
 }

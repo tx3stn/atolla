@@ -97,9 +97,14 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 	private cachedTopTrackEntries: Array<TrackListEntry> = [];
 	private cachedTopTrackEntriesSource: Array<Track> | null = null;
 	private loadGeneration = 0;
-	private inFlightReads: Array<{ cancel?(): void }> = [];
+	private inFlightReads: Array<{
+		cancel?(): void;
+	}> = [];
 	private playlistFlow = new CancelableController(() => this.isDestroyed());
-	private contextMenuAlbumCard: { id: string; kind: Card['kind'] } | null = null;
+	private contextMenuAlbumCard: {
+		id: string;
+		kind: Card['kind'];
+	} | null = null;
 
 	state: ArtistState = {
 		albums: [],
@@ -265,7 +270,9 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 	}
 
 	private bump = (): void => {
-		this.setState({ revision: this.state.revision + 1 });
+		this.setState({
+			revision: this.state.revision + 1,
+		});
 	};
 
 	private cancelInFlightReads(): void {
@@ -354,19 +361,30 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 		const album = this.state.albums.find((candidate) => candidate.id === card.id);
 		if (!album) return;
 
-		this.setState({ contextMenuCard: { album, kind: 'album' } });
+		this.setState({
+			contextMenuCard: {
+				album,
+				kind: 'album',
+			},
+		});
 		this.contextMenuAlbumCard = card;
 		const { modalSlot, pinnedItemsStore, playbackStore, toastService } = this.viewModel;
 
 		openCardContextMenu(modalSlot, {
 			animationsEnabled: this.viewModel.preferences.animationsEnabled,
-			card: { album, kind: 'album' },
+			card: {
+				album,
+				kind: 'album',
+			},
 			gridColumns: this.viewModel.preferences.gridColumns,
 			isPinned: pinnedItemsStore?.isPinned('album', album.id) ?? false,
 			onDismiss: this.handleContextMenuDismiss,
 			onEntityTap: this.handleAlbumContextMenuEntityTap,
 			onPin: () => {
-				void pinnedItemsStore?.pin({ album, kind: 'album' });
+				void pinnedItemsStore?.pin({
+					album,
+					kind: 'album',
+				});
 			},
 			onPlaylistCreated: (playlist) => {
 				pushPlaylist(this.navigationController, this.detailDeps(), playlist);
@@ -385,7 +403,10 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 	// omits onEntityTap, so a stale contextMenuAlbumCard can never be actioned from here
 	private handleArtworkLongPress = (): void => {
 		const { modalSlot, pinnedItemsStore, playbackStore, toastService } = this.viewModel;
-		const card: CardContextMenuCard = { artist: this.resolvedArtist(), kind: 'artist' };
+		const card: CardContextMenuCard = {
+			artist: this.resolvedArtist(),
+			kind: 'artist',
+		};
 		const id = pinnedItemId(card);
 
 		openCardContextMenu(modalSlot, {
@@ -420,7 +441,9 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 	private handleContextMenuDismiss = (): void => {
 		closeSlot(this.viewModel.modalSlot);
 		this.contextMenuAlbumCard = null;
-		this.setState({ contextMenuCard: null });
+		this.setState({
+			contextMenuCard: null,
+		});
 	};
 
 	private handleDownloadTap = (): void => {
@@ -437,9 +460,21 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 					tracks: tracks
 						.map((track) => {
 							const streamUrl = transport.getTrackCacheUrl(track.id);
-							return streamUrl ? { streamUrl, track } : null;
+							return streamUrl
+								? {
+										streamUrl,
+										track,
+									}
+								: null;
 						})
-						.filter((t): t is { streamUrl: string; track: Track } => t !== null),
+						.filter(
+							(
+								t,
+							): t is {
+								streamUrl: string;
+								track: Track;
+							} => t !== null,
+						),
 				})),
 			),
 		);
@@ -447,7 +482,10 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 		downloadService.beginDownloadRequest('artist', artist.id);
 		fireAndForget(
 			'artist-download',
-			Promise.all([artistLogoUrlPromise, albumEntriesPromise])
+			Promise.all([
+				artistLogoUrlPromise,
+				albumEntriesPromise,
+			])
 				.then(([artistLogoUrl, albumEntries]) => {
 					const allGenres = albumEntries.flatMap(({ album, tracks }) => [
 						...(album.genres ?? []),
@@ -563,24 +601,53 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 		const allTracksRead = transport.getTracksByArtist(artist.id);
 		const topTracksRead = transport.getArtistTopTracks(artist.id);
 		const artistRead = transport.getArtist(artist.id);
-		this.inFlightReads = [albumsRead, allTracksRead, topTracksRead, artistRead];
+		this.inFlightReads = [
+			albumsRead,
+			allTracksRead,
+			topTracksRead,
+			artistRead,
+		];
 
 		Promise.all([
 			albumsRead.then(
-				(v) => ({ status: 'fulfilled' as const, value: v }),
-				(r) => ({ reason: r, status: 'rejected' as const }),
+				(v) => ({
+					status: 'fulfilled' as const,
+					value: v,
+				}),
+				(r) => ({
+					reason: r,
+					status: 'rejected' as const,
+				}),
 			),
 			allTracksRead.then(
-				(v) => ({ status: 'fulfilled' as const, value: v }),
-				(r) => ({ reason: r, status: 'rejected' as const }),
+				(v) => ({
+					status: 'fulfilled' as const,
+					value: v,
+				}),
+				(r) => ({
+					reason: r,
+					status: 'rejected' as const,
+				}),
 			),
 			topTracksRead.then(
-				(v) => ({ status: 'fulfilled' as const, value: v }),
-				(r) => ({ reason: r, status: 'rejected' as const }),
+				(v) => ({
+					status: 'fulfilled' as const,
+					value: v,
+				}),
+				(r) => ({
+					reason: r,
+					status: 'rejected' as const,
+				}),
 			),
 			artistRead.then(
-				(v) => ({ status: 'fulfilled' as const, value: v }),
-				(r) => ({ reason: r, status: 'rejected' as const }),
+				(v) => ({
+					status: 'fulfilled' as const,
+					value: v,
+				}),
+				(r) => ({
+					reason: r,
+					status: 'rejected' as const,
+				}),
 			),
 		]).then(([albumsResult, allTracksResult, topTracksResult, artistResult]) => {
 			if (this.isDestroyed() || generation !== this.loadGeneration) {
@@ -622,7 +689,9 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 			return;
 		}
 		this.viewModel.viewCache.invalidate(this.cacheKey());
-		this.setState({ isRefreshing: true });
+		this.setState({
+			isRefreshing: true,
+		});
 		this.loadArtistData();
 	};
 
@@ -660,12 +729,20 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 	private seedFromCache(): void {
 		const cached = this.viewModel.viewCache.get<ArtistCachePayload>(this.cacheKey());
 		if (cached) {
-			this.setState({ ...cached, albumsLoaded: true, topTracksLoaded: true });
+			this.setState({
+				...cached,
+				albumsLoaded: true,
+				topTracksLoaded: true,
+			});
 			return;
 		}
 		void this.viewModel.viewCache.load<ArtistCachePayload>(this.cacheKey()).then((disk) => {
 			if (disk && !this.isDestroyed() && !this.state.albumsLoaded) {
-				this.setState({ ...disk, albumsLoaded: true, topTracksLoaded: true });
+				this.setState({
+					...disk,
+					albumsLoaded: true,
+					topTracksLoaded: true,
+				});
 			}
 		});
 	}

@@ -1,5 +1,7 @@
 export interface LidarrAlbum {
-	artist?: { artistName?: string | null } | null;
+	artist?: {
+		artistName?: string | null;
+	} | null;
 	id: number;
 	images?: Array<LidarrImage> | null;
 	releaseDate?: string | null;

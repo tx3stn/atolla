@@ -14,7 +14,12 @@ export async function handlePairConfirm(deps: PairConfirmDeps, body: string): Pr
 
 	await addController(deps.pairingStore, controller);
 
-	log.info('paired', { controllerId: controller.controllerId });
+	log.info('paired', {
+		controllerId: controller.controllerId,
+	});
 
-	return { body: '', status: 204 };
+	return {
+		body: '',
+		status: 204,
+	};
 }

@@ -6,7 +6,9 @@ import { resolve } from 'node:path';
 import sharp from 'sharp';
 
 const OUT = resolve(process.cwd(), 'atolla_app/native/zig/testdata');
-mkdirSync(OUT, { recursive: true });
+mkdirSync(OUT, {
+	recursive: true,
+});
 
 const W = 16;
 const H = 16;
@@ -25,8 +27,18 @@ const H = 16;
 			rgb[i + 2] = b;
 		}
 	}
-	await sharp(rgb, { raw: { channels: 3, height: H, width: W } })
-		.png({ adaptiveFiltering: true, compressionLevel: 9, palette: false })
+	await sharp(rgb, {
+		raw: {
+			channels: 3,
+			height: H,
+			width: W,
+		},
+	})
+		.png({
+			adaptiveFiltering: true,
+			compressionLevel: 9,
+			palette: false,
+		})
 		.toFile(resolve(OUT, 'dominant_blue.png'));
 }
 
@@ -40,8 +52,18 @@ const H = 16;
 		rgb[i * 3 + 1] = 30;
 		rgb[i * 3 + 2] = 30;
 	}
-	await sharp(rgb, { raw: { channels: 3, height: H, width: W } })
-		.jpeg({ chromaSubsampling: '4:4:4', progressive: false, quality: 92 })
+	await sharp(rgb, {
+		raw: {
+			channels: 3,
+			height: H,
+			width: W,
+		},
+	})
+		.jpeg({
+			chromaSubsampling: '4:4:4',
+			progressive: false,
+			quality: 92,
+		})
 		.toFile(resolve(OUT, 'dominant_red_baseline.jpg'));
 }
 
@@ -64,8 +86,18 @@ const H = 16;
 			rgba[i + 3] = 255;
 		}
 	}
-	await sharp(rgba, { raw: { channels: 4, height: H, width: W } })
-		.png({ adaptiveFiltering: true, compressionLevel: 9, palette: false })
+	await sharp(rgba, {
+		raw: {
+			channels: 4,
+			height: H,
+			width: W,
+		},
+	})
+		.png({
+			adaptiveFiltering: true,
+			compressionLevel: 9,
+			palette: false,
+		})
 		.toFile(resolve(OUT, 'transparent_green.png'));
 }
 

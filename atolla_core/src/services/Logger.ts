@@ -1,7 +1,12 @@
 import { redactSensitiveUrlParams } from '../utils/RedactUrl';
 
 // ordered by severity, so the index doubles as the ranking a level filter compares on
-export const LOG_LEVELS = ['debug', 'info', 'warn', 'error'] as const;
+export const LOG_LEVELS = [
+	'debug',
+	'info',
+	'warn',
+	'error',
+] as const;
 export type LogLevel = (typeof LOG_LEVELS)[number];
 
 // a namespaced logger. the namespace is bound once via getLogger(), so call sites pass only the

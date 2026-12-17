@@ -24,39 +24,81 @@ function deps(): ServerDeps {
 
 	return {
 		command: {
-			assignment: { assign: () => {}, assigned: () => false },
+			assignment: {
+				assign: () => {},
+				assigned: () => false,
+			},
 			playback: new PlaybackStore(),
 			queueOwner: makeQueueOwner(new InMemoryKeyValueStore()),
 			restored: Promise.resolve(),
-			stream: { join: () => {} },
+			stream: {
+				join: () => {},
+			},
 			version: makeStateVersion(),
 		},
-		driver: { driver: { set: () => {} } },
-		media: { fetchList: { rebuild: () => {}, setWindow: () => {} } },
-		mediaServer: { credentials, transports: verifyingTransports, version: makeStateVersion() },
-		pairConfirm: { pairingStore: new InMemoryKeyValueStore() },
-		state: {
-			assignment: { assign: () => {}, assigned: () => false },
+		driver: {
+			driver: {
+				set: () => {},
+			},
+		},
+		media: {
+			fetchList: {
+				rebuild: () => {},
+				setWindow: () => {},
+			},
+		},
+		mediaServer: {
 			credentials,
-			driver: { get: () => null },
-			identity: { id: 'c2be50c9b97e1c53', name: 'Kitchen', tier: 'tight', version: '0.0.0' },
+			transports: verifyingTransports,
+			version: makeStateVersion(),
+		},
+		pairConfirm: {
+			pairingStore: new InMemoryKeyValueStore(),
+		},
+		state: {
+			assignment: {
+				assign: () => {},
+				assigned: () => false,
+			},
+			credentials,
+			driver: {
+				get: () => null,
+			},
+			identity: {
+				id: 'c2be50c9b97e1c53',
+				name: 'Kitchen',
+				tier: 'tight',
+				version: '0.0.0',
+			},
 			now: () => 1758000000000,
 			playback: new PlaybackStore(),
 			queueOwner: makeQueueOwner(new InMemoryKeyValueStore()),
 			restored: Promise.resolve(),
-			stream: { source: () => undefined },
+			stream: {
+				source: () => undefined,
+			},
 			version: makeStateVersion(),
 		},
 	};
 }
 
-function fakeHttpServer(answers: Array<{ body: string; requestId: number; status: number }>) {
+function fakeHttpServer(
+	answers: Array<{
+		body: string;
+		requestId: number;
+		status: number;
+	}>,
+) {
 	let handler: RequestHandler | undefined;
 
 	const httpServer: HttpServer = {
 		localAddress: () => '192.168.1.42',
 		respond: (requestId, status, body) => {
-			answers.push({ body, requestId, status });
+			answers.push({
+				body,
+				requestId,
+				status,
+			});
 			return true;
 		},
 		setAllowedNetworks: () => {},
@@ -73,12 +115,19 @@ function fakeHttpServer(answers: Array<{ body: string; requestId: number; status
 		stop: () => {},
 	};
 
-	return { dispatch: (...args: Parameters<RequestHandler>) => handler?.(...args), httpServer };
+	return {
+		dispatch: (...args: Parameters<RequestHandler>) => handler?.(...args),
+		httpServer,
+	};
 }
 
 describe('attachServer', () => {
 	it('answers the request it was dispatched, against its id', async () => {
-		const answers: Array<{ body: string; requestId: number; status: number }> = [];
+		const answers: Array<{
+			body: string;
+			requestId: number;
+			status: number;
+		}> = [];
 		const { dispatch, httpServer } = fakeHttpServer(answers);
 
 		attachServer(httpServer, deps());
@@ -90,18 +139,32 @@ describe('attachServer', () => {
 	});
 
 	it('answers a request whose handler works asynchronously', async () => {
-		const answers: Array<{ body: string; requestId: number; status: number }> = [];
+		const answers: Array<{
+			body: string;
+			requestId: number;
+			status: number;
+		}> = [];
 		const { dispatch, httpServer } = fakeHttpServer(answers);
 
 		attachServer(httpServer, deps());
 		dispatch(7, ROUTE.pairConfirm, '/pair/confirm', PAIR_CONFIRM_BODY);
 		await settled();
 
-		expect(answers).toEqual([{ body: '', requestId: 7, status: 204 }]);
+		expect(answers).toEqual([
+			{
+				body: '',
+				requestId: 7,
+				status: 204,
+			},
+		]);
 	});
 
 	it('hands the window a controller puts to the fetch list', async () => {
-		const answers: Array<{ body: string; requestId: number; status: number }> = [];
+		const answers: Array<{
+			body: string;
+			requestId: number;
+			status: number;
+		}> = [];
 		const windows: Array<Array<string>> = [];
 		const { dispatch, httpServer } = fakeHttpServer(answers);
 
@@ -116,16 +179,44 @@ describe('attachServer', () => {
 				},
 			},
 		});
-		dispatch(12, ROUTE.media, '/media', JSON.stringify({ trackIds: ['t1', 't2'] }));
+		dispatch(
+			12,
+			ROUTE.media,
+			'/media',
+			JSON.stringify({
+				trackIds: [
+					't1',
+					't2',
+				],
+			}),
+		);
 		await settled();
 
-		expect(windows).toEqual([['t1', 't2']]);
-		expect(answers).toEqual([{ body: '', requestId: 12, status: 204 }]);
+		expect(windows).toEqual([
+			[
+				't1',
+				't2',
+			],
+		]);
+		expect(answers).toEqual([
+			{
+				body: '',
+				requestId: 12,
+				status: 204,
+			},
+		]);
 	});
 
 	it('keeps the controller it is told drives the player', async () => {
-		const answers: Array<{ body: string; requestId: number; status: number }> = [];
-		const phone = { controllerId: 'phone-1', controllerName: 'pixel 8' };
+		const answers: Array<{
+			body: string;
+			requestId: number;
+			status: number;
+		}> = [];
+		const phone = {
+			controllerId: 'phone-1',
+			controllerName: 'pixel 8',
+		};
 		const told: Array<unknown> = [];
 		const { dispatch, httpServer } = fakeHttpServer(answers);
 
@@ -142,19 +233,37 @@ describe('attachServer', () => {
 		dispatch(13, ROUTE.driver, '/driver', JSON.stringify(phone));
 		await settled();
 
-		expect(told).toEqual([phone]);
-		expect(answers).toEqual([{ body: '', requestId: 13, status: 204 }]);
+		expect(told).toEqual([
+			phone,
+		]);
+		expect(answers).toEqual([
+			{
+				body: '',
+				requestId: 13,
+				status: 204,
+			},
+		]);
 	});
 
 	it('still answers when a handler rejects, so the connection is not left waiting', async () => {
-		const answers: Array<{ body: string; requestId: number; status: number }> = [];
+		const answers: Array<{
+			body: string;
+			requestId: number;
+			status: number;
+		}> = [];
 		const { dispatch, httpServer } = fakeHttpServer(answers);
 
 		attachServer(httpServer, deps());
 		dispatch(9, ROUTE.pairConfirm, '/pair/confirm', 'not json');
 		await settled();
 
-		expect(answers).toEqual([{ body: '', requestId: 9, status: 500 }]);
+		expect(answers).toEqual([
+			{
+				body: '',
+				requestId: 9,
+				status: 500,
+			},
+		]);
 	});
 });
 

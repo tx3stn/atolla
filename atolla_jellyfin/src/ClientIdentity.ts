@@ -45,7 +45,9 @@ export function normalizeDeviceName(value: string | null | undefined): string {
 		return CLIENT_NAME;
 	}
 
-	const printable = [...value]
+	const printable = [
+		...value,
+	]
 		.filter((character) => {
 			const code = character.codePointAt(0) ?? 0;
 			return code >= 0x20 && code !== 0x7f;

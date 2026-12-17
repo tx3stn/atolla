@@ -7,16 +7,41 @@ function bytes(values: Array<number>) {
 
 describe('randomHex', () => {
 	it('renders two characters per byte', () => {
-		expect(randomHex(bytes([0xa3, 0xf1, 0xc8]), 3)).toBe('a3f1c8');
+		expect(
+			randomHex(
+				bytes([
+					0xa3,
+					0xf1,
+					0xc8,
+				]),
+				3,
+			),
+		).toBe('a3f1c8');
 	});
 
 	it('pads a byte that renders as a single digit', () => {
-		expect(randomHex(bytes([0x00, 0x05, 0x0f]), 3)).toBe('00050f');
+		expect(
+			randomHex(
+				bytes([
+					0x00,
+					0x05,
+					0x0f,
+				]),
+				3,
+			),
+		).toBe('00050f');
 	});
 
 	it('refuses fewer bytes than it asked for', () => {
 		expect(() => randomHex(bytes([]), 32)).toThrow();
-		expect(() => randomHex(bytes([0xa3]), 32)).toThrow();
+		expect(() =>
+			randomHex(
+				bytes([
+					0xa3,
+				]),
+				32,
+			),
+		).toThrow();
 	});
 
 	it('asks the generator for the number of bytes it was told', () => {

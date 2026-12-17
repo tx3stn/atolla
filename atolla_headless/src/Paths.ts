@@ -73,27 +73,54 @@ export function chooseConfig(options: {
 		}
 
 		const configPath = configFlag ?? paths.configPath;
-		return { configPath, paths, searched: [configPath] };
+		return {
+			configPath,
+			paths,
+			searched: [
+				configPath,
+			],
+		};
 	}
 
 	const paths = user ?? system;
 
 	if (configFlag !== undefined) {
-		return { configPath: configFlag, paths, searched: [configFlag] };
+		return {
+			configPath: configFlag,
+			paths,
+			searched: [
+				configFlag,
+			],
+		};
 	}
 
 	if (user === undefined) {
-		return { configPath: system.configPath, paths, searched: [system.configPath] };
+		return {
+			configPath: system.configPath,
+			paths,
+			searched: [
+				system.configPath,
+			],
+		};
 	}
 
 	if (exists(user.configPath)) {
-		return { configPath: user.configPath, paths, searched: [user.configPath] };
+		return {
+			configPath: user.configPath,
+			paths,
+			searched: [
+				user.configPath,
+			],
+		};
 	}
 
 	return {
 		configPath: system.configPath,
 		paths,
-		searched: [user.configPath, system.configPath],
+		searched: [
+			user.configPath,
+			system.configPath,
+		],
 	};
 }
 

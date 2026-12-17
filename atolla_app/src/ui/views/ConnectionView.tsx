@@ -89,7 +89,9 @@ export class ConnectionView extends StatefulComponent<ConnectionViewModel, Conne
 	private handleServerUrlChange = (value: unknown): void => {
 		const next = normalizeInputValue(value);
 		const changed = next !== this.state.serverUrlInput;
-		this.setState({ serverUrlInput: next });
+		this.setState({
+			serverUrlInput: next,
+		});
 
 		if (changed && (this.viewModel.isConnecting || this.viewModel.errorMessage != null)) {
 			this.viewModel.onCancelConnect();
@@ -266,7 +268,10 @@ function normalizeInputValue(value: unknown): string {
 
 	if (value && typeof value === 'object') {
 		const candidate = value as {
-			nativeEvent?: { text?: unknown; value?: unknown };
+			nativeEvent?: {
+				text?: unknown;
+				value?: unknown;
+			};
 			query?: unknown;
 			text?: unknown;
 			value?: unknown;

@@ -72,20 +72,29 @@ export class CardContextMenu extends StatefulComponent<
 		const known = card.kind === 'artist' ? (card.artist.logoUrl ?? null) : null;
 		const peeked = known ?? this.viewModel.transport.peekArtistLogoUrl(artistId);
 		if (peeked !== undefined) {
-			this.setState({ artistLogoUrl: peeked });
+			this.setState({
+				artistLogoUrl: peeked,
+			});
 			return;
 		}
 
-		this.setState({ logoPending: true });
+		this.setState({
+			logoPending: true,
+		});
 		this.viewModel.transport.getArtistLogoUrl(artistId).then(
 			(artistLogoUrl) => {
 				if (!this.isDestroyed()) {
-					this.setState({ artistLogoUrl, logoPending: false });
+					this.setState({
+						artistLogoUrl,
+						logoPending: false,
+					});
 				}
 			},
 			() => {
 				if (!this.isDestroyed()) {
-					this.setState({ logoPending: false });
+					this.setState({
+						logoPending: false,
+					});
 				}
 			},
 		);
@@ -95,13 +104,25 @@ export class CardContextMenu extends StatefulComponent<
 		const { card } = this.viewModel;
 		switch (card.kind) {
 			case 'album':
-				return { id: card.album.id, kind: 'album' };
+				return {
+					id: card.album.id,
+					kind: 'album',
+				};
 			case 'artist':
-				return { id: card.artist.id, kind: 'artist' };
+				return {
+					id: card.artist.id,
+					kind: 'artist',
+				};
 			case 'genre':
-				return { id: card.genre.id, kind: 'genre' };
+				return {
+					id: card.genre.id,
+					kind: 'genre',
+				};
 			case 'playlist':
-				return { id: card.playlist.id, kind: 'playlist' };
+				return {
+					id: card.playlist.id,
+					kind: 'playlist',
+				};
 		}
 	}
 
@@ -220,7 +241,13 @@ export class CardContextMenu extends StatefulComponent<
 				() => {},
 			);
 		} else {
-			startPagedPlayback(playbackStore, this.trackSource({ sort: 'random' }), TRACK_PAGE_SIZE);
+			startPagedPlayback(
+				playbackStore,
+				this.trackSource({
+					sort: 'random',
+				}),
+				TRACK_PAGE_SIZE,
+			);
 		}
 
 		this.applyArtistLogo();

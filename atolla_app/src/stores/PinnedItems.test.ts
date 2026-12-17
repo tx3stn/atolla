@@ -14,16 +14,28 @@ describe('PinnedItemsStore', () => {
 		const store = new PinnedItemsStore(new InMemoryKeyValueStore(), () => 1);
 		await store.ensureLoaded();
 
-		await store.pin({ album: makeAlbum('a'), kind: 'album' });
+		await store.pin({
+			album: makeAlbum('a'),
+			kind: 'album',
+		});
 
 		expect(store.isPinned('album', 'a')).toBe(true);
-		expect(store.getAll()).toEqual([{ album: makeAlbum('a'), kind: 'album', pinnedAt: 1 }]);
+		expect(store.getAll()).toEqual([
+			{
+				album: makeAlbum('a'),
+				kind: 'album',
+				pinnedAt: 1,
+			},
+		]);
 	});
 
 	it('unpins an item so it is no longer pinned', async () => {
 		const store = new PinnedItemsStore(new InMemoryKeyValueStore());
 		await store.ensureLoaded();
-		await store.pin({ album: makeAlbum('a'), kind: 'album' });
+		await store.pin({
+			album: makeAlbum('a'),
+			kind: 'album',
+		});
 
 		await store.unpin('album', 'a');
 
@@ -36,14 +48,26 @@ describe('PinnedItemsStore', () => {
 		const store = new PinnedItemsStore(new InMemoryKeyValueStore(), () => now);
 		await store.ensureLoaded();
 
-		await store.pin({ album: makeAlbum('a'), kind: 'album' });
+		await store.pin({
+			album: makeAlbum('a'),
+			kind: 'album',
+		});
 		now = 2;
-		await store.pin({ album: { ...makeAlbum('a'), name: 'Renamed' }, kind: 'album' });
+		await store.pin({
+			album: {
+				...makeAlbum('a'),
+				name: 'Renamed',
+			},
+			kind: 'album',
+		});
 
 		const all = store.getAll();
 		expect(all.length).toBe(1);
 		expect(all[0]).toEqual({
-			album: { ...makeAlbum('a'), name: 'Renamed' },
+			album: {
+				...makeAlbum('a'),
+				name: 'Renamed',
+			},
 			kind: 'album',
 			pinnedAt: 2,
 		});
@@ -53,8 +77,14 @@ describe('PinnedItemsStore', () => {
 		const store = new PinnedItemsStore(new InMemoryKeyValueStore());
 		await store.ensureLoaded();
 
-		await store.pin({ album: makeAlbum('x'), kind: 'album' });
-		await store.pin({ artist: makeArtist('x'), kind: 'artist' });
+		await store.pin({
+			album: makeAlbum('x'),
+			kind: 'album',
+		});
+		await store.pin({
+			artist: makeArtist('x'),
+			kind: 'artist',
+		});
 
 		expect(store.isPinned('album', 'x')).toBe(true);
 		expect(store.isPinned('artist', 'x')).toBe(true);
@@ -66,18 +96,36 @@ describe('PinnedItemsStore', () => {
 		const store = new PinnedItemsStore(new InMemoryKeyValueStore(), () => now);
 		await store.ensureLoaded();
 
-		await store.pin({ album: makeAlbum('a'), kind: 'album' });
+		await store.pin({
+			album: makeAlbum('a'),
+			kind: 'album',
+		});
 		now = 2;
-		await store.pin({ artist: makeArtist('b'), kind: 'artist' });
+		await store.pin({
+			artist: makeArtist('b'),
+			kind: 'artist',
+		});
 		now = 3;
-		await store.pin({ kind: 'playlist', playlist: makePlaylist('c') });
+		await store.pin({
+			kind: 'playlist',
+			playlist: makePlaylist('c'),
+		});
 
-		expect(store.getAll().map((entry) => entry.pinnedAt)).toEqual([3, 2, 1]);
+		expect(store.getAll().map((entry) => entry.pinnedAt)).toEqual([
+			3,
+			2,
+			1,
+		]);
 	});
 
 	it('treats a malformed persisted blob as empty rather than throwing', async () => {
 		const persistence = new InMemoryKeyValueStore();
-		await persistence.storeString(PINNED_ITEMS_KEY, JSON.stringify({ not: 'the right shape' }));
+		await persistence.storeString(
+			PINNED_ITEMS_KEY,
+			JSON.stringify({
+				not: 'the right shape',
+			}),
+		);
 		const store = new PinnedItemsStore(persistence);
 
 		await expect(store.ensureLoaded()).resolves.toBeUndefined();
@@ -88,7 +136,10 @@ describe('PinnedItemsStore', () => {
 		const persistence = new InMemoryKeyValueStore();
 		const first = new PinnedItemsStore(persistence);
 		await first.ensureLoaded();
-		await first.pin({ genre: makeGenre('g'), kind: 'genre' });
+		await first.pin({
+			genre: makeGenre('g'),
+			kind: 'genre',
+		});
 
 		const second = new PinnedItemsStore(persistence);
 		await second.ensureLoaded();
@@ -100,29 +151,54 @@ describe('PinnedItemsStore', () => {
 		const persistence = new InMemoryKeyValueStore();
 		const first = new PinnedItemsStore(persistence, () => 1);
 		await first.ensureLoaded();
-		await first.pin({ genre: makeGenre('g'), kind: 'genre' });
+		await first.pin({
+			genre: makeGenre('g'),
+			kind: 'genre',
+		});
 		const second = new PinnedItemsStore(persistence);
 		const seenOnNotify: Array<Array<unknown>> = [];
 		second.subscribe(() => seenOnNotify.push(second.getAll()));
 
 		await second.ensureLoaded();
 
-		expect(seenOnNotify).toEqual([[{ genre: makeGenre('g'), kind: 'genre', pinnedAt: 1 }]]);
+		expect(seenOnNotify).toEqual([
+			[
+				{
+					genre: makeGenre('g'),
+					kind: 'genre',
+					pinnedAt: 1,
+				},
+			],
+		]);
 	});
 });
 
 function makeAlbum(id: string) {
-	return { artistId: 'artist-1', artistName: 'Artist One', id, name: `Album ${id}` };
+	return {
+		artistId: 'artist-1',
+		artistName: 'Artist One',
+		id,
+		name: `Album ${id}`,
+	};
 }
 
 function makeArtist(id: string) {
-	return { id, name: `Artist ${id}` };
+	return {
+		id,
+		name: `Artist ${id}`,
+	};
 }
 
 function makeGenre(id: string) {
-	return { id, name: `Genre ${id}` };
+	return {
+		id,
+		name: `Genre ${id}`,
+	};
 }
 
 function makePlaylist(id: string) {
-	return { id, name: `Playlist ${id}` };
+	return {
+		id,
+		name: `Playlist ${id}`,
+	};
 }

@@ -55,7 +55,9 @@ export class Connectivity {
 	// rather serve empty offline data than hold the splash on a store that is not responding
 	async bootstrap(
 		session: AuthSession | null,
-		options?: { waitForDownloadIndex?: boolean },
+		options?: {
+			waitForDownloadIndex?: boolean;
+		},
 	): Promise<void> {
 		this.mode = this.deps.preferences.mode;
 		if (options?.waitForDownloadIndex !== false) {
@@ -98,7 +100,10 @@ export class Connectivity {
 				this.deps.onOnline();
 			} catch {
 				// SessionManager.login already surfaced the auth error; stay on the connect screen
-				this.deps.applyState({ connectionMode: ConnectionModes.online, isAuthRequired: true });
+				this.deps.applyState({
+					connectionMode: ConnectionModes.online,
+					isAuthRequired: true,
+				});
 			}
 		})();
 	}

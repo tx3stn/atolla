@@ -5,7 +5,11 @@ import type { TrackSource } from './TrackSource';
 interface PagedPlaybackStore {
 	addToQueue(tracks: Array<Track>, playlistIds?: Array<string | null>): void;
 	playTracks(tracks: Array<Track>, startIndex: number, playlistIds?: Array<string | null>): void;
-	setQueueFiller(filler: { dispose(): void } | null): void;
+	setQueueFiller(
+		filler: {
+			dispose(): void;
+		} | null,
+	): void;
 	subscribe(listener: () => void): () => void;
 	trackIndex: number;
 	tracks: Array<Track>;

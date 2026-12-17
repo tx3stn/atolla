@@ -15,7 +15,12 @@ describe('atolla', () => {
 		const result = cli.help();
 
 		expect(result.code).toBe(0);
-		for (const command of ['config', 'init', 'pair', 'run']) {
+		for (const command of [
+			'config',
+			'init',
+			'pair',
+			'run',
+		]) {
 			expect(result.stdout).toContain(command);
 		}
 	});

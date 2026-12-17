@@ -5,7 +5,9 @@ import type { IWorkerServiceClient } from 'worker/src/IWorkerService';
 import * as WorkerService from 'worker/src/WorkerService';
 
 type MockWorker = IWorkerServiceClient<IWaveformNativeWorker> & {
-	api: { generateWaveform: jasmine.Spy };
+	api: {
+		generateWaveform: jasmine.Spy;
+	};
 	dispose: jasmine.Spy;
 };
 
@@ -45,7 +47,11 @@ function deferred<T>() {
 		resolve = res;
 		reject = rej;
 	});
-	return { promise, reject, resolve };
+	return {
+		promise,
+		reject,
+		resolve,
+	};
 }
 
 async function tick() {
@@ -75,7 +81,11 @@ describe('WaveformGenerationQueue', () => {
 	function makeQueue(service = createMockService()) {
 		const onIdle = jasmine.createSpy('onIdle');
 		const queue = new WaveformGenerationQueue(service as never, onIdle);
-		return { onIdle, queue, service };
+		return {
+			onIdle,
+			queue,
+			service,
+		};
 	}
 
 	describe('enqueue', () => {
@@ -262,7 +272,11 @@ describe('WaveformGenerationQueue', () => {
 		});
 
 		it('does not call onIdle between jobs while work is still queued', async () => {
-			const deferreds = [deferred<boolean>(), deferred<boolean>(), deferred<boolean>()];
+			const deferreds = [
+				deferred<boolean>(),
+				deferred<boolean>(),
+				deferred<boolean>(),
+			];
 			const { onIdle, queue } = makeQueue();
 			generateFor = (index) => () => deferreds[index].promise;
 			queue.enqueue('t1', '/a/t1.flac');
@@ -315,7 +329,13 @@ describe('WaveformGenerationQueue', () => {
 			queue.enqueue('t5', '/a/t5.flac');
 
 			// reverse t4/t5 priority
-			queue.reorderToMatch(['t1', 't2', 't3', 't5', 't4']);
+			queue.reorderToMatch([
+				't1',
+				't2',
+				't3',
+				't5',
+				't4',
+			]);
 
 			d.resolve(true);
 			await tick();
@@ -329,7 +349,11 @@ describe('WaveformGenerationQueue', () => {
 		});
 
 		it('abandons in-flight jobs that rank below the new queue front', async () => {
-			const deferreds = [deferred<boolean>(), deferred<boolean>(), deferred<boolean>()];
+			const deferreds = [
+				deferred<boolean>(),
+				deferred<boolean>(),
+				deferred<boolean>(),
+			];
 			const callOrder: Array<string> = [];
 			const { queue } = makeQueue();
 			generateFor = (index) => (trackId) => {
@@ -345,7 +369,12 @@ describe('WaveformGenerationQueue', () => {
 			await tick();
 
 			// make t4 the highest priority, so t1/t2/t3 become lower priority and are abandoned
-			queue.reorderToMatch(['t4', 't1', 't2', 't3']);
+			queue.reorderToMatch([
+				't4',
+				't1',
+				't2',
+				't3',
+			]);
 
 			// resolve the workers that had abandoned jobs
 			deferreds[0].resolve(true);

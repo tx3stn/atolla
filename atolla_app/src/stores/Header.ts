@@ -1,7 +1,10 @@
 import type { FooterTab, HeaderTab } from '../models/App';
 
 export type HeaderDescriptor =
-	| { kind: 'title'; title: string }
+	| {
+			kind: 'title';
+			title: string;
+	  }
 	| {
 			kind: 'library';
 			activeTab: HeaderTab;
@@ -14,7 +17,10 @@ type HeaderListener = () => void;
 
 export class HeaderStore {
 	private readonly descriptors = new Map<FooterTab, HeaderDescriptor>();
-	private readonly detailSections: Array<{ id: number; tab: HeaderTab }> = [];
+	private readonly detailSections: Array<{
+		id: number;
+		tab: HeaderTab;
+	}> = [];
 	private readonly listeners = new Set<HeaderListener>();
 	private headerVisible = true;
 	private nextDetailId = 1;
@@ -43,7 +49,10 @@ export class HeaderStore {
 
 	pushDetailSection(tab: HeaderTab): number {
 		const id = this.nextDetailId++;
-		this.detailSections.push({ id, tab });
+		this.detailSections.push({
+			id,
+			tab,
+		});
 		this.notify();
 		return id;
 	}
@@ -69,7 +78,9 @@ export class HeaderStore {
 	}
 
 	private notify(): void {
-		for (const listener of [...this.listeners]) {
+		for (const listener of [
+			...this.listeners,
+		]) {
 			listener();
 		}
 	}

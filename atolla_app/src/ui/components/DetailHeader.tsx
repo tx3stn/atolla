@@ -97,7 +97,9 @@ export class DetailHeader extends StatefulComponent<DetailHeaderViewModel, Detai
 	}
 
 	private handleRemoveDownloadTap = (): void => {
-		this.setState({ removeDownloadPhase: 'confirming' });
+		this.setState({
+			removeDownloadPhase: 'confirming',
+		});
 
 		this.viewModel.modalSlot?.slotted(() => {
 			<Modal
@@ -115,7 +117,9 @@ export class DetailHeader extends StatefulComponent<DetailHeaderViewModel, Detai
 
 	private handleRemoveDownloadCancel = (): void => {
 		this.viewModel.modalSlot?.slotted(this.emptySlot);
-		this.setState({ removeDownloadPhase: 'idle' });
+		this.setState({
+			removeDownloadPhase: 'idle',
+		});
 	};
 
 	private handleRemoveDownloadConfirm = (): void => {
@@ -126,9 +130,13 @@ export class DetailHeader extends StatefulComponent<DetailHeaderViewModel, Detai
 			clearTimeout(this.removeDownloadTimer);
 		}
 
-		this.setState({ removeDownloadPhase: 'confirmed' });
+		this.setState({
+			removeDownloadPhase: 'confirmed',
+		});
 		this.removeDownloadTimer = setTimeout(() => {
-			this.setState({ removeDownloadPhase: 'idle' });
+			this.setState({
+				removeDownloadPhase: 'idle',
+			});
 		}, 2000);
 	};
 
@@ -175,7 +183,9 @@ export class DetailHeader extends StatefulComponent<DetailHeaderViewModel, Detai
 			this.state.removeDownloadPhase !== 'idle'
 		) {
 			this.viewModel.modalSlot?.slotted(this.emptySlot);
-			this.setState({ removeDownloadPhase: 'idle' });
+			this.setState({
+				removeDownloadPhase: 'idle',
+			});
 		}
 
 		if (
@@ -183,12 +193,16 @@ export class DetailHeader extends StatefulComponent<DetailHeaderViewModel, Detai
 			prevViewModel.downloadState === 'downloading' &&
 			this.viewModel.downloadState === 'downloaded'
 		) {
-			this.setState({ tickPhase: 'drawing' });
+			this.setState({
+				tickPhase: 'drawing',
+			});
 		} else if (
 			this.state.tickPhase === 'drawing' &&
 			this.viewModel.downloadState !== 'downloaded'
 		) {
-			this.setState({ tickPhase: 'idle' });
+			this.setState({
+				tickPhase: 'idle',
+			});
 		}
 	}
 
@@ -213,21 +227,32 @@ export class DetailHeader extends StatefulComponent<DetailHeaderViewModel, Detai
 		}
 
 		const animated = animationsEnabled;
-		this.setState({ addToQueuePhase: 'confirming', checkmarkAnimated: animated });
+		this.setState({
+			addToQueuePhase: 'confirming',
+			checkmarkAnimated: animated,
+		});
 
 		if (animated) {
 			this.checkmarkAnimTimer = setTimeout(() => {
 				if (this.state.addToQueuePhase !== 'confirming') return;
-				this.animatePromise({ curve: AnimationCurve.EaseOut, duration: 0.2 }, () => {
-					if (this.state.addToQueuePhase === 'confirming') {
-						this.checkmarkRef.setAttribute('opacity', 1);
-					}
-				});
+				this.animatePromise(
+					{
+						curve: AnimationCurve.EaseOut,
+						duration: 0.2,
+					},
+					() => {
+						if (this.state.addToQueuePhase === 'confirming') {
+							this.checkmarkRef.setAttribute('opacity', 1);
+						}
+					},
+				);
 			}, 0);
 		}
 
 		this.confirmationTimer = setTimeout(() => {
-			this.setState({ addToQueuePhase: 'idle' });
+			this.setState({
+				addToQueuePhase: 'idle',
+			});
 		}, 2000);
 	};
 
@@ -271,7 +296,9 @@ export class DetailHeader extends StatefulComponent<DetailHeaderViewModel, Detai
 	};
 
 	private handleTickComplete = (): void => {
-		this.setState({ tickPhase: 'idle' });
+		this.setState({
+			tickPhase: 'idle',
+		});
 	};
 
 	private isVerticalDrag = (event: DragEvent): boolean => {

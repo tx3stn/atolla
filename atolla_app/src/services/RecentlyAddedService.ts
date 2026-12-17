@@ -81,12 +81,28 @@ function normalizeAlbum(album: Album): Album {
 	return {
 		artistId: album.artistId,
 		artistName: album.artistName,
-		...(album.bio ? { bio: album.bio } : {}),
-		...(genres ? { genres } : {}),
+		...(album.bio
+			? {
+					bio: album.bio,
+				}
+			: {}),
+		...(genres
+			? {
+					genres,
+				}
+			: {}),
 		id: album.id,
-		...(album.imageUrl ? { imageUrl: album.imageUrl } : {}),
+		...(album.imageUrl
+			? {
+					imageUrl: album.imageUrl,
+				}
+			: {}),
 		name: album.name,
-		...(album.releaseDate ? { releaseDate: album.releaseDate } : {}),
+		...(album.releaseDate
+			? {
+					releaseDate: album.releaseDate,
+				}
+			: {}),
 	};
 }
 
@@ -97,8 +113,18 @@ function parseRecentlyAddedCache(raw: string): Array<Album> | null {
 			? parsed
 			: parsed &&
 					typeof parsed === 'object' &&
-					Array.isArray((parsed as { albums?: unknown }).albums)
-				? (parsed as { albums: Array<unknown> }).albums
+					Array.isArray(
+						(
+							parsed as {
+								albums?: unknown;
+							}
+						).albums,
+					)
+				? (
+						parsed as {
+							albums: Array<unknown>;
+						}
+					).albums
 				: null;
 		if (!albums) {
 			return null;

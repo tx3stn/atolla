@@ -3,7 +3,10 @@ export interface SilenceFormat {
 	rate: number;
 }
 
-const LOW_RATE: SilenceFormat = { bits: 16, rate: 8000 };
+const LOW_RATE: SilenceFormat = {
+	bits: 16,
+	rate: 8000,
+};
 
 export function silence(seconds: number, format: SilenceFormat = LOW_RATE): Buffer {
 	const blockAlign = format.bits / 8;

@@ -10,7 +10,11 @@ const PORT = 45991;
 const AUDIO_PORT = 45990;
 const CLOCK_PORT = 45989;
 
-const OTHER_PORTS = { audioPort: 45980, clockPort: 45961, port: 45981 };
+const OTHER_PORTS = {
+	audioPort: 45980,
+	clockPort: 45961,
+	port: 45981,
+};
 
 describe('atolla run', () => {
 	let cli: Cli;
@@ -21,7 +25,9 @@ describe('atolla run', () => {
 		dir = mkdtempSync(join(tmpdir(), 'atolla-cli-'));
 		const configPath = join(dir, 'etc', 'player.json');
 
-		mkdirSync(dirname(configPath), { recursive: true });
+		mkdirSync(dirname(configPath), {
+			recursive: true,
+		});
 		writeFileSync(
 			configPath,
 			playerConfig({
@@ -37,13 +43,18 @@ describe('atolla run', () => {
 			}),
 		);
 
-		cli = new Cli({ config: configPath });
+		cli = new Cli({
+			config: configPath,
+		});
 	});
 
 	afterEach(async () => {
 		await daemon?.stop();
 		daemon = undefined;
-		rmSync(dir, { force: true, recursive: true });
+		rmSync(dir, {
+			force: true,
+			recursive: true,
+		});
 	});
 
 	it('serves the control port it was configured with', async () => {
@@ -82,7 +93,9 @@ describe('atolla run', () => {
 		expect(response.status).toBe(200);
 		expect(response.headers.get('content-type')).toBe('application/json');
 		expect(await response.json()).toEqual({
-			apiVersions: [1],
+			apiVersions: [
+				1,
+			],
 			audioPort: AUDIO_PORT,
 			id: expect.stringMatching(/^[0-9a-f]{16}$/),
 			name: 'Kitchen',
@@ -97,11 +110,28 @@ describe('atolla run', () => {
 		daemon = await cli.run();
 
 		const hostile: Array<RequestInit> = [
-			{ method: 'POST' },
-			{ method: 'PUT' },
-			{ method: 'DELETE' },
-			{ headers: { Expect: '100-continue' }, method: 'POST' },
-			{ body: 'x', headers: { 'Transfer-Encoding': 'chunked' }, method: 'POST' },
+			{
+				method: 'POST',
+			},
+			{
+				method: 'PUT',
+			},
+			{
+				method: 'DELETE',
+			},
+			{
+				headers: {
+					Expect: '100-continue',
+				},
+				method: 'POST',
+			},
+			{
+				body: 'x',
+				headers: {
+					'Transfer-Encoding': 'chunked',
+				},
+				method: 'POST',
+			},
 		];
 
 		for (const init of hostile) {
@@ -118,7 +148,9 @@ describe('atolla run', () => {
 	it('answers a request that has to cross into JavaScript', async () => {
 		daemon = await cli.run();
 
-		const response = await fetch(`http://127.0.0.1:${PORT}/pair`, { method: 'POST' });
+		const response = await fetch(`http://127.0.0.1:${PORT}/pair`, {
+			method: 'POST',
+		});
 
 		expect(response.status).not.toBe(503);
 		expect(response.status).not.toBe(504);
@@ -136,7 +168,10 @@ describe('atolla run', () => {
 	it('refuses to run on a control port another daemon is using', async () => {
 		daemon = await cli.run();
 
-		const second = secondCli(dir, { ...OTHER_PORTS, port: PORT });
+		const second = secondCli(dir, {
+			...OTHER_PORTS,
+			port: PORT,
+		});
 
 		await expect(second.run()).rejects.toThrow(`atolla run: port ${PORT} is already in use`);
 	});
@@ -144,7 +179,10 @@ describe('atolla run', () => {
 	it('refuses to run on an audio port another daemon is using', async () => {
 		daemon = await cli.run();
 
-		const second = secondCli(dir, { ...OTHER_PORTS, audioPort: AUDIO_PORT });
+		const second = secondCli(dir, {
+			...OTHER_PORTS,
+			audioPort: AUDIO_PORT,
+		});
 
 		await expect(second.run()).rejects.toThrow(
 			`atolla run: audioPort ${AUDIO_PORT} is already in use`,
@@ -154,7 +192,10 @@ describe('atolla run', () => {
 	it('refuses to run on a clock port another daemon is using', async () => {
 		daemon = await cli.run();
 
-		const second = secondCli(dir, { ...OTHER_PORTS, clockPort: CLOCK_PORT });
+		const second = secondCli(dir, {
+			...OTHER_PORTS,
+			clockPort: CLOCK_PORT,
+		});
 
 		await expect(second.run()).rejects.toThrow(
 			`atolla run: clockPort ${CLOCK_PORT} is already in use`,
@@ -164,11 +205,17 @@ describe('atolla run', () => {
 
 function secondCli(
 	dir: string,
-	ports: { audioPort: number; clockPort: number; port: number },
+	ports: {
+		audioPort: number;
+		clockPort: number;
+		port: number;
+	},
 ): Cli {
 	const configPath = join(dir, 'second', 'player.json');
 
-	mkdirSync(dirname(configPath), { recursive: true });
+	mkdirSync(dirname(configPath), {
+		recursive: true,
+	});
 	writeFileSync(
 		configPath,
 		playerConfig({
@@ -182,20 +229,39 @@ function secondCli(
 		}),
 	);
 
-	return new Cli({ config: configPath });
+	return new Cli({
+		config: configPath,
+	});
 }
 
 function listening(pid: number): Array<string> {
 	return [
-		...sockets(pid, 'tcp', ['-iTCP', '-sTCP:LISTEN']),
-		...sockets(pid, 'udp', ['-iUDP']),
+		...sockets(pid, 'tcp', [
+			'-iTCP',
+			'-sTCP:LISTEN',
+		]),
+		...sockets(pid, 'udp', [
+			'-iUDP',
+		]),
 	].sort();
 }
 
 function sockets(pid: number, protocol: string, selection: Array<string>): Array<string> {
-	const result = spawnSync('lsof', ['-nP', '-a', '-p', String(pid), ...selection, '-F', 'n'], {
-		encoding: 'utf8',
-	});
+	const result = spawnSync(
+		'lsof',
+		[
+			'-nP',
+			'-a',
+			'-p',
+			String(pid),
+			...selection,
+			'-F',
+			'n',
+		],
+		{
+			encoding: 'utf8',
+		},
+	);
 	if (result.error !== undefined) {
 		throw result.error;
 	}

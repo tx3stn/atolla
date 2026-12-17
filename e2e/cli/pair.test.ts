@@ -11,7 +11,9 @@ describe('atolla pair', () => {
 	let cli: Cli;
 
 	function writeConfig(extra: Record<string, unknown> = {}): void {
-		mkdirSync(dirname(configPath), { recursive: true });
+		mkdirSync(dirname(configPath), {
+			recursive: true,
+		});
 		writeFileSync(
 			configPath,
 			playerConfig({
@@ -36,12 +38,17 @@ describe('atolla pair', () => {
 		dir = mkdtempSync(join(tmpdir(), 'atolla-cli-'));
 		dataDir = join(dir, 'data');
 		configPath = join(dir, 'etc', 'player.json');
-		cli = new Cli({ config: configPath });
+		cli = new Cli({
+			config: configPath,
+		});
 		writeConfig();
 	});
 
 	afterEach(() => {
-		rmSync(dir, { force: true, recursive: true });
+		rmSync(dir, {
+			force: true,
+			recursive: true,
+		});
 	});
 
 	it('mints a code into a data directory that does not exist yet', () => {
@@ -67,7 +74,10 @@ describe('atolla pair', () => {
 	});
 
 	it('prints the configured bind address when it names one interface', () => {
-		writeConfig({ bindAddress: '127.0.0.1', port: 45993 });
+		writeConfig({
+			bindAddress: '127.0.0.1',
+			port: 45993,
+		});
 
 		expect(urlFrom(cli.pair().stdout)).toBe('http://127.0.0.1:45993');
 	});

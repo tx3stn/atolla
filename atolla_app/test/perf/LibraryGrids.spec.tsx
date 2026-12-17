@@ -15,14 +15,19 @@ async function flushAsyncWork() {
 }
 
 function makePreferences(): Preferences {
-	return new Preferences({ fetchString: async () => '', storeString: async () => {} });
+	return new Preferences({
+		fetchString: async () => '',
+		storeString: async () => {},
+	});
 }
 
 function makeViewModel(transport: Record<string, unknown>) {
 	return {
 		active: true,
 		isOfflineMode: false,
-		navigationController: { push: () => {} },
+		navigationController: {
+			push: () => {},
+		},
 		playbackStore: new PlaybackStore(),
 		preferences: makePreferences(),
 		preload: false,
@@ -37,19 +42,36 @@ function makeViewModel(transport: Record<string, unknown>) {
 describe('library grid render identity', () => {
 	valdiIt('AlbumsView bypasses the grid on a preference bump', async () => {
 		const albums = [
-			{ artistId: 'artist-1', artistName: 'Converge', id: 'album-1', name: 'Jane Doe' },
-			{ artistId: 'artist-2', artistName: 'Botch', id: 'album-2', name: 'We Are the Romans' },
+			{
+				artistId: 'artist-1',
+				artistName: 'Converge',
+				id: 'album-1',
+				name: 'Jane Doe',
+			},
+			{
+				artistId: 'artist-2',
+				artistName: 'Botch',
+				id: 'album-2',
+				name: 'We Are the Romans',
+			},
 		];
 		const component = InstrumentedComponentJSX.create(
 			AlbumsView,
-			makeViewModel({ getAlbums: async () => ({ hasMore: false, items: albums }) }),
+			makeViewModel({
+				getAlbums: async () => ({
+					hasMore: false,
+					items: albums,
+				}),
+			}),
 			undefined,
 		).getComponent();
 		await flushAsyncWork();
 		expect(component.state.albums.length).toBe(2);
 
 		const stats = attachRenderStats(component);
-		component.setState({ revision: component.state.revision + 1 });
+		component.setState({
+			revision: component.state.revision + 1,
+		});
 		await flushAsyncWork();
 
 		expect(stats.visits('CardGrid')).toBe(1);
@@ -58,19 +80,32 @@ describe('library grid render identity', () => {
 
 	valdiIt('ArtistsView bypasses the grid on a preference bump', async () => {
 		const artists = [
-			{ id: 'artist-1', name: 'Converge' },
-			{ id: 'artist-2', name: 'Botch' },
+			{
+				id: 'artist-1',
+				name: 'Converge',
+			},
+			{
+				id: 'artist-2',
+				name: 'Botch',
+			},
 		];
 		const component = InstrumentedComponentJSX.create(
 			ArtistsView,
-			makeViewModel({ getArtists: async () => ({ hasMore: false, items: artists }) }),
+			makeViewModel({
+				getArtists: async () => ({
+					hasMore: false,
+					items: artists,
+				}),
+			}),
 			undefined,
 		).getComponent();
 		await flushAsyncWork();
 		expect(component.state.artists.length).toBe(2);
 
 		const stats = attachRenderStats(component);
-		component.setState({ revision: component.state.revision + 1 });
+		component.setState({
+			revision: component.state.revision + 1,
+		});
 		await flushAsyncWork();
 
 		expect(stats.visits('CardGrid')).toBe(1);
@@ -79,19 +114,32 @@ describe('library grid render identity', () => {
 
 	valdiIt('GenresView bypasses the grid on a preference bump', async () => {
 		const genres = [
-			{ id: 'genre-1', name: 'Hardcore' },
-			{ id: 'genre-2', name: 'Mathcore' },
+			{
+				id: 'genre-1',
+				name: 'Hardcore',
+			},
+			{
+				id: 'genre-2',
+				name: 'Mathcore',
+			},
 		];
 		const component = InstrumentedComponentJSX.create(
 			GenresView,
-			makeViewModel({ getGenres: async () => ({ hasMore: false, items: genres }) }),
+			makeViewModel({
+				getGenres: async () => ({
+					hasMore: false,
+					items: genres,
+				}),
+			}),
 			undefined,
 		).getComponent();
 		await flushAsyncWork();
 		expect(component.state.genres.length).toBe(2);
 
 		const stats = attachRenderStats(component);
-		component.setState({ revision: component.state.revision + 1 });
+		component.setState({
+			revision: component.state.revision + 1,
+		});
 		await flushAsyncWork();
 
 		expect(stats.visits('CardGrid')).toBe(1);
@@ -100,19 +148,32 @@ describe('library grid render identity', () => {
 
 	valdiIt('PlaylistsView bypasses the grid on a preference bump', async () => {
 		const playlists = [
-			{ id: 'playlist-1', name: 'Heavy' },
-			{ id: 'playlist-2', name: 'Light' },
+			{
+				id: 'playlist-1',
+				name: 'Heavy',
+			},
+			{
+				id: 'playlist-2',
+				name: 'Light',
+			},
 		];
 		const component = InstrumentedComponentJSX.create(
 			PlaylistsView,
-			makeViewModel({ getPlaylists: async () => ({ hasMore: false, items: playlists }) }),
+			makeViewModel({
+				getPlaylists: async () => ({
+					hasMore: false,
+					items: playlists,
+				}),
+			}),
 			undefined,
 		).getComponent();
 		await flushAsyncWork();
 		expect(component.state.playlists.length).toBe(2);
 
 		const stats = attachRenderStats(component);
-		component.setState({ revision: component.state.revision + 1 });
+		component.setState({
+			revision: component.state.revision + 1,
+		});
 		await flushAsyncWork();
 
 		expect(stats.visits('CardGrid')).toBe(1);

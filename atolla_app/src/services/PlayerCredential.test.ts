@@ -45,7 +45,10 @@ function minter(token: Partial<DeviceToken> = {}) {
 		},
 	};
 
-	return { identities, port };
+	return {
+		identities,
+		port,
+	};
 }
 
 describe('mintPlayerCredential', () => {

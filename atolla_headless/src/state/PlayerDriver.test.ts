@@ -2,7 +2,10 @@ import { describe, expect, it } from 'bun:test';
 import { makePlayerDriver } from './PlayerDriver';
 import { makeStateVersion } from './Version';
 
-const PHONE = { controllerId: 'phone-1', controllerName: 'pixel 8' };
+const PHONE = {
+	controllerId: 'phone-1',
+	controllerName: 'pixel 8',
+};
 
 describe('makePlayerDriver', () => {
 	it('starts with nobody driving', () => {

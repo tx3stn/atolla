@@ -12,15 +12,24 @@ export interface NativeAudioCompletedEvent {
 // background transitions. bare "completed" (older builds) is a single-step advance
 export function parseNativeAudioCompletedEvent(rawEvent: string): NativeAudioCompletedEvent {
 	if (rawEvent === 'completed') {
-		return { finishedTrackId: null, isCompleted: true };
+		return {
+			finishedTrackId: null,
+			isCompleted: true,
+		};
 	}
 
 	if (rawEvent.startsWith('completed:')) {
 		const finishedTrackId = rawEvent.slice('completed:'.length).trim();
-		return { finishedTrackId: finishedTrackId || null, isCompleted: true };
+		return {
+			finishedTrackId: finishedTrackId || null,
+			isCompleted: true,
+		};
 	}
 
-	return { finishedTrackId: null, isCompleted: false };
+	return {
+		finishedTrackId: null,
+		isCompleted: false,
+	};
 }
 
 // native emits "jumped:<trackId>" when it moves outside the normal forward advance
@@ -51,7 +60,11 @@ export function parseNativeAudioErrorEvent(rawEvent: string): NativeAudioPlaybac
 	const kindEnd = body.indexOf(':');
 	const trackIdEnd = kindEnd < 0 ? -1 : body.indexOf(':', kindEnd + 1);
 	if (trackIdEnd < 0) {
-		return { kind: 'unknown', message: body.trim(), trackId: null };
+		return {
+			kind: 'unknown',
+			message: body.trim(),
+			trackId: null,
+		};
 	}
 
 	const kind = body.slice(0, kindEnd).trim() as NativeAudioPlaybackErrorKind;
@@ -126,7 +139,11 @@ export function applyNativeAudioPlaybackEventAction(
 }
 
 function parseScrobbleLine(line: string): PendingScrobble | null {
-	let parsed: { details?: PlayDetails; playedAtMs?: unknown; playedMs?: unknown };
+	let parsed: {
+		details?: PlayDetails;
+		playedAtMs?: unknown;
+		playedMs?: unknown;
+	};
 	try {
 		parsed = JSON.parse(line);
 	} catch {
@@ -161,5 +178,10 @@ function parseTabScrobbleLine(line: string): PendingScrobble | null {
 	}
 
 	const playedMs = Number(played);
-	return { line, playedAtMs, playedMs: Number.isFinite(playedMs) ? playedMs : 0, trackId };
+	return {
+		line,
+		playedAtMs,
+		playedMs: Number.isFinite(playedMs) ? playedMs : 0,
+		trackId,
+	};
 }

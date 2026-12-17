@@ -74,8 +74,13 @@ import type { Updater } from './Update';
 // Importing valdi_standalone/src/ValdiStandalone pulls the whole renderer into the program, and
 // valdi_core/src/utils/Buffer.ts does not typecheck under TypeScript 7, so declare the two members
 // of the global this CLI actually uses.
-declare const valdiStandalone: { arguments: Array<string>; exit(code: number): void };
-declare const process: { env: Record<string, string | undefined> };
+declare const valdiStandalone: {
+	arguments: Array<string>;
+	exit(code: number): void;
+};
+declare const process: {
+	env: Record<string, string | undefined>;
+};
 
 const audioDevices: AudioDevices = () =>
 	atollaAudioDevices()

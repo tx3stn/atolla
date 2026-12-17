@@ -30,7 +30,9 @@ export class IntegrationsSection extends StatefulComponent<
 	IntegrationsSectionViewModel,
 	IntegrationsSectionState
 > {
-	state: IntegrationsSectionState = { revision: 0 };
+	state: IntegrationsSectionState = {
+		revision: 0,
+	};
 
 	onCreate(): void {
 		this.registerDisposable(this.viewModel.atollaStats.subscribe(this.bump));
@@ -71,7 +73,9 @@ export class IntegrationsSection extends StatefulComponent<
 	}
 
 	private bump = (): void => {
-		this.setState({ revision: this.state.revision + 1 });
+		this.setState({
+			revision: this.state.revision + 1,
+		});
 	};
 
 	private handleAtollaStatsConnect = (url: string, token: string): Promise<void> => {

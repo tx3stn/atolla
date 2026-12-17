@@ -14,7 +14,11 @@ export async function mintPlayerCredential(
 	const deviceId = `atolla-${player.id}-${session.userId}`;
 
 	const minted = await minter.mintDeviceToken(
-		{ client: CLIENT_HEADLESS, deviceId, deviceName: player.name },
+		{
+			client: CLIENT_HEADLESS,
+			deviceId,
+			deviceName: player.name,
+		},
 		session,
 	);
 

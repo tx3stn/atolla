@@ -32,7 +32,10 @@ describe('SelectSourceModal', () => {
 		const icons = elementTypeFind(elements(component), IRenderedElementViewClass.Image).map(
 			(image) => image.getAttribute('src'),
 		);
-		expect(icons).toEqual([res.players, res.players]);
+		expect(icons).toEqual([
+			res.players,
+			res.players,
+		]);
 	});
 
 	valdiIt("tints each player's icon with the accent", async (driver) => {
@@ -41,7 +44,10 @@ describe('SelectSourceModal', () => {
 		const tints = elementTypeFind(elements(component), IRenderedElementViewClass.Image).map(
 			(image) => image.getAttribute('tint'),
 		);
-		expect(tints).toEqual([theme.colors.active, theme.colors.active]);
+		expect(tints).toEqual([
+			theme.colors.active,
+			theme.colors.active,
+		]);
 	});
 
 	valdiIt('marks the player that leads now', async (driver) => {
@@ -63,12 +69,19 @@ describe('SelectSourceModal', () => {
 
 		option(component, 'study')?.getAttribute('onTap')?.(touchEvent);
 
-		expect(picked).toEqual(['study']);
+		expect(picked).toEqual([
+			'study',
+		]);
 	});
 
 	valdiIt('will not pick a player that cannot be reached', async (driver) => {
 		const component = render(driver, {
-			players: [makePlayer('kitchen'), makePlayer('study', { reachable: false })],
+			players: [
+				makePlayer('kitchen'),
+				makePlayer('study', {
+					reachable: false,
+				}),
+			],
 		});
 
 		expect(option(component, 'study')?.getAttribute('onTap')).toBe(undefined);
@@ -76,7 +89,12 @@ describe('SelectSourceModal', () => {
 
 	valdiIt('will not pick a player that is not paired', async (driver) => {
 		const component = render(driver, {
-			players: [makePlayer('kitchen'), makePlayer('study', { paired: false })],
+			players: [
+				makePlayer('kitchen'),
+				makePlayer('study', {
+					paired: false,
+				}),
+			],
 		});
 
 		expect(option(component, 'study')?.getAttribute('onTap')).toBe(undefined);
@@ -148,7 +166,10 @@ function render(driver: IComponentTestDriver, overrides: Overrides) {
 		{
 			onCancel: overrides.onCancel ?? (() => {}),
 			onPick: overrides.onPick ?? (() => {}),
-			players: overrides.players ?? [makePlayer('kitchen'), makePlayer('study')],
+			players: overrides.players ?? [
+				makePlayer('kitchen'),
+				makePlayer('study'),
+			],
 			sourceId: 'kitchen',
 		},
 		undefined,

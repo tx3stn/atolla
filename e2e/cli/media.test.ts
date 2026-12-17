@@ -32,7 +32,9 @@ describe('media cache', () => {
 		dataDir = join(dir, 'data');
 		const configPath = join(dir, 'etc', 'player.json');
 
-		mkdirSync(dirname(configPath), { recursive: true });
+		mkdirSync(dirname(configPath), {
+			recursive: true,
+		});
 		writeFileSync(
 			configPath,
 			playerConfig({
@@ -48,7 +50,9 @@ describe('media cache', () => {
 			}),
 		);
 
-		const cli = new Cli({ config: configPath });
+		const cli = new Cli({
+			config: configPath,
+		});
 		const code = pairingCode(cli.pair().stdout);
 		daemon = await cli.run();
 
@@ -63,12 +67,25 @@ describe('media cache', () => {
 
 	afterEach(async () => {
 		await daemon.stop();
-		rmSync(dir, { force: true, recursive: true });
+		rmSync(dir, {
+			force: true,
+			recursive: true,
+		});
 	});
 
 	it('keeps the file in the media directory under its track id', async () => {
-		const bytes = new Uint8Array([1, 2, 3, 4, 5]);
-		await putCacheWindow(BASE_URL, token, { trackIds: ['track-1'] });
+		const bytes = new Uint8Array([
+			1,
+			2,
+			3,
+			4,
+			5,
+		]);
+		await putCacheWindow(BASE_URL, token, {
+			trackIds: [
+				'track-1',
+			],
+		});
 
 		const answer = await putMedia(BASE_URL, token, 'track-1', bytes);
 
@@ -77,7 +94,11 @@ describe('media cache', () => {
 	});
 
 	it('refuses a file larger than the media cache set in the config file', async () => {
-		await putCacheWindow(BASE_URL, token, { trackIds: ['track-1'] });
+		await putCacheWindow(BASE_URL, token, {
+			trackIds: [
+				'track-1',
+			],
+		});
 
 		const answer = await putMedia(BASE_URL, token, 'track-1', new Uint8Array(CACHE_BYTES + 1));
 
@@ -85,14 +106,42 @@ describe('media cache', () => {
 	});
 
 	it('deletes the tracks a new window drops and answers which of its tracks it holds', async () => {
-		await putCacheWindow(BASE_URL, token, { trackIds: ['track-1', 'track-2'] });
-		await putMedia(BASE_URL, token, 'track-1', new Uint8Array([1]));
-		await putMedia(BASE_URL, token, 'track-2', new Uint8Array([2]));
+		await putCacheWindow(BASE_URL, token, {
+			trackIds: [
+				'track-1',
+				'track-2',
+			],
+		});
+		await putMedia(
+			BASE_URL,
+			token,
+			'track-1',
+			new Uint8Array([
+				1,
+			]),
+		);
+		await putMedia(
+			BASE_URL,
+			token,
+			'track-2',
+			new Uint8Array([
+				2,
+			]),
+		);
 
-		const answer = await putCacheWindow(BASE_URL, token, { trackIds: ['track-2', 'track-3'] });
+		const answer = await putCacheWindow(BASE_URL, token, {
+			trackIds: [
+				'track-2',
+				'track-3',
+			],
+		});
 
 		expect(answer.status).toBe(200);
-		expect((await answer.json()) as CacheWindowHeld).toEqual({ held: ['track-2'] });
+		expect((await answer.json()) as CacheWindowHeld).toEqual({
+			held: [
+				'track-2',
+			],
+		});
 		expect(existsSync(join(dataDir, 'media', 'track-1'))).toBe(false);
 	});
 });

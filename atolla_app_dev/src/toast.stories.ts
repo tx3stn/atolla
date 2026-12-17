@@ -14,13 +14,19 @@ export const toastStories: Array<ToastStory> = [
 		accessibilityId: 'dev-story-success',
 		label: 'success',
 		run: (services) =>
-			services.toastService.show({ message: 'added to queue', variant: ToastTypes.success }),
+			services.toastService.show({
+				message: 'added to queue',
+				variant: ToastTypes.success,
+			}),
 	},
 	{
 		accessibilityId: 'dev-story-error',
 		label: 'error',
 		run: (services) =>
-			services.toastService.show({ message: "couldn't add to queue", variant: ToastTypes.error }),
+			services.toastService.show({
+				message: "couldn't add to queue",
+				variant: ToastTypes.error,
+			}),
 	},
 	{
 		accessibilityId: 'dev-story-progress',
@@ -35,7 +41,10 @@ export const toastStories: Array<ToastStory> = [
 		accessibilityId: 'dev-story-info',
 		label: 'info',
 		run: (services) =>
-			services.toastService.show({ message: 'nothing to sync', variant: ToastTypes.info }),
+			services.toastService.show({
+				message: 'nothing to sync',
+				variant: ToastTypes.info,
+			}),
 	},
 	{
 		accessibilityId: 'dev-story-long',

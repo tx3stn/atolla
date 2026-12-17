@@ -16,29 +16,53 @@ interface Call {
 	url: string;
 }
 
-function answeringClient(response: unknown = { headers: {}, statusCode: 204 }) {
+function answeringClient(
+	response: unknown = {
+		headers: {},
+		statusCode: 204,
+	},
+) {
 	const calls: Array<Call> = [];
 	const client = {
 		get: (url: string, headers?: Record<string, string>) => {
-			calls.push({ headers, method: 'get', url });
+			calls.push({
+				headers,
+				method: 'get',
+				url,
+			});
 			return Promise.resolve(response);
 		},
 		post: (url: string, body?: Uint8Array, headers?: Record<string, string>) => {
-			calls.push({ body, headers, method: 'post', url });
+			calls.push({
+				body,
+				headers,
+				method: 'post',
+				url,
+			});
 			return Promise.resolve(response);
 		},
 		put: (url: string, body?: Uint8Array, headers?: Record<string, string>) => {
-			calls.push({ body, headers, method: 'put', url });
+			calls.push({
+				body,
+				headers,
+				method: 'put',
+				url,
+			});
 			return Promise.resolve(response);
 		},
 	};
 
-	return { calls, client: client as unknown as IHTTPClient };
+	return {
+		calls,
+		client: client as unknown as IHTTPClient,
+	};
 }
 
 // a client whose requests never answer, so only the deadline can settle them
 function silentClient() {
-	const cancels = { count: 0 };
+	const cancels = {
+		count: 0,
+	};
 	let rejectRequest: (error: unknown) => void = () => {};
 	const request = new Promise<never>((_resolve, reject) => {
 		rejectRequest = reject;
@@ -48,13 +72,25 @@ function silentClient() {
 		cancels.count += 1;
 		rejectRequest(new Error('Request was cancelled'));
 	};
-	const client = { get: () => request, post: () => request, put: () => request };
+	const client = {
+		get: () => request,
+		post: () => request,
+		put: () => request,
+	};
 
-	return { cancels, client: client as unknown as IHTTPClient };
+	return {
+		cancels,
+		client: client as unknown as IHTTPClient,
+	};
 }
 
 function manualTimer() {
-	const state = { cleared: 0, fire: () => {}, scheduled: 0, scheduledMs: 0 };
+	const state = {
+		cleared: 0,
+		fire: () => {},
+		scheduled: 0,
+		scheduledMs: 0,
+	};
 	const timer = (callback: () => void, ms: number) => {
 		state.scheduled += 1;
 		state.scheduledMs = ms;
@@ -65,20 +101,30 @@ function manualTimer() {
 		};
 	};
 
-	return { state, timer };
+	return {
+		state,
+		timer,
+	};
 }
 
 describe('TimedTransport', () => {
 	it('forwards a get with its headers', async () => {
 		const { calls, client } = answeringClient();
 
-		await new TimedTransport(client, { timedOut: TIMED_OUT }).get(
-			'http://192.168.1.42:45889/hello',
-			{ Accept: 'x' },
-		);
+		await new TimedTransport(client, {
+			timedOut: TIMED_OUT,
+		}).get('http://192.168.1.42:45889/hello', {
+			Accept: 'x',
+		});
 
 		expect(calls).toEqual([
-			{ headers: { Accept: 'x' }, method: 'get', url: 'http://192.168.1.42:45889/hello' },
+			{
+				headers: {
+					Accept: 'x',
+				},
+				method: 'get',
+				url: 'http://192.168.1.42:45889/hello',
+			},
 		]);
 	});
 
@@ -86,14 +132,18 @@ describe('TimedTransport', () => {
 		const { calls, client } = answeringClient();
 		const body = new TextEncoder().encode('{}');
 
-		await new TimedTransport(client, { timedOut: TIMED_OUT }).post('http://host:1/pair', body, {
+		await new TimedTransport(client, {
+			timedOut: TIMED_OUT,
+		}).post('http://host:1/pair', body, {
 			'Content-Type': 'json',
 		});
 
 		expect(calls).toEqual([
 			{
 				body,
-				headers: { 'Content-Type': 'json' },
+				headers: {
+					'Content-Type': 'json',
+				},
 				method: 'post',
 				url: 'http://host:1/pair',
 			},
@@ -104,36 +154,51 @@ describe('TimedTransport', () => {
 		const { calls, client } = answeringClient();
 		const body = new TextEncoder().encode('{}');
 
-		await new TimedTransport(client, { timedOut: TIMED_OUT }).put(
-			'http://host:1/media-server',
-			body,
-			{ A: 'b' },
-		);
+		await new TimedTransport(client, {
+			timedOut: TIMED_OUT,
+		}).put('http://host:1/media-server', body, {
+			A: 'b',
+		});
 
 		expect(calls).toEqual([
-			{ body, headers: { A: 'b' }, method: 'put', url: 'http://host:1/media-server' },
+			{
+				body,
+				headers: {
+					A: 'b',
+				},
+				method: 'put',
+				url: 'http://host:1/media-server',
+			},
 		]);
 	});
 
 	it('answers with the response untouched', async () => {
 		const response = {
 			body: new TextEncoder().encode('hi'),
-			headers: { 'content-type': 'application/json' },
+			headers: {
+				'content-type': 'application/json',
+			},
 			statusCode: 200,
 		};
 		const { client } = answeringClient(response);
 
 		expect(
-			await new TimedTransport(client, { timedOut: TIMED_OUT }).get('http://host:1/hello'),
+			await new TimedTransport(client, {
+				timedOut: TIMED_OUT,
+			}).get('http://host:1/hello'),
 		).toBe(response);
 	});
 
 	it('passes a rejection through as it arrives', async () => {
 		const failure = new Error('network down');
-		const client = { get: () => Promise.reject(failure) } as unknown as IHTTPClient;
+		const client = {
+			get: () => Promise.reject(failure),
+		} as unknown as IHTTPClient;
 
 		await expect(
-			new TimedTransport(client, { timedOut: TIMED_OUT }).get('http://host:1/hello'),
+			new TimedTransport(client, {
+				timedOut: TIMED_OUT,
+			}).get('http://host:1/hello'),
 		).rejects.toBe(failure);
 	});
 
@@ -155,9 +220,10 @@ describe('TimedTransport', () => {
 		const { cancels, client } = silentClient();
 		const { state, timer } = manualTimer();
 
-		const request = new TimedTransport(client, { timedOut: TIMED_OUT, timer }).get(
-			'http://host:1/hello',
-		);
+		const request = new TimedTransport(client, {
+			timedOut: TIMED_OUT,
+			timer,
+		}).get('http://host:1/hello');
 		request.then(
 			() => {},
 			() => {},
@@ -171,9 +237,11 @@ describe('TimedTransport', () => {
 		const { client } = silentClient();
 		const { state, timer } = manualTimer();
 
-		void new TimedTransport(client, { timedOut: TIMED_OUT, timeoutMs: 25_000, timer }).get(
-			'http://host:1/state',
-		);
+		void new TimedTransport(client, {
+			timedOut: TIMED_OUT,
+			timeoutMs: 25_000,
+			timer,
+		}).get('http://host:1/state');
 
 		expect(state.scheduledMs).toBe(25_000);
 	});
@@ -182,7 +250,10 @@ describe('TimedTransport', () => {
 		const { client } = silentClient();
 		const { state, timer } = manualTimer();
 
-		void new TimedTransport(client, { timedOut: TIMED_OUT, timer }).get('http://host:1/hello');
+		void new TimedTransport(client, {
+			timedOut: TIMED_OUT,
+			timer,
+		}).get('http://host:1/hello');
 
 		expect(state.scheduledMs).toBe(15_000);
 	});
@@ -191,7 +262,10 @@ describe('TimedTransport', () => {
 		const { client } = answeringClient();
 		const { state, timer } = manualTimer();
 
-		await new TimedTransport(client, { timedOut: TIMED_OUT, timer }).get('http://host:1/hello');
+		await new TimedTransport(client, {
+			timedOut: TIMED_OUT,
+			timer,
+		}).get('http://host:1/hello');
 
 		expect(state.cleared).toBe(1);
 	});
@@ -200,9 +274,10 @@ describe('TimedTransport', () => {
 		const { client } = answeringClient();
 		const { state, timer } = manualTimer();
 
-		const answer = await new TimedTransport(client, { timedOut: TIMED_OUT, timer }).get(
-			'http://host:1/hello',
-		);
+		const answer = await new TimedTransport(client, {
+			timedOut: TIMED_OUT,
+			timer,
+		}).get('http://host:1/hello');
 		state.fire();
 
 		expect(answer.statusCode).toBe(204);
@@ -210,7 +285,9 @@ describe('TimedTransport', () => {
 
 	it('carries a PlayerClient call end to end', async () => {
 		const hello: Hello = {
-			apiVersions: [1],
+			apiVersions: [
+				1,
+			],
 			id: '0123456789abcdef',
 			name: 'Kitchen',
 			tier: 'tight',
@@ -236,7 +313,9 @@ describe('TimedTransport', () => {
 		};
 		const answer = await new PlayerClient(
 			'http://192.168.1.42:45889',
-			new TimedTransport(client, { timedOut: TIMED_OUT }),
+			new TimedTransport(client, {
+				timedOut: TIMED_OUT,
+			}),
 			new SpeakerSigner(crypto, Date.now),
 			crypto,
 		).hello();
@@ -250,9 +329,10 @@ describe('TimedTransport', () => {
 		const { cancels, client } = silentClient();
 		const { timer } = manualTimer();
 
-		const request = new TimedTransport(client, { timedOut: TIMED_OUT, timer }).get(
-			'http://host:1/hello',
-		);
+		const request = new TimedTransport(client, {
+			timedOut: TIMED_OUT,
+			timer,
+		}).get('http://host:1/hello');
 		request.then(
 			() => {},
 			() => {},

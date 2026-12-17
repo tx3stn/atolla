@@ -24,7 +24,9 @@ function getIconTints(component: Parameters<typeof componentGetElements>[0]) {
 function createFooterNav(
 	driver: IComponentTestDriver,
 	barColors: BarColorStore,
-	featureFlags: FeatureFlags = { multiRoom: false },
+	featureFlags: FeatureFlags = {
+		multiRoom: false,
+	},
 ) {
 	const viewModel = {
 		activeTab: FooterTabs.home,
@@ -74,13 +76,17 @@ describe('FooterNav multi-room flag', () => {
 	}
 
 	valdiIt('omits the players tab when multi-room is off', async (driver) => {
-		const component = createFooterNav(driver, new BarColorStore(), { multiRoom: false });
+		const component = createFooterNav(driver, new BarColorStore(), {
+			multiRoom: false,
+		});
 
 		expect(getAccessibilityIds(component)).not.toContain('footer-players');
 	});
 
 	valdiIt('shows the players tab when multi-room is on', async (driver) => {
-		const component = createFooterNav(driver, new BarColorStore(), { multiRoom: true });
+		const component = createFooterNav(driver, new BarColorStore(), {
+			multiRoom: true,
+		});
 
 		expect(getAccessibilityIds(component)).toContain('footer-players');
 	});

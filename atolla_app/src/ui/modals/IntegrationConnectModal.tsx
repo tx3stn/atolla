@@ -38,7 +38,10 @@ export class IntegrationConnectModal extends StatefulComponent<
 	};
 
 	handleApiKeyChange = (value: unknown): void => {
-		this.setState({ apiKey: normalizeInputValue(value), error: null });
+		this.setState({
+			apiKey: normalizeInputValue(value),
+			error: null,
+		});
 	};
 
 	handleAuthenticate = (): void => {
@@ -47,7 +50,10 @@ export class IntegrationConnectModal extends StatefulComponent<
 			return;
 		}
 
-		this.setState({ busy: true, error: null });
+		this.setState({
+			busy: true,
+			error: null,
+		});
 		this.viewModel.onConnect(url, apiKey).then(
 			() => {
 				this.viewModel.onCancel();
@@ -62,7 +68,10 @@ export class IntegrationConnectModal extends StatefulComponent<
 	};
 
 	handleUrlChange = (value: unknown): void => {
-		this.setState({ error: null, url: normalizeInputValue(value) });
+		this.setState({
+			error: null,
+			url: normalizeInputValue(value),
+		});
 	};
 
 	onRender(): void {

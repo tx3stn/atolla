@@ -32,7 +32,10 @@ export class PlaybackReportingClient {
 			'/user_usage_stats/offline_activity',
 			body,
 		);
-		return results.map((result) => ({ message: result.Message, status: result.Status }));
+		return results.map((result) => ({
+			message: result.Message,
+			status: result.Status,
+		}));
 	}
 
 	private async postJson<T>(path: string, body: unknown): Promise<T> {

@@ -39,7 +39,11 @@ function createHTTPClient(responses: Array<MockHTTPResponse | Error>) {
 
 	const client = {
 		get: (pathOrUrl: string, headers?: Record<string, string>) => {
-			calls.push({ headers, method: 'GET', pathOrUrl });
+			calls.push({
+				headers,
+				method: 'GET',
+				pathOrUrl,
+			});
 			return nextResponse();
 		},
 		post: (
@@ -47,12 +51,20 @@ function createHTTPClient(responses: Array<MockHTTPResponse | Error>) {
 			body?: ArrayBuffer | Uint8Array,
 			headers?: Record<string, string>,
 		) => {
-			calls.push({ body, headers, method: 'POST', pathOrUrl });
+			calls.push({
+				body,
+				headers,
+				method: 'POST',
+				pathOrUrl,
+			});
 			return nextResponse();
 		},
 	};
 
-	return { calls, client: client as unknown as IHTTPClient };
+	return {
+		calls,
+		client: client as unknown as IHTTPClient,
+	};
 }
 
 function createStore() {
@@ -71,13 +83,22 @@ describe('JellyfinAuthService', () => {
 	it('starts quick connect through the injected valdi_http client', async () => {
 		const { calls, client } = createHTTPClient([
 			jsonResponse(200, true),
-			jsonResponse(200, { Code: 'ABCD', Secret: 'secret-1' }),
+			jsonResponse(200, {
+				Code: 'ABCD',
+				Secret: 'secret-1',
+			}),
 		]);
-		const service = new JellyfinAuthService({ client, store: createStore() });
+		const service = new JellyfinAuthService({
+			client,
+			store: createStore(),
+		});
 
 		const result = await service.startQuickConnect();
 
-		expect(result).toEqual({ code: 'ABCD', secret: 'secret-1' });
+		expect(result).toEqual({
+			code: 'ABCD',
+			secret: 'secret-1',
+		});
 		expect(calls[0]).toEqual(
 			jasmine.objectContaining({
 				method: 'GET',
@@ -95,7 +116,10 @@ describe('JellyfinAuthService', () => {
 	it('uses configured client device id in auth headers', async () => {
 		const { calls, client } = createHTTPClient([
 			jsonResponse(200, true),
-			jsonResponse(200, { Code: 'ABCD', Secret: 'secret-1' }),
+			jsonResponse(200, {
+				Code: 'ABCD',
+				Secret: 'secret-1',
+			}),
 		]);
 		const service = new JellyfinAuthService({
 			client,
@@ -110,8 +134,13 @@ describe('JellyfinAuthService', () => {
 	});
 
 	it('throws quick-connect unavailable when server reports disabled', async () => {
-		const { client } = createHTTPClient([jsonResponse(200, false)]);
-		const service = new JellyfinAuthService({ client, store: createStore() });
+		const { client } = createHTTPClient([
+			jsonResponse(200, false),
+		]);
+		const service = new JellyfinAuthService({
+			client,
+			store: createStore(),
+		});
 
 		let thrown: unknown;
 		try {
@@ -125,8 +154,12 @@ describe('JellyfinAuthService', () => {
 
 	it('polls for quick-connect approval until authenticated', async () => {
 		const { client } = createHTTPClient([
-			jsonResponse(200, { Authenticated: false }),
-			jsonResponse(200, { Authenticated: true }),
+			jsonResponse(200, {
+				Authenticated: false,
+			}),
+			jsonResponse(200, {
+				Authenticated: true,
+			}),
 		]);
 		let nowMs = 0;
 		const service = new JellyfinAuthService({
@@ -147,11 +180,18 @@ describe('JellyfinAuthService', () => {
 			jsonResponse(200, {
 				AccessToken: 'token-1',
 				ServerId: 'server-1',
-				User: { Id: 'user-1' },
+				User: {
+					Id: 'user-1',
+				},
 			}),
-			jsonResponse(200, { ServerName: 'Demo Server' }),
+			jsonResponse(200, {
+				ServerName: 'Demo Server',
+			}),
 		]);
-		const service = new JellyfinAuthService({ client, store: createStore() });
+		const service = new JellyfinAuthService({
+			client,
+			store: createStore(),
+		});
 
 		const session = await service.authenticateWithQuickConnect(
 			'https://demo.jellyfin.local',
@@ -201,7 +241,9 @@ describe('JellyfinAuthService', () => {
 		});
 
 		await service.waitForQuickConnectApproval(quickConnect.secret);
-		expect(sleepCalls).toEqual([1_500]);
+		expect(sleepCalls).toEqual([
+			1_500,
+		]);
 
 		const session = await service.authenticateWithQuickConnect(
 			'demo.jellyfin.local',
@@ -214,8 +256,14 @@ describe('JellyfinAuthService', () => {
 	});
 
 	it('attaches the HTTP status to the connection error as detail', async () => {
-		const { client } = createHTTPClient([jsonResponse(200, true), jsonResponse(503, {})]);
-		const service = new JellyfinAuthService({ client, store: createStore() });
+		const { client } = createHTTPClient([
+			jsonResponse(200, true),
+			jsonResponse(503, {}),
+		]);
+		const service = new JellyfinAuthService({
+			client,
+			store: createStore(),
+		});
 
 		let thrown: unknown;
 		try {

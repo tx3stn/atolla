@@ -107,7 +107,10 @@ export class DragReorderEngine {
 			return undefined;
 		}
 
-		return { snapOffset: snapDisplacement(slots, entryIndex, targetIndex), targetIndex };
+		return {
+			snapOffset: snapDisplacement(slots, entryIndex, targetIndex),
+			targetIndex,
+		};
 	}
 
 	settleNeighbours(draggingIdentity: string): void {

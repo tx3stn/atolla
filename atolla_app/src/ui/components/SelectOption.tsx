@@ -20,12 +20,16 @@ export class SelectOption<Value extends string | number = number> extends Statef
 	SelectOptionViewModel<Value>,
 	SelectOptionState
 > {
-	state: SelectOptionState = { isOpen: false };
+	state: SelectOptionState = {
+		isOpen: false,
+	};
 
 	private optionTapHandlers = new Map<Value, () => void>();
 
 	private handleToggle = (): void => {
-		this.setState({ isOpen: !this.state.isOpen });
+		this.setState({
+			isOpen: !this.state.isOpen,
+		});
 	};
 
 	private getOptionTapHandler = (option: Value): (() => void) => {
@@ -33,7 +37,9 @@ export class SelectOption<Value extends string | number = number> extends Statef
 		if (existing) return existing;
 		const handler = (): void => {
 			this.viewModel.onSelect(option);
-			this.setState({ isOpen: false });
+			this.setState({
+				isOpen: false,
+			});
 		};
 		this.optionTapHandlers.set(option, handler);
 		return handler;

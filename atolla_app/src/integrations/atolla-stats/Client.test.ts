@@ -7,7 +7,10 @@ import type { Listen } from './generated';
 const baseUrl = 'http://stats.local:9199';
 const listen: Listen = {
 	listened_at: 1765195200,
-	track_metadata: { artist_name: 'Test Artist', track_name: 'Test Track' },
+	track_metadata: {
+		artist_name: 'Test Artist',
+		track_name: 'Test Track',
+	},
 };
 
 interface Call {
@@ -127,7 +130,10 @@ describe('AtollaStatsClient', () => {
 
 			expect(calls).toEqual([
 				{
-					headers: { Accept: 'application/json', Authorization: 'Token token-1' },
+					headers: {
+						Accept: 'application/json',
+						Authorization: 'Token token-1',
+					},
 					method: 'get',
 					url: 'http://stats.local:9199/listenbrainz/1/validate-token',
 				},
@@ -139,7 +145,11 @@ describe('AtollaStatsClient', () => {
 
 			const answer = await new AtollaStatsClient(transport, baseUrl, 'unknown').validateToken();
 
-			expect(answer).toEqual({ code: 200, message: 'Token invalid.', valid: false });
+			expect(answer).toEqual({
+				code: 200,
+				message: 'Token invalid.',
+				valid: false,
+			});
 		});
 	});
 });
@@ -154,17 +164,29 @@ function answering(statusCode: number, body: string) {
 
 	const transport: HttpTransport = {
 		get: (url, headers) => {
-			calls.push({ headers, method: 'get', url });
+			calls.push({
+				headers,
+				method: 'get',
+				url,
+			});
 			return Promise.resolve(response);
 		},
 		post: (url, requestBody, headers) => {
-			calls.push({ body: new TextDecoder().decode(requestBody), headers, method: 'post', url });
+			calls.push({
+				body: new TextDecoder().decode(requestBody),
+				headers,
+				method: 'post',
+				url,
+			});
 			return Promise.resolve(response);
 		},
 		put: () => Promise.reject(new Error('unused')),
 	};
 
-	return { calls, transport };
+	return {
+		calls,
+		transport,
+	};
 }
 
 function failing(error: unknown): HttpTransport {

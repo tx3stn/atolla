@@ -8,9 +8,25 @@ function extractErrorMessage(e: unknown): string {
 }
 
 export type PlaylistOperation =
-	| { playlistId: string; playlistName: string; trackId: string; type: 'add' }
-	| { playlistId: string; playlistName: string; toIndex: number; trackId: string; type: 'move' }
-	| { playlistId: string; playlistName: string; trackId: string; type: 'remove' };
+	| {
+			playlistId: string;
+			playlistName: string;
+			trackId: string;
+			type: 'add';
+	  }
+	| {
+			playlistId: string;
+			playlistName: string;
+			toIndex: number;
+			trackId: string;
+			type: 'move';
+	  }
+	| {
+			playlistId: string;
+			playlistName: string;
+			trackId: string;
+			type: 'remove';
+	  };
 
 export interface PlaylistEditError {
 	error: string;
@@ -50,7 +66,10 @@ export class PlaylistEditService {
 	enqueue(op: PlaylistOperation): void {
 		this.operationChain = this.operationChain.then(async () => {
 			await this.load();
-			this.pendingOps = [...this.pendingOps, op];
+			this.pendingOps = [
+				...this.pendingOps,
+				op,
+			];
 			await this.persist();
 		});
 	}
@@ -58,7 +77,9 @@ export class PlaylistEditService {
 	async execute(op: PlaylistOperation, transport: Transport): Promise<PlaylistEditError | null> {
 		try {
 			if (op.type === 'add') {
-				await transport.addItemsToPlaylist(op.playlistId, [op.trackId]);
+				await transport.addItemsToPlaylist(op.playlistId, [
+					op.trackId,
+				]);
 			} else if (op.type === 'move') {
 				await transport.movePlaylistTrack(op.playlistId, op.trackId, op.toIndex);
 			} else if (op.type === 'remove') {
@@ -66,7 +87,11 @@ export class PlaylistEditService {
 			}
 			return null;
 		} catch (e) {
-			return { error: extractErrorMessage(e), playlistName: op.playlistName, type: op.type };
+			return {
+				error: extractErrorMessage(e),
+				playlistName: op.playlistName,
+				type: op.type,
+			};
 		}
 	}
 
@@ -87,16 +112,29 @@ export class PlaylistEditService {
 		return result;
 	}
 
-	remapPlaylistIds(mapping: ReadonlyArray<{ localId: string; serverId: string }>): void {
+	remapPlaylistIds(
+		mapping: ReadonlyArray<{
+			localId: string;
+			serverId: string;
+		}>,
+	): void {
 		this.operationChain = this.operationChain.then(async () => {
 			await this.load();
-			const map = new Map(mapping.map(({ localId, serverId }) => [localId, serverId]));
+			const map = new Map(
+				mapping.map(({ localId, serverId }) => [
+					localId,
+					serverId,
+				]),
+			);
 			let changed = false;
 			this.pendingOps = this.pendingOps.map((op) => {
 				const newId = map.get(op.playlistId);
 				if (!newId) return op;
 				changed = true;
-				return { ...op, playlistId: newId };
+				return {
+					...op,
+					playlistId: newId,
+				};
 			});
 			if (changed) await this.persist();
 		});
@@ -126,7 +164,9 @@ export class PlaylistEditService {
 		for (const op of ops) {
 			try {
 				if (op.type === 'add') {
-					await transport.addItemsToPlaylist(op.playlistId, [op.trackId]);
+					await transport.addItemsToPlaylist(op.playlistId, [
+						op.trackId,
+					]);
 				} else if (op.type === 'move') {
 					await transport.movePlaylistTrack(op.playlistId, op.trackId, op.toIndex);
 				} else if (op.type === 'remove') {
@@ -167,7 +207,13 @@ function isPlaylistOperation(value: unknown): value is PlaylistOperation {
 		return true;
 	}
 	if (candidate.type === 'move') {
-		return typeof (candidate as { toIndex?: unknown }).toIndex === 'number';
+		return (
+			typeof (
+				candidate as {
+					toIndex?: unknown;
+				}
+			).toIndex === 'number'
+		);
 	}
 	return candidate.type === 'remove';
 }

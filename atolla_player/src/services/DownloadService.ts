@@ -130,8 +130,13 @@ function artworkReplaced(
 }
 
 function sameTrack(a: Track, b: Track): boolean {
-	const keys = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof Track>;
-	return [...keys].every((key) => JSON.stringify(a[key]) === JSON.stringify(b[key]));
+	const keys = new Set([
+		...Object.keys(a),
+		...Object.keys(b),
+	]) as Set<keyof Track>;
+	return [
+		...keys,
+	].every((key) => JSON.stringify(a[key]) === JSON.stringify(b[key]));
 }
 
 const MAX_CONCURRENT_DOWNLOADS = 3;
@@ -154,7 +159,10 @@ export class DownloadService {
 	private isLoaded = false;
 	private loadChain: Promise<void> = Promise.resolve();
 
-	private queue: Array<{ trackId: string; streamUrl: string }> = [];
+	private queue: Array<{
+		trackId: string;
+		streamUrl: string;
+	}> = [];
 	private activeCount = 0;
 	private readonly activeTrackIds = new Set<string>();
 	private imageQueue: Array<string> = [];
@@ -219,9 +227,18 @@ export class DownloadService {
 	}
 
 	private async removeEntry(
-		collection: Record<string, { trackIds: Array<string> }>,
+		collection: Record<
+			string,
+			{
+				trackIds: Array<string>;
+			}
+		>,
 		id: string,
-		reference: { albumId?: string; genreId?: string; playlistId?: string },
+		reference: {
+			albumId?: string;
+			genreId?: string;
+			playlistId?: string;
+		},
 		onRemoved?: () => void,
 	): Promise<boolean> {
 		const entry = collection[id];
@@ -429,7 +446,10 @@ export class DownloadService {
 
 	downloadAlbum(params: {
 		album: Album;
-		tracks: Array<{ track: Track; streamUrl: string }>;
+		tracks: Array<{
+			track: Track;
+			streamUrl: string;
+		}>;
 		artist?: Artist | null;
 		artistLogoUrl: string | null;
 		resolvedGenres?: Array<Genre>;
@@ -443,7 +463,9 @@ export class DownloadService {
 			// the album dto carries only its artist's id and name, so the sort key has to
 			// come from the artist item the caller already read
 			this.upsertArtistEntry({
-				albumIds: [album.id],
+				albumIds: [
+					album.id,
+				],
 				artist: {
 					id: album.artistId,
 					imageUrl: artistImageUrl ?? undefined,
@@ -464,7 +486,10 @@ export class DownloadService {
 			const albumGenres = enrichGenres(album.genres ?? []);
 			for (const { track, streamUrl } of tracks) {
 				const normalized = this.normalizeTrackArtist(track, album);
-				const trackGenres = [...albumGenres, ...enrichGenres(track.genres ?? [])];
+				const trackGenres = [
+					...albumGenres,
+					...enrichGenres(track.genres ?? []),
+				];
 				this.addTrackRef(normalized, streamUrl, album.id, null, null, trackGenres, artistLogoUrl);
 				this.addTrackImageRequirements(normalized.id, [
 					...this.albumArtReqs(track.albumId, track.albumImageUrl),
@@ -489,7 +514,11 @@ export class DownloadService {
 		albums?: Array<Album>;
 		playlist: Playlist;
 		artists?: Array<Artist>;
-		tracks: Array<{ track: Track; streamUrl: string; artistLogoUrl: string | null }>;
+		tracks: Array<{
+			track: Track;
+			streamUrl: string;
+			artistLogoUrl: string | null;
+		}>;
 		resolvedGenres?: Array<Genre>;
 	}): void {
 		const { albums = [], artists = [], playlist, tracks, resolvedGenres = [] } = params;
@@ -552,7 +581,11 @@ export class DownloadService {
 		albums?: Array<Album>;
 		genre: Genre;
 		artists?: Array<Artist>;
-		tracks: Array<{ track: Track; streamUrl: string; artistLogoUrl: string | null }>;
+		tracks: Array<{
+			track: Track;
+			streamUrl: string;
+			artistLogoUrl: string | null;
+		}>;
 		resolvedGenres?: Array<Genre>;
 	}): void {
 		const { albums = [], artists = [], genre, tracks, resolvedGenres = [] } = params;
@@ -582,14 +615,19 @@ export class DownloadService {
 			// the genre artwork and all of the genre's artist images are required for
 			// every track so the genre page renders offline
 			const sharedReqs = [
-				...this.genreArtReqs([genre]),
+				...this.genreArtReqs([
+					genre,
+				]),
 				...artists.flatMap((artist) => this.artistReqs(artist.id, artist.imageUrl, null)),
 			];
 			// each track belongs to the genre being downloaded plus its own genres; the
 			// resolvedGenres union only enriches a track's own genres with image urls
 			const enrichGenres = this.genreEnricher(resolvedGenres);
 			for (const { artistLogoUrl, streamUrl, track } of tracks) {
-				const trackGenres = [genre, ...enrichGenres(track.genres ?? [])];
+				const trackGenres = [
+					genre,
+					...enrichGenres(track.genres ?? []),
+				];
 				this.addTrackRef(track, streamUrl, null, genre.id, null, trackGenres, artistLogoUrl);
 				this.addTrackImageRequirements(track.id, [
 					...this.albumArtReqs(track.albumId, track.albumImageUrl),
@@ -615,7 +653,10 @@ export class DownloadService {
 		artist: Artist;
 		albumEntries: Array<{
 			album: Album;
-			tracks: Array<{ track: Track; streamUrl: string }>;
+			tracks: Array<{
+				track: Track;
+				streamUrl: string;
+			}>;
 		}>;
 		artistLogoUrl: string | null;
 		resolvedGenres?: Array<Genre>;
@@ -635,7 +676,10 @@ export class DownloadService {
 					artistLogoUrl,
 					trackIds: tracks.map((t) => t.track.id),
 				};
-				const albumGenres = [...(album.genres ?? []), ...resolvedGenres];
+				const albumGenres = [
+					...(album.genres ?? []),
+					...resolvedGenres,
+				];
 				for (const { track, streamUrl } of tracks) {
 					const normalized = this.normalizeTrackArtist(track, album);
 					this.addTrackRef(normalized, streamUrl, album.id, null, null, albumGenres, artistLogoUrl);
@@ -643,7 +687,10 @@ export class DownloadService {
 						...this.albumArtReqs(track.albumId, track.albumImageUrl),
 						...this.albumArtReqs(album.id, album.imageUrl),
 						...this.artistReqs(artist.id, artist.imageUrl, artistLogoUrl),
-						...this.genreArtReqs([...albumGenres, ...(track.genres ?? [])]),
+						...this.genreArtReqs([
+							...albumGenres,
+							...(track.genres ?? []),
+						]),
 					]);
 				}
 			}
@@ -675,7 +722,10 @@ export class DownloadService {
 				this.upsertAlbumMetadata(album);
 			}
 			for (const artist of artists) {
-				this.upsertArtistEntry({ albumIds: [], artist });
+				this.upsertArtistEntry({
+					albumIds: [],
+					artist,
+				});
 			}
 
 			entry.playlist = {
@@ -792,8 +842,13 @@ export class DownloadService {
 
 	removeAlbumDownload(albumId: string): void {
 		this.enqueueRemoval('album download', () =>
-			this.removeEntry(this.albums, albumId, { albumId }, () =>
-				this.removeAlbumReferenceFromArtists(albumId),
+			this.removeEntry(
+				this.albums,
+				albumId,
+				{
+					albumId,
+				},
+				() => this.removeAlbumReferenceFromArtists(albumId),
 			),
 		);
 	}
@@ -818,13 +873,17 @@ export class DownloadService {
 
 	removePlaylistDownload(playlistId: string): void {
 		this.enqueueRemoval('playlist download', () =>
-			this.removeEntry(this.playlists, playlistId, { playlistId }),
+			this.removeEntry(this.playlists, playlistId, {
+				playlistId,
+			}),
 		);
 	}
 
 	removeGenreDownload(genreId: string): void {
 		this.enqueueRemoval('genre download', () =>
-			this.removeEntry(this.genres, genreId, { genreId }),
+			this.removeEntry(this.genres, genreId, {
+				genreId,
+			}),
 		);
 	}
 
@@ -834,7 +893,9 @@ export class DownloadService {
 			if (!artistEntry) return false;
 			delete this.artists[artistId];
 			for (const albumId of artistEntry.albumIds) {
-				await this.removeEntry(this.albums, albumId, { albumId });
+				await this.removeEntry(this.albums, albumId, {
+					albumId,
+				});
 			}
 			return true;
 		});
@@ -877,7 +938,11 @@ export class DownloadService {
 
 	private normalizeTrackArtist(track: Track, album: Album): Track {
 		if (!album.artistId || track.artistId === album.artistId) return track;
-		return { ...track, artistId: album.artistId, artistName: album.artistName };
+		return {
+			...track,
+			artistId: album.artistId,
+			artistName: album.artistName,
+		};
 	}
 
 	private addTrackRef(
@@ -903,7 +968,11 @@ export class DownloadService {
 			);
 		}
 
-		const explicitGenreIds: Array<string> = genreId ? [genreId] : [];
+		const explicitGenreIds: Array<string> = genreId
+			? [
+					genreId,
+				]
+			: [];
 		const existing = this.tracks[track.id];
 		if (existing) {
 			// an explicit (re)download request clears a prior failure so the track retries
@@ -933,12 +1002,20 @@ export class DownloadService {
 			}
 		} else {
 			this.tracks[track.id] = {
-				albumIds: albumId ? [albumId] : [],
+				albumIds: albumId
+					? [
+							albumId,
+						]
+					: [],
 				attempts: 0,
 				complete: false,
 				failed: false,
 				genreIds: explicitGenreIds,
-				playlistIds: playlistId ? [playlistId] : [],
+				playlistIds: playlistId
+					? [
+							playlistId,
+						]
+					: [],
 				requiredImageKeys: [],
 				streamUrl,
 				track,
@@ -984,7 +1061,12 @@ export class DownloadService {
 	// (and other fields) from the resolution pool, keyed by id. the track's genre
 	// membership is preserved exactly; no genres are added or removed
 	private genreEnricher(resolved: Array<Genre>): (genres: Array<Genre>) => Array<Genre> {
-		const byId = new Map(resolved.map((g) => [g.id, g]));
+		const byId = new Map(
+			resolved.map((g) => [
+				g.id,
+				g,
+			]),
+		);
 		return (genres) =>
 			genres.map((g) => ({
 				...byId.get(g.id),
@@ -1022,7 +1104,9 @@ export class DownloadService {
 			});
 		}
 
-		return [...byId.values()];
+		return [
+			...byId.values(),
+		];
 	}
 
 	private upsertGenreTrackReference(
@@ -1033,9 +1117,15 @@ export class DownloadService {
 		const existing = this.genres[genre.id];
 		if (!existing) {
 			this.genres[genre.id] = {
-				genre: { ...genre },
-				trackArtistLogoUrls: { [trackId]: artistLogoUrl },
-				trackIds: [trackId],
+				genre: {
+					...genre,
+				},
+				trackArtistLogoUrls: {
+					[trackId]: artistLogoUrl,
+				},
+				trackIds: [
+					trackId,
+				],
 			};
 			return;
 		}
@@ -1100,7 +1190,10 @@ export class DownloadService {
 	private enqueueTrack(trackId: string, streamUrl: string): void {
 		if (this.tracks[trackId]?.failed) return;
 		if (this.queue.some((q) => q.trackId === trackId) || this.activeTrackIds.has(trackId)) return;
-		this.queue.push({ streamUrl, trackId });
+		this.queue.push({
+			streamUrl,
+			trackId,
+		});
 		this.drainQueue();
 	}
 
@@ -1111,8 +1204,16 @@ export class DownloadService {
 		// full `album_art` is required: the on-device blurred backdrop is generated
 		// from the cached original, so it must never be missing offline
 		return [
-			{ category: 'album_art', id, url },
-			{ category: 'album_art_thumb', id, url },
+			{
+				category: 'album_art',
+				id,
+				url,
+			},
+			{
+				category: 'album_art_thumb',
+				id,
+				url,
+			},
 		];
 	}
 
@@ -1122,9 +1223,21 @@ export class DownloadService {
 		logoUrl: string | null | undefined,
 	): Array<ImageReq> {
 		return [
-			{ category: 'artist_image', id: artistId, url: imageUrl },
-			{ category: 'artist_image_thumb', id: artistId, url: imageUrl },
-			{ category: 'artist_logo', id: artistId, url: logoUrl },
+			{
+				category: 'artist_image',
+				id: artistId,
+				url: imageUrl,
+			},
+			{
+				category: 'artist_image_thumb',
+				id: artistId,
+				url: imageUrl,
+			},
+			{
+				category: 'artist_logo',
+				id: artistId,
+				url: logoUrl,
+			},
 		];
 	}
 
@@ -1133,8 +1246,16 @@ export class DownloadService {
 		url: string | null | undefined,
 	): Array<ImageReq> {
 		return [
-			{ category: 'playlist_image', id, url },
-			{ category: 'playlist_image_thumb', id, url },
+			{
+				category: 'playlist_image',
+				id,
+				url,
+			},
+			{
+				category: 'playlist_image_thumb',
+				id,
+				url,
+			},
 		];
 	}
 
@@ -1188,7 +1309,9 @@ export class DownloadService {
 
 		const existing = this.albumMetadata[album.id];
 		if (!existing) {
-			this.albumMetadata[album.id] = { ...album };
+			this.albumMetadata[album.id] = {
+				...album,
+			};
 			return;
 		}
 
@@ -1209,10 +1332,16 @@ export class DownloadService {
 
 		const previousUrl = entry.album.imageUrl;
 		const imageUrl = album.imageUrl;
-		entry.album = { ...entry.album, imageUrl };
+		entry.album = {
+			...entry.album,
+			imageUrl,
+		};
 		const metadata = this.albumMetadata[album.id];
 		if (metadata) {
-			this.albumMetadata[album.id] = { ...metadata, imageUrl };
+			this.albumMetadata[album.id] = {
+				...metadata,
+				imageUrl,
+			};
 		}
 
 		this.replaceImageRequirements(
@@ -1233,7 +1362,9 @@ export class DownloadService {
 			if (existing) {
 				existing.push(entry.track.id);
 			} else {
-				byArtist.set(artistId, [entry.track.id]);
+				byArtist.set(artistId, [
+					entry.track.id,
+				]);
 			}
 		}
 		return byArtist;
@@ -1249,7 +1380,9 @@ export class DownloadService {
 			if (existing) {
 				existing.push(entry);
 			} else {
-				byArtist.set(artistId, [entry]);
+				byArtist.set(artistId, [
+					entry,
+				]);
 			}
 		}
 		return byArtist;
@@ -1275,7 +1408,11 @@ export class DownloadService {
 		const previousLogoUrl = entry.artist.logoUrl;
 		const imageUrl = imageReplaced ? artist.imageUrl : previousImageUrl;
 		const logoUrl = logoReplaced ? artist.logoUrl : previousLogoUrl;
-		entry.artist = { ...entry.artist, imageUrl, logoUrl };
+		entry.artist = {
+			...entry.artist,
+			imageUrl,
+			logoUrl,
+		};
 
 		const trackIds = trackIdsByArtist.get(artist.id) ?? [];
 
@@ -1313,11 +1450,18 @@ export class DownloadService {
 		}
 
 		const previousGenre = entry.genre;
-		entry.genre = { ...entry.genre, imageUrl: genre.imageUrl };
+		entry.genre = {
+			...entry.genre,
+			imageUrl: genre.imageUrl,
+		};
 		this.replaceImageRequirements(
 			entry.trackIds,
-			this.genreArtReqs([previousGenre]),
-			this.genreArtReqs([entry.genre]),
+			this.genreArtReqs([
+				previousGenre,
+			]),
+			this.genreArtReqs([
+				entry.genre,
+			]),
 		);
 		return true;
 	}
@@ -1329,7 +1473,10 @@ export class DownloadService {
 		}
 
 		const previousUrl = entry.playlist.imageUrl;
-		entry.playlist = { ...entry.playlist, imageUrl: playlist.imageUrl };
+		entry.playlist = {
+			...entry.playlist,
+			imageUrl: playlist.imageUrl,
+		};
 		this.replaceImageRequirements(
 			entry.trackIds,
 			this.playlistImageReqs(playlist.id, previousUrl),
@@ -1371,13 +1518,22 @@ export class DownloadService {
 		const existing = this.artists[entry.artist.id];
 		if (!existing) {
 			this.artists[entry.artist.id] = {
-				albumIds: [...entry.albumIds],
-				artist: { ...entry.artist },
+				albumIds: [
+					...entry.albumIds,
+				],
+				artist: {
+					...entry.artist,
+				},
 			};
 			return;
 		}
 
-		const mergedAlbumIds = Array.from(new Set([...existing.albumIds, ...entry.albumIds]));
+		const mergedAlbumIds = Array.from(
+			new Set([
+				...existing.albumIds,
+				...entry.albumIds,
+			]),
+		);
 		this.artists[entry.artist.id] = {
 			albumIds: mergedAlbumIds,
 			artist: {
@@ -1684,15 +1840,41 @@ export class DownloadService {
 		);
 	}
 
-	private persistTargets(): Array<[string, unknown]> {
+	private persistTargets(): Array<
+		[
+			string,
+			unknown,
+		]
+	> {
 		return [
-			[KEY_ALBUMS, this.albums],
-			[KEY_ALBUM_METADATA, this.albumMetadata],
-			[KEY_GENRES, this.genres],
-			[KEY_PLAYLISTS, this.playlists],
-			[KEY_ARTISTS, this.artists],
-			[KEY_TRACKS, this.tracks],
-			[KEY_IMAGES, this.images],
+			[
+				KEY_ALBUMS,
+				this.albums,
+			],
+			[
+				KEY_ALBUM_METADATA,
+				this.albumMetadata,
+			],
+			[
+				KEY_GENRES,
+				this.genres,
+			],
+			[
+				KEY_PLAYLISTS,
+				this.playlists,
+			],
+			[
+				KEY_ARTISTS,
+				this.artists,
+			],
+			[
+				KEY_TRACKS,
+				this.tracks,
+			],
+			[
+				KEY_IMAGES,
+				this.images,
+			],
 		];
 	}
 

@@ -12,7 +12,10 @@ const uniform = (count: number, height = 72): Array<RowSlot> => {
 	const slots: Array<RowSlot> = [];
 	let top = 0;
 	for (let i = 0; i < count; i++) {
-		slots.push({ height, top });
+		slots.push({
+			height,
+			top,
+		});
 		top += height;
 	}
 	return slots;
@@ -22,7 +25,10 @@ const mixed = (heights: Array<number>): Array<RowSlot> => {
 	const slots: Array<RowSlot> = [];
 	let top = 0;
 	for (const height of heights) {
-		slots.push({ height, top });
+		slots.push({
+			height,
+			top,
+		});
 		top += height;
 	}
 	return slots;
@@ -58,7 +64,11 @@ describe('resolveReorderTarget', () => {
 	});
 
 	it('uses real heights so a tall neighbour needs more travel than a short one', () => {
-		const slots = mixed([58, 76, 58]);
+		const slots = mixed([
+			58,
+			76,
+			58,
+		]);
 		// row0 centre at 29, row1 span [58,134): 40px enters row1 (69)
 		expect(resolveReorderTarget(slots, 0, centre(slots, 0, 40))).toBe(1);
 		// 20px keeps it in slot0 [0,58): 49
@@ -66,7 +76,11 @@ describe('resolveReorderTarget', () => {
 	});
 
 	it('moves a tall row down only once its centre clears the short row below', () => {
-		const slots = mixed([76, 58, 58]);
+		const slots = mixed([
+			76,
+			58,
+			58,
+		]);
 		// row0 centre at 38, slot1 span [76,134): 30px stays in slot0 (68)
 		expect(resolveReorderTarget(slots, 0, centre(slots, 0, 30))).toBe(0);
 		// 50px clears into slot1 (88)
@@ -80,20 +94,40 @@ describe('neighbourShifts', () => {
 	});
 
 	it('shifts leap-frogged rows up by the dragged row height when moving down', () => {
-		const slots = mixed([58, 76, 60]);
+		const slots = mixed([
+			58,
+			76,
+			60,
+		]);
 		// drag row0 (h58) down to index 2: rows 1 and 2 shift up by 58
 		expect(neighbourShifts(slots, 0, 2)).toEqual([
-			{ index: 1, offset: -58 },
-			{ index: 2, offset: -58 },
+			{
+				index: 1,
+				offset: -58,
+			},
+			{
+				index: 2,
+				offset: -58,
+			},
 		]);
 	});
 
 	it('shifts leap-frogged rows down by the dragged row height when moving up', () => {
-		const slots = mixed([58, 76, 60]);
+		const slots = mixed([
+			58,
+			76,
+			60,
+		]);
 		// drag row2 (h60) up to index 0: rows 0 and 1 shift down by 60
 		expect(neighbourShifts(slots, 2, 0)).toEqual([
-			{ index: 0, offset: 60 },
-			{ index: 1, offset: 60 },
+			{
+				index: 0,
+				offset: 60,
+			},
+			{
+				index: 1,
+				offset: 60,
+			},
 		]);
 	});
 });
@@ -104,13 +138,21 @@ describe('snapDisplacement', () => {
 	});
 
 	it('moving down equals the summed heights of the rows leap-frogged', () => {
-		const slots = mixed([58, 76, 60]);
+		const slots = mixed([
+			58,
+			76,
+			60,
+		]);
 		// row0 down to index 2 must travel past row1 (76) and row2 (60)
 		expect(snapDisplacement(slots, 0, 2)).toBe(136);
 	});
 
 	it('moving up is negative and equals the summed heights leap-frogged', () => {
-		const slots = mixed([58, 76, 60]);
+		const slots = mixed([
+			58,
+			76,
+			60,
+		]);
 		// row2 up to index 0 travels past row0 (58) and row1 (76)
 		expect(snapDisplacement(slots, 2, 0)).toBe(-134);
 	});
@@ -121,7 +163,10 @@ describe('snapDisplacement', () => {
 });
 
 describe('edgeScrollDelta', () => {
-	const viewport = { bottom: 600, top: 100 };
+	const viewport = {
+		bottom: 600,
+		top: 100,
+	};
 
 	it('returns zero in the middle of the viewport', () => {
 		expect(edgeScrollDelta(350, viewport, 80, 12)).toBe(0);
@@ -154,7 +199,11 @@ describe('resolveAutoScrollEngagement', () => {
 	});
 
 	it('re-anchors and engages when the finger crosses to the opposite edge', () => {
-		const atBottom = { anchorY: 580, direction: 1, engaged: false };
+		const atBottom = {
+			anchorY: 580,
+			direction: 1,
+			engaged: false,
+		};
 		expect(resolveAutoScrollEngagement(atBottom, 110, -1, TOLERANCE)).toEqual({
 			anchorY: 110,
 			direction: -1,
@@ -163,18 +212,30 @@ describe('resolveAutoScrollEngagement', () => {
 	});
 
 	it('keeps scrolling while the finger is held still at the edge', () => {
-		const engaged = { anchorY: 580, direction: 1, engaged: true };
+		const engaged = {
+			anchorY: 580,
+			direction: 1,
+			engaged: true,
+		};
 		expect(resolveAutoScrollEngagement(engaged, 580, 1, TOLERANCE)).toEqual(engaged);
 	});
 
 	it('holds state and the anchor for jitter inside the tolerance', () => {
-		const engaged = { anchorY: 580, direction: 1, engaged: true };
+		const engaged = {
+			anchorY: 580,
+			direction: 1,
+			engaged: true,
+		};
 		expect(resolveAutoScrollEngagement(engaged, 573, 1, TOLERANCE)).toEqual(engaged);
 		expect(resolveAutoScrollEngagement(engaged, 587, 1, TOLERANCE)).toEqual(engaged);
 	});
 
 	it('disengages once the finger drags away from the edge beyond the tolerance', () => {
-		const engaged = { anchorY: 580, direction: 1, engaged: true };
+		const engaged = {
+			anchorY: 580,
+			direction: 1,
+			engaged: true,
+		};
 		expect(resolveAutoScrollEngagement(engaged, 560, 1, TOLERANCE)).toEqual({
 			anchorY: 560,
 			direction: 1,
@@ -184,24 +245,40 @@ describe('resolveAutoScrollEngagement', () => {
 
 	it('stays disengaged while the finger keeps dragging away from the edge', () => {
 		let engagement = resolveAutoScrollEngagement(
-			{ anchorY: 580, direction: 1, engaged: true },
+			{
+				anchorY: 580,
+				direction: 1,
+				engaged: true,
+			},
 			560,
 			1,
 			TOLERANCE,
 		);
-		for (const fingerY of [540, 520, 500]) {
+		for (const fingerY of [
+			540,
+			520,
+			500,
+		]) {
 			engagement = resolveAutoScrollEngagement(engagement, fingerY, 1, TOLERANCE);
 			expect(engagement.engaged).toBe(false);
 		}
 	});
 
 	it('does not revive a disengaged scroll on jitter toward the edge', () => {
-		const disengaged = { anchorY: 560, direction: 1, engaged: false };
+		const disengaged = {
+			anchorY: 560,
+			direction: 1,
+			engaged: false,
+		};
 		expect(resolveAutoScrollEngagement(disengaged, 566, 1, TOLERANCE)).toEqual(disengaged);
 	});
 
 	it('re-engages when the finger deliberately pushes back toward the edge', () => {
-		const disengaged = { anchorY: 560, direction: 1, engaged: false };
+		const disengaged = {
+			anchorY: 560,
+			direction: 1,
+			engaged: false,
+		};
 		expect(resolveAutoScrollEngagement(disengaged, 580, 1, TOLERANCE)).toEqual({
 			anchorY: 580,
 			direction: 1,
@@ -210,7 +287,11 @@ describe('resolveAutoScrollEngagement', () => {
 	});
 
 	it('measures travel toward the top edge as upward movement', () => {
-		const engaged = { anchorY: 120, direction: -1, engaged: true };
+		const engaged = {
+			anchorY: 120,
+			direction: -1,
+			engaged: true,
+		};
 		expect(resolveAutoScrollEngagement(engaged, 140, -1, TOLERANCE).engaged).toBe(false);
 		expect(resolveAutoScrollEngagement(engaged, 100, -1, TOLERANCE).engaged).toBe(true);
 	});

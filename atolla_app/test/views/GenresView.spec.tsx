@@ -15,12 +15,25 @@ const playbackStore = {
 
 function makeNavigationController() {
 	let pushedComponent: unknown = null;
-	let pushedViewModel: Record<string, { id?: string }> | null = null;
+	let pushedViewModel: Record<
+		string,
+		{
+			id?: string;
+		}
+	> | null = null;
 	const navigationController = {
-		getPushed: () => ({ component: pushedComponent, viewModel: pushedViewModel }),
+		getPushed: () => ({
+			component: pushedComponent,
+			viewModel: pushedViewModel,
+		}),
 		push: (component: unknown, viewModel: unknown) => {
 			pushedComponent = component;
-			pushedViewModel = viewModel as Record<string, { id?: string }>;
+			pushedViewModel = viewModel as Record<
+				string,
+				{
+					id?: string;
+				}
+			>;
 		},
 	};
 	return navigationController;
@@ -32,17 +45,29 @@ async function flushAsyncWork() {
 }
 
 function makePreferences(): Preferences {
-	return new Preferences({ fetchString: async () => '', storeString: async () => {} });
+	return new Preferences({
+		fetchString: async () => '',
+		storeString: async () => {},
+	});
 }
 
 describe('GenresView', () => {
 	valdiIt('renders genre names from state', async (driver) => {
 		const genres = [
-			{ id: 'genre-1', name: 'Rock' },
-			{ id: 'genre-2', name: 'Jazz' },
+			{
+				id: 'genre-1',
+				name: 'Rock',
+			},
+			{
+				id: 'genre-2',
+				name: 'Jazz',
+			},
 		];
 		const transport = {
-			getGenres: async () => ({ hasMore: false, items: genres }),
+			getGenres: async () => ({
+				hasMore: false,
+				items: genres,
+			}),
 		};
 
 		const viewModel = {
@@ -55,7 +80,9 @@ describe('GenresView', () => {
 			viewCache: makeTestViewCache(),
 		};
 		const component = driver.renderComponent(GenresView, viewModel, undefined);
-		component.setState({ genres });
+		component.setState({
+			genres,
+		});
 
 		const labels = elementTypeFind(
 			componentGetElements(component),
@@ -70,7 +97,10 @@ describe('GenresView', () => {
 		'shows the nothing-downloaded empty state when offline with no genres',
 		async (driver) => {
 			const transport = {
-				getGenres: async () => ({ hasMore: false, items: [] }),
+				getGenres: async () => ({
+					hasMore: false,
+					items: [],
+				}),
 			};
 
 			const viewModel = {
@@ -99,7 +129,15 @@ describe('GenresView', () => {
 
 	valdiIt('hides the empty state when offline genres are present', async (driver) => {
 		const transport = {
-			getGenres: async () => ({ hasMore: false, items: [{ id: 'genre-1', name: 'Rock' }] }),
+			getGenres: async () => ({
+				hasMore: false,
+				items: [
+					{
+						id: 'genre-1',
+						name: 'Rock',
+					},
+				],
+			}),
 		};
 
 		const viewModel = {

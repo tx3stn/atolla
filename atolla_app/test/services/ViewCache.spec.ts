@@ -2,9 +2,18 @@ import 'jasmine/src/jasmine';
 import { type ConnectionMode, ConnectionModes } from 'atolla_app/src/models/App';
 import { ViewCache, type ViewCacheDiskStore } from 'atolla_app/src/services/ViewCache';
 
-const albums = [{ artistId: 'a1', artistName: 'Converge', id: 'al1', name: 'Jane Doe' }];
+const albums = [
+	{
+		artistId: 'a1',
+		artistName: 'Converge',
+		id: 'al1',
+		name: 'Jane Doe',
+	},
+];
 type AlbumRow = (typeof albums)[number];
-type Node = { id: string };
+type Node = {
+	id: string;
+};
 
 describe('ViewCache', () => {
 	it('get misses before a store and hits synchronously after', () => {
@@ -35,7 +44,9 @@ describe('ViewCache', () => {
 
 		cache.store('album:al1', albums[0]);
 
-		const [storedKey] = [...disk.values.keys()];
+		const [storedKey] = [
+			...disk.values.keys(),
+		];
 		expect(disk.weights.get(storedKey)).toBe(disk.values.get(storedKey)?.length);
 	});
 
@@ -43,34 +54,58 @@ describe('ViewCache', () => {
 		const disk = new FakeDisk();
 		const cache = makeCache(disk, 2);
 
-		cache.store('a', { id: 'a' });
-		cache.store('b', { id: 'b' });
-		cache.store('c', { id: 'c' });
+		cache.store('a', {
+			id: 'a',
+		});
+		cache.store('b', {
+			id: 'b',
+		});
+		cache.store('c', {
+			id: 'c',
+		});
 
 		expect(cache.get('a')).toBeUndefined();
-		expect(cache.get<Node>('b')).toEqual({ id: 'b' });
-		expect(cache.get<Node>('c')).toEqual({ id: 'c' });
+		expect(cache.get<Node>('b')).toEqual({
+			id: 'b',
+		});
+		expect(cache.get<Node>('c')).toEqual({
+			id: 'c',
+		});
 		// still recoverable from disk
-		expect(await cache.load<Node>('a')).toEqual({ id: 'a' });
+		expect(await cache.load<Node>('a')).toEqual({
+			id: 'a',
+		});
 	});
 
 	it('treats a read entry as recently used when choosing an eviction victim', () => {
 		const cache = makeCache(new FakeDisk(), 2);
 
-		cache.store('a', { id: 'a' });
-		cache.store('b', { id: 'b' });
+		cache.store('a', {
+			id: 'a',
+		});
+		cache.store('b', {
+			id: 'b',
+		});
 		cache.get('a'); // promote a to most-recently-used
-		cache.store('c', { id: 'c' }); // should evict b, not a
+		cache.store('c', {
+			id: 'c',
+		}); // should evict b, not a
 
-		expect(cache.get<Node>('a')).toEqual({ id: 'a' });
+		expect(cache.get<Node>('a')).toEqual({
+			id: 'a',
+		});
 		expect(cache.get('b')).toBeUndefined();
-		expect(cache.get<Node>('c')).toEqual({ id: 'c' });
+		expect(cache.get<Node>('c')).toEqual({
+			id: 'c',
+		});
 	});
 
 	it('returns undefined for a corrupt disk blob instead of throwing', async () => {
 		const disk = new FakeDisk();
 		makeCache(disk, 8).store('album:al1', albums[0]);
-		const [storedKey] = [...disk.values.keys()];
+		const [storedKey] = [
+			...disk.values.keys(),
+		];
 		disk.values.set(storedKey, 'not json {');
 
 		expect(await makeCache(disk, 8).load('album:al1')).toBeUndefined();
@@ -109,7 +144,11 @@ describe('ViewCache', () => {
 	it('does not serve an offline view the wider library cached while online', async () => {
 		const disk = new FakeDisk();
 		let mode: ConnectionMode = ConnectionModes.online;
-		const cache = new ViewCache({ connectionMode: () => mode, disk, maxEntries: 8 });
+		const cache = new ViewCache({
+			connectionMode: () => mode,
+			disk,
+			maxEntries: 8,
+		});
 		cache.store('album:al1', albums[0]);
 
 		mode = ConnectionModes.offline;
@@ -121,7 +160,11 @@ describe('ViewCache', () => {
 	it('keeps the online payload when an offline view refreshes the same key', async () => {
 		const disk = new FakeDisk();
 		let mode: ConnectionMode = ConnectionModes.online;
-		const cache = new ViewCache({ connectionMode: () => mode, disk, maxEntries: 8 });
+		const cache = new ViewCache({
+			connectionMode: () => mode,
+			disk,
+			maxEntries: 8,
+		});
 		cache.store('album:al1', albums[0]);
 
 		mode = ConnectionModes.offline;
@@ -135,11 +178,18 @@ describe('ViewCache', () => {
 	it('keeps the online payload when an offline view re-stores the same key', async () => {
 		const disk = new FakeDisk();
 		let mode: ConnectionMode = ConnectionModes.online;
-		const cache = new ViewCache({ connectionMode: () => mode, disk, maxEntries: 8 });
+		const cache = new ViewCache({
+			connectionMode: () => mode,
+			disk,
+			maxEntries: 8,
+		});
 		cache.store('album:al1', albums[0]);
 
 		mode = ConnectionModes.offline;
-		cache.store('album:al1', { ...albums[0], name: 'only the downloaded tracks' });
+		cache.store('album:al1', {
+			...albums[0],
+			name: 'only the downloaded tracks',
+		});
 		mode = ConnectionModes.online;
 
 		expect(cache.get<AlbumRow>('album:al1')).toEqual(albums[0]);
@@ -152,7 +202,11 @@ function makeCache(
 	maxEntries: number,
 	connectionMode: ConnectionMode = ConnectionModes.online,
 ): ViewCache {
-	return new ViewCache({ connectionMode: () => connectionMode, disk, maxEntries });
+	return new ViewCache({
+		connectionMode: () => connectionMode,
+		disk,
+		maxEntries,
+	});
 }
 
 class FakeDisk implements ViewCacheDiskStore {

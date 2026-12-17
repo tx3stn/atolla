@@ -23,7 +23,10 @@ export function startRecordingProxy(targetPort: number): Promise<RecordingProxy>
 
 	const server = createServer((client) => {
 		const upstream = connect(targetPort, '127.0.0.1');
-		const recording: Recording = { received: [], sent: [] };
+		const recording: Recording = {
+			received: [],
+			sent: [],
+		};
 
 		recordings.push(recording);
 		track(client);
@@ -55,7 +58,11 @@ export function startRecordingProxy(targetPort: number): Promise<RecordingProxy>
 		server.listen(0, '127.0.0.1', () => {
 			const { port } = server.address() as AddressInfo;
 
-			resolve({ baseUrl: `http://127.0.0.1:${port}`, carries, stop });
+			resolve({
+				baseUrl: `http://127.0.0.1:${port}`,
+				carries,
+				stop,
+			});
 		});
 	});
 }

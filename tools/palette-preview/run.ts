@@ -25,11 +25,21 @@ interface ManifestEntry {
 	height: number;
 	outPath: string;
 	palette: ManifestPalette;
-	track: { albumName: string; artistName: string; duration: number; name: string };
+	track: {
+		albumName: string;
+		artistName: string;
+		duration: number;
+		name: string;
+	};
 	width: number;
 }
 
-const PALETTE_FIELDS = ['accent', 'surface', 'on_surface', 'muted_on_surface'] as const;
+const PALETTE_FIELDS = [
+	'accent',
+	'surface',
+	'on_surface',
+	'muted_on_surface',
+] as const;
 
 const CWD = process.cwd();
 const WIDTH = 390;
@@ -38,8 +48,18 @@ const THUMB_HEIGHT = 560;
 const SWATCH_WIDTH = 360;
 const GAP = 16;
 const COLUMNS = 4;
-const COLLAPSED_CROP = { height: 126, left: 6, top: 42, width: 378 };
-const BG = { alpha: 1, b: 22, g: 15, r: 11 };
+const COLLAPSED_CROP = {
+	height: 126,
+	left: 6,
+	top: 42,
+	width: 378,
+};
+const BG = {
+	alpha: 1,
+	b: 22,
+	g: 15,
+	r: 11,
+};
 
 const inputArgIndex = process.argv.indexOf('--input');
 const inputDir =
@@ -50,7 +70,10 @@ const outDir = resolve(CWD, 'generated/palette-preview');
 const scratchDir = resolve(outDir, '.work');
 
 function run(command: string, args: Array<string>): void {
-	const result = spawnSync(command, args, { cwd: CWD, stdio: 'inherit' });
+	const result = spawnSync(command, args, {
+		cwd: CWD,
+		stdio: 'inherit',
+	});
 	if (result.status !== 0) {
 		throw new Error(`${command} ${args.join(' ')} exited with ${result.status}`);
 	}
@@ -105,21 +128,42 @@ function swatchSvg(name: string, palette: ManifestPalette): Buffer {
 
 async function buildCard(entry: ManifestEntry): Promise<Buffer> {
 	const surface = await sharp(entry.outPath)
-		.resize({ height: THUMB_HEIGHT })
-		.toBuffer({ resolveWithObject: true });
+		.resize({
+			height: THUMB_HEIGHT,
+		})
+		.toBuffer({
+			resolveWithObject: true,
+		});
 	const swatch = await sharp(swatchSvg(entry.track.name, entry.palette)).png().toBuffer();
 	const surfaceWidth = surface.info.width;
 	const collapsed = await sharp(entry.collapsedOutPath)
 		.extract(COLLAPSED_CROP)
-		.resize({ width: surfaceWidth })
-		.toBuffer({ resolveWithObject: true });
+		.resize({
+			width: surfaceWidth,
+		})
+		.toBuffer({
+			resolveWithObject: true,
+		});
 	const cardWidth = surfaceWidth + GAP + SWATCH_WIDTH;
 	return sharp({
-		create: { background: BG, channels: 4, height: THUMB_HEIGHT, width: cardWidth },
+		create: {
+			background: BG,
+			channels: 4,
+			height: THUMB_HEIGHT,
+			width: cardWidth,
+		},
 	})
 		.composite([
-			{ input: surface.data, left: 0, top: 0 },
-			{ input: swatch, left: surfaceWidth + GAP, top: 0 },
+			{
+				input: surface.data,
+				left: 0,
+				top: 0,
+			},
+			{
+				input: swatch,
+				left: surfaceWidth + GAP,
+				top: 0,
+			},
 			{
 				input: collapsed.data,
 				left: surfaceWidth + GAP,
@@ -131,7 +175,11 @@ async function buildCard(entry: ManifestEntry): Promise<Buffer> {
 }
 
 async function composeContactSheet(entries: Array<ManifestEntry>): Promise<void> {
-	const cards: Array<{ data: Buffer; height: number; width: number }> = [];
+	const cards: Array<{
+		data: Buffer;
+		height: number;
+		width: number;
+	}> = [];
 	for (const entry of entries) {
 		if (!existsSync(entry.outPath)) {
 			console.warn(`no render for ${entry.track.name}, skipping in sheet`);
@@ -139,7 +187,11 @@ async function composeContactSheet(entries: Array<ManifestEntry>): Promise<void>
 		}
 		const card = await buildCard(entry);
 		const meta = await sharp(card).metadata();
-		cards.push({ data: card, height: meta.height ?? THUMB_HEIGHT, width: meta.width ?? 0 });
+		cards.push({
+			data: card,
+			height: meta.height ?? THUMB_HEIGHT,
+			width: meta.width ?? 0,
+		});
 	}
 	if (cards.length === 0) {
 		console.warn('no cards to compose');
@@ -160,7 +212,12 @@ async function composeContactSheet(entries: Array<ManifestEntry>): Promise<void>
 
 	const sheetPath = nextVersionedPath(outDir, 'index', 'png');
 	await sharp({
-		create: { background: BG, channels: 4, height: sheetHeight, width: sheetWidth },
+		create: {
+			background: BG,
+			channels: 4,
+			height: sheetHeight,
+			width: sheetWidth,
+		},
 	})
 		.composite(composites)
 		.png()
@@ -174,7 +231,9 @@ async function main(): Promise<void> {
 			`input dir ${inputDir} does not exist — drop album-art images there (or pass --input <dir>)`,
 		);
 	}
-	mkdirSync(scratchDir, { recursive: true });
+	mkdirSync(scratchDir, {
+		recursive: true,
+	});
 
 	const dylib = resolve(scratchDir, 'libatolla_palette.dylib');
 	console.info('building palette dylib...');
@@ -190,7 +249,12 @@ async function main(): Promise<void> {
 
 	const lib = dlopen(dylib, {
 		atolla_extract_palette: {
-			args: [FFIType.ptr, FFIType.u32, FFIType.u32, FFIType.ptr],
+			args: [
+				FFIType.ptr,
+				FFIType.u32,
+				FFIType.u32,
+				FFIType.ptr,
+			],
 			returns: FFIType.bool,
 		},
 	});
@@ -206,10 +270,9 @@ async function main(): Promise<void> {
 	for (const file of images) {
 		const name = basename(file, extname(file));
 		const srcPath = resolve(inputDir, file);
-		const { data, info } = await sharp(srcPath)
-			.ensureAlpha()
-			.raw()
-			.toBuffer({ resolveWithObject: true });
+		const { data, info } = await sharp(srcPath).ensureAlpha().raw().toBuffer({
+			resolveWithObject: true,
+		});
 
 		const out = new Uint8Array(32);
 		const ok = lib.symbols.atolla_extract_palette(ptr(data), info.width, info.height, ptr(out));
@@ -226,9 +289,13 @@ async function main(): Promise<void> {
 
 		const blurredPath = resolve(scratchDir, `${name}.blur.jpg`);
 		await sharp(srcPath)
-			.resize(48, 48, { fit: 'cover' })
+			.resize(48, 48, {
+				fit: 'cover',
+			})
 			.blur(6)
-			.jpeg({ quality: 80 })
+			.jpeg({
+				quality: 80,
+			})
 			.toFile(blurredPath);
 
 		manifest.push({
@@ -238,7 +305,12 @@ async function main(): Promise<void> {
 			height: HEIGHT,
 			outPath: resolve(outDir, `${name}.png`),
 			palette,
-			track: { albumName: name, artistName: 'Preview Artist', duration: 214, name },
+			track: {
+				albumName: name,
+				artistName: 'Preview Artist',
+				duration: 214,
+				name,
+			},
 			width: WIDTH,
 		});
 		console.info(`${name}: ${PALETTE_FIELDS.map((f) => `${f}=${palette[f]}`).join(' ')}`);
@@ -253,9 +325,15 @@ async function main(): Promise<void> {
 	writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
 
 	console.info('building palette_preview CLI (first build compiles Skia and can be slow)...');
-	run('bazel', ['build', '//tools/palette-preview:palette_preview_cli']);
+	run('bazel', [
+		'build',
+		'//tools/palette-preview:palette_preview_cli',
+	]);
 	const cliBin = resolve(CWD, 'bazel-bin/tools/palette-preview/palette_preview_cli');
-	run(cliBin, ['--manifest', manifestPath]);
+	run(cliBin, [
+		'--manifest',
+		manifestPath,
+	]);
 
 	await composeContactSheet(manifest);
 }

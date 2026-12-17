@@ -171,7 +171,9 @@ export class LibraryView extends StatefulComponent<LibraryViewModel, LibraryView
 	}
 
 	private handleFilterByLetter = (letter: string | null): void => {
-		this.setState({ letterFilter: letter });
+		this.setState({
+			letterFilter: letter,
+		});
 		this.publishHeader(this.state.activeTab, letter);
 	};
 
@@ -181,7 +183,10 @@ export class LibraryView extends StatefulComponent<LibraryViewModel, LibraryView
 		}
 
 		appShellStore.unwindToRoot(FooterTabs.library);
-		this.setState({ activeTab: tab, letterFilter: null });
+		this.setState({
+			activeTab: tab,
+			letterFilter: null,
+		});
 		this.publishHeader(tab, null);
 	};
 
@@ -219,7 +224,10 @@ export class LibraryView extends StatefulComponent<LibraryViewModel, LibraryView
 			return;
 		}
 		// best-effort: navigate on the id; ArtistView self-heals the name/image
-		pushArtist(controller, this.detailDeps(), { id: artistId, name: '' });
+		pushArtist(controller, this.detailDeps(), {
+			id: artistId,
+			name: '',
+		});
 	};
 }
 

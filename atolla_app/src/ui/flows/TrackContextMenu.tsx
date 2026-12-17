@@ -53,7 +53,9 @@ export function openTrackContextMenu(
 				gridColumns={options.gridColumns}
 				onDismiss={closeModal}
 				toastService={options.toastService}
-				tracks={pagedFromArray([track])}
+				tracks={pagedFromArray([
+					track,
+				])}
 				transport={options.transport}
 			/>;
 		});

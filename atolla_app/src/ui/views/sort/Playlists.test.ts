@@ -3,10 +3,25 @@ import type { Playlist } from 'atolla_core/src/models/Playlist';
 import { sortPlaylists } from './Playlists';
 
 const playlists: Array<Playlist> = [
-	{ dateAdded: '2022-01-01', id: '1', name: 'Playlist C' },
-	{ dateAdded: '2024-01-01', id: '2', name: 'Playlist A' },
-	{ id: '3', name: 'Playlist D' },
-	{ dateAdded: '2023-01-01', id: '4', name: 'Playlist B' },
+	{
+		dateAdded: '2022-01-01',
+		id: '1',
+		name: 'Playlist C',
+	},
+	{
+		dateAdded: '2024-01-01',
+		id: '2',
+		name: 'Playlist A',
+	},
+	{
+		id: '3',
+		name: 'Playlist D',
+	},
+	{
+		dateAdded: '2023-01-01',
+		id: '4',
+		name: 'Playlist B',
+	},
 ];
 
 describe('sortPlaylists', () => {

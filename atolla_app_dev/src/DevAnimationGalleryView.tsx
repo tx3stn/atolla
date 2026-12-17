@@ -9,7 +9,11 @@ import type { Label, ScrollView, View } from 'valdi_tsx/src/NativeTemplateElemen
 import { animationStories } from './animation.stories';
 
 const defaultSize = 24;
-const stageSizes = [24, 48, 96];
+const stageSizes = [
+	24,
+	48,
+	96,
+];
 
 export interface DevAnimationGalleryViewModel {
 	onClose: () => void;
@@ -118,7 +122,9 @@ export class DevAnimationGalleryView extends StatefulComponent<
 	}
 
 	private bump = (): void => {
-		this.setState({ revision: this.state.revision + 1 });
+		this.setState({
+			revision: this.state.revision + 1,
+		});
 	};
 
 	private getSizeHandler = (size: number): (() => void) => {
@@ -159,9 +165,15 @@ export class DevAnimationGalleryView extends StatefulComponent<
 			clearTimeout(this.remountTimer);
 		}
 
-		this.setState({ size, stageMounted: false, storyId });
+		this.setState({
+			size,
+			stageMounted: false,
+			storyId,
+		});
 		this.remountTimer = setTimeout(() => {
-			this.setState({ stageMounted: true });
+			this.setState({
+				stageMounted: true,
+			});
 		}, 0);
 	}
 }

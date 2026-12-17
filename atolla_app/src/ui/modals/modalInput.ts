@@ -10,7 +10,10 @@ export function normalizeInputValue(value: unknown): string {
 	if (typeof value === 'number') return String(value);
 	if (value && typeof value === 'object') {
 		const c = value as {
-			nativeEvent?: { text?: unknown; value?: unknown };
+			nativeEvent?: {
+				text?: unknown;
+				value?: unknown;
+			};
 			text?: unknown;
 			value?: unknown;
 		};

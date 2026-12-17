@@ -1,9 +1,5 @@
 export type DeferredDownloadPurpose =
-	| 'current'
-	| 'prefetch'
-	| 'palette'
-	| 'waveform'
-	| 'waveform-cached';
+	'current' | 'prefetch' | 'palette' | 'waveform' | 'waveform-cached';
 
 export interface DeferredDownloadRecord {
 	requestId: number;
@@ -39,7 +35,10 @@ export class DeferredPlaybackDownloadCoordinator {
 		this.clearTimer(purpose);
 		const timeoutId =
 			this.safetyTimeoutMs > 0 ? setTimeout(() => this.fire(purpose), this.safetyTimeoutMs) : null;
-		this.pending.set(purpose, { ...record, timeoutId });
+		this.pending.set(purpose, {
+			...record,
+			timeoutId,
+		});
 	}
 
 	onPlaybackStarted(signal: PlaybackStartedSignal): void {
@@ -47,7 +46,9 @@ export class DeferredPlaybackDownloadCoordinator {
 			return;
 		}
 
-		for (const [purpose, entry] of [...this.pending]) {
+		for (const [purpose, entry] of [
+			...this.pending,
+		]) {
 			if (
 				entry.source === signal.source &&
 				entry.requestId === signal.currentRequestId &&
@@ -64,7 +65,9 @@ export class DeferredPlaybackDownloadCoordinator {
 	}
 
 	reset(): void {
-		for (const purpose of [...this.pending.keys()]) {
+		for (const purpose of [
+			...this.pending.keys(),
+		]) {
 			this.clearTimer(purpose);
 		}
 		this.pending.clear();

@@ -8,7 +8,9 @@ import type { QueueOwner } from '../state/QueueOwner';
 import { isMediaTrackId, makeSourceResolver, resolveLocalSource } from './SourceResolver';
 
 const CONFIG: PlayerConfig = {
-	allowedNetworks: ['127.0.0.0/8'],
+	allowedNetworks: [
+		'127.0.0.0/8',
+	],
 	audioDevice: 'none',
 	audioPort: 45891,
 	bindAddress: '127.0.0.1',
@@ -29,7 +31,10 @@ describe('resolveLocalSource', () => {
 	});
 
 	it('places a track in the media cache directory when it is apart from the data directory', () => {
-		const config = { ...CONFIG, mediaCacheDir: '/srv/atolla-cache' };
+		const config = {
+			...CONFIG,
+			mediaCacheDir: '/srv/atolla-cache',
+		};
 
 		expect(resolveLocalSource(config, '9f2c1a4b8e')).toBe('/srv/atolla-cache/9f2c1a4b8e');
 	});
@@ -62,7 +67,11 @@ describe('resolveLocalSource', () => {
 });
 
 describe('makeSourceResolver', () => {
-	const TRACK: Track = { duration: 180, id: 't1', name: 'The Track' };
+	const TRACK: Track = {
+		duration: 180,
+		id: 't1',
+		name: 'The Track',
+	};
 
 	function access(): MediaServerAccess {
 		return {
@@ -82,7 +91,9 @@ describe('makeSourceResolver', () => {
 		return makeSourceResolver({
 			config: CONFIG,
 			files: options.files,
-			queueOwner: { get: () => options.owner ?? null } as QueueOwner,
+			queueOwner: {
+				get: () => options.owner ?? null,
+			} as QueueOwner,
 			transports: {
 				forUser: options.forUser ?? (() => null),
 				verify: () => Promise.reject(new Error('unused')),
@@ -101,16 +112,25 @@ describe('makeSourceResolver', () => {
 
 	it('plays the downloaded file when the owner also has a credential', () => {
 		const resolve = resolver({
-			files: files(['/var/lib/atolla/media/t1']),
+			files: files([
+				'/var/lib/atolla/media/t1',
+			]),
 			forUser: () => access(),
 			owner: 'user-1',
 		});
 
-		expect(resolve(TRACK)).toEqual({ authHeader: '', source: '/var/lib/atolla/media/t1' });
+		expect(resolve(TRACK)).toEqual({
+			authHeader: '',
+			source: '/var/lib/atolla/media/t1',
+		});
 	});
 
 	it("streams with the owner's credential when the file is not downloaded", () => {
-		const resolve = resolver({ files: files(), forUser: () => access(), owner: 'user-1' });
+		const resolve = resolver({
+			files: files(),
+			forUser: () => access(),
+			owner: 'user-1',
+		});
 
 		expect(resolve(TRACK)).toEqual({
 			authHeader: 'MediaBrowser Token="abc"',
@@ -119,13 +139,24 @@ describe('makeSourceResolver', () => {
 	});
 
 	it('plays the local file when no account owns the queue', () => {
-		const resolve = resolver({ files: files(['/var/lib/atolla/media/t1']), owner: null });
+		const resolve = resolver({
+			files: files([
+				'/var/lib/atolla/media/t1',
+			]),
+			owner: null,
+		});
 
-		expect(resolve(TRACK)).toEqual({ authHeader: '', source: '/var/lib/atolla/media/t1' });
+		expect(resolve(TRACK)).toEqual({
+			authHeader: '',
+			source: '/var/lib/atolla/media/t1',
+		});
 	});
 
 	it('holds the track when no account owns the queue and its file has not arrived', () => {
-		const resolve = resolver({ files: files(), owner: null });
+		const resolve = resolver({
+			files: files(),
+			owner: null,
+		});
 
 		expect(resolve(TRACK)).toBeNull();
 	});
@@ -133,20 +164,39 @@ describe('makeSourceResolver', () => {
 	// The engine prerolls whatever it is given and announces the failure, so a queue restored before
 	// its credential arrives would walk itself to the end with nobody listening.
 	it('holds the track when the owner has no credential yet and the file is not there', () => {
-		const resolve = resolver({ files: files(), owner: 'user-1' });
+		const resolve = resolver({
+			files: files(),
+			owner: 'user-1',
+		});
 
 		expect(resolve(TRACK)).toBeNull();
 	});
 
 	it('plays the downloaded file while the owner has no credential', () => {
-		const resolve = resolver({ files: files(['/var/lib/atolla/media/t1']), owner: 'user-1' });
+		const resolve = resolver({
+			files: files([
+				'/var/lib/atolla/media/t1',
+			]),
+			owner: 'user-1',
+		});
 
-		expect(resolve(TRACK)).toEqual({ authHeader: '', source: '/var/lib/atolla/media/t1' });
+		expect(resolve(TRACK)).toEqual({
+			authHeader: '',
+			source: '/var/lib/atolla/media/t1',
+		});
 	});
 
 	it('resolves nothing for an id the media directory would refuse', () => {
-		const resolve = resolver({ files: files(), owner: null });
+		const resolve = resolver({
+			files: files(),
+			owner: null,
+		});
 
-		expect(resolve({ ...TRACK, id: '../../pairing/controllers' })).toBeNull();
+		expect(
+			resolve({
+				...TRACK,
+				id: '../../pairing/controllers',
+			}),
+		).toBeNull();
 	});
 });

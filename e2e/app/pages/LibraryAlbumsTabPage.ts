@@ -13,7 +13,9 @@ export class LibraryAlbumsTabPage extends BasePage {
 
 	async tapCardByID(albumId: string): Promise<void> {
 		const el = this.elementByID(`card-${albumId}`);
-		await el.waitForDisplayed({ timeoutMsg: `Timed out waiting for album card: card-${albumId}` });
+		await el.waitForDisplayed({
+			timeoutMsg: `Timed out waiting for album card: card-${albumId}`,
+		});
 		await el.click();
 	}
 

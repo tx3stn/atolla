@@ -37,17 +37,29 @@ export async function handleState(deps: StateDeps, target: string): Promise<Answ
 	await deps.restored;
 
 	if (since !== undefined && (await deps.version.waitPast(since, POLL_MS)) === since) {
-		return { body: '', status: NOT_MODIFIED };
+		return {
+			body: '',
+			status: NOT_MODIFIED,
+		};
 	}
 
-	return { body: JSON.stringify(snapshot(deps)), status: 200 };
+	return {
+		body: JSON.stringify(snapshot(deps)),
+		status: 200,
+	};
 }
 
 // The generated schemas carry an index signature, which the domain interfaces do not, so the two
 // are assignable by value but not by declaration. `wireShapes` in the tests is what checks the
 // members still line up.
-function asWire<T extends object>(value: T): T & { [key: string]: unknown } {
-	return value as T & { [key: string]: unknown };
+function asWire<T extends object>(
+	value: T,
+): T & {
+	[key: string]: unknown;
+} {
+	return value as T & {
+		[key: string]: unknown;
+	};
 }
 
 function playerState(playback: PlaybackStore): PlayerState {
@@ -86,11 +98,19 @@ function snapshot(deps: StateDeps): StateSnapshot {
 		members: [
 			{
 				assigned: deps.assignment.assigned(),
-				...(driver === null ? {} : { driver }),
+				...(driver === null
+					? {}
+					: {
+							driver,
+						}),
 				enabled: true,
 				id: identity.id,
 				name: identity.name,
-				...(source === undefined ? {} : { source }),
+				...(source === undefined
+					? {}
+					: {
+							source,
+						}),
 				state: playerState(playback),
 				tier: identity.tier,
 			},
@@ -102,12 +122,22 @@ function snapshot(deps: StateDeps): StateSnapshot {
 			positionMs: Math.round(playback.progressSeconds * MS_PER_SECOND),
 		},
 		queue: {
-			...(playback.album === null ? {} : { album: asWire(playback.album) }),
-			...(owner === null ? {} : { owner }),
+			...(playback.album === null
+				? {}
+				: {
+						album: asWire(playback.album),
+					}),
+			...(owner === null
+				? {}
+				: {
+						owner,
+					}),
 			trackIndex: playback.trackIndex,
 			tracks: playback.tracks.map(asWire),
 		},
-		sourceHealth: { mediaServerUsers: deps.credentials.userIds() },
+		sourceHealth: {
+			mediaServerUsers: deps.credentials.userIds(),
+		},
 		version: deps.version.current,
 	};
 }

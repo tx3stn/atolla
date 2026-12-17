@@ -15,7 +15,10 @@ interface CreatedPlaylist {
 }
 
 const tracksById = new Map<string, JellyfinTrackItem>(
-	mockJellyfinTracks.map((track) => [track.Id, track]),
+	mockJellyfinTracks.map((track) => [
+		track.Id,
+		track,
+	]),
 );
 
 // created playlist id -> its running order of track ids
@@ -27,7 +30,9 @@ const MOVE_PATH = /^\/Playlists\/([^/]+)\/Items\/([^/]+)\/Move\/(\d+)$/;
 
 function json(body: unknown, status = 200): Response {
 	return new Response(JSON.stringify(body), {
-		headers: { 'content-type': 'application/json' },
+		headers: {
+			'content-type': 'application/json',
+		},
 		status,
 	});
 }
@@ -38,20 +43,30 @@ function playlistTrackDtos(trackIds: ReadonlyArray<string>): Array<JellyfinTrack
 	const dtos: Array<JellyfinTrackItem> = [];
 	for (const id of trackIds) {
 		const track = tracksById.get(id);
-		if (track) dtos.push({ ...track, PlaylistItemId: id });
+		if (track)
+			dtos.push({
+				...track,
+				PlaylistItemId: id,
+			});
 	}
 	return dtos;
 }
 
 async function readCreateBody(req: Request): Promise<CreatedPlaylist> {
 	try {
-		const body = (await req.json()) as { Ids?: Array<string>; Name?: string };
+		const body = (await req.json()) as {
+			Ids?: Array<string>;
+			Name?: string;
+		};
 		return {
 			name: typeof body.Name === 'string' ? body.Name : 'Mock Playlist',
 			trackIds: Array.isArray(body.Ids) ? body.Ids : [],
 		};
 	} catch {
-		return { name: 'Mock Playlist', trackIds: [] };
+		return {
+			name: 'Mock Playlist',
+			trackIds: [],
+		};
 	}
 }
 
@@ -59,7 +74,11 @@ function addTracks(playlistId: string, trackIds: ReadonlyArray<string>): void {
 	// adding to an existing static playlist keeps no state (its read-back is static); the app
 	// only needs the write to succeed.
 	const playlist = createdPlaylists.get(playlistId);
-	if (playlist) playlist.trackIds = [...playlist.trackIds, ...trackIds];
+	if (playlist)
+		playlist.trackIds = [
+			...playlist.trackIds,
+			...trackIds,
+		];
 }
 
 function removeTracks(playlistId: string, entryIds: ReadonlyArray<string>): void {
@@ -74,7 +93,9 @@ function applyMove(playlistId: string, entryId: string, toIndex: number): void {
 	if (!playlist) return;
 	const from = playlist.trackIds.indexOf(entryId);
 	if (from === -1) return;
-	const next = [...playlist.trackIds];
+	const next = [
+		...playlist.trackIds,
+	];
 	const [moved] = next.splice(from, 1);
 	next.splice(toIndex, 0, moved);
 	playlist.trackIds = next;
@@ -89,7 +110,9 @@ export async function handlePlaylistRequest(req: Request, url: URL): Promise<Res
 	if (method === 'POST' && pathname === '/Playlists') {
 		const id = `mock-playlist-${nextPlaylistId++}`;
 		createdPlaylists.set(id, await readCreateBody(req));
-		return json({ Id: id });
+		return json({
+			Id: id,
+		});
 	}
 
 	// getItem for a created playlist (known ids are served statically by wiretap and never
@@ -143,7 +166,11 @@ export async function handlePlaylistRequest(req: Request, url: URL): Promise<Res
 			const page = Number.isNaN(limit)
 				? all.slice(startIndex)
 				: all.slice(startIndex, startIndex + limit);
-			return json({ Items: page, StartIndex: startIndex, TotalRecordCount: all.length });
+			return json({
+				Items: page,
+				StartIndex: startIndex,
+				TotalRecordCount: all.length,
+			});
 		}
 	}
 

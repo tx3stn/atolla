@@ -47,7 +47,12 @@ export class AtollaStatsConnection {
 	}
 
 	connected(): AtollaStatsDetails | null {
-		return this.token === '' ? null : { token: this.token, url: this.url };
+		return this.token === ''
+			? null
+			: {
+					token: this.token,
+					url: this.url,
+				};
 	}
 
 	async disconnect(): Promise<void> {
@@ -119,7 +124,9 @@ export class AtollaStatsConnection {
 	}
 
 	private notify(): void {
-		for (const listener of [...this.listeners]) {
+		for (const listener of [
+			...this.listeners,
+		]) {
 			listener();
 		}
 	}
@@ -128,7 +135,13 @@ export class AtollaStatsConnection {
 		this.token = token;
 		this.url = url;
 		this.notify();
-		return this.deps.store.storeString(CONNECTION_KEY, JSON.stringify({ token, url }));
+		return this.deps.store.storeString(
+			CONNECTION_KEY,
+			JSON.stringify({
+				token,
+				url,
+			}),
+		);
 	}
 }
 
@@ -138,7 +151,11 @@ function listenFrom(entry: PendingScrobble, details: PlayDetails): Listen {
 		listened_at: Math.floor((entry.playedAtMs - entry.playedMs) / 1000),
 		track_metadata: {
 			additional_info: {
-				artist_mbids: musicBrainz?.artist ? [musicBrainz.artist] : undefined,
+				artist_mbids: musicBrainz?.artist
+					? [
+							musicBrainz.artist,
+						]
+					: undefined,
 				duration: Math.max(1, details.durationSeconds),
 				duration_played_ms: entry.playedMs,
 				media_server: 'jellyfin',

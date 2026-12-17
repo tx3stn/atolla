@@ -83,7 +83,14 @@ function context(
 			start: () => true,
 		},
 		audioDevices: () => [],
-		config: { path: PATH, read, searched: [PATH], write: () => {} },
+		config: {
+			path: PATH,
+			read,
+			searched: [
+				PATH,
+			],
+			write: () => {},
+		},
 		disableCoreDumps: () => {},
 		files: {
 			createDirectorySync: () => true,
@@ -118,7 +125,13 @@ function context(
 		paths: SYSTEM_PATHS,
 		portInUse,
 		prepareDataDir: (_path: string): number => DATA_DIR_RESULT.private,
-		randomBytes: (count: number) => Uint8Array.from({ length: count }, () => next++ & 0xff),
+		randomBytes: (count: number) =>
+			Uint8Array.from(
+				{
+					length: count,
+				},
+				() => next++ & 0xff,
+			),
 		setLanguage: () => {},
 		terminal: makeTerminal((text) => lines.push(text.replace(/\n$/, '')), false),
 		update: noUpdate,
@@ -180,7 +193,10 @@ describe('CmdRun', () => {
 		});
 		await flush();
 
-		expect(calls).toEqual(['core dumps', 'listen']);
+		expect(calls).toEqual([
+			'core dumps',
+			'listen',
+		]);
 	});
 
 	it('refuses to run when its data directory is open to other users, before writing or printing anything', async () => {
@@ -224,12 +240,23 @@ describe('CmdRun', () => {
 		});
 		await flush();
 
-		expect(calls).toEqual(['listen']);
+		expect(calls).toEqual([
+			'listen',
+		]);
 	});
 
 	it('checks each port on the bind address with the protocol it serves', async () => {
-		const checked: Array<[string, number, string]> = [];
-		const config = { ...CONFIG, bindAddress: '192.168.1.42' };
+		const checked: Array<
+			[
+				string,
+				number,
+				string,
+			]
+		> = [];
+		const config = {
+			...CONFIG,
+			bindAddress: '192.168.1.42',
+		};
 
 		void CmdRun.run(
 			context(
@@ -237,7 +264,11 @@ describe('CmdRun', () => {
 				[],
 				undefined,
 				(host, port, protocol) => {
-					checked.push([host, port, protocol]);
+					checked.push([
+						host,
+						port,
+						protocol,
+					]);
 					return false;
 				},
 			),
@@ -245,9 +276,21 @@ describe('CmdRun', () => {
 		await flush();
 
 		expect(checked).toEqual([
-			['192.168.1.42', CONFIG.port, 'tcp'],
-			['192.168.1.42', CONFIG.audioPort, 'tcp'],
-			['192.168.1.42', CONFIG.clockPort, 'udp'],
+			[
+				'192.168.1.42',
+				CONFIG.port,
+				'tcp',
+			],
+			[
+				'192.168.1.42',
+				CONFIG.audioPort,
+				'tcp',
+			],
+			[
+				'192.168.1.42',
+				CONFIG.clockPort,
+				'udp',
+			],
 		]);
 	});
 
@@ -281,7 +324,12 @@ describe('CmdRun', () => {
 
 	it('banners the configured audio device and control address', async () => {
 		const lines: Array<string> = [];
-		const config = { ...CONFIG, audioDevice: 'hw:2,0', bindAddress: '192.168.1.42', port: 45890 };
+		const config = {
+			...CONFIG,
+			audioDevice: 'hw:2,0',
+			bindAddress: '192.168.1.42',
+			port: 45890,
+		};
 
 		void CmdRun.run(context(() => config, lines));
 		await flush();
@@ -352,7 +400,10 @@ describe('CmdRun', () => {
 
 		void CmdRun.run(shared);
 		await flush();
-		void CmdRun.run({ ...shared, terminal: makeTerminal((text) => second.push(text), false) });
+		void CmdRun.run({
+			...shared,
+			terminal: makeTerminal((text) => second.push(text), false),
+		});
 		await flush();
 
 		const id = (line: Array<string>) => line.join('').match(/\b[0-9a-f]{16}\b/)?.[0];

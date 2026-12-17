@@ -61,19 +61,31 @@ describe('matchOnThisDay', () => {
 describe('createOnThisDayCardDetails', () => {
 	it('builds anniversary cards sorted oldest-first with years-ago text', () => {
 		const albums: Array<Album> = [
-			album({ id: 'c', name: 'Charlie', releaseDate: '2023-06-15T12:00:00Z' }),
+			album({
+				id: 'c',
+				name: 'Charlie',
+				releaseDate: '2023-06-15T12:00:00Z',
+			}),
 			album({
 				id: 'a',
 				imageUrl: 'http://img/a',
 				name: 'Bravo',
 				releaseDate: '2001-06-15T12:00:00Z',
 			}),
-			album({ id: 'b', name: 'Alpha', releaseDate: '2010-06-15T12:00:00Z' }),
+			album({
+				id: 'b',
+				name: 'Alpha',
+				releaseDate: '2010-06-15T12:00:00Z',
+			}),
 		];
 
 		const cards = createOnThisDayCardDetails(albums, today);
 
-		expect(cards.map((c) => c.id)).toEqual(['a', 'b', 'c']);
+		expect(cards.map((c) => c.id)).toEqual([
+			'a',
+			'b',
+			'c',
+		]);
 		expect(cards[0]).toEqual({
 			artworkKey: 'http://img/a',
 			id: 'a',
@@ -88,7 +100,11 @@ describe('createOnThisDayCardDetails', () => {
 
 	it('uses singular YEAR for a one-year anniversary', () => {
 		const cards = createOnThisDayCardDetails(
-			[album({ releaseDate: '2023-06-15T12:00:00Z' })],
+			[
+				album({
+					releaseDate: '2023-06-15T12:00:00Z',
+				}),
+			],
 			today,
 		);
 		expect(cards[0]?.lineOne).toBe('1 YEAR AGO');
@@ -96,19 +112,46 @@ describe('createOnThisDayCardDetails', () => {
 
 	it('breaks ties within a year by album name', () => {
 		const albums: Array<Album> = [
-			album({ id: 'z', name: 'Zebra', releaseDate: '2010-06-15T12:00:00Z' }),
-			album({ id: 'm', name: 'Mango', releaseDate: '2010-06-15T12:00:00Z' }),
+			album({
+				id: 'z',
+				name: 'Zebra',
+				releaseDate: '2010-06-15T12:00:00Z',
+			}),
+			album({
+				id: 'm',
+				name: 'Mango',
+				releaseDate: '2010-06-15T12:00:00Z',
+			}),
 		];
-		expect(createOnThisDayCardDetails(albums, today).map((c) => c.id)).toEqual(['m', 'z']);
+		expect(createOnThisDayCardDetails(albums, today).map((c) => c.id)).toEqual([
+			'm',
+			'z',
+		]);
 	});
 
 	it('skips non-matching, blank, and missing-date albums without throwing', () => {
 		const albums: Array<Album> = [
-			album({ id: 'future', releaseDate: '2024-06-15T12:00:00Z' }),
-			album({ id: 'wrong-day', releaseDate: '2010-06-16T12:00:00Z' }),
-			album({ id: 'no-date' }),
-			album({ id: 'blank-name', name: '   ', releaseDate: '2010-06-15T12:00:00Z' }),
-			album({ artistName: '', id: 'blank-artist', releaseDate: '2010-06-15T12:00:00Z' }),
+			album({
+				id: 'future',
+				releaseDate: '2024-06-15T12:00:00Z',
+			}),
+			album({
+				id: 'wrong-day',
+				releaseDate: '2010-06-16T12:00:00Z',
+			}),
+			album({
+				id: 'no-date',
+			}),
+			album({
+				id: 'blank-name',
+				name: '   ',
+				releaseDate: '2010-06-15T12:00:00Z',
+			}),
+			album({
+				artistName: '',
+				id: 'blank-artist',
+				releaseDate: '2010-06-15T12:00:00Z',
+			}),
 			// name intentionally absent at runtime: must be skipped, not throw
 			album({
 				id: 'null-name',

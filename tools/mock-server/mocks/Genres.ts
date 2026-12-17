@@ -1,7 +1,12 @@
 import type { JellyfinGenreItem } from '../../../atolla_jellyfin/src/models/Types';
 import { mockJellyfinAlbums, mockJellyfinTracks } from './Albums';
 
-const albumGenreMap = new Map(mockJellyfinAlbums.map((a) => [a.Id, a.GenreItems ?? []]));
+const albumGenreMap = new Map(
+	mockJellyfinAlbums.map((a) => [
+		a.Id,
+		a.GenreItems ?? [],
+	]),
+);
 
 export const mockGenreTrackIds: Record<string, Array<string>> = {};
 for (const track of mockJellyfinTracks) {
@@ -12,23 +17,61 @@ for (const track of mockJellyfinTracks) {
 }
 
 const GENRE_METADATA = [
-	{ Id: 'genre-1', Name: 'Metalcore' },
-	{ Id: 'genre-2', Name: 'Post-Hardcore' },
-	{ Id: 'genre-3', Name: 'Screamo' },
-	{ Id: 'genre-4', Name: 'Hardcore' },
-	{ Id: 'genre-5', Name: 'Noise Rock' },
-	{ Id: 'genre-6', Name: 'Black Metal' },
-	{ Id: 'genre-7', Name: 'Doom Metal' },
-	{ Id: 'genre-8', Name: 'Industrial' },
-	{ Id: 'genre-9', Name: 'Hyperpop' },
-	{ Id: 'genre-10', Name: 'Synth-pop' },
-	{ Id: 'genre-11', Name: 'Indie Pop' },
-	{ Id: 'genre-12', Name: 'Shoegaze' },
+	{
+		Id: 'genre-1',
+		Name: 'Metalcore',
+	},
+	{
+		Id: 'genre-2',
+		Name: 'Post-Hardcore',
+	},
+	{
+		Id: 'genre-3',
+		Name: 'Screamo',
+	},
+	{
+		Id: 'genre-4',
+		Name: 'Hardcore',
+	},
+	{
+		Id: 'genre-5',
+		Name: 'Noise Rock',
+	},
+	{
+		Id: 'genre-6',
+		Name: 'Black Metal',
+	},
+	{
+		Id: 'genre-7',
+		Name: 'Doom Metal',
+	},
+	{
+		Id: 'genre-8',
+		Name: 'Industrial',
+	},
+	{
+		Id: 'genre-9',
+		Name: 'Hyperpop',
+	},
+	{
+		Id: 'genre-10',
+		Name: 'Synth-pop',
+	},
+	{
+		Id: 'genre-11',
+		Name: 'Indie Pop',
+	},
+	{
+		Id: 'genre-12',
+		Name: 'Shoegaze',
+	},
 ];
 
 export const mockJellyfinGenres: Array<JellyfinGenreItem> = GENRE_METADATA.map((g) => ({
 	Id: g.Id,
-	ImageTags: { Primary: 'mock' },
+	ImageTags: {
+		Primary: 'mock',
+	},
 	Name: g.Name,
 	RecursiveItemCount: mockGenreTrackIds[g.Id]?.length ?? 0,
 	Type: 'MusicGenre',

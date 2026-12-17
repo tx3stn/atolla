@@ -21,11 +21,17 @@ export type TrackSource = (page: number, pageSize: number) => CancelablePromise<
 export function singlePage(fetch: () => CancelablePromise<Array<Track>>): TrackSource {
 	return (page) => {
 		if (page > 1) {
-			return Promise.resolve({ hasMore: false, items: [] });
+			return Promise.resolve({
+				hasMore: false,
+				items: [],
+			});
 		}
 		const read = fetch();
 		return promiseToCancelablePromise(
-			Promise.resolve(read).then((items) => ({ hasMore: false, items })),
+			Promise.resolve(read).then((items) => ({
+				hasMore: false,
+				items,
+			})),
 			() => read.cancel?.(),
 		);
 	};
@@ -59,7 +65,10 @@ export function chainSources(sources: Array<TrackSource>): TrackSource {
 	return (_page, pageSize) => {
 		const source = sources[index];
 		if (!source) {
-			return Promise.resolve({ hasMore: false, items: [] });
+			return Promise.resolve({
+				hasMore: false,
+				items: [],
+			});
 		}
 
 		const read = source(sourcePage, pageSize);
@@ -71,7 +80,11 @@ export function chainSources(sources: Array<TrackSource>): TrackSource {
 					index += 1;
 					sourcePage = 1;
 				}
-				return { hasMore: hasMore || index < sources.length, items, playlistId };
+				return {
+					hasMore: hasMore || index < sources.length,
+					items,
+					playlistId,
+				};
 			}),
 			() => read.cancel?.(),
 		);

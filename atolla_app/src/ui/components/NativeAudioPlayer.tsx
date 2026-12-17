@@ -85,7 +85,9 @@ export class NativeAudioPlayer extends StatefulComponent<
 	onCreate(): void {
 		const isActive = this.viewModel.isActive !== false;
 		const playbackRate = isActive && this.viewModel.playbackStore.isPlaying ? 1 : 0;
-		this.setState({ playbackRate });
+		this.setState({
+			playbackRate,
+		});
 		// suppress rate=0 before the store restores (empty track + not playing) to avoid pausing
 		// background playback before we know the intended state; once isPlaying restores we send the
 		// right value
@@ -98,7 +100,9 @@ export class NativeAudioPlayer extends StatefulComponent<
 			const nextRate =
 				this.viewModel.isActive !== false && this.viewModel.playbackStore.isPlaying ? 1 : 0;
 			if (nextRate !== this.state.playbackRate) {
-				this.setState({ playbackRate: nextRate });
+				this.setState({
+					playbackRate: nextRate,
+				});
 				if (this.isDestroyed()) return;
 				this.safeSetPlaybackRate(nextRate);
 			}
@@ -399,7 +403,10 @@ export class NativeAudioPlayer extends StatefulComponent<
 		}
 		const positionMs = this.safeGetNativePositionMs();
 		const positionSeconds = Number.isFinite(positionMs) && positionMs >= 0 ? positionMs / 1000 : 0;
-		return { positionSeconds, trackId };
+		return {
+			positionSeconds,
+			trackId,
+		};
 	}
 
 	private consumeNativeEvents(): Array<string> {
@@ -450,7 +457,9 @@ export class NativeAudioPlayer extends StatefulComponent<
 			if (jumpedTrackId) {
 				// native moved outside the forward advance (e.g. the previous button); follow
 				// it. jumpToTrackId is idempotent for duplicate/stale events
-				log.debug('event:jumped', { trackId: jumpedTrackId });
+				log.debug('event:jumped', {
+					trackId: jumpedTrackId,
+				});
 				this.viewModel.playbackStore.jumpToTrackId(jumpedTrackId);
 				nativeAdvanced = true;
 				continue;

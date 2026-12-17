@@ -19,11 +19,16 @@ function flushAsyncWork(): Promise<void> {
 }
 
 function makePreferences(): Preferences {
-	return new Preferences({ fetchString: async () => '', storeString: async () => {} });
+	return new Preferences({
+		fetchString: async () => '',
+		storeString: async () => {},
+	});
 }
 
 function makeSearchStore(initialRecent: Array<string> = []) {
-	let recent: Array<string> = [...initialRecent];
+	let recent: Array<string> = [
+		...initialRecent,
+	];
 	return {
 		addRecentSearch: (term: string) => {
 			recent = [
@@ -40,7 +45,10 @@ function makeNavigationController() {
 	let pushedComponent: unknown = null;
 	let pushedViewModel: unknown = null;
 	return {
-		getPushed: () => ({ component: pushedComponent, viewModel: pushedViewModel }),
+		getPushed: () => ({
+			component: pushedComponent,
+			viewModel: pushedViewModel,
+		}),
 		push: (component: unknown, viewModel: unknown) => {
 			pushedComponent = component;
 			pushedViewModel = viewModel;
@@ -65,7 +73,13 @@ describe('SearchView', () => {
 			preferences: makePreferences(),
 			searchStore: makeSearchStore(),
 			transport: {
-				search: () => Promise.resolve({ albums: [], artists: [], playlists: [], tracks: [] }),
+				search: () =>
+					Promise.resolve({
+						albums: [],
+						artists: [],
+						playlists: [],
+						tracks: [],
+					}),
 			},
 		};
 		const component = driver.renderComponent(SearchView, viewModel, undefined);
@@ -80,7 +94,13 @@ describe('SearchView', () => {
 			preferences: makePreferences(),
 			searchStore: makeSearchStore(),
 			transport: {
-				search: () => Promise.resolve({ albums: [], artists: [], playlists: [], tracks: [] }),
+				search: () =>
+					Promise.resolve({
+						albums: [],
+						artists: [],
+						playlists: [],
+						tracks: [],
+					}),
 			},
 		};
 		const component = driver.renderComponent(SearchView, viewModel, undefined);
@@ -101,7 +121,13 @@ describe('SearchView', () => {
 			preferences: makePreferences(),
 			searchStore: makeSearchStore(),
 			transport: {
-				search: () => Promise.resolve({ albums: [], artists: [], playlists: [], tracks: [] }),
+				search: () =>
+					Promise.resolve({
+						albums: [],
+						artists: [],
+						playlists: [],
+						tracks: [],
+					}),
 			},
 		};
 		const component = driver.renderComponent(SearchView, viewModel, undefined);
@@ -116,7 +142,13 @@ describe('SearchView', () => {
 			preferences: makePreferences(),
 			searchStore: makeSearchStore(),
 			transport: {
-				search: () => Promise.resolve({ albums: [], artists: [], playlists: [], tracks: [] }),
+				search: () =>
+					Promise.resolve({
+						albums: [],
+						artists: [],
+						playlists: [],
+						tracks: [],
+					}),
 			},
 		};
 		const component = driver.renderComponent(SearchView, viewModel, undefined);
@@ -140,14 +172,27 @@ describe('SearchView', () => {
 				preferences: makePreferences(),
 				searchStore: makeSearchStore(),
 				transport: {
-					search: () => Promise.resolve({ albums: [], artists: [], playlists: [], tracks: [] }),
+					search: () =>
+						Promise.resolve({
+							albums: [],
+							artists: [],
+							playlists: [],
+							tracks: [],
+						}),
 				},
 			};
 			const component = driver.renderComponent(SearchView, viewModel, undefined);
 			component.setState({
 				query: 'dream pop',
 				results: {
-					albums: [{ artistId: 'a', artistName: 'a', id: 'a', name: 'a' }],
+					albums: [
+						{
+							artistId: 'a',
+							artistName: 'a',
+							id: 'a',
+							name: 'a',
+						},
+					],
 					artists: [],
 					playlists: [],
 					tracks: [],
@@ -167,7 +212,9 @@ describe('SearchView', () => {
 
 	valdiIt('refocuses the input after clearing', async (driver) => {
 		const focus = spyOn(
-			SearchView.prototype as unknown as { focusSearchInput: () => void },
+			SearchView.prototype as unknown as {
+				focusSearchInput: () => void;
+			},
 			'focusSearchInput',
 		);
 		const viewModel = {
@@ -176,11 +223,19 @@ describe('SearchView', () => {
 			preferences: makePreferences(),
 			searchStore: makeSearchStore(),
 			transport: {
-				search: () => Promise.resolve({ albums: [], artists: [], playlists: [], tracks: [] }),
+				search: () =>
+					Promise.resolve({
+						albums: [],
+						artists: [],
+						playlists: [],
+						tracks: [],
+					}),
 			},
 		};
 		const component = driver.renderComponent(SearchView, viewModel, undefined);
-		component.setState({ query: 'dream pop' });
+		component.setState({
+			query: 'dream pop',
+		});
 		await flushAsyncWork();
 
 		clearButtonView(component)?.getAttribute('onTap')?.(touchEvent);
@@ -198,14 +253,26 @@ describe('SearchView', () => {
 			transport: {
 				search: () => {
 					calls += 1;
-					return Promise.resolve({ albums: [], artists: [], playlists: [], tracks: [] });
+					return Promise.resolve({
+						albums: [],
+						artists: [],
+						playlists: [],
+						tracks: [],
+					});
 				},
 			},
 		};
 		const component = driver.renderComponent(SearchView, viewModel, undefined);
 		component.setState({
 			results: {
-				albums: [{ artistId: 'a', artistName: 'a', id: 'a', name: 'a' }],
+				albums: [
+					{
+						artistId: 'a',
+						artistName: 'a',
+						id: 'a',
+						name: 'a',
+					},
+				],
 				artists: [],
 				playlists: [],
 				tracks: [],
@@ -236,11 +303,22 @@ describe('SearchView', () => {
 					searchCalls.push(query);
 					return Promise.resolve({
 						albums: [
-							{ artistId: 'artist-1', artistName: 'Converge', id: 'album-1', name: 'Jane Doe' },
+							{
+								artistId: 'artist-1',
+								artistName: 'Converge',
+								id: 'album-1',
+								name: 'Jane Doe',
+							},
 						],
 						artists: [],
 						playlists: [],
-						tracks: [{ duration: 123, id: 'track-1', name: 'Jane Doe' }],
+						tracks: [
+							{
+								duration: 123,
+								id: 'track-1',
+								name: 'Jane Doe',
+							},
+						],
 					});
 				},
 			},
@@ -255,7 +333,9 @@ describe('SearchView', () => {
 		expect(component.state.status).toBe('loading');
 		await flushAsyncWork();
 
-		expect(searchCalls).toEqual(['jane']);
+		expect(searchCalls).toEqual([
+			'jane',
+		]);
 		expect(component.state.status).toBe('success');
 		expect(component.state.recentSearches[0]).toBe('jane');
 	});
@@ -286,7 +366,9 @@ describe('SearchView', () => {
 		component.handleSubmitSearch('second');
 		await flushAsyncWork();
 
-		expect(canceledQueries).toEqual(['first']);
+		expect(canceledQueries).toEqual([
+			'first',
+		]);
 	});
 
 	valdiIt('stays silent when a superseded search rejects on cancel', async () => {
@@ -330,7 +412,12 @@ describe('SearchView', () => {
 			transport: {
 				search: (query: string) => {
 					searchCalls.push(query);
-					return Promise.resolve({ albums: [], artists: [], playlists: [], tracks: [] });
+					return Promise.resolve({
+						albums: [],
+						artists: [],
+						playlists: [],
+						tracks: [],
+					});
 				},
 			},
 		};
@@ -339,7 +426,9 @@ describe('SearchView', () => {
 			viewModel,
 			undefined,
 		).getComponent();
-		component.setState({ query: 'burial' });
+		component.setState({
+			query: 'burial',
+		});
 		const textField = elementTypeFind(
 			componentGetElements(component),
 			IRenderedElementViewClass.TextField,
@@ -348,7 +437,9 @@ describe('SearchView', () => {
 		textField.getAttribute('onReturn')?.(editTextEvent(''));
 		await flushAsyncWork();
 
-		expect(searchCalls).toEqual(['burial']);
+		expect(searchCalls).toEqual([
+			'burial',
+		]);
 	});
 
 	valdiIt('accepts event-shaped submit payloads', async () => {
@@ -361,7 +452,12 @@ describe('SearchView', () => {
 			transport: {
 				search: (query: string) => {
 					searchCalls.push(query);
-					return Promise.resolve({ albums: [], artists: [], playlists: [], tracks: [] });
+					return Promise.resolve({
+						albums: [],
+						artists: [],
+						playlists: [],
+						tracks: [],
+					});
 				},
 			},
 		};
@@ -371,10 +467,16 @@ describe('SearchView', () => {
 			undefined,
 		).getComponent();
 
-		component.handleSubmitSearch({ nativeEvent: { text: 'shoegaze' } });
+		component.handleSubmitSearch({
+			nativeEvent: {
+				text: 'shoegaze',
+			},
+		});
 		await flushAsyncWork();
 
-		expect(searchCalls).toEqual(['shoegaze']);
+		expect(searchCalls).toEqual([
+			'shoegaze',
+		]);
 		expect(component.state.lastSubmittedQuery).toBe('shoegaze');
 	});
 
@@ -386,16 +488,39 @@ describe('SearchView', () => {
 			preferences: makePreferences(),
 			searchStore: makeSearchStore(),
 			transport: {
-				search: () => Promise.resolve({ albums: [], artists: [], playlists: [], tracks: [] }),
+				search: () =>
+					Promise.resolve({
+						albums: [],
+						artists: [],
+						playlists: [],
+						tracks: [],
+					}),
 			},
 		};
 		const component = driver.renderComponent(SearchView, viewModel, undefined);
 
 		component.setState({
 			results: {
-				albums: [{ artistId: 'artist-1', artistName: 'Converge', id: 'album-1', name: 'Jane Doe' }],
-				artists: [{ id: 'artist-1', name: 'Converge' }],
-				playlists: [{ id: 'playlist-1', name: 'Converge Essentials' }],
+				albums: [
+					{
+						artistId: 'artist-1',
+						artistName: 'Converge',
+						id: 'album-1',
+						name: 'Jane Doe',
+					},
+				],
+				artists: [
+					{
+						id: 'artist-1',
+						name: 'Converge',
+					},
+				],
+				playlists: [
+					{
+						id: 'playlist-1',
+						name: 'Converge Essentials',
+					},
+				],
 				tracks: [],
 			},
 			status: 'success',
@@ -414,7 +539,9 @@ describe('SearchView', () => {
 	valdiIt(
 		'routes album/artist/playlist taps through app callback when provided',
 		async (driver) => {
-			const routed: Array<{ kind: string }> = [];
+			const routed: Array<{
+				kind: string;
+			}> = [];
 			const viewModel = {
 				navigationController: makeNavigationController(),
 				onNavigateToLibraryResult: (target: { kind: string }) => routed.push(target),
@@ -422,7 +549,13 @@ describe('SearchView', () => {
 				preferences: makePreferences(),
 				searchStore: makeSearchStore(),
 				transport: {
-					search: () => Promise.resolve({ albums: [], artists: [], playlists: [], tracks: [] }),
+					search: () =>
+						Promise.resolve({
+							albums: [],
+							artists: [],
+							playlists: [],
+							tracks: [],
+						}),
 				},
 			};
 			const component = driver.renderComponent(SearchView, viewModel, undefined);
@@ -430,10 +563,25 @@ describe('SearchView', () => {
 			component.setState({
 				results: {
 					albums: [
-						{ artistId: 'artist-1', artistName: 'Converge', id: 'album-1', name: 'Jane Doe' },
+						{
+							artistId: 'artist-1',
+							artistName: 'Converge',
+							id: 'album-1',
+							name: 'Jane Doe',
+						},
 					],
-					artists: [{ id: 'artist-1', name: 'Converge' }],
-					playlists: [{ id: 'playlist-1', name: 'Converge Essentials' }],
+					artists: [
+						{
+							id: 'artist-1',
+							name: 'Converge',
+						},
+					],
+					playlists: [
+						{
+							id: 'playlist-1',
+							name: 'Converge Essentials',
+						},
+					],
 					tracks: [],
 				},
 				status: 'success',
@@ -443,7 +591,11 @@ describe('SearchView', () => {
 			component.handleArtistTap('artist-1');
 			component.handlePlaylistTap('playlist-1');
 
-			expect(routed.map((entry) => entry.kind)).toEqual(['album', 'artist', 'playlist']);
+			expect(routed.map((entry) => entry.kind)).toEqual([
+				'album',
+				'artist',
+				'playlist',
+			]);
 		},
 	);
 
@@ -456,7 +608,13 @@ describe('SearchView', () => {
 			searchStore: makeSearchStore(),
 			transport: {
 				getArtistLogoUrl: () => Promise.resolve(null),
-				search: () => Promise.resolve({ albums: [], artists: [], playlists: [], tracks: [] }),
+				search: () =>
+					Promise.resolve({
+						albums: [],
+						artists: [],
+						playlists: [],
+						tracks: [],
+					}),
 			},
 		};
 		const component = driver.renderComponent(SearchView, viewModel, undefined);
@@ -466,8 +624,16 @@ describe('SearchView', () => {
 				artists: [],
 				playlists: [],
 				tracks: [
-					{ duration: 111, id: 'track-1', name: 'First' },
-					{ duration: 222, id: 'track-2', name: 'Second' },
+					{
+						duration: 111,
+						id: 'track-1',
+						name: 'First',
+					},
+					{
+						duration: 222,
+						id: 'track-2',
+						name: 'Second',
+					},
 				],
 			},
 			status: 'success',
@@ -476,7 +642,9 @@ describe('SearchView', () => {
 		component.handleTrackTap('track-2');
 
 		expect(playbackStore.track?.id).toBe('track-2');
-		expect(playbackStore.tracks.map((track) => track.id)).toEqual(['track-2']);
+		expect(playbackStore.tracks.map((track) => track.id)).toEqual([
+			'track-2',
+		]);
 		expect(playbackStore.isPlaying).toBe(true);
 	});
 
@@ -488,7 +656,13 @@ describe('SearchView', () => {
 			searchStore: makeSearchStore(),
 			transport: {
 				getArtistLogoUrl: () => Promise.resolve(null),
-				search: () => Promise.resolve({ albums: [], artists: [], playlists: [], tracks: [] }),
+				search: () =>
+					Promise.resolve({
+						albums: [],
+						artists: [],
+						playlists: [],
+						tracks: [],
+					}),
 			},
 		};
 		const component = driver.renderComponent(SearchView, viewModel, undefined);
@@ -527,7 +701,9 @@ describe('SearchView', () => {
 	// focus instead follows tab activation, which onViewModelUpdate drives on a false->true flip.
 	valdiIt('does not focus the search input when mounted inactive', async () => {
 		const focus = spyOn(
-			SearchView.prototype as unknown as { focusSearchInput: () => void },
+			SearchView.prototype as unknown as {
+				focusSearchInput: () => void;
+			},
 			'focusSearchInput',
 		);
 		const viewModel = {
@@ -537,7 +713,13 @@ describe('SearchView', () => {
 			preferences: makePreferences(),
 			searchStore: makeSearchStore(),
 			transport: {
-				search: () => Promise.resolve({ albums: [], artists: [], playlists: [], tracks: [] }),
+				search: () =>
+					Promise.resolve({
+						albums: [],
+						artists: [],
+						playlists: [],
+						tracks: [],
+					}),
 			},
 		};
 
@@ -549,7 +731,9 @@ describe('SearchView', () => {
 
 	valdiIt('focuses the search input when mounted active', async () => {
 		const focus = spyOn(
-			SearchView.prototype as unknown as { focusSearchInput: () => void },
+			SearchView.prototype as unknown as {
+				focusSearchInput: () => void;
+			},
 			'focusSearchInput',
 		);
 		const viewModel = {
@@ -559,7 +743,13 @@ describe('SearchView', () => {
 			preferences: makePreferences(),
 			searchStore: makeSearchStore(),
 			transport: {
-				search: () => Promise.resolve({ albums: [], artists: [], playlists: [], tracks: [] }),
+				search: () =>
+					Promise.resolve({
+						albums: [],
+						artists: [],
+						playlists: [],
+						tracks: [],
+					}),
 			},
 		};
 
@@ -573,7 +763,9 @@ describe('SearchView', () => {
 		'focuses once when the tab becomes active and not again while it stays active',
 		async () => {
 			const focus = spyOn(
-				SearchView.prototype as unknown as { focusSearchInput: () => void },
+				SearchView.prototype as unknown as {
+					focusSearchInput: () => void;
+				},
 				'focusSearchInput',
 			);
 			const viewModel = {
@@ -583,18 +775,30 @@ describe('SearchView', () => {
 				preferences: makePreferences(),
 				searchStore: makeSearchStore(),
 				transport: {
-					search: () => Promise.resolve({ albums: [], artists: [], playlists: [], tracks: [] }),
+					search: () =>
+						Promise.resolve({
+							albums: [],
+							artists: [],
+							playlists: [],
+							tracks: [],
+						}),
 				},
 			};
 			const instrumented = InstrumentedComponentJSX.create(SearchView, viewModel, undefined);
 			await flushAsyncWork();
 			expect(focus).not.toHaveBeenCalled();
 
-			instrumented.setViewModel({ ...viewModel, active: true });
+			instrumented.setViewModel({
+				...viewModel,
+				active: true,
+			});
 			await flushAsyncWork();
 			expect(focus).toHaveBeenCalledTimes(1);
 
-			instrumented.setViewModel({ ...viewModel, active: true });
+			instrumented.setViewModel({
+				...viewModel,
+				active: true,
+			});
 			await flushAsyncWork();
 			expect(focus).toHaveBeenCalledTimes(1);
 		},
@@ -607,7 +811,13 @@ describe('SearchView', () => {
 			preferences: makePreferences(),
 			searchStore: makeSearchStore(),
 			transport: {
-				search: () => Promise.resolve({ albums: [], artists: [], playlists: [], tracks: [] }),
+				search: () =>
+					Promise.resolve({
+						albums: [],
+						artists: [],
+						playlists: [],
+						tracks: [],
+					}),
 			},
 		};
 		const component = driver.renderComponent(SearchView, viewModel, undefined);

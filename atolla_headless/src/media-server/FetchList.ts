@@ -44,7 +44,11 @@ export function makeFetchList(deps: FetchListDeps): FetchList {
 
 			const url = access.transport.getTrackCacheUrl(id);
 			if (url !== null) {
-				list.push({ authHeader: access.authHeader, id, url });
+				list.push({
+					authHeader: access.authHeader,
+					id,
+					url,
+				});
 			}
 		}
 

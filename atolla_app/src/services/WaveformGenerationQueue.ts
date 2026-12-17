@@ -46,7 +46,10 @@ export class WaveformGenerationQueue {
 		if (status === 'ready' || status === 'failed') return;
 		if (this.queue.some((e) => e.trackId === trackId)) return;
 		if (this.activeJobs.some((j) => j.entry.trackId === trackId && !j.abandoned)) return;
-		this.queue.push({ audioPath, trackId });
+		this.queue.push({
+			audioPath,
+			trackId,
+		});
 		this.processNext();
 	}
 
@@ -58,7 +61,12 @@ export class WaveformGenerationQueue {
 	// lower-priority than the front so their slots free sooner
 	reorderToMatch(trackIds: Array<string>): void {
 		if (this.queue.length > 1) {
-			const byTrackId = new Map(this.queue.map((e) => [e.trackId, e]));
+			const byTrackId = new Map(
+				this.queue.map((e) => [
+					e.trackId,
+					e,
+				]),
+			);
 			const ordered: Array<QueueEntry> = [];
 			for (const trackId of trackIds) {
 				const entry = byTrackId.get(trackId);
@@ -67,7 +75,10 @@ export class WaveformGenerationQueue {
 					byTrackId.delete(trackId);
 				}
 			}
-			this.queue = [...ordered, ...byTrackId.values()];
+			this.queue = [
+				...ordered,
+				...byTrackId.values(),
+			];
 		}
 		this.abandonLowPriorityJobs(trackIds);
 		this.processNext();
@@ -120,7 +131,10 @@ export class WaveformGenerationQueue {
 			}
 			// biome-ignore lint/style/noNonNullAssertion: length checked above
 			const entry = this.queue.shift()!;
-			const job: ActiveJob = { abandoned: false, entry };
+			const job: ActiveJob = {
+				abandoned: false,
+				entry,
+			};
 			this.activeJobs.push(job);
 			void this.process(worker, job).finally(() => {
 				const idx = this.activeJobs.indexOf(job);

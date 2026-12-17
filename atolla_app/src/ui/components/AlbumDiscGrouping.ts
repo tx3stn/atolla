@@ -21,12 +21,19 @@ export function groupTracksByDisc(tracks: Array<Track>): DiscGrouping {
 		if (bucket) {
 			bucket.push(track);
 		} else {
-			byDisc.set(disc, [track]);
+			byDisc.set(disc, [
+				track,
+			]);
 		}
 	}
 
-	const groups: Array<DiscGroup> = [...byDisc.entries()]
-		.map(([disc, discTracks]) => ({ disc, tracks: discTracks }))
+	const groups: Array<DiscGroup> = [
+		...byDisc.entries(),
+	]
+		.map(([disc, discTracks]) => ({
+			disc,
+			tracks: discTracks,
+		}))
 		.sort((a, b) => {
 			if (a.disc === null) return 1;
 			if (b.disc === null) return -1;
@@ -35,5 +42,8 @@ export function groupTracksByDisc(tracks: Array<Track>): DiscGrouping {
 
 	const distinctDiscs = groups.filter((group) => group.disc !== null).length;
 
-	return { groups, multiDisc: distinctDiscs > 1 };
+	return {
+		groups,
+		multiDisc: distinctDiscs > 1,
+	};
 }

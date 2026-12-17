@@ -9,16 +9,44 @@ export const PINNED_ITEMS_KEY = 'pinned_items';
 export type PinnedItemKind = 'album' | 'artist' | 'genre' | 'playlist';
 
 export type PinnableItem =
-	| { album: Album; kind: 'album' }
-	| { artist: Artist; kind: 'artist' }
-	| { genre: Genre; kind: 'genre' }
-	| { kind: 'playlist'; playlist: Playlist };
+	| {
+			album: Album;
+			kind: 'album';
+	  }
+	| {
+			artist: Artist;
+			kind: 'artist';
+	  }
+	| {
+			genre: Genre;
+			kind: 'genre';
+	  }
+	| {
+			kind: 'playlist';
+			playlist: Playlist;
+	  };
 
 export type PinnedItemEntry =
-	| { album: Album; kind: 'album'; pinnedAt: number }
-	| { artist: Artist; kind: 'artist'; pinnedAt: number }
-	| { genre: Genre; kind: 'genre'; pinnedAt: number }
-	| { kind: 'playlist'; pinnedAt: number; playlist: Playlist };
+	| {
+			album: Album;
+			kind: 'album';
+			pinnedAt: number;
+	  }
+	| {
+			artist: Artist;
+			kind: 'artist';
+			pinnedAt: number;
+	  }
+	| {
+			genre: Genre;
+			kind: 'genre';
+			pinnedAt: number;
+	  }
+	| {
+			kind: 'playlist';
+			pinnedAt: number;
+			playlist: Playlist;
+	  };
 
 interface PersistedPinnedItems {
 	items: Record<string, PinnedItemEntry>;
@@ -81,7 +109,13 @@ export class PinnedItemsStore {
 	async pin(item: PinnableItem): Promise<void> {
 		await this.ensureLoaded();
 		const key = pinKey(item.kind, pinnedItemId(item));
-		this.items = { ...this.items, [key]: { ...item, pinnedAt: this.now() } };
+		this.items = {
+			...this.items,
+			[key]: {
+				...item,
+				pinnedAt: this.now(),
+			},
+		};
 		this.notify();
 		await this.persist();
 	}
@@ -119,7 +153,10 @@ export class PinnedItemsStore {
 	}
 
 	private persist(): Promise<void> {
-		const blob: PersistedPinnedItems = { items: this.items, version: 1 };
+		const blob: PersistedPinnedItems = {
+			items: this.items,
+			version: 1,
+		};
 		return this.store.storeString(PINNED_ITEMS_KEY, JSON.stringify(blob)).catch(() => {});
 	}
 }

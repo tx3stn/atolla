@@ -19,9 +19,18 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 			},
 		],
 		GenreItems: [
-			{ Id: 'genre-1', Name: 'Metalcore' },
-			{ Id: 'genre-2', Name: 'Post-Hardcore' },
-			{ Id: 'genre-4', Name: 'Hardcore' },
+			{
+				Id: 'genre-1',
+				Name: 'Metalcore',
+			},
+			{
+				Id: 'genre-2',
+				Name: 'Post-Hardcore',
+			},
+			{
+				Id: 'genre-4',
+				Name: 'Hardcore',
+			},
 		],
 		Id: 'album-1',
 		ImageTags: {
@@ -48,9 +57,18 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 			},
 		],
 		GenreItems: [
-			{ Id: 'genre-1', Name: 'Metalcore' },
-			{ Id: 'genre-2', Name: 'Post-Hardcore' },
-			{ Id: 'genre-4', Name: 'Hardcore' },
+			{
+				Id: 'genre-1',
+				Name: 'Metalcore',
+			},
+			{
+				Id: 'genre-2',
+				Name: 'Post-Hardcore',
+			},
+			{
+				Id: 'genre-4',
+				Name: 'Hardcore',
+			},
 		],
 		Id: 'album-2',
 		ImageTags: {
@@ -76,7 +94,12 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 				Name: 'Agriculture',
 			},
 		],
-		GenreItems: [{ Id: 'genre-6', Name: 'Black Metal' }],
+		GenreItems: [
+			{
+				Id: 'genre-6',
+				Name: 'Black Metal',
+			},
+		],
 		Id: 'album-3',
 		ImageTags: {
 			Primary: 'mock',
@@ -101,7 +124,12 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 				Name: 'Chat Pile',
 			},
 		],
-		GenreItems: [{ Id: 'genre-5', Name: 'Noise Rock' }],
+		GenreItems: [
+			{
+				Id: 'genre-5',
+				Name: 'Noise Rock',
+			},
+		],
 		Id: 'album-4',
 		ImageTags: {
 			Primary: 'mock',
@@ -127,8 +155,14 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 			},
 		],
 		GenreItems: [
-			{ Id: 'genre-8', Name: 'Industrial' },
-			{ Id: 'genre-5', Name: 'Noise Rock' },
+			{
+				Id: 'genre-8',
+				Name: 'Industrial',
+			},
+			{
+				Id: 'genre-5',
+				Name: 'Noise Rock',
+			},
 		],
 		Id: 'album-5',
 		ImageTags: {
@@ -155,8 +189,14 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 			},
 		],
 		GenreItems: [
-			{ Id: 'genre-2', Name: 'Post-Hardcore' },
-			{ Id: 'genre-4', Name: 'Hardcore' },
+			{
+				Id: 'genre-2',
+				Name: 'Post-Hardcore',
+			},
+			{
+				Id: 'genre-4',
+				Name: 'Hardcore',
+			},
 		],
 		Id: 'album-6',
 		ImageTags: {
@@ -183,8 +223,14 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 			},
 		],
 		GenreItems: [
-			{ Id: 'genre-1', Name: 'Metalcore' },
-			{ Id: 'genre-2', Name: 'Post-Hardcore' },
+			{
+				Id: 'genre-1',
+				Name: 'Metalcore',
+			},
+			{
+				Id: 'genre-2',
+				Name: 'Post-Hardcore',
+			},
 		],
 		Id: 'album-7',
 		ImageTags: {
@@ -211,9 +257,18 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 			},
 		],
 		GenreItems: [
-			{ Id: 'genre-1', Name: 'Metalcore' },
-			{ Id: 'genre-2', Name: 'Post-Hardcore' },
-			{ Id: 'genre-4', Name: 'Hardcore' },
+			{
+				Id: 'genre-1',
+				Name: 'Metalcore',
+			},
+			{
+				Id: 'genre-2',
+				Name: 'Post-Hardcore',
+			},
+			{
+				Id: 'genre-4',
+				Name: 'Hardcore',
+			},
 		],
 		Id: 'album-8',
 		ImageTags: {
@@ -240,8 +295,14 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 			},
 		],
 		GenreItems: [
-			{ Id: 'genre-4', Name: 'Hardcore' },
-			{ Id: 'genre-2', Name: 'Post-Hardcore' },
+			{
+				Id: 'genre-4',
+				Name: 'Hardcore',
+			},
+			{
+				Id: 'genre-2',
+				Name: 'Post-Hardcore',
+			},
 		],
 		Id: 'album-9',
 		ImageTags: {
@@ -268,8 +329,14 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 			},
 		],
 		GenreItems: [
-			{ Id: 'genre-1', Name: 'Metalcore' },
-			{ Id: 'genre-4', Name: 'Hardcore' },
+			{
+				Id: 'genre-1',
+				Name: 'Metalcore',
+			},
+			{
+				Id: 'genre-4',
+				Name: 'Hardcore',
+			},
 		],
 		Id: 'album-10',
 		ImageTags: {
@@ -296,8 +363,14 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 			},
 		],
 		GenreItems: [
-			{ Id: 'genre-1', Name: 'Metalcore' },
-			{ Id: 'genre-2', Name: 'Post-Hardcore' },
+			{
+				Id: 'genre-1',
+				Name: 'Metalcore',
+			},
+			{
+				Id: 'genre-2',
+				Name: 'Post-Hardcore',
+			},
 		],
 		Id: 'album-11',
 		ImageTags: {
@@ -324,8 +397,14 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 			},
 		],
 		GenreItems: [
-			{ Id: 'genre-7', Name: 'Doom Metal' },
-			{ Id: 'genre-2', Name: 'Post-Hardcore' },
+			{
+				Id: 'genre-7',
+				Name: 'Doom Metal',
+			},
+			{
+				Id: 'genre-2',
+				Name: 'Post-Hardcore',
+			},
 		],
 		Id: 'album-12',
 		ImageTags: {
@@ -352,8 +431,14 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 			},
 		],
 		GenreItems: [
-			{ Id: 'genre-2', Name: 'Post-Hardcore' },
-			{ Id: 'genre-3', Name: 'Screamo' },
+			{
+				Id: 'genre-2',
+				Name: 'Post-Hardcore',
+			},
+			{
+				Id: 'genre-3',
+				Name: 'Screamo',
+			},
 		],
 		Id: 'album-13',
 		ImageTags: {
@@ -380,8 +465,14 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 			},
 		],
 		GenreItems: [
-			{ Id: 'genre-2', Name: 'Post-Hardcore' },
-			{ Id: 'genre-3', Name: 'Screamo' },
+			{
+				Id: 'genre-2',
+				Name: 'Post-Hardcore',
+			},
+			{
+				Id: 'genre-3',
+				Name: 'Screamo',
+			},
 		],
 		Id: 'album-14',
 		ImageTags: {
@@ -408,9 +499,18 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 			},
 		],
 		GenreItems: [
-			{ Id: 'genre-1', Name: 'Metalcore' },
-			{ Id: 'genre-2', Name: 'Post-Hardcore' },
-			{ Id: 'genre-5', Name: 'Noise Rock' },
+			{
+				Id: 'genre-1',
+				Name: 'Metalcore',
+			},
+			{
+				Id: 'genre-2',
+				Name: 'Post-Hardcore',
+			},
+			{
+				Id: 'genre-5',
+				Name: 'Noise Rock',
+			},
 		],
 		Id: 'album-15',
 		ImageTags: {
@@ -437,8 +537,14 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 			},
 		],
 		GenreItems: [
-			{ Id: 'genre-1', Name: 'Metalcore' },
-			{ Id: 'genre-2', Name: 'Post-Hardcore' },
+			{
+				Id: 'genre-1',
+				Name: 'Metalcore',
+			},
+			{
+				Id: 'genre-2',
+				Name: 'Post-Hardcore',
+			},
 		],
 		Id: 'album-16',
 		ImageTags: {
@@ -465,8 +571,14 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 			},
 		],
 		GenreItems: [
-			{ Id: 'genre-2', Name: 'Post-Hardcore' },
-			{ Id: 'genre-3', Name: 'Screamo' },
+			{
+				Id: 'genre-2',
+				Name: 'Post-Hardcore',
+			},
+			{
+				Id: 'genre-3',
+				Name: 'Screamo',
+			},
 		],
 		Id: 'album-17',
 		ImageTags: {
@@ -493,9 +605,18 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 			},
 		],
 		GenreItems: [
-			{ Id: 'genre-2', Name: 'Post-Hardcore' },
-			{ Id: 'genre-3', Name: 'Screamo' },
-			{ Id: 'genre-4', Name: 'Hardcore' },
+			{
+				Id: 'genre-2',
+				Name: 'Post-Hardcore',
+			},
+			{
+				Id: 'genre-3',
+				Name: 'Screamo',
+			},
+			{
+				Id: 'genre-4',
+				Name: 'Hardcore',
+			},
 		],
 		Id: 'album-18',
 		ImageTags: {
@@ -522,8 +643,14 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 			},
 		],
 		GenreItems: [
-			{ Id: 'genre-10', Name: 'Synth-pop' },
-			{ Id: 'genre-11', Name: 'Indie Pop' },
+			{
+				Id: 'genre-10',
+				Name: 'Synth-pop',
+			},
+			{
+				Id: 'genre-11',
+				Name: 'Indie Pop',
+			},
 		],
 		Id: 'album-19',
 		ImageTags: {
@@ -550,8 +677,14 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 			},
 		],
 		GenreItems: [
-			{ Id: 'genre-12', Name: 'Shoegaze' },
-			{ Id: 'genre-11', Name: 'Indie Pop' },
+			{
+				Id: 'genre-12',
+				Name: 'Shoegaze',
+			},
+			{
+				Id: 'genre-11',
+				Name: 'Indie Pop',
+			},
 		],
 		Id: 'album-21',
 		ImageTags: {
@@ -577,7 +710,12 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 				Name: 'Petey',
 			},
 		],
-		GenreItems: [{ Id: 'genre-11', Name: 'Indie Pop' }],
+		GenreItems: [
+			{
+				Id: 'genre-11',
+				Name: 'Indie Pop',
+			},
+		],
 		Id: 'album-23',
 		ImageTags: {
 			Primary: 'mock',
@@ -602,7 +740,12 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 				Name: 'Petey',
 			},
 		],
-		GenreItems: [{ Id: 'genre-11', Name: 'Indie Pop' }],
+		GenreItems: [
+			{
+				Id: 'genre-11',
+				Name: 'Indie Pop',
+			},
+		],
 		Id: 'album-24',
 		ImageTags: {
 			Primary: 'mock',
@@ -627,7 +770,12 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 				Name: 'Jane Remover',
 			},
 		],
-		GenreItems: [{ Id: 'genre-9', Name: 'Hyperpop' }],
+		GenreItems: [
+			{
+				Id: 'genre-9',
+				Name: 'Hyperpop',
+			},
+		],
 		Id: 'album-25',
 		ImageTags: {
 			Primary: 'mock',
@@ -653,8 +801,14 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 			},
 		],
 		GenreItems: [
-			{ Id: 'genre-12', Name: 'Shoegaze' },
-			{ Id: 'genre-11', Name: 'Indie Pop' },
+			{
+				Id: 'genre-12',
+				Name: 'Shoegaze',
+			},
+			{
+				Id: 'genre-11',
+				Name: 'Indie Pop',
+			},
 		],
 		Id: 'album-26',
 		ImageTags: {
@@ -680,7 +834,12 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 				Name: 'Liturgy',
 			},
 		],
-		GenreItems: [{ Id: 'genre-6', Name: 'Black Metal' }],
+		GenreItems: [
+			{
+				Id: 'genre-6',
+				Name: 'Black Metal',
+			},
+		],
 		Id: 'album-27',
 		ImageTags: {
 			Primary: 'mock',
@@ -705,7 +864,12 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 				Name: 'Liturgy',
 			},
 		],
-		GenreItems: [{ Id: 'genre-6', Name: 'Black Metal' }],
+		GenreItems: [
+			{
+				Id: 'genre-6',
+				Name: 'Black Metal',
+			},
+		],
 		Id: 'album-28',
 		ImageTags: {
 			Primary: 'mock',
@@ -731,8 +895,14 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 			},
 		],
 		GenreItems: [
-			{ Id: 'genre-1', Name: 'Metalcore' },
-			{ Id: 'genre-4', Name: 'Hardcore' },
+			{
+				Id: 'genre-1',
+				Name: 'Metalcore',
+			},
+			{
+				Id: 'genre-4',
+				Name: 'Hardcore',
+			},
 		],
 		Id: 'album-29',
 		ImageTags: {
@@ -759,8 +929,14 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 			},
 		],
 		GenreItems: [
-			{ Id: 'genre-1', Name: 'Metalcore' },
-			{ Id: 'genre-4', Name: 'Hardcore' },
+			{
+				Id: 'genre-1',
+				Name: 'Metalcore',
+			},
+			{
+				Id: 'genre-4',
+				Name: 'Hardcore',
+			},
 		],
 		Id: 'album-30',
 		ImageTags: {
@@ -786,7 +962,12 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 				Name: 'Charli XCX',
 			},
 		],
-		GenreItems: [{ Id: 'genre-9', Name: 'Hyperpop' }],
+		GenreItems: [
+			{
+				Id: 'genre-9',
+				Name: 'Hyperpop',
+			},
+		],
 		Id: 'album-31',
 		ImageTags: {
 			Primary: 'mock',
@@ -811,7 +992,12 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 				Name: 'Charli XCX',
 			},
 		],
-		GenreItems: [{ Id: 'genre-10', Name: 'Synth-pop' }],
+		GenreItems: [
+			{
+				Id: 'genre-10',
+				Name: 'Synth-pop',
+			},
+		],
 		Id: 'album-32',
 		ImageTags: {
 			Primary: 'mock',
@@ -836,7 +1022,12 @@ export const mockJellyfinAlbums: Array<JellyfinAlbumItem> = [
 				Name: 'Chelsea Wolfe',
 			},
 		],
-		GenreItems: [{ Id: 'genre-7', Name: 'Doom Metal' }],
+		GenreItems: [
+			{
+				Id: 'genre-7',
+				Name: 'Doom Metal',
+			},
+		],
 		Id: 'album-33',
 		ImageTags: {
 			Primary: 'mock',

@@ -80,7 +80,10 @@ function parseDayAlbums(value: unknown): DayAlbums | null {
 	}
 	// drop entries missing a required string so a tampered cache can't push null
 	// across the native bridge
-	return { albums: candidate.albums.filter(isAlbum), date: candidate.date };
+	return {
+		albums: candidate.albums.filter(isAlbum),
+		date: candidate.date,
+	};
 }
 
 function parseCache(raw: string): OnThisDayCache | null {
@@ -93,15 +96,21 @@ function parseCache(raw: string): OnThisDayCache | null {
 		if (days.length === 0) {
 			return null;
 		}
-		return { days, version: CACHE_VERSION };
+		return {
+			days,
+			version: CACHE_VERSION,
+		};
 	} catch {
 		return null;
 	}
 }
 
 function lookaheadDates(now: Date, lookaheadDays: number): Array<Date> {
-	return Array.from({ length: Math.max(0, lookaheadDays) + 1 }, (_, offset) =>
-		addDays(now, offset),
+	return Array.from(
+		{
+			length: Math.max(0, lookaheadDays) + 1,
+		},
+		(_, offset) => addDays(now, offset),
 	);
 }
 
@@ -142,7 +151,10 @@ export class OnThisDayService {
 	async refresh(
 		transport: OnThisDayTransport,
 		now: Date,
-		options: { force?: boolean; lookaheadDays: number },
+		options: {
+			force?: boolean;
+			lookaheadDays: number;
+		},
 	): Promise<OnThisDayRefreshSummary> {
 		const targets = lookaheadDates(now, options.lookaheadDays);
 		const targetKeys = targets.map(localDateKey);
@@ -205,7 +217,11 @@ export class OnThisDayService {
 	private async discoverMatchedIds(
 		discover: Transport['getAlbumReleaseDates'],
 		targets: Array<Date>,
-	): Promise<{ ids: Array<string>; scanned: number; withReleaseDate: number }> {
+	): Promise<{
+		ids: Array<string>;
+		scanned: number;
+		withReleaseDate: number;
+	}> {
 		const ids = new Set<string>();
 		let scanned = 0;
 		let withReleaseDate = 0;
@@ -229,6 +245,12 @@ export class OnThisDayService {
 			}
 		}
 
-		return { ids: [...ids], scanned, withReleaseDate };
+		return {
+			ids: [
+				...ids,
+			],
+			scanned,
+			withReleaseDate,
+		};
 	}
 }

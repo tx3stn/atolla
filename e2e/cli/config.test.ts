@@ -25,11 +25,16 @@ describe('atolla config', () => {
 	beforeEach(() => {
 		dir = mkdtempSync(join(tmpdir(), 'atolla-cli-'));
 		configPath = join(dir, 'etc', 'player.json');
-		cli = new Cli({ config: configPath });
+		cli = new Cli({
+			config: configPath,
+		});
 	});
 
 	afterEach(() => {
-		rmSync(dir, { force: true, recursive: true });
+		rmSync(dir, {
+			force: true,
+			recursive: true,
+		});
 	});
 
 	it('updates a config written moments earlier by init', () => {
@@ -57,7 +62,10 @@ describe('atolla config', () => {
 
 		cli.config('--name', 'Bedroom');
 
-		expect(stored()).toEqual({ ...before, name: 'Bedroom' });
+		expect(stored()).toEqual({
+			...before,
+			name: 'Bedroom',
+		});
 	});
 
 	it('rejects a port outside the valid range, leaving the config untouched', () => {

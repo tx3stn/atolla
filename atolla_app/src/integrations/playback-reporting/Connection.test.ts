@@ -13,7 +13,10 @@ describe('PlaybackReportingConnection', () => {
 			await connection(transport).connect();
 
 			expect(requests).toEqual([
-				{ body: '[]', url: 'http://jellyfin.local:8096/user_usage_stats/offline_activity' },
+				{
+					body: '[]',
+					url: 'http://jellyfin.local:8096/user_usage_stats/offline_activity',
+				},
 			]);
 		});
 
@@ -191,17 +194,30 @@ describe('PlaybackReportingConnection', () => {
 });
 
 function server(statusCode: number, body: string) {
-	const requests: Array<{ body: string; url: string }> = [];
+	const requests: Array<{
+		body: string;
+		url: string;
+	}> = [];
 	const transport: HttpTransport = {
 		get: () => Promise.reject(new Error('unused')),
 		post: (url, requestBody) => {
-			requests.push({ body: new TextDecoder().decode(requestBody), url });
-			return Promise.resolve({ body: new TextEncoder().encode(body), headers: {}, statusCode });
+			requests.push({
+				body: new TextDecoder().decode(requestBody),
+				url,
+			});
+			return Promise.resolve({
+				body: new TextEncoder().encode(body),
+				headers: {},
+				statusCode,
+			});
 		},
 		put: () => Promise.reject(new Error('unused')),
 	};
 
-	return { requests, transport };
+	return {
+		requests,
+		transport,
+	};
 }
 
 function connection(transport: HttpTransport, store = new InMemoryKeyValueStore()) {

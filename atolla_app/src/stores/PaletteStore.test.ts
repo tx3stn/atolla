@@ -3,10 +3,18 @@ import type { Palette } from '../models/Color';
 import { type PaletteBackingStore, PaletteStore } from './PaletteStore';
 
 const PALETTE: Palette = {
-	accent: { hex: '#ff6b6b' },
-	muted_on_surface: { hex: '#f4b7b7' },
-	on_surface: { hex: '#ffe0e0' },
-	surface: { hex: '#800000' },
+	accent: {
+		hex: '#ff6b6b',
+	},
+	muted_on_surface: {
+		hex: '#f4b7b7',
+	},
+	on_surface: {
+		hex: '#ffe0e0',
+	},
+	surface: {
+		hex: '#800000',
+	},
 };
 
 const URL = 'https://example.com/art.png';
@@ -72,14 +80,26 @@ describe('PaletteStore', () => {
 
 		it('returns null when a stored palette is missing a colour', async () => {
 			const backing = new FakeBackingStore();
-			backing.values.set(URL, JSON.stringify({ ...PALETTE, surface: undefined }));
+			backing.values.set(
+				URL,
+				JSON.stringify({
+					...PALETTE,
+					surface: undefined,
+				}),
+			);
 
 			expect(await new PaletteStore(backing).loadPalette(URL)).toBeNull();
 		});
 
 		it('returns null when a stored colour is not a hex object', async () => {
 			const backing = new FakeBackingStore();
-			backing.values.set(URL, JSON.stringify({ ...PALETTE, accent: '#ff6b6b' }));
+			backing.values.set(
+				URL,
+				JSON.stringify({
+					...PALETTE,
+					accent: '#ff6b6b',
+				}),
+			);
 
 			expect(await new PaletteStore(backing).loadPalette(URL)).toBeNull();
 		});

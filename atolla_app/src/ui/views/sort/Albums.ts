@@ -3,11 +3,15 @@ import { compareBySortKey } from 'atolla_core/src/utils/SortKey';
 import { compareDatesDescending } from '../../../utils/Date';
 
 export function sortAlbums(albums: Array<Album>): Array<Album> {
-	return sortNewToOld([...albums]);
+	return sortNewToOld([
+		...albums,
+	]);
 }
 
 export function sortArtistAlbums(albums: Array<Album>): Array<Album> {
-	return [...albums].sort((a, b) => {
+	return [
+		...albums,
+	].sort((a, b) => {
 		const byReleaseDate = (b.releaseDate ?? '').localeCompare(a.releaseDate ?? '');
 		if (byReleaseDate !== 0) {
 			return byReleaseDate;

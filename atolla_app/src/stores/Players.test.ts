@@ -44,10 +44,17 @@ function pairingCrypto(
 					}
 				: undefined,
 		seal: () => '',
-		signRequest: () => ({ header: '', nonce: '' }),
+		signRequest: () => ({
+			header: '',
+			nonce: '',
+		}),
 		startPairing: (...args) => {
 			startedWith.push(args);
-			return { secret: 'secret', sessionId: 'session', share: 'controller-share' };
+			return {
+				secret: 'secret',
+				sessionId: 'session',
+				share: 'controller-share',
+			};
 		},
 		unseal: () => undefined,
 		verifyStaleRefusal: () => false,
@@ -59,13 +66,19 @@ function pairsWithCode(): Pick<PlayerClientPort, 'pairConfirm' | 'pairStart'> {
 		pairConfirm: () =>
 			Promise.resolve({
 				headers: {},
-				json: { confirmation: PLAYER_CONFIRMATION },
+				json: {
+					confirmation: PLAYER_CONFIRMATION,
+				},
 				status: 200,
 			}) as ReturnType<PlayerClientPort['pairConfirm']>,
 		pairStart: () =>
-			Promise.resolve({ headers: {}, json: { share: PLAYER_SHARE }, status: 200 }) as ReturnType<
-				PlayerClientPort['pairStart']
-			>,
+			Promise.resolve({
+				headers: {},
+				json: {
+					share: PLAYER_SHARE,
+				},
+				status: 200,
+			}) as ReturnType<PlayerClientPort['pairStart']>,
 	};
 }
 
@@ -111,18 +124,37 @@ describe('PlayersStore pair', () => {
 	}
 
 	function started(): () => Promise<PlayerAnswer<unknown>> {
-		return () => Promise.resolve({ headers: {}, json: { share: PLAYER_SHARE }, status: 200 });
+		return () =>
+			Promise.resolve({
+				headers: {},
+				json: {
+					share: PLAYER_SHARE,
+				},
+				status: 200,
+			});
 	}
 
 	function confirmed(confirmation: string): () => Promise<PlayerAnswer<unknown>> {
-		return () => Promise.resolve({ headers: {}, json: { confirmation }, status: 200 });
+		return () =>
+			Promise.resolve({
+				headers: {},
+				json: {
+					confirmation,
+				},
+				status: 200,
+			});
 	}
 
 	function refused(status: number, problem: Partial<Problem>) {
 		return () =>
 			Promise.resolve({
 				headers: {},
-				json: { code: 'invalid_pairing_code', status, title: 'x', ...problem },
+				json: {
+					code: 'invalid_pairing_code',
+					status,
+					title: 'x',
+					...problem,
+				},
 				status,
 			});
 	}
@@ -134,7 +166,10 @@ describe('PlayersStore pair', () => {
 
 		expect(player.name).toBe('Kitchen');
 		expect(player.baseUrl).toBe('http://192.168.1.42:45889');
-		expect(ids(store)).toEqual(['this-device', '0123456789abcdef']);
+		expect(ids(store)).toEqual([
+			'this-device',
+			'0123456789abcdef',
+		]);
 	});
 
 	it('pairs as this phone, with the player it probed', async () => {
@@ -142,7 +177,14 @@ describe('PlayersStore pair', () => {
 
 		await store.pair(KITCHEN, '12345678');
 
-		expect(startedWith).toEqual([['12345678', 'atolla-phone-1', 'Pixel 9 Pro', KITCHEN.id]]);
+		expect(startedWith).toEqual([
+			[
+				'12345678',
+				'atolla-phone-1',
+				'Pixel 9 Pro',
+				KITCHEN.id,
+			],
+		]);
 	});
 
 	it('keeps the token out of the player the views see', async () => {
@@ -158,31 +200,51 @@ describe('PlayersStore pair', () => {
 		const { store } = pairing(started(), keyValueStore);
 		await store.pair(KITCHEN, '12345678');
 
-		const reloaded = new PlayersStore({ store: keyValueStore });
+		const reloaded = new PlayersStore({
+			store: keyValueStore,
+		});
 		await reloaded.ensureLoaded();
 
-		expect(ids(reloaded)).toEqual(['this-device', '0123456789abcdef']);
+		expect(ids(reloaded)).toEqual([
+			'this-device',
+			'0123456789abcdef',
+		]);
 		expect(reloaded.tokenFor('0123456789abcdef')).toBe('a'.repeat(64));
 	});
 
 	it('refuses a wrong code and adds nothing', async () => {
-		const { store } = pairing(started(), undefined, refused(401, { code: 'invalid_pairing_code' }));
+		const { store } = pairing(
+			started(),
+			undefined,
+			refused(401, {
+				code: 'invalid_pairing_code',
+			}),
+		);
 
 		await expect(store.pair(KITCHEN, '00000000')).rejects.toMatchObject({
 			err: 'invalid_pairing_code',
 		});
-		expect(ids(store)).toEqual(['this-device']);
+		expect(ids(store)).toEqual([
+			'this-device',
+		]);
 	});
 
 	it('refuses a player that cannot prove it knows the code, and adds nothing', async () => {
 		const { store } = pairing(started(), undefined, confirmed('someone-else-confirmation'));
 
 		await expect(store.pair(KITCHEN, '12345678')).rejects.toBe(PlayerErrors.NOT_AN_ATOLLA_PLAYER);
-		expect(ids(store)).toEqual(['this-device']);
+		expect(ids(store)).toEqual([
+			'this-device',
+		]);
 	});
 
 	it('reports a throttled attempt as its own refusal, carrying the wait', async () => {
-		const { store } = pairing(refused(429, { code: 'too_many_attempts', retryAfterSeconds: 4 }));
+		const { store } = pairing(
+			refused(429, {
+				code: 'too_many_attempts',
+				retryAfterSeconds: 4,
+			}),
+		);
 
 		await expect(store.pair(KITCHEN, '12345678')).rejects.toMatchObject({
 			detail: '4',
@@ -201,9 +263,18 @@ describe('PlayersStore pair', () => {
 		const { store } = pairing(started(), keyValueStore);
 
 		await store.pair(KITCHEN, '12345678');
-		await store.pair({ ...KITCHEN, name: 'Kitchen Speaker' }, '87654321');
+		await store.pair(
+			{
+				...KITCHEN,
+				name: 'Kitchen Speaker',
+			},
+			'87654321',
+		);
 
-		expect(ids(store)).toEqual(['this-device', '0123456789abcdef']);
+		expect(ids(store)).toEqual([
+			'this-device',
+			'0123456789abcdef',
+		]);
 		expect(store.sections()[0].players[1].name).toBe('Kitchen Speaker');
 	});
 
@@ -262,7 +333,12 @@ describe('PlayersStore probe', () => {
 	}
 
 	function answering<T>(json: T, status = 200): () => Promise<PlayerAnswer<T>> {
-		return () => Promise.resolve({ headers: {}, json, status });
+		return () =>
+			Promise.resolve({
+				headers: {},
+				json,
+				status,
+			});
 	}
 
 	it('reports what the daemon calls itself', async () => {
@@ -273,7 +349,9 @@ describe('PlayersStore probe', () => {
 			id: '0123456789abcdef',
 			name: 'Kitchen',
 		});
-		expect(asked).toEqual(['http://192.168.1.42:45889']);
+		expect(asked).toEqual([
+			'http://192.168.1.42:45889',
+		]);
 	});
 
 	it('refuses an address it cannot make sense of', async () => {
@@ -296,7 +374,11 @@ describe('PlayersStore probe', () => {
 	});
 
 	it('refuses a host that answers something other than a greeting', async () => {
-		const { store } = probing(answering({ title: 'router admin' }));
+		const { store } = probing(
+			answering({
+				title: 'router admin',
+			}),
+		);
 
 		await expect(store.probe('192.168.1.42:45889')).rejects.toBe(PlayerErrors.NOT_AN_ATOLLA_PLAYER);
 	});
@@ -316,14 +398,22 @@ describe('PlayersStore probe', () => {
 
 		await store.probe('192.168.1.42:45889');
 
-		expect(ids(store)).toEqual(['this-device']);
+		expect(ids(store)).toEqual([
+			'this-device',
+		]);
 		expect(notifications).toBe(0);
 	});
 });
 
 describe('PlayersStore', () => {
 	it('flips a player enabled and tells subscribers', () => {
-		const store = new PlayersStore({ seed: [makePlayer('a', { enabled: false })] });
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a', {
+					enabled: false,
+				}),
+			],
+		});
 		let notifications = 0;
 		store.subscribe(() => {
 			notifications += 1;
@@ -344,7 +434,11 @@ describe('PlayersStore', () => {
 	});
 
 	it('ignores setEnabled for an id it does not hold', () => {
-		const store = new PlayersStore({ seed: [makePlayer('a')] });
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a'),
+			],
+		});
 		let notifications = 0;
 		store.subscribe(() => {
 			notifications += 1;
@@ -356,7 +450,13 @@ describe('PlayersStore', () => {
 	});
 
 	it('stops telling a subscriber once it unsubscribes', () => {
-		const store = new PlayersStore({ seed: [makePlayer('a', { enabled: false })] });
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a', {
+					enabled: false,
+				}),
+			],
+		});
 		let notifications = 0;
 		const unsubscribe = store.subscribe(() => {
 			notifications += 1;
@@ -369,7 +469,12 @@ describe('PlayersStore', () => {
 	});
 
 	it('forgets a player and tells subscribers', () => {
-		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+			],
+		});
 		let notifications = 0;
 		store.subscribe(() => {
 			notifications += 1;
@@ -377,23 +482,37 @@ describe('PlayersStore', () => {
 
 		store.forget('a');
 
-		expect(ids(store)).toEqual(['this-device', 'b']);
+		expect(ids(store)).toEqual([
+			'this-device',
+			'b',
+		]);
 		expect(notifications).toBe(1);
 	});
 
 	it('refuses to forget this device', () => {
-		const store = new PlayersStore({ seed: [makePlayer('a')] });
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a'),
+			],
+		});
 
 		store.forget('this-device');
 
-		expect(ids(store)).toEqual(['this-device', 'a']);
+		expect(ids(store)).toEqual([
+			'this-device',
+			'a',
+		]);
 	});
 });
 
 describe('PlayersStore reorder', () => {
 	it('moves a player up the list and tells subscribers', () => {
 		const store = new PlayersStore({
-			seed: [makePlayer('a'), makePlayer('b'), makePlayer('c')],
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+				makePlayer('c'),
+			],
 		});
 		let notifications = 0;
 		store.subscribe(() => {
@@ -402,33 +521,61 @@ describe('PlayersStore reorder', () => {
 
 		store.reorder(3, 1);
 
-		expect(ids(store)).toEqual(['this-device', 'c', 'a', 'b']);
+		expect(ids(store)).toEqual([
+			'this-device',
+			'c',
+			'a',
+			'b',
+		]);
 		expect(notifications).toBe(1);
 	});
 
 	it('moves a player down the list', () => {
 		const store = new PlayersStore({
-			seed: [makePlayer('a'), makePlayer('b'), makePlayer('c')],
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+				makePlayer('c'),
+			],
 		});
 
 		store.reorder(1, 3);
 
-		expect(ids(store)).toEqual(['this-device', 'b', 'c', 'a']);
+		expect(ids(store)).toEqual([
+			'this-device',
+			'b',
+			'c',
+			'a',
+		]);
 	});
 
 	it('reorders against the current order, not the seed order', () => {
 		const store = new PlayersStore({
-			seed: [makePlayer('a'), makePlayer('b'), makePlayer('c')],
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+				makePlayer('c'),
+			],
 		});
 
 		store.reorder(3, 1);
 		store.reorder(2, 3);
 
-		expect(ids(store)).toEqual(['this-device', 'c', 'b', 'a']);
+		expect(ids(store)).toEqual([
+			'this-device',
+			'c',
+			'b',
+			'a',
+		]);
 	});
 
 	it('refuses to move this device off the top', () => {
-		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+			],
+		});
 		let notifications = 0;
 		store.subscribe(() => {
 			notifications += 1;
@@ -436,12 +583,21 @@ describe('PlayersStore reorder', () => {
 
 		store.reorder(0, 2);
 
-		expect(ids(store)).toEqual(['this-device', 'a', 'b']);
+		expect(ids(store)).toEqual([
+			'this-device',
+			'a',
+			'b',
+		]);
 		expect(notifications).toBe(0);
 	});
 
 	it('does nothing when the indices match', () => {
-		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+			],
+		});
 		let notifications = 0;
 		store.subscribe(() => {
 			notifications += 1;
@@ -449,27 +605,61 @@ describe('PlayersStore reorder', () => {
 
 		store.reorder(2, 2);
 
-		expect(ids(store)).toEqual(['this-device', 'a', 'b']);
+		expect(ids(store)).toEqual([
+			'this-device',
+			'a',
+			'b',
+		]);
 		expect(notifications).toBe(0);
 	});
 
 	it('lists the enabled speakers in the order the tab shows them', () => {
 		const store = new PlayersStore({
-			seed: [makePlayer('a'), makePlayer('b', { enabled: false }), makePlayer('c')],
+			seed: [
+				makePlayer('a'),
+				makePlayer('b', {
+					enabled: false,
+				}),
+				makePlayer('c'),
+			],
 		});
 
 		store.reorder(3, 1);
 
-		expect(store.enabledSpeakers().map((player) => player.id)).toEqual(['c', 'a']);
+		expect(store.enabledSpeakers().map((player) => player.id)).toEqual([
+			'c',
+			'a',
+		]);
 	});
 
 	it.each([
-		['a source past the end', 5, 1],
-		['a negative source', -1, 1],
-		['a destination past the end', 1, 5],
-		['a negative destination', 2, -1],
+		[
+			'a source past the end',
+			5,
+			1,
+		],
+		[
+			'a negative source',
+			-1,
+			1,
+		],
+		[
+			'a destination past the end',
+			1,
+			5,
+		],
+		[
+			'a negative destination',
+			2,
+			-1,
+		],
 	])('does nothing for %s', (_label, fromIndex, toIndex) => {
-		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+			],
+		});
 		let notifications = 0;
 		store.subscribe(() => {
 			notifications += 1;
@@ -477,7 +667,11 @@ describe('PlayersStore reorder', () => {
 
 		store.reorder(fromIndex, toIndex);
 
-		expect(ids(store)).toEqual(['this-device', 'a', 'b']);
+		expect(ids(store)).toEqual([
+			'this-device',
+			'a',
+			'b',
+		]);
 		expect(notifications).toBe(0);
 	});
 });
@@ -485,36 +679,71 @@ describe('PlayersStore reorder', () => {
 describe('PlayersStore makeSource', () => {
 	it('moves a player ahead of the current source', () => {
 		const store = new PlayersStore({
-			seed: [makePlayer('a'), makePlayer('b'), makePlayer('c')],
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+				makePlayer('c'),
+			],
 		});
 
 		store.makeSource('c');
 
-		expect(store.enabledSpeakers().map((player) => player.id)).toEqual(['c', 'a', 'b']);
+		expect(store.enabledSpeakers().map((player) => player.id)).toEqual([
+			'c',
+			'a',
+			'b',
+		]);
 	});
 
 	it('leaves the players that are off where they are', () => {
 		const store = new PlayersStore({
-			seed: [makePlayer('a', { enabled: false }), makePlayer('b'), makePlayer('c')],
+			seed: [
+				makePlayer('a', {
+					enabled: false,
+				}),
+				makePlayer('b'),
+				makePlayer('c'),
+			],
 		});
 
 		store.makeSource('c');
 
-		expect(ids(store)).toEqual(['this-device', 'a', 'c', 'b']);
+		expect(ids(store)).toEqual([
+			'this-device',
+			'a',
+			'c',
+			'b',
+		]);
 	});
 
 	it('moves ahead of the first paired player, which is the one that leads', () => {
 		const store = new PlayersStore({
-			seed: [makePlayer('a', { paired: false }), makePlayer('b'), makePlayer('c')],
+			seed: [
+				makePlayer('a', {
+					paired: false,
+				}),
+				makePlayer('b'),
+				makePlayer('c'),
+			],
 		});
 
 		store.makeSource('c');
 
-		expect(ids(store)).toEqual(['this-device', 'a', 'c', 'b']);
+		expect(ids(store)).toEqual([
+			'this-device',
+			'a',
+			'c',
+			'b',
+		]);
 	});
 
 	it('changes nothing when the player already leads', () => {
-		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+			],
+		});
 		let notifications = 0;
 		store.subscribe(() => {
 			notifications += 1;
@@ -522,14 +751,21 @@ describe('PlayersStore makeSource', () => {
 
 		store.makeSource('a');
 
-		expect(ids(store)).toEqual(['this-device', 'a', 'b']);
+		expect(ids(store)).toEqual([
+			'this-device',
+			'a',
+			'b',
+		]);
 		expect(notifications).toBe(0);
 	});
 
 	it('remembers the new order', async () => {
 		const keyValueStore = new InMemoryKeyValueStore();
 		new PlayersStore({
-			seed: [makePlayer('a'), makePlayer('b')],
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+			],
 			store: keyValueStore,
 		}).makeSource('b');
 
@@ -540,21 +776,45 @@ describe('PlayersStore makeSource', () => {
 describe('PlayersStore persisted order', () => {
 	it('restores a saved order on reload', async () => {
 		const keyValueStore = new InMemoryKeyValueStore();
-		const seed = [makePlayer('a'), makePlayer('b'), makePlayer('c')];
-		new PlayersStore({ seed, store: keyValueStore }).reorder(3, 1);
+		const seed = [
+			makePlayer('a'),
+			makePlayer('b'),
+			makePlayer('c'),
+		];
+		new PlayersStore({
+			seed,
+			store: keyValueStore,
+		}).reorder(3, 1);
 
-		const reloaded = new PlayersStore({ seed, store: keyValueStore });
+		const reloaded = new PlayersStore({
+			seed,
+			store: keyValueStore,
+		});
 		await reloaded.ensureLoaded();
 
-		expect(ids(reloaded)).toEqual(['this-device', 'c', 'a', 'b']);
+		expect(ids(reloaded)).toEqual([
+			'this-device',
+			'c',
+			'a',
+			'b',
+		]);
 	});
 
 	it('keeps the seed order when nothing was ever saved', async () => {
-		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+			],
+		});
 
 		await store.ensureLoaded();
 
-		expect(ids(store)).toEqual(['this-device', 'a', 'b']);
+		expect(ids(store)).toEqual([
+			'this-device',
+			'a',
+			'b',
+		]);
 	});
 
 	it('keeps the seed order when the saved blob is unreadable', async () => {
@@ -562,35 +822,61 @@ describe('PlayersStore persisted order', () => {
 		await keyValueStore.storeString(PLAYERS_ORDER_KEY, 'not json');
 
 		const store = new PlayersStore({
-			seed: [makePlayer('a'), makePlayer('b')],
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+			],
 			store: keyValueStore,
 		});
 		await store.ensureLoaded();
 
-		expect(ids(store)).toEqual(['this-device', 'a', 'b']);
+		expect(ids(store)).toEqual([
+			'this-device',
+			'a',
+			'b',
+		]);
 	});
 
 	it('keeps the seed order when the saved blob is a version it does not know', async () => {
 		const keyValueStore = new InMemoryKeyValueStore();
 		await keyValueStore.storeString(
 			PLAYERS_ORDER_KEY,
-			JSON.stringify({ order: ['b', 'a'], version: 2 }),
+			JSON.stringify({
+				order: [
+					'b',
+					'a',
+				],
+				version: 2,
+			}),
 		);
 
 		const store = new PlayersStore({
-			seed: [makePlayer('a'), makePlayer('b')],
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+			],
 			store: keyValueStore,
 		});
 		await store.ensureLoaded();
 
-		expect(ids(store)).toEqual(['this-device', 'a', 'b']);
+		expect(ids(store)).toEqual([
+			'this-device',
+			'a',
+			'b',
+		]);
 	});
 
 	it('reads each saved blob only once', async () => {
 		const keyValueStore = new InMemoryKeyValueStore();
 		await keyValueStore.storeString(
 			PLAYERS_ORDER_KEY,
-			JSON.stringify({ order: ['b', 'a'], version: 1 }),
+			JSON.stringify({
+				order: [
+					'b',
+					'a',
+				],
+				version: 1,
+			}),
 		);
 		const reads: Array<string> = [];
 		const counted = {
@@ -602,23 +888,47 @@ describe('PlayersStore persisted order', () => {
 		};
 
 		const store = new PlayersStore({
-			seed: [makePlayer('a'), makePlayer('b')],
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+			],
 			store: counted,
 		});
-		await Promise.all([store.ensureLoaded(), store.ensureLoaded()]);
+		await Promise.all([
+			store.ensureLoaded(),
+			store.ensureLoaded(),
+		]);
 		await store.ensureLoaded();
 
-		expect([...reads].sort()).toEqual([PLAYERS_KEY, PLAYERS_ORDER_KEY].sort());
+		expect(
+			[
+				...reads,
+			].sort(),
+		).toEqual(
+			[
+				PLAYERS_KEY,
+				PLAYERS_ORDER_KEY,
+			].sort(),
+		);
 	});
 
 	it('tells subscribers once a saved order lands', async () => {
 		const keyValueStore = new InMemoryKeyValueStore();
 		await keyValueStore.storeString(
 			PLAYERS_ORDER_KEY,
-			JSON.stringify({ order: ['b', 'a'], version: 1 }),
+			JSON.stringify({
+				order: [
+					'b',
+					'a',
+				],
+				version: 1,
+			}),
 		);
 		const store = new PlayersStore({
-			seed: [makePlayer('a'), makePlayer('b')],
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+			],
 			store: keyValueStore,
 		});
 		let notifications = 0;
@@ -635,10 +945,21 @@ describe('PlayersStore persisted order', () => {
 		const keyValueStore = new InMemoryKeyValueStore();
 		await keyValueStore.storeString(
 			PLAYERS_ORDER_KEY,
-			JSON.stringify({ order: ['c', 'b', 'a'], version: 1 }),
+			JSON.stringify({
+				order: [
+					'c',
+					'b',
+					'a',
+				],
+				version: 1,
+			}),
 		);
 		const store = new PlayersStore({
-			seed: [makePlayer('a'), makePlayer('b'), makePlayer('c')],
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+				makePlayer('c'),
+			],
 			store: keyValueStore,
 		});
 
@@ -646,47 +967,90 @@ describe('PlayersStore persisted order', () => {
 		store.reorder(1, 2);
 		await loading;
 
-		expect(ids(store)).toEqual(['this-device', 'b', 'a', 'c']);
+		expect(ids(store)).toEqual([
+			'this-device',
+			'b',
+			'a',
+			'c',
+		]);
 	});
 
 	it('keeps this device first even when the saved order names it last', async () => {
 		const keyValueStore = new InMemoryKeyValueStore();
 		await keyValueStore.storeString(
 			PLAYERS_ORDER_KEY,
-			JSON.stringify({ order: ['b', 'a', 'this-device'], version: 1 }),
+			JSON.stringify({
+				order: [
+					'b',
+					'a',
+					'this-device',
+				],
+				version: 1,
+			}),
 		);
 
 		const store = new PlayersStore({
-			seed: [makePlayer('a'), makePlayer('b')],
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+			],
 			store: keyValueStore,
 		});
 		await store.ensureLoaded();
 
-		expect(ids(store)).toEqual(['this-device', 'b', 'a']);
+		expect(ids(store)).toEqual([
+			'this-device',
+			'b',
+			'a',
+		]);
 	});
 
 	it('keeps this device first after another player is reordered', () => {
-		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+			],
+		});
 
 		store.reorder(2, 1);
 
-		expect(ids(store)).toEqual(['this-device', 'b', 'a']);
+		expect(ids(store)).toEqual([
+			'this-device',
+			'b',
+			'a',
+		]);
 	});
 
 	it('sorts a player the saved order has never seen to the bottom', async () => {
 		const keyValueStore = new InMemoryKeyValueStore();
 		await keyValueStore.storeString(
 			PLAYERS_ORDER_KEY,
-			JSON.stringify({ order: ['c', 'b'], version: 1 }),
+			JSON.stringify({
+				order: [
+					'c',
+					'b',
+				],
+				version: 1,
+			}),
 		);
 
 		const store = new PlayersStore({
-			seed: [makePlayer('a'), makePlayer('b'), makePlayer('c')],
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+				makePlayer('c'),
+			],
 			store: keyValueStore,
 		});
 		await store.ensureLoaded();
 
-		expect(ids(store)).toEqual(['this-device', 'c', 'b', 'a']);
+		expect(ids(store)).toEqual([
+			'this-device',
+			'c',
+			'b',
+			'a',
+		]);
 	});
 
 	it('puts a newly paired player at the bottom of a saved order', async () => {
@@ -708,23 +1072,39 @@ describe('PlayersStore persisted order', () => {
 				},
 			}),
 			crypto: pairingCrypto(),
-			seed: [makePlayer('a'), makePlayer('b')],
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+			],
 			store: keyValueStore,
 		});
 		store.reorder(2, 1);
 
 		const paired = await store.pair(
-			{ baseUrl: 'http://192.168.1.99:45889', id: 'new', name: 'New' },
+			{
+				baseUrl: 'http://192.168.1.99:45889',
+				id: 'new',
+				name: 'New',
+			},
 			'12345678',
 		);
 
-		expect(ids(store)).toEqual(['this-device', 'b', 'a', paired.id]);
+		expect(ids(store)).toEqual([
+			'this-device',
+			'b',
+			'a',
+			paired.id,
+		]);
 	});
 
 	it('drops a forgotten player from the order on the next write', async () => {
 		const keyValueStore = new InMemoryKeyValueStore();
 		const store = new PlayersStore({
-			seed: [makePlayer('a'), makePlayer('b'), makePlayer('c')],
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+				makePlayer('c'),
+			],
 			store: keyValueStore,
 		});
 		store.reorder(2, 0);
@@ -732,7 +1112,10 @@ describe('PlayersStore persisted order', () => {
 		store.forget('a');
 		store.reorder(1, 0);
 
-		expect(await savedOrder(keyValueStore)).toEqual(['b', 'c']);
+		expect(await savedOrder(keyValueStore)).toEqual([
+			'b',
+			'c',
+		]);
 	});
 });
 
@@ -763,13 +1146,20 @@ describe('PlayersStore provision', () => {
 	}
 
 	function answer(json: unknown, status = 200): PlayerAnswer<unknown> {
-		return { headers: {}, json, status };
+		return {
+			headers: {},
+			json,
+			status,
+		};
 	}
 
 	function provisioning(options: Options = {}) {
 		const greetings: Array<string> = [];
 		const mints: Array<Player> = [];
-		const pushes: Array<{ body: MediaServer; token: string }> = [];
+		const pushes: Array<{
+			body: MediaServer;
+			token: string;
+		}> = [];
 		const reads: Array<string> = [];
 
 		const store = new PlayersStore({
@@ -785,17 +1175,27 @@ describe('PlayersStore provision', () => {
 					>;
 				},
 				mediaServer: (token: string, body: MediaServer) => {
-					pushes.push({ body, token });
-					return Promise.resolve(options.push ?? answer({ version: 2 })) as ReturnType<
-						PlayerClientPort['mediaServer']
-					>;
+					pushes.push({
+						body,
+						token,
+					});
+					return Promise.resolve(
+						options.push ??
+							answer({
+								version: 2,
+							}),
+					) as ReturnType<PlayerClientPort['mediaServer']>;
 				},
 				...pairsWithCode(),
 				state: (token: string) => {
 					reads.push(token);
 					return (options.state?.() ??
 						Promise.resolve(
-							answer({ sourceHealth: { mediaServerUsers: options.held ?? [] } }),
+							answer({
+								sourceHealth: {
+									mediaServerUsers: options.held ?? [],
+								},
+							}),
 						)) as ReturnType<PlayerClientPort['state']>;
 				},
 			}),
@@ -813,7 +1213,13 @@ describe('PlayersStore provision', () => {
 					},
 		});
 
-		return { greetings, mints, pushes, reads, store };
+		return {
+			greetings,
+			mints,
+			pushes,
+			reads,
+			store,
+		};
 	}
 
 	async function paired(options: Options = {}) {
@@ -824,24 +1230,38 @@ describe('PlayersStore provision', () => {
 	}
 
 	it('gives the player a credential when its account is missing', async () => {
-		const { pushes, store } = await paired({ held: [] });
+		const { pushes, store } = await paired({
+			held: [],
+		});
 
 		await store.provision(KITCHEN.id);
 
-		expect(pushes).toEqual([{ body: CREDENTIAL, token: 'a'.repeat(64) }]);
+		expect(pushes).toEqual([
+			{
+				body: CREDENTIAL,
+				token: 'a'.repeat(64),
+			},
+		]);
 	});
 
 	it('mints and pushes once when asked twice at the same time', async () => {
-		const { mints, pushes, store } = await paired({ held: [] });
+		const { mints, pushes, store } = await paired({
+			held: [],
+		});
 
-		await Promise.all([store.provision(KITCHEN.id), store.provision(KITCHEN.id)]);
+		await Promise.all([
+			store.provision(KITCHEN.id),
+			store.provision(KITCHEN.id),
+		]);
 
 		expect(mints.length).toBe(1);
 		expect(pushes.length).toBe(1);
 	});
 
 	it('provisions again once the last one has finished', async () => {
-		const { mints, store } = await paired({ held: [] });
+		const { mints, store } = await paired({
+			held: [],
+		});
 
 		await store.provision(KITCHEN.id);
 		await store.provision(KITCHEN.id);
@@ -850,7 +1270,11 @@ describe('PlayersStore provision', () => {
 	});
 
 	it('mints nothing when the player already holds that account', async () => {
-		const { mints, pushes, store } = await paired({ held: ['user-1'] });
+		const { mints, pushes, store } = await paired({
+			held: [
+				'user-1',
+			],
+		});
 
 		await store.provision(KITCHEN.id);
 
@@ -859,7 +1283,11 @@ describe('PlayersStore provision', () => {
 	});
 
 	it('pushes alongside another household member', async () => {
-		const { pushes, store } = await paired({ held: ['user-2'] });
+		const { pushes, store } = await paired({
+			held: [
+				'user-2',
+			],
+		});
 
 		await store.provision(KITCHEN.id);
 
@@ -867,7 +1295,9 @@ describe('PlayersStore provision', () => {
 	});
 
 	it('leaves a player that has not said what it holds alone', async () => {
-		const { pushes, store } = await paired({ state: () => Promise.resolve(answer({})) });
+		const { pushes, store } = await paired({
+			state: () => Promise.resolve(answer({})),
+		});
 
 		await store.provision(KITCHEN.id);
 
@@ -876,7 +1306,14 @@ describe('PlayersStore provision', () => {
 
 	it('surfaces the refusal when the player serves another media server', async () => {
 		const { store } = await paired({
-			push: answer({ code: 'media_server_id_mismatch', status: 409, title: 'x' }, 409),
+			push: answer(
+				{
+					code: 'media_server_id_mismatch',
+					status: 409,
+					title: 'x',
+				},
+				409,
+			),
 		});
 
 		await expect(store.provision(KITCHEN.id)).rejects.toHaveProperty(
@@ -887,7 +1324,17 @@ describe('PlayersStore provision', () => {
 
 	it('surfaces a pairing token the player no longer honours', async () => {
 		const { store } = await paired({
-			state: () => Promise.resolve(answer({ code: 'invalid_token', status: 401, title: 'x' }, 401)),
+			state: () =>
+				Promise.resolve(
+					answer(
+						{
+							code: 'invalid_token',
+							status: 401,
+							title: 'x',
+						},
+						401,
+					),
+				),
 		});
 
 		await expect(store.provision(KITCHEN.id)).rejects.toHaveProperty('err', 'invalid_token');
@@ -895,7 +1342,17 @@ describe('PlayersStore provision', () => {
 
 	it('marks a player that no longer honours its token not paired', async () => {
 		const { store } = await paired({
-			state: () => Promise.resolve(answer({ code: 'invalid_token', status: 401, title: 'x' }, 401)),
+			state: () =>
+				Promise.resolve(
+					answer(
+						{
+							code: 'invalid_token',
+							status: 401,
+							title: 'x',
+						},
+						401,
+					),
+				),
 		});
 
 		await store.provision(KITCHEN.id).catch(() => {});
@@ -905,7 +1362,17 @@ describe('PlayersStore provision', () => {
 
 	it("keeps a player paired when it refuses this phone's clock", async () => {
 		const { store } = await paired({
-			state: () => Promise.resolve(answer({ code: 'stale_request', status: 401, title: 'x' }, 401)),
+			state: () =>
+				Promise.resolve(
+					answer(
+						{
+							code: 'stale_request',
+							status: 401,
+							title: 'x',
+						},
+						401,
+					),
+				),
 		});
 
 		await expect(store.provision(KITCHEN.id)).rejects.toHaveProperty('err', 'stale_request');
@@ -914,7 +1381,14 @@ describe('PlayersStore provision', () => {
 
 	it('marks a player that refuses the credential for an unknown token not paired', async () => {
 		const { store } = await paired({
-			push: answer({ code: 'invalid_token', status: 401, title: 'x' }, 401),
+			push: answer(
+				{
+					code: 'invalid_token',
+					status: 401,
+					title: 'x',
+				},
+				401,
+			),
 		});
 
 		await store.provision(KITCHEN.id).catch(() => {});
@@ -924,7 +1398,14 @@ describe('PlayersStore provision', () => {
 
 	it("keeps a player paired when it refuses the credential for this phone's clock", async () => {
 		const { store } = await paired({
-			push: answer({ code: 'stale_request', status: 401, title: 'x' }, 401),
+			push: answer(
+				{
+					code: 'stale_request',
+					status: 401,
+					title: 'x',
+				},
+				401,
+			),
 		});
 
 		await expect(store.provision(KITCHEN.id)).rejects.toHaveProperty('err', 'stale_request');
@@ -932,7 +1413,9 @@ describe('PlayersStore provision', () => {
 	});
 
 	it('reports a player that never answers as unreachable', async () => {
-		const { store } = await paired({ state: () => Promise.reject(new Error('no route')) });
+		const { store } = await paired({
+			state: () => Promise.reject(new Error('no route')),
+		});
 
 		await expect(store.provision(KITCHEN.id)).rejects.toHaveProperty(
 			'err',
@@ -941,7 +1424,10 @@ describe('PlayersStore provision', () => {
 	});
 
 	it('does nothing while nobody is signed in', async () => {
-		const { mints, pushes, store } = await paired({ held: [], userId: '' });
+		const { mints, pushes, store } = await paired({
+			held: [],
+			userId: '',
+		});
 
 		await store.provision(KITCHEN.id);
 
@@ -950,7 +1436,10 @@ describe('PlayersStore provision', () => {
 	});
 
 	it('does nothing when the store was built without provisioning', async () => {
-		const { pushes, store } = await paired({ held: [], withoutProvisioning: true });
+		const { pushes, store } = await paired({
+			held: [],
+			withoutProvisioning: true,
+		});
 
 		await store.provision(KITCHEN.id);
 
@@ -958,7 +1447,9 @@ describe('PlayersStore provision', () => {
 	});
 
 	it('does nothing for a player it has never paired with', async () => {
-		const { pushes, store } = provisioning({ held: [] });
+		const { pushes, store } = provisioning({
+			held: [],
+		});
 
 		await store.provision('unknown');
 
@@ -967,7 +1458,14 @@ describe('PlayersStore provision', () => {
 
 	it('sends nothing to a player that is not the one we paired with', async () => {
 		const { mints, pushes, reads, store } = await paired({
-			greeting: () => Promise.resolve(answer(hello({ id: 'ffffffffffffffff' }))),
+			greeting: () =>
+				Promise.resolve(
+					answer(
+						hello({
+							id: 'ffffffffffffffff',
+						}),
+					),
+				),
 		});
 
 		await expect(store.provision(KITCHEN.id)).rejects.toHaveProperty(
@@ -980,12 +1478,18 @@ describe('PlayersStore provision', () => {
 	});
 
 	it('greets a player before it sends the pairing token', async () => {
-		const { greetings, reads, store } = await paired({ held: [] });
+		const { greetings, reads, store } = await paired({
+			held: [],
+		});
 
 		await store.provision(KITCHEN.id);
 
-		expect(greetings).toEqual([KITCHEN.baseUrl]);
-		expect(reads).toEqual(['a'.repeat(64)]);
+		expect(greetings).toEqual([
+			KITCHEN.baseUrl,
+		]);
+		expect(reads).toEqual([
+			'a'.repeat(64),
+		]);
 	});
 
 	it('reports a player whose greeting never answers as unreachable', async () => {
@@ -1001,7 +1505,10 @@ describe('PlayersStore provision', () => {
 	});
 
 	it('does not reach for a player on mobile data', async () => {
-		const { greetings, pushes, store } = await paired({ held: [], networkTransport: 'cellular' });
+		const { greetings, pushes, store } = await paired({
+			held: [],
+			networkTransport: 'cellular',
+		});
 
 		await store.provision(KITCHEN.id);
 
@@ -1010,7 +1517,10 @@ describe('PlayersStore provision', () => {
 	});
 
 	it('provisions over wifi', async () => {
-		const { pushes, store } = await paired({ held: [], networkTransport: 'wifi' });
+		const { pushes, store } = await paired({
+			held: [],
+			networkTransport: 'wifi',
+		});
 
 		await store.provision(KITCHEN.id);
 
@@ -1018,7 +1528,10 @@ describe('PlayersStore provision', () => {
 	});
 
 	it('provisions when nothing reports a transport at all', async () => {
-		const { pushes, store } = await paired({ held: [], networkTransport: 'none' });
+		const { pushes, store } = await paired({
+			held: [],
+			networkTransport: 'none',
+		});
 
 		await store.provision(KITCHEN.id);
 
@@ -1032,9 +1545,19 @@ describe('PlayersStore switching on', () => {
 		id: '0123456789abcdef',
 		name: 'Kitchen',
 	};
-	const LOUNGE_SOURCE = { host: '192.168.1.43', port: 45891, receiving: true };
-	const TABLET = { controllerId: 'tablet-1', controllerName: 'lounge tablet' };
-	const THIS_PHONE = { controllerId: 'atolla-phone-1', controllerName: 'pixel 8' };
+	const LOUNGE_SOURCE = {
+		host: '192.168.1.43',
+		port: 45891,
+		receiving: true,
+	};
+	const TABLET = {
+		controllerId: 'tablet-1',
+		controllerName: 'lounge tablet',
+	};
+	const THIS_PHONE = {
+		controllerId: 'atolla-phone-1',
+		controllerName: 'pixel 8',
+	};
 
 	type Answer = () => Promise<PlayerAnswer<unknown>>;
 
@@ -1044,11 +1567,25 @@ describe('PlayersStore switching on', () => {
 	}
 
 	function answer(json: unknown, status = 200): PlayerAnswer<unknown> {
-		return { headers: {}, json, status };
+		return {
+			headers: {},
+			json,
+			status,
+		};
 	}
 
 	function refused(status: number, code: string): Answer {
-		return () => Promise.resolve(answer({ code, status, title: 'x' }, status));
+		return () =>
+			Promise.resolve(
+				answer(
+					{
+						code,
+						status,
+						title: 'x',
+					},
+					status,
+				),
+			);
 	}
 
 	function reporting(member: Partial<Member>): Answer {
@@ -1066,8 +1603,16 @@ describe('PlayersStore switching on', () => {
 					...member,
 				},
 			],
-			playback: { isPlaying: false, loopMode: 'none', positionAtMs: 0, positionMs: 0 },
-			queue: { trackIndex: 0, tracks: [] },
+			playback: {
+				isPlaying: false,
+				loopMode: 'none',
+				positionAtMs: 0,
+				positionMs: 0,
+			},
+			queue: {
+				trackIndex: 0,
+				tracks: [],
+			},
 			version: 3,
 		};
 
@@ -1108,12 +1653,19 @@ describe('PlayersStore switching on', () => {
 				.flatMap((section) => section.players)
 				.find((player) => player.id === KITCHEN.id);
 
-		return { kitchen, store, takeOvers };
+		return {
+			kitchen,
+			store,
+			takeOvers,
+		};
 	}
 
 	it('names the controller playing on a player', async () => {
 		const { store } = await switching({
-			state: reporting({ driver: TABLET, state: PlayerStates.playing }),
+			state: reporting({
+				driver: TABLET,
+				state: PlayerStates.playing,
+			}),
 		});
 
 		expect(await store.inUseBy(KITCHEN.id)).toEqual(TABLET);
@@ -1121,7 +1673,11 @@ describe('PlayersStore switching on', () => {
 
 	it('names the controller whose music a follower is receiving', async () => {
 		const { store } = await switching({
-			state: reporting({ driver: TABLET, source: LOUNGE_SOURCE, state: PlayerStates.paused }),
+			state: reporting({
+				driver: TABLET,
+				source: LOUNGE_SOURCE,
+				state: PlayerStates.paused,
+			}),
 		});
 
 		expect(await store.inUseBy(KITCHEN.id)).toEqual(TABLET);
@@ -1129,7 +1685,10 @@ describe('PlayersStore switching on', () => {
 
 	it('names nobody while the player is paused', async () => {
 		const { store } = await switching({
-			state: reporting({ driver: TABLET, state: PlayerStates.paused }),
+			state: reporting({
+				driver: TABLET,
+				state: PlayerStates.paused,
+			}),
 		});
 
 		expect(await store.inUseBy(KITCHEN.id)).toBeNull();
@@ -1139,7 +1698,10 @@ describe('PlayersStore switching on', () => {
 		const { store } = await switching({
 			state: reporting({
 				driver: TABLET,
-				source: { ...LOUNGE_SOURCE, receiving: false },
+				source: {
+					...LOUNGE_SOURCE,
+					receiving: false,
+				},
 				state: PlayerStates.paused,
 			}),
 		});
@@ -1149,14 +1711,19 @@ describe('PlayersStore switching on', () => {
 
 	it('names nobody while this phone is the one playing on it', async () => {
 		const { store } = await switching({
-			state: reporting({ driver: THIS_PHONE, state: PlayerStates.playing }),
+			state: reporting({
+				driver: THIS_PHONE,
+				state: PlayerStates.playing,
+			}),
 		});
 
 		expect(await store.inUseBy(KITCHEN.id)).toBeNull();
 	});
 
 	it('reports a player that does not answer the read as unreachable', async () => {
-		const { store } = await switching({ state: unanswered() });
+		const { store } = await switching({
+			state: unanswered(),
+		});
 
 		await expect(store.inUseBy(KITCHEN.id)).rejects.toHaveProperty(
 			'err',
@@ -1165,14 +1732,18 @@ describe('PlayersStore switching on', () => {
 	});
 
 	it('marks a player that no longer knows this phone not paired', async () => {
-		const { kitchen, store } = await switching({ state: refused(401, 'invalid_token') });
+		const { kitchen, store } = await switching({
+			state: refused(401, 'invalid_token'),
+		});
 
 		await expect(store.inUseBy(KITCHEN.id)).rejects.toHaveProperty('err', 'invalid_token');
 		expect(kitchen()?.paired).toBe(false);
 	});
 
 	it("keeps a player paired when it refuses this phone's clock", async () => {
-		const { kitchen, store } = await switching({ state: refused(401, 'stale_request') });
+		const { kitchen, store } = await switching({
+			state: refused(401, 'stale_request'),
+		});
 
 		await expect(store.inUseBy(KITCHEN.id)).rejects.toHaveProperty('err', 'stale_request');
 		expect(kitchen()?.paired).toBe(true);
@@ -1183,24 +1754,32 @@ describe('PlayersStore switching on', () => {
 
 		await store.takeOver(KITCHEN.id);
 
-		expect(takeOvers).toEqual(['a'.repeat(64)]);
+		expect(takeOvers).toEqual([
+			'a'.repeat(64),
+		]);
 	});
 
 	it('marks a player that refuses the takeover for an unknown token not paired', async () => {
-		const { kitchen, store } = await switching({ driver: refused(401, 'invalid_token') });
+		const { kitchen, store } = await switching({
+			driver: refused(401, 'invalid_token'),
+		});
 
 		await expect(store.takeOver(KITCHEN.id)).rejects.toHaveProperty('err', 'invalid_token');
 		expect(kitchen()?.paired).toBe(false);
 	});
 
 	it('surfaces a takeover the player could not make', async () => {
-		const { store } = await switching({ driver: refused(500, 'internal') });
+		const { store } = await switching({
+			driver: refused(500, 'internal'),
+		});
 
 		await expect(store.takeOver(KITCHEN.id)).rejects.toHaveProperty('err', 'internal');
 	});
 
 	it('reports a player that does not answer the takeover as unreachable', async () => {
-		const { store } = await switching({ driver: unanswered() });
+		const { store } = await switching({
+			driver: unanswered(),
+		});
 
 		await expect(store.takeOver(KITCHEN.id)).rejects.toHaveProperty(
 			'err',
@@ -1219,19 +1798,41 @@ describe('PlayersStore status', () => {
 		token: 'k'.repeat(64),
 	};
 
-	const LOUNGE_SOURCE = { host: '192.168.1.43', port: 45891, receiving: true };
-	const PHONE_DRIVER = { controllerId: 'phone-1', controllerName: 'pixel 8' };
-	const THIS_PHONE = { controllerId: 'atolla-phone-1', controllerName: 'pixel 9 pro' };
+	const LOUNGE_SOURCE = {
+		host: '192.168.1.43',
+		port: 45891,
+		receiving: true,
+	};
+	const PHONE_DRIVER = {
+		controllerId: 'phone-1',
+		controllerName: 'pixel 8',
+	};
+	const THIS_PHONE = {
+		controllerId: 'atolla-phone-1',
+		controllerName: 'pixel 9 pro',
+	};
 
 	type StatusAnswer = () => PendingRequest<PlayerAnswer<StateSnapshot | Problem | undefined>>;
 
 	function answered(status: number, json?: StateSnapshot | Problem): StatusAnswer {
 		return () =>
-			Object.assign(Promise.resolve({ headers: {}, json, status }), { cancel: () => {} });
+			Object.assign(
+				Promise.resolve({
+					headers: {},
+					json,
+					status,
+				}),
+				{
+					cancel: () => {},
+				},
+			);
 	}
 
 	function unanswered(): StatusAnswer {
-		return () => Object.assign(Promise.reject(new Error('timed out')), { cancel: () => {} });
+		return () =>
+			Object.assign(Promise.reject(new Error('timed out')), {
+				cancel: () => {},
+			});
 	}
 
 	function held() {
@@ -1239,12 +1840,22 @@ describe('PlayersStore status', () => {
 		const answer: StatusAnswer = () =>
 			Object.assign(
 				new Promise<PlayerAnswer<StateSnapshot>>((resolve) => {
-					release = (json) => resolve({ headers: {}, json, status: 200 });
+					release = (json) =>
+						resolve({
+							headers: {},
+							json,
+							status: 200,
+						});
 				}),
-				{ cancel: () => {} },
+				{
+					cancel: () => {},
+				},
 			);
 
-		return { answer, release: (json: StateSnapshot) => release(json) };
+		return {
+			answer,
+			release: (json: StateSnapshot) => release(json),
+		};
 	}
 
 	const CREDENTIAL: MediaServer = {
@@ -1262,7 +1873,11 @@ describe('PlayersStore status', () => {
 	}
 
 	function settled<T>(json: T, status = 200): Promise<PlayerAnswer<T>> {
-		return Promise.resolve({ headers: {}, json, status });
+		return Promise.resolve({
+			headers: {},
+			json,
+			status,
+		});
 	}
 
 	async function watching(answers: Array<StatusAnswer>, options: WatchOptions = {}) {
@@ -1270,14 +1885,22 @@ describe('PlayersStore status', () => {
 		await keyValueStore.storeString(
 			PLAYERS_KEY,
 			JSON.stringify({
-				players: [{ ...SPEAKER, enabled: options.enabled ?? true }],
+				players: [
+					{
+						...SPEAKER,
+						enabled: options.enabled ?? true,
+					},
+				],
 				thisDeviceEnabled: true,
 				version: 1,
 			}),
 		);
 		const asked: Array<number | undefined> = [];
 		const pushes: Array<MediaServer> = [];
-		const taken: Array<{ controllerName: string; id: string }> = [];
+		const taken: Array<{
+			controllerName: string;
+			id: string;
+		}> = [];
 		const unassigned: Array<string> = [];
 		let cancelled = 0;
 		const store = new PlayersStore({
@@ -1289,10 +1912,18 @@ describe('PlayersStore status', () => {
 				hello: () => settled(hello()),
 				mediaServer: (_token: string, body: MediaServer) => {
 					pushes.push(body);
-					return settled({ version: 2 });
+					return settled({
+						version: 2,
+					});
 				},
 				...pairsWithCode(),
-				state: () => settled({ ...snapshot({}), sourceHealth: { mediaServerUsers: [] } }),
+				state: () =>
+					settled({
+						...snapshot({}),
+						sourceHealth: {
+							mediaServerUsers: [],
+						},
+					}),
 			}),
 			createStatusClient: () => ({
 				state: (_token, since) => {
@@ -1322,7 +1953,12 @@ describe('PlayersStore status', () => {
 			notifications += 1;
 		});
 		store.onUnassigned((id) => unassigned.push(id));
-		store.onTaken((id, controllerName) => taken.push({ controllerName, id }));
+		store.onTaken((id, controllerName) =>
+			taken.push({
+				controllerName,
+				id,
+			}),
+		);
 
 		const stop = store.watchStatus();
 		await settle();
@@ -1356,8 +1992,16 @@ describe('PlayersStore status', () => {
 					...member,
 				},
 			],
-			playback: { isPlaying: false, loopMode: 'none', positionAtMs: 0, positionMs: 0 },
-			queue: { trackIndex: 0, tracks: [] },
+			playback: {
+				isPlaying: false,
+				loopMode: 'none',
+				positionAtMs: 0,
+				positionMs: 0,
+			},
+			queue: {
+				trackIndex: 0,
+				tracks: [],
+			},
 			version,
 		};
 	}
@@ -1368,7 +2012,13 @@ describe('PlayersStore status', () => {
 
 	it('shows what the speaker reports for itself', async () => {
 		const { speaker } = await watching([
-			answered(200, snapshot({ assigned: true, state: 'playing' })),
+			answered(
+				200,
+				snapshot({
+					assigned: true,
+					state: 'playing',
+				}),
+			),
 		]);
 
 		expect(speaker().state).toBe(PlayerStates.playing);
@@ -1377,20 +2027,35 @@ describe('PlayersStore status', () => {
 	});
 
 	it('asks only for what changed since the version it last saw', async () => {
-		const { asked } = await watching([answered(200, snapshot({}, 7)), answered(304)]);
+		const { asked } = await watching([
+			answered(200, snapshot({}, 7)),
+			answered(304),
+		]);
 
-		expect(asked).toEqual([undefined, 7, 7]);
+		expect(asked).toEqual([
+			undefined,
+			7,
+			7,
+		]);
 	});
 
 	it('marks a speaker unreachable when it does not answer', async () => {
-		const { speaker } = await watching([unanswered()]);
+		const { speaker } = await watching([
+			unanswered(),
+		]);
 
 		expect(speaker().reachable).toBe(false);
 	});
 
 	it('stops asking a speaker that refuses, leaving its status as it was', async () => {
-		const problem: Problem = { code: 'unsupported_api_version', status: 400, title: 'Unsupported' };
-		const { asked, speaker } = await watching([answered(400, problem)]);
+		const problem: Problem = {
+			code: 'unsupported_api_version',
+			status: 400,
+			title: 'Unsupported',
+		};
+		const { asked, speaker } = await watching([
+			answered(400, problem),
+		]);
 
 		expect(asked.length).toBe(1);
 		expect(speaker().reachable).toBe(true);
@@ -1399,24 +2064,42 @@ describe('PlayersStore status', () => {
 	});
 
 	it('marks a speaker that refuses this phone not paired, and stops asking it', async () => {
-		const problem: Problem = { code: 'invalid_token', status: 401, title: 'Invalid token' };
-		const { asked, speaker } = await watching([answered(401, problem)]);
+		const problem: Problem = {
+			code: 'invalid_token',
+			status: 401,
+			title: 'Invalid token',
+		};
+		const { asked, speaker } = await watching([
+			answered(401, problem),
+		]);
 
 		expect(asked.length).toBe(1);
 		expect(speaker().paired).toBe(false);
 	});
 
 	it("keeps a speaker paired when it refuses this phone's clock, and stops asking it", async () => {
-		const problem: Problem = { code: 'stale_request', status: 401, title: 'Stale request' };
-		const { asked, speaker } = await watching([answered(401, problem)]);
+		const problem: Problem = {
+			code: 'stale_request',
+			status: 401,
+			title: 'Stale request',
+		};
+		const { asked, speaker } = await watching([
+			answered(401, problem),
+		]);
 
 		expect(asked.length).toBe(1);
 		expect(speaker().paired).toBe(true);
 	});
 
 	it('marks a speaker paired again once it answers this phone', async () => {
-		const problem: Problem = { code: 'invalid_token', status: 401, title: 'Invalid token' };
-		const answers = [answered(401, problem)];
+		const problem: Problem = {
+			code: 'invalid_token',
+			status: 401,
+			title: 'Invalid token',
+		};
+		const answers = [
+			answered(401, problem),
+		];
 		const { speaker, stop, watchAgain } = await watching(answers);
 
 		stop();
@@ -1428,14 +2111,29 @@ describe('PlayersStore status', () => {
 	});
 
 	it('shows the source a member is joined to', async () => {
-		const { speaker } = await watching([answered(200, snapshot({ source: LOUNGE_SOURCE }))]);
+		const { speaker } = await watching([
+			answered(
+				200,
+				snapshot({
+					source: LOUNGE_SOURCE,
+				}),
+			),
+		]);
 
 		expect(speaker().source).toEqual(LOUNGE_SOURCE);
 	});
 
 	it('shows no source once the member leaves it', async () => {
 		const { speaker } = await watching([
-			answered(200, snapshot({ source: LOUNGE_SOURCE }, 3)),
+			answered(
+				200,
+				snapshot(
+					{
+						source: LOUNGE_SOURCE,
+					},
+					3,
+				),
+			),
 			answered(200, snapshot({}, 4)),
 		]);
 
@@ -1444,8 +2142,26 @@ describe('PlayersStore status', () => {
 
 	it('does not tell subscribers again for the same source', async () => {
 		const { notifications } = await watching([
-			answered(200, snapshot({ source: LOUNGE_SOURCE }, 3)),
-			answered(200, snapshot({ source: { ...LOUNGE_SOURCE } }, 4)),
+			answered(
+				200,
+				snapshot(
+					{
+						source: LOUNGE_SOURCE,
+					},
+					3,
+				),
+			),
+			answered(
+				200,
+				snapshot(
+					{
+						source: {
+							...LOUNGE_SOURCE,
+						},
+					},
+					4,
+				),
+			),
 		]);
 
 		expect(notifications()).toBe(1);
@@ -1453,8 +2169,27 @@ describe('PlayersStore status', () => {
 
 	it('tells subscribers when audio from the source starts arriving', async () => {
 		const { notifications, speaker } = await watching([
-			answered(200, snapshot({ source: { ...LOUNGE_SOURCE, receiving: false } }, 3)),
-			answered(200, snapshot({ source: LOUNGE_SOURCE }, 4)),
+			answered(
+				200,
+				snapshot(
+					{
+						source: {
+							...LOUNGE_SOURCE,
+							receiving: false,
+						},
+					},
+					3,
+				),
+			),
+			answered(
+				200,
+				snapshot(
+					{
+						source: LOUNGE_SOURCE,
+					},
+					4,
+				),
+			),
 		]);
 
 		expect(notifications()).toBe(2);
@@ -1462,38 +2197,88 @@ describe('PlayersStore status', () => {
 	});
 
 	it('shows the controller driving a speaker', async () => {
-		const { speaker } = await watching([answered(200, snapshot({ driver: PHONE_DRIVER }))]);
+		const { speaker } = await watching([
+			answered(
+				200,
+				snapshot({
+					driver: PHONE_DRIVER,
+				}),
+			),
+		]);
 
 		expect(speaker().driver).toEqual(PHONE_DRIVER);
 	});
 
 	it('does not tell subscribers again for the same driver', async () => {
 		const { notifications } = await watching([
-			answered(200, snapshot({ driver: PHONE_DRIVER }, 3)),
-			answered(200, snapshot({ driver: { ...PHONE_DRIVER } }, 4)),
+			answered(
+				200,
+				snapshot(
+					{
+						driver: PHONE_DRIVER,
+					},
+					3,
+				),
+			),
+			answered(
+				200,
+				snapshot(
+					{
+						driver: {
+							...PHONE_DRIVER,
+						},
+					},
+					4,
+				),
+			),
 		]);
 
 		expect(notifications()).toBe(1);
 	});
 
 	it('tells listeners when another controller drives a speaker that is on', async () => {
-		const { taken } = await watching([answered(200, snapshot({ driver: PHONE_DRIVER }))]);
+		const { taken } = await watching([
+			answered(
+				200,
+				snapshot({
+					driver: PHONE_DRIVER,
+				}),
+			),
+		]);
 
-		expect(taken).toEqual([{ controllerName: PHONE_DRIVER.controllerName, id: SPEAKER.id }]);
+		expect(taken).toEqual([
+			{
+				controllerName: PHONE_DRIVER.controllerName,
+				id: SPEAKER.id,
+			},
+		]);
 	});
 
 	it('says nothing while this phone drives a speaker', async () => {
-		const { taken } = await watching([answered(200, snapshot({ driver: THIS_PHONE }))]);
+		const { taken } = await watching([
+			answered(
+				200,
+				snapshot({
+					driver: THIS_PHONE,
+				}),
+			),
+		]);
 
 		expect(taken).toEqual([]);
 	});
 
 	it('says nothing about a speaker switched off while its poll was out', async () => {
 		const poll = held();
-		const { setEnabled, taken } = await watching([poll.answer]);
+		const { setEnabled, taken } = await watching([
+			poll.answer,
+		]);
 
 		setEnabled(false);
-		poll.release(snapshot({ driver: PHONE_DRIVER }));
+		poll.release(
+			snapshot({
+				driver: PHONE_DRIVER,
+			}),
+		);
 		await settle();
 
 		expect(taken).toEqual([]);
@@ -1501,7 +2286,13 @@ describe('PlayersStore status', () => {
 
 	it('does not heal a speaker another controller took over', async () => {
 		const { pushes, unassigned } = await watching([
-			answered(200, snapshot({ assigned: false, driver: PHONE_DRIVER })),
+			answered(
+				200,
+				snapshot({
+					assigned: false,
+					driver: PHONE_DRIVER,
+				}),
+			),
 		]);
 
 		expect(unassigned).toEqual([]);
@@ -1510,8 +2301,24 @@ describe('PlayersStore status', () => {
 
 	it('only tells subscribers when the status changed', async () => {
 		const { notifications } = await watching([
-			answered(200, snapshot({ state: 'playing' }, 3)),
-			answered(200, snapshot({ state: 'playing' }, 4)),
+			answered(
+				200,
+				snapshot(
+					{
+						state: 'playing',
+					},
+					3,
+				),
+			),
+			answered(
+				200,
+				snapshot(
+					{
+						state: 'playing',
+					},
+					4,
+				),
+			),
 		]);
 
 		expect(notifications()).toBe(1);
@@ -1528,22 +2335,30 @@ describe('PlayersStore status', () => {
 	});
 
 	it('asks nothing of a speaker that is off', async () => {
-		const { asked } = await watching([], { enabled: false });
+		const { asked } = await watching([], {
+			enabled: false,
+		});
 
 		expect(asked).toStrictEqual([]);
 	});
 
 	it('starts asking a speaker once it is switched on', async () => {
-		const { asked, setEnabled } = await watching([], { enabled: false });
+		const { asked, setEnabled } = await watching([], {
+			enabled: false,
+		});
 
 		setEnabled(true);
 		await settle();
 
-		expect(asked).toStrictEqual([undefined]);
+		expect(asked).toStrictEqual([
+			undefined,
+		]);
 	});
 
 	it('asks nothing of a speaker switched on once the tab has closed', async () => {
-		const { asked, setEnabled, stop } = await watching([], { enabled: false });
+		const { asked, setEnabled, stop } = await watching([], {
+			enabled: false,
+		});
 
 		stop();
 		setEnabled(true);
@@ -1554,59 +2369,123 @@ describe('PlayersStore status', () => {
 
 	it('stops asking a speaker at its next answer once it is switched off', async () => {
 		const poll = held();
-		const { asked, setEnabled } = await watching([poll.answer]);
+		const { asked, setEnabled } = await watching([
+			poll.answer,
+		]);
 
 		setEnabled(false);
 		poll.release(snapshot({}));
 		await settle();
 
-		expect(asked).toStrictEqual([undefined]);
+		expect(asked).toStrictEqual([
+			undefined,
+		]);
 	});
 
 	it('keeps one poll going when a speaker is switched off and on again', async () => {
 		const poll = held();
-		const { asked, setEnabled } = await watching([poll.answer]);
+		const { asked, setEnabled } = await watching([
+			poll.answer,
+		]);
 
 		setEnabled(false);
 		setEnabled(true);
 		poll.release(snapshot({}, 7));
 		await settle();
 
-		expect(asked).toStrictEqual([undefined, 7]);
+		expect(asked).toStrictEqual([
+			undefined,
+			7,
+		]);
 	});
 
 	it('heals a switched-on speaker that has not been given its job, and gives it its credential back', async () => {
-		const { pushes, unassigned } = await watching([answered(200, snapshot({ assigned: false }))]);
+		const { pushes, unassigned } = await watching([
+			answered(
+				200,
+				snapshot({
+					assigned: false,
+				}),
+			),
+		]);
 
-		expect(unassigned).toEqual([SPEAKER.id]);
-		expect(pushes).toEqual([CREDENTIAL]);
+		expect(unassigned).toEqual([
+			SPEAKER.id,
+		]);
+		expect(pushes).toEqual([
+			CREDENTIAL,
+		]);
 	});
 
 	it('does not heal a speaker again when it says the same again', async () => {
 		const { pushes, unassigned } = await watching([
-			answered(200, snapshot({ assigned: false }, 3)),
-			answered(200, snapshot({ assigned: false }, 4)),
+			answered(
+				200,
+				snapshot(
+					{
+						assigned: false,
+					},
+					3,
+				),
+			),
+			answered(
+				200,
+				snapshot(
+					{
+						assigned: false,
+					},
+					4,
+				),
+			),
 		]);
 
-		expect(unassigned).toEqual([SPEAKER.id]);
-		expect(pushes).toEqual([CREDENTIAL]);
+		expect(unassigned).toEqual([
+			SPEAKER.id,
+		]);
+		expect(pushes).toEqual([
+			CREDENTIAL,
+		]);
 	});
 
 	it('heals a speaker that had its job once it says it has lost it', async () => {
 		const { unassigned } = await watching([
-			answered(200, snapshot({ assigned: true }, 3)),
-			answered(200, snapshot({ assigned: false }, 4)),
+			answered(
+				200,
+				snapshot(
+					{
+						assigned: true,
+					},
+					3,
+				),
+			),
+			answered(
+				200,
+				snapshot(
+					{
+						assigned: false,
+					},
+					4,
+				),
+			),
 		]);
 
-		expect(unassigned).toEqual([SPEAKER.id]);
+		expect(unassigned).toEqual([
+			SPEAKER.id,
+		]);
 	});
 
 	it('does not heal a speaker switched off while its poll was out', async () => {
 		const poll = held();
-		const { pushes, setEnabled, unassigned } = await watching([poll.answer]);
+		const { pushes, setEnabled, unassigned } = await watching([
+			poll.answer,
+		]);
 
 		setEnabled(false);
-		poll.release(snapshot({ assigned: false }));
+		poll.release(
+			snapshot({
+				assigned: false,
+			}),
+		);
 		await settle();
 
 		expect(unassigned).toEqual([]);
@@ -1616,42 +2495,99 @@ describe('PlayersStore status', () => {
 	it('reads a speaker afresh once it has been unreachable', async () => {
 		const { asked, unassigned } = await watching(
 			[
-				answered(200, snapshot({ assigned: false }, 3)),
+				answered(
+					200,
+					snapshot(
+						{
+							assigned: false,
+						},
+						3,
+					),
+				),
 				unanswered(),
-				answered(200, snapshot({ assigned: false }, 1)),
+				answered(
+					200,
+					snapshot(
+						{
+							assigned: false,
+						},
+						1,
+					),
+				),
 			],
-			{ retries: true },
+			{
+				retries: true,
+			},
 		);
 
-		expect(asked).toEqual([undefined, 3, undefined, 1]);
-		expect(unassigned).toEqual([SPEAKER.id, SPEAKER.id]);
+		expect(asked).toEqual([
+			undefined,
+			3,
+			undefined,
+			1,
+		]);
+		expect(unassigned).toEqual([
+			SPEAKER.id,
+			SPEAKER.id,
+		]);
 	});
 
 	it('reads every speaker afresh each time the tab opens', async () => {
-		const answers = [answered(200, snapshot({ assigned: false }))];
+		const answers = [
+			answered(
+				200,
+				snapshot({
+					assigned: false,
+				}),
+			),
+		];
 		const { stop, unassigned, watchAgain } = await watching(answers);
 
 		stop();
-		answers.push(answered(200, snapshot({ assigned: false })));
+		answers.push(
+			answered(
+				200,
+				snapshot({
+					assigned: false,
+				}),
+			),
+		);
 		watchAgain();
 		await settle();
 
-		expect(unassigned).toEqual([SPEAKER.id, SPEAKER.id]);
+		expect(unassigned).toEqual([
+			SPEAKER.id,
+			SPEAKER.id,
+		]);
 	});
 
 	it('heals a speaker without pushing a credential while offline', async () => {
-		const { pushes, unassigned } = await watching([answered(200, snapshot({ assigned: false }))], {
-			userId: '',
-		});
+		const { pushes, unassigned } = await watching(
+			[
+				answered(
+					200,
+					snapshot({
+						assigned: false,
+					}),
+				),
+			],
+			{
+				userId: '',
+			},
+		);
 
-		expect(unassigned).toEqual([SPEAKER.id]);
+		expect(unassigned).toEqual([
+			SPEAKER.id,
+		]);
 		expect(pushes).toEqual([]);
 	});
 });
 
 function hello(overrides: Partial<Hello> = {}): Hello {
 	return {
-		apiVersions: [1],
+		apiVersions: [
+			1,
+		],
 		id: '0123456789abcdef',
 		name: 'Kitchen',
 		tier: 'tight',
@@ -1686,6 +2622,8 @@ function makePlayer(id: string, overrides: Partial<Player> = {}): Player {
 }
 
 async function savedOrder(store: KeyValueStore): Promise<Array<string>> {
-	const parsed = JSON.parse(await store.fetchString(PLAYERS_ORDER_KEY)) as { order: Array<string> };
+	const parsed = JSON.parse(await store.fetchString(PLAYERS_ORDER_KEY)) as {
+		order: Array<string>;
+	};
 	return parsed.order;
 }

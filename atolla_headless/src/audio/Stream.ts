@@ -42,7 +42,10 @@ export function makeAudioStream({ audio, version }: AudioStreamDeps): AudioStrea
 			if (audio.joinSource(target?.host ?? '', target?.port ?? 0, target?.key ?? '')) {
 				joined = target;
 			} else {
-				log.warn('could not join the source', { host: target?.host, port: target?.port });
+				log.warn('could not join the source', {
+					host: target?.host,
+					port: target?.port,
+				});
 				joined = null;
 			}
 
@@ -56,7 +59,13 @@ export function makeAudioStream({ audio, version }: AudioStreamDeps): AudioStrea
 		},
 		served: () => served,
 		source: () =>
-			joined === null ? undefined : { host: joined.host, port: joined.port, receiving },
+			joined === null
+				? undefined
+				: {
+						host: joined.host,
+						port: joined.port,
+						receiving,
+					},
 		tick: () => {
 			const now = audio.receiving();
 			if (now === receiving) {

@@ -1,6 +1,10 @@
 import { channels } from './Gradient';
 
-declare const process: { stdout: { write(text: string): boolean } };
+declare const process: {
+	stdout: {
+		write(text: string): boolean;
+	};
+};
 
 export interface Terminal {
 	colour(text: string, hex: string): string;

@@ -19,35 +19,57 @@ import { type WaveformFiles, WaveformService } from './WaveformService';
 
 describe('PlaybackOrchestrator recently played', () => {
 	it('records the active track as most recent', () => {
-		const store = { track: makeTrack('a') as Track | null };
+		const store = {
+			track: makeTrack('a') as Track | null,
+		};
 		const orchestrator = createOrchestrator(store);
 		orchestrator.captureRecentlyPlayedTrack();
-		expect(orchestrator.getRecentlyPlayedTracks().map((t) => t.id)).toEqual(['a']);
+		expect(orchestrator.getRecentlyPlayedTracks().map((t) => t.id)).toEqual([
+			'a',
+		]);
 	});
 
 	it('moves a repeated track to the front without duplicating', () => {
-		const store = { track: makeTrack('a') as Track | null };
+		const store = {
+			track: makeTrack('a') as Track | null,
+		};
 		const orchestrator = createOrchestrator(store);
 		orchestrator.captureRecentlyPlayedTrack();
 		store.track = makeTrack('b');
 		orchestrator.captureRecentlyPlayedTrack();
 		store.track = makeTrack('a');
 		orchestrator.captureRecentlyPlayedTrack();
-		expect(orchestrator.getRecentlyPlayedTracks().map((t) => t.id)).toEqual(['a', 'b']);
+		expect(orchestrator.getRecentlyPlayedTracks().map((t) => t.id)).toEqual([
+			'a',
+			'b',
+		]);
 	});
 
 	it('ignores repeated capture of the same active track', () => {
-		const store = { track: makeTrack('a') as Track | null };
+		const store = {
+			track: makeTrack('a') as Track | null,
+		};
 		const orchestrator = createOrchestrator(store);
 		orchestrator.captureRecentlyPlayedTrack();
 		orchestrator.captureRecentlyPlayedTrack();
-		expect(orchestrator.getRecentlyPlayedTracks().map((t) => t.id)).toEqual(['a']);
+		expect(orchestrator.getRecentlyPlayedTracks().map((t) => t.id)).toEqual([
+			'a',
+		]);
 	});
 
 	it('caps history at five entries, keeping the most recent', () => {
-		const store = { track: makeTrack('a') as Track | null };
+		const store = {
+			track: makeTrack('a') as Track | null,
+		};
 		const orchestrator = createOrchestrator(store);
-		for (const id of ['a', 'b', 'c', 'd', 'e', 'f']) {
+		for (const id of [
+			'a',
+			'b',
+			'c',
+			'd',
+			'e',
+			'f',
+		]) {
 			store.track = makeTrack(id);
 			orchestrator.captureRecentlyPlayedTrack();
 		}
@@ -61,18 +83,24 @@ describe('PlaybackOrchestrator recently played', () => {
 	});
 
 	it('forgets the last-observed track when playback stops', () => {
-		const store = { track: makeTrack('a') as Track | null };
+		const store = {
+			track: makeTrack('a') as Track | null,
+		};
 		const orchestrator = createOrchestrator(store);
 		orchestrator.captureRecentlyPlayedTrack();
 		store.track = null;
 		orchestrator.captureRecentlyPlayedTrack();
 		store.track = makeTrack('a');
 		orchestrator.captureRecentlyPlayedTrack();
-		expect(orchestrator.getRecentlyPlayedTracks().map((t) => t.id)).toEqual(['a']);
+		expect(orchestrator.getRecentlyPlayedTracks().map((t) => t.id)).toEqual([
+			'a',
+		]);
 	});
 
 	it('clears history on demand', () => {
-		const store = { track: makeTrack('a') as Track | null };
+		const store = {
+			track: makeTrack('a') as Track | null,
+		};
 		const orchestrator = createOrchestrator(store);
 		orchestrator.captureRecentlyPlayedTrack();
 		orchestrator.clearRecentlyPlayed();
@@ -80,12 +108,16 @@ describe('PlaybackOrchestrator recently played', () => {
 	});
 
 	it('re-records the still-active track after clearing history', () => {
-		const store = { track: makeTrack('a') as Track | null };
+		const store = {
+			track: makeTrack('a') as Track | null,
+		};
 		const orchestrator = createOrchestrator(store);
 		orchestrator.captureRecentlyPlayedTrack();
 		orchestrator.clearRecentlyPlayed();
 		orchestrator.captureRecentlyPlayedTrack();
-		expect(orchestrator.getRecentlyPlayedTracks().map((t) => t.id)).toEqual(['a']);
+		expect(orchestrator.getRecentlyPlayedTracks().map((t) => t.id)).toEqual([
+			'a',
+		]);
 	});
 
 	it('ignores a superseded restore when user services are rebound mid-load', async () => {
@@ -95,46 +127,88 @@ describe('PlaybackOrchestrator recently played', () => {
 			storeString: () => Promise.resolve(),
 		});
 		const fastStore = new RecentlyPlayedStore();
-		await fastStore.save([makeTrack('b')]);
-		const orchestrator = createOrchestrator({ track: null });
+		await fastStore.save([
+			makeTrack('b'),
+		]);
+		const orchestrator = createOrchestrator({
+			track: null,
+		});
 
-		orchestrator.setUserServices(userServices({ recentlyPlayed: slowStore }));
-		orchestrator.setUserServices(userServices({ recentlyPlayed: fastStore }));
+		orchestrator.setUserServices(
+			userServices({
+				recentlyPlayed: slowStore,
+			}),
+		);
+		orchestrator.setUserServices(
+			userServices({
+				recentlyPlayed: fastStore,
+			}),
+		);
 		await flush();
 		// the first (now-superseded) store resolves late with stale data; it must not win
-		deferred.resolve(JSON.stringify([makeTrack('a')]));
+		deferred.resolve(
+			JSON.stringify([
+				makeTrack('a'),
+			]),
+		);
 		await flush();
 
-		expect(orchestrator.getRecentlyPlayedTracks().map((t) => t.id)).toEqual(['b']);
+		expect(orchestrator.getRecentlyPlayedTracks().map((t) => t.id)).toEqual([
+			'b',
+		]);
 	});
 
 	it('restores the persisted list when user services are bound', async () => {
 		const recentlyPlayed = new RecentlyPlayedStore();
-		await recentlyPlayed.save([makeTrack('x'), makeTrack('y')]);
+		await recentlyPlayed.save([
+			makeTrack('x'),
+			makeTrack('y'),
+		]);
 		let rerendered = false;
-		const orchestrator = createOrchestrator({ track: null }, () => {
-			rerendered = true;
-		});
+		const orchestrator = createOrchestrator(
+			{
+				track: null,
+			},
+			() => {
+				rerendered = true;
+			},
+		);
 
-		orchestrator.setUserServices(userServices({ recentlyPlayed }));
+		orchestrator.setUserServices(
+			userServices({
+				recentlyPlayed,
+			}),
+		);
 		await flush();
 
-		expect(orchestrator.getRecentlyPlayedTracks().map((t) => t.id)).toEqual(['x', 'y']);
+		expect(orchestrator.getRecentlyPlayedTracks().map((t) => t.id)).toEqual([
+			'x',
+			'y',
+		]);
 		expect(rerendered).toBe(true);
 	});
 
 	it('persists captures after the restore completes', async () => {
 		const recentlyPlayed = new RecentlyPlayedStore();
-		const playbackStore = { track: makeTrack('a') as Track | null };
+		const playbackStore = {
+			track: makeTrack('a') as Track | null,
+		};
 		const orchestrator = createOrchestrator(playbackStore);
 
-		orchestrator.setUserServices(userServices({ recentlyPlayed }));
+		orchestrator.setUserServices(
+			userServices({
+				recentlyPlayed,
+			}),
+		);
 		await flush();
 		playbackStore.track = makeTrack('b');
 		orchestrator.captureRecentlyPlayedTrack();
 		await flush();
 
-		expect((await recentlyPlayed.load()).map((t) => t.id)).toEqual(['b', 'a']);
+		expect((await recentlyPlayed.load()).map((t) => t.id)).toEqual([
+			'b',
+			'a',
+		]);
 	});
 });
 
@@ -147,11 +221,16 @@ describe('PlaybackOrchestrator notification sync', () => {
 		orchestrator.syncTrackPlaybackNotification();
 
 		expect(notification.updates).toHaveLength(1);
-		expect(notification.updates[0]).toMatchObject({ isPlaying: true, trackName: 'Track a' });
+		expect(notification.updates[0]).toMatchObject({
+			isPlaying: true,
+			trackName: 'Track a',
+		});
 	});
 
 	it('dedupes when neither state nor position bucket changes', () => {
-		const { store } = notificationPlaybackStore({ progressSeconds: 0.2 });
+		const { store } = notificationPlaybackStore({
+			progressSeconds: 0.2,
+		});
 		const notification = fakeNotification();
 		const orchestrator = createOrchestrator(store, () => {}, notification);
 
@@ -162,12 +241,18 @@ describe('PlaybackOrchestrator notification sync', () => {
 	});
 
 	it('updates again when the position bucket advances', () => {
-		const { store } = notificationPlaybackStore({ progressSeconds: 0 });
+		const { store } = notificationPlaybackStore({
+			progressSeconds: 0,
+		});
 		const notification = fakeNotification();
 		const orchestrator = createOrchestrator(store, () => {}, notification);
 
 		orchestrator.syncTrackPlaybackNotification();
-		(store as unknown as { progressSeconds: number }).progressSeconds = 1.5;
+		(
+			store as unknown as {
+				progressSeconds: number;
+			}
+		).progressSeconds = 1.5;
 		orchestrator.syncTrackPlaybackNotification();
 
 		expect(notification.updates).toHaveLength(2);
@@ -190,7 +275,9 @@ describe('PlaybackOrchestrator notification sync', () => {
 
 	it('does not update the notification when permission is denied', () => {
 		const { store } = notificationPlaybackStore();
-		const notification = fakeNotification({ permitted: false });
+		const notification = fakeNotification({
+			permitted: false,
+		});
 		const orchestrator = createOrchestrator(store, () => {}, notification);
 
 		orchestrator.syncTrackPlaybackNotification();
@@ -201,9 +288,14 @@ describe('PlaybackOrchestrator notification sync', () => {
 	it('applies a consumed next action to the playback store', () => {
 		const { store, calls } = notificationPlaybackStore({
 			trackIndex: 0,
-			tracks: [makeTrack('a'), makeTrack('b')],
+			tracks: [
+				makeTrack('a'),
+				makeTrack('b'),
+			],
 		});
-		const notification = fakeNotification({ nextAction: 'next' });
+		const notification = fakeNotification({
+			nextAction: 'next',
+		});
 		const orchestrator = createOrchestrator(store, () => {}, notification);
 
 		orchestrator.consumeNotificationAction();
@@ -212,8 +304,12 @@ describe('PlaybackOrchestrator notification sync', () => {
 	});
 
 	it('applies a consumed pause action to the playback store', () => {
-		const { store, calls } = notificationPlaybackStore({ isPlaying: true });
-		const notification = fakeNotification({ nextAction: 'pause' });
+		const { store, calls } = notificationPlaybackStore({
+			isPlaying: true,
+		});
+		const notification = fakeNotification({
+			nextAction: 'pause',
+		});
 		const orchestrator = createOrchestrator(store, () => {}, notification);
 
 		orchestrator.consumeNotificationAction();
@@ -223,17 +319,26 @@ describe('PlaybackOrchestrator notification sync', () => {
 
 	it('ignores an empty or unknown consumed action', () => {
 		const { store, calls } = notificationPlaybackStore();
-		const notification = fakeNotification({ nextAction: 'bogus' });
+		const notification = fakeNotification({
+			nextAction: 'bogus',
+		});
 		const orchestrator = createOrchestrator(store, () => {}, notification);
 
 		orchestrator.consumeNotificationAction();
 
-		expect(calls).toEqual({ next: 0, playPause: 0, previousOrRestart: 0, stop: 0 });
+		expect(calls).toEqual({
+			next: 0,
+			playPause: 0,
+			previousOrRestart: 0,
+			stop: 0,
+		});
 	});
 
 	it('polls actions through start and clears the interval on dispose', () => {
 		const ticks: Array<() => void> = [];
-		const handle = { id: 1 } as unknown as ReturnType<typeof setInterval>;
+		const handle = {
+			id: 1,
+		} as unknown as ReturnType<typeof setInterval>;
 		const setSpy = spyOn(globalThis, 'setInterval').mockImplementation(((fn: () => void) => {
 			ticks.push(fn);
 			return handle;
@@ -243,7 +348,9 @@ describe('PlaybackOrchestrator notification sync', () => {
 		);
 		try {
 			const { store, calls } = notificationPlaybackStore();
-			const notification = fakeNotification({ nextAction: 'stop' });
+			const notification = fakeNotification({
+				nextAction: 'stop',
+			});
 			const orchestrator = createOrchestrator(store, () => {}, notification);
 
 			orchestrator.start();
@@ -261,7 +368,9 @@ describe('PlaybackOrchestrator notification sync', () => {
 	});
 
 	it('clears the notification on dispose when nothing is playing', () => {
-		const { store } = notificationPlaybackStore({ track: null });
+		const { store } = notificationPlaybackStore({
+			track: null,
+		});
 		const notification = fakeNotification();
 		const orchestrator = createOrchestrator(store, () => {}, notification);
 
@@ -302,7 +411,9 @@ describe('PlaybackOrchestrator notification sync', () => {
 			id: 1,
 		})) as unknown as typeof setInterval);
 		try {
-			const { store } = notificationPlaybackStore({ track: null });
+			const { store } = notificationPlaybackStore({
+				track: null,
+			});
 			const notification = fakeNotification();
 			const orchestrator = createOrchestrator(store, () => {}, notification);
 
@@ -319,9 +430,18 @@ describe('PlaybackOrchestrator waveforms', () => {
 	it('returns no mask until the waveform is stored, then the rendered mask url', () => {
 		const files = fakeWaveformFiles();
 		const waveformService = new WaveformService(files.files);
-		const { cache: waveformRenderCache } = fakeWaveformRenderCache({ a: 'mask://a' });
-		const orchestrator = createOrchestrator({ track: null });
-		orchestrator.setUserServices(userServices({ waveformRenderCache, waveformService }));
+		const { cache: waveformRenderCache } = fakeWaveformRenderCache({
+			a: 'mask://a',
+		});
+		const orchestrator = createOrchestrator({
+			track: null,
+		});
+		orchestrator.setUserServices(
+			userServices({
+				waveformRenderCache,
+				waveformService,
+			}),
+		);
 
 		expect(orchestrator.getWaveformMaskUrl('a')).toBeNull();
 		waveformService.scheduleGeneration('a');
@@ -334,46 +454,101 @@ describe('PlaybackOrchestrator waveforms', () => {
 	it('schedules, enqueues, and reorders to playback order when enqueueing a track', () => {
 		const waveformService = new WaveformService(fakeWaveformFiles().files);
 		const { callbacks, state } = fakeWaveformQueue();
-		const orchestrator = createOrchestrator(waveformPlaybackStore(['a', 'b'], 1));
-		orchestrator.setUserServices(userServices({ ...callbacks, waveformService }));
+		const orchestrator = createOrchestrator(
+			waveformPlaybackStore(
+				[
+					'a',
+					'b',
+				],
+				1,
+			),
+		);
+		orchestrator.setUserServices(
+			userServices({
+				...callbacks,
+				waveformService,
+			}),
+		);
 
 		orchestrator.enqueueWaveformIfNeeded('a', 'path://a');
 
 		expect(waveformService.getStatus('a')).toBe('pending');
-		expect(state.enqueued).toEqual([{ audioPath: 'path://a', trackId: 'a' }]);
-		expect(state.reorders[state.reorders.length - 1]).toEqual(['b', 'a']);
+		expect(state.enqueued).toEqual([
+			{
+				audioPath: 'path://a',
+				trackId: 'a',
+			},
+		]);
+		expect(state.reorders[state.reorders.length - 1]).toEqual([
+			'b',
+			'a',
+		]);
 	});
 
 	it('enqueues in-window tracks with a local file, skipping those without', () => {
 		const waveformService = new WaveformService(fakeWaveformFiles().files);
 		const { callbacks, state } = fakeWaveformQueue();
 		const orchestrator = createOrchestrator(
-			waveformPlaybackStore(['a', 'b'], 0),
+			waveformPlaybackStore(
+				[
+					'a',
+					'b',
+				],
+				0,
+			),
 			() => {},
 			fakeNotification(),
-			{ getAudioFileUrl: (id) => (id === 'b' ? null : `path://${id}`) },
+			{
+				getAudioFileUrl: (id) => (id === 'b' ? null : `path://${id}`),
+			},
 		);
-		orchestrator.setUserServices(userServices({ ...callbacks, waveformService }));
+		orchestrator.setUserServices(
+			userServices({
+				...callbacks,
+				waveformService,
+			}),
+		);
 
 		orchestrator.handleWaveformPriority();
 
 		// 'b' has no local file so it is skipped; 'a' (the current track) is enqueued
-		expect(state.enqueued.map((e) => e.trackId)).toEqual(['a']);
-		expect(state.reorders[state.reorders.length - 1]).toEqual(['a', 'b']);
+		expect(state.enqueued.map((e) => e.trackId)).toEqual([
+			'a',
+		]);
+		expect(state.reorders[state.reorders.length - 1]).toEqual([
+			'a',
+			'b',
+		]);
 	});
 
 	it('caps waveform pre-generation to a forward window from the current track', () => {
 		const waveformService = new WaveformService(fakeWaveformFiles().files);
 		const { callbacks, state } = fakeWaveformQueue();
-		const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+		const ids = [
+			'a',
+			'b',
+			'c',
+			'd',
+			'e',
+			'f',
+			'g',
+			'h',
+		];
 		const currentIndex = 1;
 		const orchestrator = createOrchestrator(
 			waveformPlaybackStore(ids, currentIndex),
 			() => {},
 			fakeNotification(),
-			{ getAudioFileUrl: (id) => `path://${id}` },
+			{
+				getAudioFileUrl: (id) => `path://${id}`,
+			},
 		);
-		orchestrator.setUserServices(userServices({ ...callbacks, waveformService }));
+		orchestrator.setUserServices(
+			userServices({
+				...callbacks,
+				waveformService,
+			}),
+		);
 
 		orchestrator.handleWaveformPriority();
 
@@ -387,14 +562,24 @@ describe('PlaybackOrchestrator waveforms', () => {
 		const waveformService = new WaveformService(fakeWaveformFiles().files);
 		const { callbacks, state } = fakeWaveformQueue();
 		const orchestrator = createOrchestrator(
-			waveformPlaybackStore(['a'], 0),
+			waveformPlaybackStore(
+				[
+					'a',
+				],
+				0,
+			),
 			() => {},
 			fakeNotification(),
 			{
 				getAudioFileUrl: (id) => `path://${id}`,
 			},
 		);
-		orchestrator.setUserServices(userServices({ ...callbacks, waveformService }));
+		orchestrator.setUserServices(
+			userServices({
+				...callbacks,
+				waveformService,
+			}),
+		);
 
 		orchestrator.handleWaveformPriority();
 		orchestrator.handleWaveformPriority();
@@ -404,18 +589,26 @@ describe('PlaybackOrchestrator waveforms', () => {
 	});
 
 	it('does nothing before user services are bound', () => {
-		const orchestrator = createOrchestrator(waveformPlaybackStore(['a']));
+		const orchestrator = createOrchestrator(
+			waveformPlaybackStore([
+				'a',
+			]),
+		);
 		expect(() => orchestrator.handleWaveformPriority()).not.toThrow();
 	});
 
 	it('reports the stored waveform count', async () => {
 		const files = fakeWaveformFiles();
 		files.state.stored.add('a');
-		const orchestrator = createOrchestrator({ track: null });
+		const orchestrator = createOrchestrator({
+			track: null,
+		});
 		expect(await orchestrator.countWaveforms()).toBe(0);
 
 		orchestrator.setUserServices(
-			userServices({ waveformService: new WaveformService(files.files) }),
+			userServices({
+				waveformService: new WaveformService(files.files),
+			}),
 		);
 
 		expect(await orchestrator.countWaveforms()).toBe(1);
@@ -425,8 +618,15 @@ describe('PlaybackOrchestrator waveforms', () => {
 		const files = fakeWaveformFiles();
 		const waveformService = new WaveformService(files.files);
 		const { cache: waveformRenderCache, state } = fakeWaveformRenderCache();
-		const orchestrator = createOrchestrator({ track: null });
-		orchestrator.setUserServices(userServices({ waveformRenderCache, waveformService }));
+		const orchestrator = createOrchestrator({
+			track: null,
+		});
+		orchestrator.setUserServices(
+			userServices({
+				waveformRenderCache,
+				waveformService,
+			}),
+		);
 
 		orchestrator.clearWaveformData();
 
@@ -437,12 +637,23 @@ describe('PlaybackOrchestrator waveforms', () => {
 	it('requests an overlay rerender when the waveform service notifies', () => {
 		let overlayRerenders = 0;
 		const waveformService = new WaveformService(fakeWaveformFiles().files);
-		const orchestrator = createOrchestrator({ track: null }, () => {}, fakeNotification(), {
-			requestOverlayRerender: () => {
-				overlayRerenders += 1;
+		const orchestrator = createOrchestrator(
+			{
+				track: null,
 			},
-		});
-		orchestrator.setUserServices(userServices({ waveformService }));
+			() => {},
+			fakeNotification(),
+			{
+				requestOverlayRerender: () => {
+					overlayRerenders += 1;
+				},
+			},
+		);
+		orchestrator.setUserServices(
+			userServices({
+				waveformService,
+			}),
+		);
 		// scheduling only writes a pending record, which renders identically and so does not notify;
 		// the ready transition is the one that changes what the surface draws
 		waveformService.scheduleGeneration('a');
@@ -456,10 +667,20 @@ describe('PlaybackOrchestrator waveforms', () => {
 	it('disposes the previous waveform queue when user services are rebound', () => {
 		const first = fakeWaveformQueue();
 		const second = fakeWaveformQueue();
-		const orchestrator = createOrchestrator({ track: null });
+		const orchestrator = createOrchestrator({
+			track: null,
+		});
 
-		orchestrator.setUserServices(userServices({ ...first.callbacks }));
-		orchestrator.setUserServices(userServices({ ...second.callbacks }));
+		orchestrator.setUserServices(
+			userServices({
+				...first.callbacks,
+			}),
+		);
+		orchestrator.setUserServices(
+			userServices({
+				...second.callbacks,
+			}),
+		);
 
 		expect(first.state.disposed).toBe(1);
 		expect(second.state.disposed).toBe(0);
@@ -468,9 +689,14 @@ describe('PlaybackOrchestrator waveforms', () => {
 	it('disposes the waveform queue and clears the render cache on dispose', () => {
 		const { callbacks, state } = fakeWaveformQueue();
 		const renderCache = fakeWaveformRenderCache();
-		const orchestrator = createOrchestrator({ track: null });
+		const orchestrator = createOrchestrator({
+			track: null,
+		});
 		orchestrator.setUserServices(
-			userServices({ ...callbacks, waveformRenderCache: renderCache.cache }),
+			userServices({
+				...callbacks,
+				waveformRenderCache: renderCache.cache,
+			}),
 		);
 
 		orchestrator.dispose();
@@ -482,7 +708,10 @@ describe('PlaybackOrchestrator waveforms', () => {
 	it('holds the waveform pass back while playing until the playback cushion', () => {
 		const waveformService = new WaveformService(fakeWaveformFiles().files);
 		const { callbacks, state } = fakeWaveformQueue();
-		const tracks = [makeTrack('a'), makeTrack('b')];
+		const tracks = [
+			makeTrack('a'),
+			makeTrack('b'),
+		];
 		const store = {
 			album: null,
 			isPlaying: true,
@@ -496,7 +725,12 @@ describe('PlaybackOrchestrator waveforms', () => {
 			getTrackCacheUrl: (id) => `/downloads/${id}.mp3`,
 			isOfflinePlaybackMode: () => true,
 		});
-		orchestrator.setUserServices(userServices({ ...callbacks, waveformService }));
+		orchestrator.setUserServices(
+			userServices({
+				...callbacks,
+				waveformService,
+			}),
+		);
 
 		orchestrator.handleTrackPlaybackSourceChange();
 		orchestrator.handleWaveformPriority();
@@ -506,24 +740,41 @@ describe('PlaybackOrchestrator waveforms', () => {
 
 		orchestrator.handlePlaybackEvent('playback-cushion');
 
-		expect(state.enqueued.map((e) => e.trackId)).toEqual(['a', 'b']);
+		expect(state.enqueued.map((e) => e.trackId)).toEqual([
+			'a',
+			'b',
+		]);
 		orchestrator.dispose();
 	});
 
 	it('runs the waveform pass immediately when not playing', () => {
 		const waveformService = new WaveformService(fakeWaveformFiles().files);
 		const { callbacks, state } = fakeWaveformQueue();
-		const tracks = [makeTrack('a')];
-		const store = { isPlaying: false, track: tracks[0] as Track | null, trackIndex: 0, tracks };
+		const tracks = [
+			makeTrack('a'),
+		];
+		const store = {
+			isPlaying: false,
+			track: tracks[0] as Track | null,
+			trackIndex: 0,
+			tracks,
+		};
 		const orchestrator = createOrchestrator(store, () => {}, fakeNotification(), {
 			getAudioFileUrl: (id) => `path://${id}`,
 		});
-		orchestrator.setUserServices(userServices({ ...callbacks, waveformService }));
+		orchestrator.setUserServices(
+			userServices({
+				...callbacks,
+				waveformService,
+			}),
+		);
 
 		orchestrator.setTrackPlaybackSource('/downloads/a.mp3');
 		orchestrator.handleWaveformPriority();
 
-		expect(state.enqueued.map((e) => e.trackId)).toEqual(['a']);
+		expect(state.enqueued.map((e) => e.trackId)).toEqual([
+			'a',
+		]);
 	});
 });
 
@@ -539,14 +790,22 @@ describe('PlaybackOrchestrator waveform lookahead', () => {
 		const files = fakeWaveformFiles();
 		const waveformService = new WaveformService(files.files);
 		const queue = fakeWaveformQueue(waveformService);
-		const store = { ...waveformPlaybackStore(trackIds), isPlaying: options.playing ?? false };
+		const store = {
+			...waveformPlaybackStore(trackIds),
+			isPlaying: options.playing ?? false,
+		};
 		const orchestrator = createOrchestrator(store, () => {}, fakeNotification(), {
 			getAudioFileUrl: options.audio ?? ((id) => `path://${id}`),
 			getTrackCacheMaxTracks: () => options.maxTracks ?? 20,
 			getTrackCacheUrl: (id) => `/downloads/${id}.mp3`,
 			isOfflinePlaybackMode: () => true,
 		});
-		orchestrator.setUserServices(userServices({ ...queue.callbacks, waveformService }));
+		orchestrator.setUserServices(
+			userServices({
+				...queue.callbacks,
+				waveformService,
+			}),
+		);
 		const finishJobs = (finished: Array<string>) => {
 			for (const trackId of finished) {
 				files.state.stored.add(trackId);
@@ -556,32 +815,77 @@ describe('PlaybackOrchestrator waveform lookahead', () => {
 			orchestrator.handleWaveformQueueIdle();
 		};
 		const enqueuedIds = () => queue.state.enqueued.map((entry) => entry.trackId);
-		return { enqueuedIds, files, finishJobs, orchestrator, store, waveformService };
+		return {
+			enqueuedIds,
+			files,
+			finishJobs,
+			orchestrator,
+			store,
+			waveformService,
+		};
 	}
 
 	it('queues the first track after the window once the queue goes idle', () => {
-		const { enqueuedIds, finishJobs, orchestrator } = lookahead(['a', 'b', 'c', 'd']);
+		const { enqueuedIds, finishJobs, orchestrator } = lookahead([
+			'a',
+			'b',
+			'c',
+			'd',
+		]);
 		orchestrator.handleWaveformPriority();
 
-		finishJobs(['a', 'b']);
+		finishJobs([
+			'a',
+			'b',
+		]);
 
-		expect(enqueuedIds()).toEqual(['a', 'b', 'c']);
+		expect(enqueuedIds()).toEqual([
+			'a',
+			'b',
+			'c',
+		]);
 	});
 
 	it('queues one track each time the queue goes idle, in play order', () => {
-		const { enqueuedIds, finishJobs, orchestrator } = lookahead(['a', 'b', 'c', 'd', 'e']);
+		const { enqueuedIds, finishJobs, orchestrator } = lookahead([
+			'a',
+			'b',
+			'c',
+			'd',
+			'e',
+		]);
 		orchestrator.handleWaveformPriority();
 
-		finishJobs(['a', 'b']);
-		finishJobs(['c']);
+		finishJobs([
+			'a',
+			'b',
+		]);
+		finishJobs([
+			'c',
+		]);
 
-		expect(enqueuedIds()).toEqual(['a', 'b', 'c', 'd']);
+		expect(enqueuedIds()).toEqual([
+			'a',
+			'b',
+			'c',
+			'd',
+		]);
 	});
 
 	it('skips stored, pending and failed tracks, and tracks with no local audio', () => {
 		const { enqueuedIds, files, finishJobs, orchestrator, waveformService } = lookahead(
-			['a', 'b', 'c', 'd', 'e', 'f', 'g'],
-			{ audio: (id) => (id === 'f' ? null : `path://${id}`) },
+			[
+				'a',
+				'b',
+				'c',
+				'd',
+				'e',
+				'f',
+				'g',
+			],
+			{
+				audio: (id) => (id === 'f' ? null : `path://${id}`),
+			},
 		);
 		files.state.stored.add('c');
 		waveformService.scheduleGeneration('d');
@@ -589,30 +893,62 @@ describe('PlaybackOrchestrator waveform lookahead', () => {
 		waveformService.onGenerationFailed('e');
 		orchestrator.handleWaveformPriority();
 
-		finishJobs(['a', 'b']);
+		finishJobs([
+			'a',
+			'b',
+		]);
 
-		expect(enqueuedIds()).toEqual(['a', 'b', 'g']);
+		expect(enqueuedIds()).toEqual([
+			'a',
+			'b',
+			'g',
+		]);
 	});
 
 	it('queues nothing while the queue is busy', () => {
-		const { enqueuedIds, orchestrator } = lookahead(['a', 'b', 'c']);
+		const { enqueuedIds, orchestrator } = lookahead([
+			'a',
+			'b',
+			'c',
+		]);
 		orchestrator.handleWaveformPriority();
 
 		orchestrator.handleWaveformQueueIdle();
 
-		expect(enqueuedIds()).toEqual(['a', 'b']);
+		expect(enqueuedIds()).toEqual([
+			'a',
+			'b',
+		]);
 	});
 
 	it('stops at the track cache forward window', () => {
-		const { enqueuedIds, finishJobs, orchestrator } = lookahead(['a', 'b', 'c', 'd', 'e'], {
-			maxTracks: 3,
-		});
+		const { enqueuedIds, finishJobs, orchestrator } = lookahead(
+			[
+				'a',
+				'b',
+				'c',
+				'd',
+				'e',
+			],
+			{
+				maxTracks: 3,
+			},
+		);
 		orchestrator.handleWaveformPriority();
 
-		finishJobs(['a', 'b']);
-		finishJobs(['c']);
+		finishJobs([
+			'a',
+			'b',
+		]);
+		finishJobs([
+			'c',
+		]);
 
-		expect(enqueuedIds()).toEqual(['a', 'b', 'c']);
+		expect(enqueuedIds()).toEqual([
+			'a',
+			'b',
+			'c',
+		]);
 	});
 
 	it('carries on from the new current track after a track change', () => {
@@ -629,15 +965,33 @@ describe('PlaybackOrchestrator waveform lookahead', () => {
 		store.track = store.tracks[3];
 		orchestrator.handleWaveformPriority();
 
-		finishJobs(['a', 'b', 'd', 'e']);
+		finishJobs([
+			'a',
+			'b',
+			'd',
+			'e',
+		]);
 
-		expect(enqueuedIds()).toEqual(['a', 'b', 'd', 'e', 'f']);
+		expect(enqueuedIds()).toEqual([
+			'a',
+			'b',
+			'd',
+			'e',
+			'f',
+		]);
 	});
 
 	it('waits for the playback cushion before looking ahead while playing', () => {
-		const { enqueuedIds, finishJobs, orchestrator } = lookahead(['a', 'b', 'c'], {
-			playing: true,
-		});
+		const { enqueuedIds, finishJobs, orchestrator } = lookahead(
+			[
+				'a',
+				'b',
+				'c',
+			],
+			{
+				playing: true,
+			},
+		);
 		orchestrator.handleTrackPlaybackSourceChange();
 		orchestrator.handleWaveformPriority();
 
@@ -645,20 +999,37 @@ describe('PlaybackOrchestrator waveform lookahead', () => {
 		expect(enqueuedIds()).toEqual([]);
 
 		orchestrator.handlePlaybackEvent('playback-cushion');
-		finishJobs(['a', 'b']);
+		finishJobs([
+			'a',
+			'b',
+		]);
 
-		expect(enqueuedIds()).toEqual(['a', 'b', 'c']);
+		expect(enqueuedIds()).toEqual([
+			'a',
+			'b',
+			'c',
+		]);
 		orchestrator.dispose();
 	});
 
 	it('regenerates from the current track once the waveforms are cleared', () => {
-		const { enqueuedIds, finishJobs, orchestrator } = lookahead(['a', 'b']);
+		const { enqueuedIds, finishJobs, orchestrator } = lookahead([
+			'a',
+			'b',
+		]);
 		orchestrator.handleWaveformPriority();
-		finishJobs(['a', 'b']);
+		finishJobs([
+			'a',
+			'b',
+		]);
 
 		orchestrator.clearWaveformData();
 
-		expect(enqueuedIds()).toEqual(['a', 'b', 'a']);
+		expect(enqueuedIds()).toEqual([
+			'a',
+			'b',
+			'a',
+		]);
 	});
 });
 
@@ -675,7 +1046,9 @@ describe('PlaybackOrchestrator playback subscription', () => {
 		notify();
 		orchestrator.dispose();
 
-		expect(sequence).toEqual(['tick']);
+		expect(sequence).toEqual([
+			'tick',
+		]);
 	});
 
 	it('re-runs onPlaybackTick after a >1s gap (backgrounding signature reset)', () => {
@@ -710,7 +1083,11 @@ describe('PlaybackOrchestrator playback subscription', () => {
 		const third = makeTrack('c');
 		const { store, notify } = subscribablePlaybackStore({
 			track: first,
-			tracks: [first, second, third],
+			tracks: [
+				first,
+				second,
+				third,
+			],
 		});
 		let tickCount = 0;
 		const orchestrator = createOrchestrator(store, () => {}, fakeNotification(), {
@@ -723,7 +1100,11 @@ describe('PlaybackOrchestrator playback subscription', () => {
 		notify();
 		tickCount = 0;
 		// reordering the upcoming tail leaves track, index and length identical
-		store.tracks = [first, third, second];
+		store.tracks = [
+			first,
+			third,
+			second,
+		];
 		store.queueRevision += 1;
 		notify();
 		orchestrator.dispose();
@@ -739,7 +1120,11 @@ describe('PlaybackOrchestrator playback subscription', () => {
 		const { store, notify } = subscribablePlaybackStore({
 			loopMode: 'none',
 			track: first,
-			tracks: [first, second, third],
+			tracks: [
+				first,
+				second,
+				third,
+			],
 		});
 		// mirrors App.tsx, where the tick runs the full reconciliation pass
 		const orchestrator: PlaybackOrchestrator = createOrchestrator(
@@ -755,16 +1140,26 @@ describe('PlaybackOrchestrator playback subscription', () => {
 		orchestrator.start();
 
 		notify();
-		store.tracks = [first, third, second];
+		store.tracks = [
+			first,
+			third,
+			second,
+		];
 		store.queueRevision += 1;
 		notify();
 		orchestrator.dispose();
 
 		const payloads = trackSourceNative.upcomingQueuePayloads;
 		const window = JSON.parse(payloads[payloads.length - 1] ?? '') as {
-			entries: Array<{ trackId: string }>;
+			entries: Array<{
+				trackId: string;
+			}>;
 		};
-		expect(window.entries.map((entry) => entry.trackId)).toEqual(['a', 'c', 'b']);
+		expect(window.entries.map((entry) => entry.trackId)).toEqual([
+			'a',
+			'c',
+			'b',
+		]);
 	});
 
 	it('does not fire onPlaybackTick after dispose', () => {
@@ -790,11 +1185,18 @@ describe('PlaybackOrchestrator scrobble delivery', () => {
 		const second = makeTrack('b');
 		const { store, notify } = subscribablePlaybackStore({
 			track: first,
-			tracks: [first, second],
+			tracks: [
+				first,
+				second,
+			],
 		});
 		const { service, state } = trackingScrobbleService();
 		const orchestrator = createOrchestrator(store);
-		orchestrator.setUserServices(userServices({ scrobble: service }));
+		orchestrator.setUserServices(
+			userServices({
+				scrobble: service,
+			}),
+		);
 		orchestrator.start();
 		notify();
 		state.syncCalls = 0;
@@ -814,7 +1216,11 @@ describe('PlaybackOrchestrator scrobble delivery', () => {
 			const { store, notify } = subscribablePlaybackStore();
 			const { service, state } = trackingScrobbleService();
 			const orchestrator = createOrchestrator(store);
-			orchestrator.setUserServices(userServices({ scrobble: service }));
+			orchestrator.setUserServices(
+				userServices({
+					scrobble: service,
+				}),
+			);
 			orchestrator.start();
 			notify();
 			state.syncCalls = 0;
@@ -835,42 +1241,72 @@ describe('PlaybackOrchestrator scrobble delivery', () => {
 describe('PlaybackOrchestrator lifecycle ownership', () => {
 	it('reads the recently-played raw blob through the bound store, undefined before binding', async () => {
 		const recentlyPlayed = new RecentlyPlayedStore();
-		await recentlyPlayed.save([makeTrack('a')]);
-		const orchestrator = createOrchestrator({ track: null });
+		await recentlyPlayed.save([
+			makeTrack('a'),
+		]);
+		const orchestrator = createOrchestrator({
+			track: null,
+		});
 
 		expect(await orchestrator.getRecentlyPlayedRaw()).toBeUndefined();
-		orchestrator.setUserServices(userServices({ recentlyPlayed }));
+		orchestrator.setUserServices(
+			userServices({
+				recentlyPlayed,
+			}),
+		);
 
-		expect(await orchestrator.getRecentlyPlayedRaw()).toBe(JSON.stringify([makeTrack('a')]));
+		expect(await orchestrator.getRecentlyPlayedRaw()).toBe(
+			JSON.stringify([
+				makeTrack('a'),
+			]),
+		);
 	});
 
 	it('reads the pending scrobble count through the bound service, undefined before binding', () => {
 		const { service } = trackingScrobbleService(3);
-		const orchestrator = createOrchestrator({ track: null });
+		const orchestrator = createOrchestrator({
+			track: null,
+		});
 
 		expect(orchestrator.getPendingScrobbleCount()).toBeUndefined();
-		orchestrator.setUserServices(userServices({ scrobble: service }));
+		orchestrator.setUserServices(
+			userServices({
+				scrobble: service,
+			}),
+		);
 
 		expect(orchestrator.getPendingScrobbleCount()).toBe(3);
 	});
 
 	it('delivers pending scrobbles when user services are bound', () => {
 		const { service, state } = trackingScrobbleService();
-		const orchestrator = createOrchestrator({ track: null });
+		const orchestrator = createOrchestrator({
+			track: null,
+		});
 
-		orchestrator.setUserServices(userServices({ scrobble: service }));
+		orchestrator.setUserServices(
+			userServices({
+				scrobble: service,
+			}),
+		);
 
 		expect(state.syncCalls).toBe(1);
 	});
 
 	it('notifyAppReady delivers pending scrobbles when bound and is a no-op before', () => {
 		const { service, state } = trackingScrobbleService();
-		const orchestrator = createOrchestrator({ track: null });
+		const orchestrator = createOrchestrator({
+			track: null,
+		});
 
 		orchestrator.notifyAppReady();
 		expect(state.syncCalls).toBe(0);
 
-		orchestrator.setUserServices(userServices({ scrobble: service }));
+		orchestrator.setUserServices(
+			userServices({
+				scrobble: service,
+			}),
+		);
 		orchestrator.notifyAppReady();
 
 		expect(state.syncCalls).toBe(2);
@@ -878,13 +1314,21 @@ describe('PlaybackOrchestrator lifecycle ownership', () => {
 });
 
 describe('PlaybackOrchestrator artwork palette', () => {
-	function artworkStore(albumImageUrl: string | null): { track: Track | null; album: null } {
+	function artworkStore(albumImageUrl: string | null): {
+		track: Track | null;
+		album: null;
+	} {
 		return {
 			album: null,
 			track:
 				albumImageUrl === null
 					? makeTrack('a')
-					: ({ albumImageUrl, duration: 100, id: 'a', name: 'Track a' } as Track),
+					: ({
+							albumImageUrl,
+							duration: 100,
+							id: 'a',
+							name: 'Track a',
+						} as Track),
 		};
 	}
 
@@ -895,15 +1339,26 @@ describe('PlaybackOrchestrator artwork palette', () => {
 			prewarmArtwork: (imageUrl) => prewarmed.push(imageUrl),
 		});
 		orchestrator.setUserServices(
-			userServices({ paletteQueue: palette.queue, paletteService: palette.service }),
+			userServices({
+				paletteQueue: palette.queue,
+				paletteService: palette.service,
+			}),
 		);
 
 		orchestrator.handleAlbumChange();
 		await flush();
 
-		expect(prewarmed).toEqual(['art://a']);
-		expect(palette.state.warmedUp).toEqual([['art://a']]);
-		expect(palette.state.prioritized).toEqual(['art://a']);
+		expect(prewarmed).toEqual([
+			'art://a',
+		]);
+		expect(palette.state.warmedUp).toEqual([
+			[
+				'art://a',
+			],
+		]);
+		expect(palette.state.prioritized).toEqual([
+			'art://a',
+		]);
 	});
 
 	it('caches the album art before queueing extraction, which reads the cached bytes', async () => {
@@ -931,12 +1386,17 @@ describe('PlaybackOrchestrator artwork palette', () => {
 		orchestrator.handleAlbumChange();
 		await flush();
 
-		expect(order).toEqual(['cache:art://a']);
+		expect(order).toEqual([
+			'cache:art://a',
+		]);
 
 		resolveCache?.();
 		await flush();
 
-		expect(order).toEqual(['cache:art://a', 'prioritize:art://a']);
+		expect(order).toEqual([
+			'cache:art://a',
+			'prioritize:art://a',
+		]);
 	});
 
 	it('does not queue extraction when the album art never caches', async () => {
@@ -945,7 +1405,10 @@ describe('PlaybackOrchestrator artwork palette', () => {
 			cacheAlbumArt: () => Promise.reject(new Error('timed out')),
 		});
 		orchestrator.setUserServices(
-			userServices({ paletteQueue: palette.queue, paletteService: palette.service }),
+			userServices({
+				paletteQueue: palette.queue,
+				paletteService: palette.service,
+			}),
 		);
 
 		orchestrator.handleAlbumChange();
@@ -959,13 +1422,20 @@ describe('PlaybackOrchestrator artwork palette', () => {
 		palette.state.hasPaletteFor.add('art://a');
 		const orchestrator = createOrchestrator(artworkStore('art://a'));
 		orchestrator.setUserServices(
-			userServices({ paletteQueue: palette.queue, paletteService: palette.service }),
+			userServices({
+				paletteQueue: palette.queue,
+				paletteService: palette.service,
+			}),
 		);
 
 		orchestrator.handleAlbumChange();
 		await flush();
 
-		expect(palette.state.warmedUp).toEqual([['art://a']]);
+		expect(palette.state.warmedUp).toEqual([
+			[
+				'art://a',
+			],
+		]);
 		expect(palette.state.prioritized).toEqual([]);
 	});
 
@@ -973,7 +1443,10 @@ describe('PlaybackOrchestrator artwork palette', () => {
 		const palette = fakePalette();
 		const orchestrator = createOrchestrator(artworkStore('art://a'));
 		orchestrator.setUserServices(
-			userServices({ paletteQueue: palette.queue, paletteService: palette.service }),
+			userServices({
+				paletteQueue: palette.queue,
+				paletteService: palette.service,
+			}),
 		);
 
 		orchestrator.handleAlbumChange();
@@ -1013,7 +1486,9 @@ describe('PlaybackOrchestrator artwork palette', () => {
 		orchestrator.resolveCurrentArtistLogo();
 		await flush();
 
-		expect(setLogo).toEqual(['logo://1']);
+		expect(setLogo).toEqual([
+			'logo://1',
+		]);
 		expect(overlayRerenders).toBe(1);
 	});
 
@@ -1062,20 +1537,35 @@ describe('PlaybackOrchestrator playback sources', () => {
 		trackIds: Array<string>,
 		trackIndex = 0,
 		loopMode = 'none',
-	): { track: Track | null; trackIndex: number; tracks: Array<Track>; loopMode: string } {
+	): {
+		track: Track | null;
+		trackIndex: number;
+		tracks: Array<Track>;
+		loopMode: string;
+	} {
 		const tracks = trackIds.map(makeTrack);
-		return { loopMode, track: tracks[trackIndex] ?? null, trackIndex, tracks };
+		return {
+			loopMode,
+			track: tracks[trackIndex] ?? null,
+			trackIndex,
+			tracks,
+		};
 	}
 
 	it('applies the current source and computes the next from the resolver', () => {
 		let rerenders = 0;
 		const orchestrator = createOrchestrator(
-			sourceStore(['a', 'b']),
+			sourceStore([
+				'a',
+				'b',
+			]),
 			() => {
 				rerenders += 1;
 			},
 			fakeNotification(),
-			{ getTrackCacheUrl: (id) => `src://${id}` },
+			{
+				getTrackCacheUrl: (id) => `src://${id}`,
+			},
 		);
 
 		orchestrator.applyPlaybackSources('src://a');
@@ -1088,12 +1578,17 @@ describe('PlaybackOrchestrator playback sources', () => {
 	it('does not rerender when the sources are unchanged', () => {
 		let rerenders = 0;
 		const orchestrator = createOrchestrator(
-			sourceStore(['a', 'b']),
+			sourceStore([
+				'a',
+				'b',
+			]),
 			() => {
 				rerenders += 1;
 			},
 			fakeNotification(),
-			{ getTrackCacheUrl: (id) => `src://${id}` },
+			{
+				getTrackCacheUrl: (id) => `src://${id}`,
+			},
 		);
 
 		orchestrator.applyPlaybackSources('src://a');
@@ -1103,9 +1598,17 @@ describe('PlaybackOrchestrator playback sources', () => {
 	});
 
 	it('preloads only the next source', () => {
-		const orchestrator = createOrchestrator(sourceStore(['a', 'b']), () => {}, fakeNotification(), {
-			getTrackCacheUrl: (id) => `src://${id}`,
-		});
+		const orchestrator = createOrchestrator(
+			sourceStore([
+				'a',
+				'b',
+			]),
+			() => {},
+			fakeNotification(),
+			{
+				getTrackCacheUrl: (id) => `src://${id}`,
+			},
+		);
 
 		orchestrator.handleNextTrackPreload();
 
@@ -1115,10 +1618,18 @@ describe('PlaybackOrchestrator playback sources', () => {
 
 	it('returns no next source at the end of a non-looping queue', () => {
 		const orchestrator = createOrchestrator(
-			sourceStore(['a', 'b'], 1),
+			sourceStore(
+				[
+					'a',
+					'b',
+				],
+				1,
+			),
 			() => {},
 			fakeNotification(),
-			{ getTrackCacheUrl: (id) => `src://${id}` },
+			{
+				getTrackCacheUrl: (id) => `src://${id}`,
+			},
 		);
 
 		orchestrator.handleNextTrackPreload();
@@ -1128,10 +1639,19 @@ describe('PlaybackOrchestrator playback sources', () => {
 
 	it('wraps to the first track when the queue loops', () => {
 		const orchestrator = createOrchestrator(
-			sourceStore(['a', 'b'], 1, 'queue'),
+			sourceStore(
+				[
+					'a',
+					'b',
+				],
+				1,
+				'queue',
+			),
 			() => {},
 			fakeNotification(),
-			{ getTrackCacheUrl: (id) => `src://${id}` },
+			{
+				getTrackCacheUrl: (id) => `src://${id}`,
+			},
 		);
 
 		orchestrator.handleNextTrackPreload();
@@ -1140,9 +1660,17 @@ describe('PlaybackOrchestrator playback sources', () => {
 	});
 
 	it('overrides only the current source, leaving next intact', () => {
-		const orchestrator = createOrchestrator(sourceStore(['a', 'b']), () => {}, fakeNotification(), {
-			getTrackCacheUrl: (id) => `src://${id}`,
-		});
+		const orchestrator = createOrchestrator(
+			sourceStore([
+				'a',
+				'b',
+			]),
+			() => {},
+			fakeNotification(),
+			{
+				getTrackCacheUrl: (id) => `src://${id}`,
+			},
+		);
 
 		orchestrator.applyPlaybackSources('src://a');
 		orchestrator.setTrackPlaybackSource('file://a-alt');
@@ -1152,9 +1680,17 @@ describe('PlaybackOrchestrator playback sources', () => {
 	});
 
 	it('resets both sources', () => {
-		const orchestrator = createOrchestrator(sourceStore(['a', 'b']), () => {}, fakeNotification(), {
-			getTrackCacheUrl: (id) => `src://${id}`,
-		});
+		const orchestrator = createOrchestrator(
+			sourceStore([
+				'a',
+				'b',
+			]),
+			() => {},
+			fakeNotification(),
+			{
+				getTrackCacheUrl: (id) => `src://${id}`,
+			},
+		);
 
 		orchestrator.applyPlaybackSources('src://a');
 		orchestrator.resetPlaybackSources();
@@ -1172,7 +1708,10 @@ describe('PlaybackOrchestrator upcoming queue', () => {
 		loopMode: string;
 		playlistIdAt: () => null;
 	} {
-		const tracks = [makeTrack('a'), makeTrack('b')];
+		const tracks = [
+			makeTrack('a'),
+			makeTrack('b'),
+		];
 		return {
 			loopMode: 'none',
 			playlistIdAt: () => null,
@@ -1194,10 +1733,16 @@ describe('PlaybackOrchestrator upcoming queue', () => {
 		expect(trackSourceNative.upcomingQueuePayloads.length).toBe(1);
 		const window = JSON.parse(trackSourceNative.upcomingQueuePayloads[0]) as {
 			currentIndex: number;
-			entries: Array<{ sourceUrl: string; trackId: string }>;
+			entries: Array<{
+				sourceUrl: string;
+				trackId: string;
+			}>;
 		};
 		expect(window.currentIndex).toBe(0);
-		expect(window.entries.map((entry) => entry.sourceUrl)).toEqual(['src://a', 'src://b']);
+		expect(window.entries.map((entry) => entry.sourceUrl)).toEqual([
+			'src://a',
+			'src://b',
+		]);
 	});
 
 	it('pushes a fresh payload when the window changes', () => {
@@ -1239,7 +1784,9 @@ describe('PlaybackOrchestrator upcoming queue', () => {
 		orchestrator.syncUpcomingQueue();
 
 		const window = JSON.parse(trackSourceNative.upcomingQueuePayloads[0]) as {
-			entries: Array<{ details: string }>;
+			entries: Array<{
+				details: string;
+			}>;
 		};
 		expect(window.entries.map((entry) => JSON.parse(entry.details).serverId)).toEqual([
 			'server-1',
@@ -1255,8 +1802,18 @@ describe('PlaybackOrchestrator retained track ids', () => {
 		trackIndex: number;
 		tracks: Array<Track>;
 	} {
-		const tracks = Array.from({ length: 100 }, (_, index) => makeTrack(`t${index}`));
-		return { loopMode: 'none', track: tracks[startIndex], trackIndex: startIndex, tracks };
+		const tracks = Array.from(
+			{
+				length: 100,
+			},
+			(_, index) => makeTrack(`t${index}`),
+		);
+		return {
+			loopMode: 'none',
+			track: tracks[startIndex],
+			trackIndex: startIndex,
+			tracks,
+		};
 	}
 
 	it('pushes the sliding-window ids to the native cache (3 history + current + forward)', () => {
@@ -1270,7 +1827,12 @@ describe('PlaybackOrchestrator retained track ids', () => {
 
 		expect(trackSourceNative.retainedTrackIdsPayloads.length).toBe(1);
 		expect(trackSourceNative.retainedTrackIdsPayloads[0]).toEqual(
-			Array.from({ length: 20 }, (_, offset) => `t${47 + offset}`),
+			Array.from(
+				{
+					length: 20,
+				},
+				(_, offset) => `t${47 + offset}`,
+			),
 		);
 	});
 
@@ -1302,7 +1864,12 @@ describe('PlaybackOrchestrator retained track ids', () => {
 
 		expect(trackSourceNative.retainedTrackIdsPayloads.length).toBe(2);
 		expect(trackSourceNative.retainedTrackIdsPayloads[1]).toEqual(
-			Array.from({ length: 20 }, (_, offset) => `t${48 + offset}`),
+			Array.from(
+				{
+					length: 20,
+				},
+				(_, offset) => `t${48 + offset}`,
+			),
 		);
 	});
 
@@ -1336,7 +1903,9 @@ describe('PlaybackOrchestrator track source routing', () => {
 			loopMode: 'none',
 			track: makeTrack('a'),
 			trackIndex: 0,
-			tracks: [makeTrack('a')],
+			tracks: [
+				makeTrack('a'),
+			],
 		};
 	}
 
@@ -1365,10 +1934,16 @@ describe('PlaybackOrchestrator track source routing', () => {
 	});
 
 	it('fetches the current track while paused so its waveform and resume are ready', () => {
-		const cacheCalls: Array<{ trackId: string; url: string }> = [];
+		const cacheCalls: Array<{
+			trackId: string;
+			url: string;
+		}> = [];
 		const trackSourceNative = fakeTrackSourceNative({
 			cacheTrackFromUrl: (trackId, url) => {
-				cacheCalls.push({ trackId, url });
+				cacheCalls.push({
+					trackId,
+					url,
+				});
 			},
 		});
 		const orchestrator = createOrchestrator(routingStore(false), () => {}, fakeNotification(), {
@@ -1378,7 +1953,12 @@ describe('PlaybackOrchestrator track source routing', () => {
 
 		orchestrator.handleTrackPlaybackSourceChange();
 
-		expect(cacheCalls).toEqual([{ trackId: 'a', url: 'https://a' }]);
+		expect(cacheCalls).toEqual([
+			{
+				trackId: 'a',
+				url: 'https://a',
+			},
+		]);
 	});
 
 	it('defers the current track download while playing so the initial buffer stays uncontended', () => {
@@ -1444,7 +2024,9 @@ describe('PlaybackOrchestrator track source routing', () => {
 
 		orchestrator.handleTrackCompleted();
 
-		expect(progress).toEqual([100]);
+		expect(progress).toEqual([
+			100,
+		]);
 	});
 });
 
@@ -1479,12 +2061,17 @@ describe('PlaybackOrchestrator cached current track source stability', () => {
 			getCachedTrackFileUrl: (id) => cachedFiles[id] ?? '',
 		});
 		const orchestrator = createOrchestrator(
-			playingStore([makeTrack('a')]),
+			playingStore([
+				makeTrack('a'),
+			]),
 			() => {
 				rerenders += 1;
 			},
 			fakeNotification(),
-			{ getTrackCacheUrl: (id) => `https://${id}`, trackSourceNative },
+			{
+				getTrackCacheUrl: (id) => `https://${id}`,
+				trackSourceNative,
+			},
 		);
 
 		orchestrator.handleTrackPlaybackSourceChange();
@@ -1506,7 +2093,9 @@ describe('PlaybackOrchestrator cached current track source stability', () => {
 			getCachedTrackFileUrl: (id) => cachedFiles[id] ?? '',
 		});
 		const orchestrator = createOrchestrator(
-			playingStore([makeTrack('a')]),
+			playingStore([
+				makeTrack('a'),
+			]),
 			() => {},
 			fakeNotification(),
 			{
@@ -1515,13 +2104,20 @@ describe('PlaybackOrchestrator cached current track source stability', () => {
 				trackSourceNative,
 			},
 		);
-		orchestrator.setUserServices(userServices({ ...waveform.callbacks }));
+		orchestrator.setUserServices(
+			userServices({
+				...waveform.callbacks,
+			}),
+		);
 
 		orchestrator.handleTrackPlaybackSourceChange();
 		cachedFiles.a = '/cache/a';
 		orchestrator.handleTrackCached('a');
 
-		expect(waveform.state.enqueued).toContainEqual({ audioPath: '/audio/a', trackId: 'a' });
+		expect(waveform.state.enqueued).toContainEqual({
+			audioPath: '/audio/a',
+			trackId: 'a',
+		});
 		expect(orchestrator.getTrackPlaybackSourceUrl()).toBe('https://a');
 		orchestrator.dispose();
 	});
@@ -1532,10 +2128,16 @@ describe('PlaybackOrchestrator cached current track source stability', () => {
 			getCachedTrackFileUrl: (id) => cachedFiles[id] ?? '',
 		});
 		const orchestrator = createOrchestrator(
-			playingStore([makeTrack('a'), makeTrack('b')]),
+			playingStore([
+				makeTrack('a'),
+				makeTrack('b'),
+			]),
 			() => {},
 			fakeNotification(),
-			{ getTrackCacheUrl: (id) => `https://${id}`, trackSourceNative },
+			{
+				getTrackCacheUrl: (id) => `https://${id}`,
+				trackSourceNative,
+			},
 		);
 
 		orchestrator.handleTrackPlaybackSourceChange();
@@ -1550,15 +2152,22 @@ describe('PlaybackOrchestrator cached current track source stability', () => {
 	});
 
 	it('binds the cached file when the current source was never resolved', () => {
-		const cachedFiles: Record<string, string> = { a: '/cache/a' };
+		const cachedFiles: Record<string, string> = {
+			a: '/cache/a',
+		};
 		const trackSourceNative = fakeTrackSourceNative({
 			getCachedTrackFileUrl: (id) => cachedFiles[id] ?? '',
 		});
 		const orchestrator = createOrchestrator(
-			playingStore([makeTrack('a')]),
+			playingStore([
+				makeTrack('a'),
+			]),
 			() => {},
 			fakeNotification(),
-			{ getTrackCacheUrl: (id) => `https://${id}`, trackSourceNative },
+			{
+				getTrackCacheUrl: (id) => `https://${id}`,
+				trackSourceNative,
+			},
 		);
 
 		expect(orchestrator.getTrackPlaybackSourceUrl()).toBeNull();
@@ -1569,13 +2178,17 @@ describe('PlaybackOrchestrator cached current track source stability', () => {
 	});
 
 	it('holds the cached-file waveform back until the playback cushion when it starts playback', () => {
-		const cachedFiles: Record<string, string> = { a: '/cache/a' };
+		const cachedFiles: Record<string, string> = {
+			a: '/cache/a',
+		};
 		const waveform = fakeWaveformQueue();
 		const trackSourceNative = fakeTrackSourceNative({
 			getCachedTrackFileUrl: (id) => cachedFiles[id] ?? '',
 		});
 		const orchestrator = createOrchestrator(
-			playingStore([makeTrack('a')]),
+			playingStore([
+				makeTrack('a'),
+			]),
 			() => {},
 			fakeNotification(),
 			{
@@ -1584,7 +2197,11 @@ describe('PlaybackOrchestrator cached current track source stability', () => {
 				trackSourceNative,
 			},
 		);
-		orchestrator.setUserServices(userServices({ ...waveform.callbacks }));
+		orchestrator.setUserServices(
+			userServices({
+				...waveform.callbacks,
+			}),
+		);
 
 		orchestrator.handleTrackCached('a');
 
@@ -1592,33 +2209,54 @@ describe('PlaybackOrchestrator cached current track source stability', () => {
 
 		orchestrator.handlePlaybackEvent('playback-cushion');
 
-		expect(waveform.state.enqueued).toContainEqual({ audioPath: '/audio/a', trackId: 'a' });
+		expect(waveform.state.enqueued).toContainEqual({
+			audioPath: '/audio/a',
+			trackId: 'a',
+		});
 		orchestrator.dispose();
 	});
 
 	it('enqueues the cached-file waveform immediately when not playing', () => {
-		const cachedFiles: Record<string, string> = { a: '/cache/a' };
+		const cachedFiles: Record<string, string> = {
+			a: '/cache/a',
+		};
 		const waveform = fakeWaveformQueue();
-		const tracks = [makeTrack('a')];
+		const tracks = [
+			makeTrack('a'),
+		];
 		const trackSourceNative = fakeTrackSourceNative({
 			getCachedTrackFileUrl: (id) => cachedFiles[id] ?? '',
 		});
-		const pausedStore = { ...playingStore(tracks), isPlaying: false };
+		const pausedStore = {
+			...playingStore(tracks),
+			isPlaying: false,
+		};
 		const orchestrator = createOrchestrator(pausedStore, () => {}, fakeNotification(), {
 			getAudioFileUrl: (id) => (id === 'a' ? '/audio/a' : null),
 			getTrackCacheUrl: (id) => `https://${id}`,
 			trackSourceNative,
 		});
-		orchestrator.setUserServices(userServices({ ...waveform.callbacks }));
+		orchestrator.setUserServices(
+			userServices({
+				...waveform.callbacks,
+			}),
+		);
 
 		orchestrator.handleTrackCached('a');
 
-		expect(waveform.state.enqueued).toContainEqual({ audioPath: '/audio/a', trackId: 'a' });
+		expect(waveform.state.enqueued).toContainEqual({
+			audioPath: '/audio/a',
+			trackId: 'a',
+		});
 		orchestrator.dispose();
 	});
 
 	it('does not schedule a source-format retry on source-bound', () => {
-		const orchestrator = createOrchestrator(playingStore([makeTrack('a')]));
+		const orchestrator = createOrchestrator(
+			playingStore([
+				makeTrack('a'),
+			]),
+		);
 		const setTimeoutSpy = spyOn(globalThis, 'setTimeout');
 		try {
 			orchestrator.handlePlaybackEvent('source-bound');
@@ -1646,41 +2284,87 @@ describe('PlaybackOrchestrator upcoming palettes', () => {
 			},
 		);
 		orchestrator.setUserServices(
-			userServices({ paletteQueue: palette.queue, paletteService: palette.service }),
+			userServices({
+				paletteQueue: palette.queue,
+				paletteService: palette.service,
+			}),
 		);
 
 		orchestrator.prewarmUpcomingPalettes();
 		await flush();
 
-		expect(palette.state.warmedUp).toEqual([['art://1', 'art://2', 'art://3']]);
-		expect(cached).toEqual(['art://1', 'art://2', 'art://3']);
-		expect(palette.state.enqueued).toEqual(['art://1', 'art://2', 'art://3']);
+		expect(palette.state.warmedUp).toEqual([
+			[
+				'art://1',
+				'art://2',
+				'art://3',
+			],
+		]);
+		expect(cached).toEqual([
+			'art://1',
+			'art://2',
+			'art://3',
+		]);
+		expect(palette.state.enqueued).toEqual([
+			'art://1',
+			'art://2',
+			'art://3',
+		]);
 	});
 
 	it('skips the current artwork and tracks that already have a palette', async () => {
 		const palette = fakePalette();
 		palette.state.hasPaletteFor.add('art://b');
 		const tracks = [
-			{ albumImageUrl: 'art://a', duration: 100, id: 'a', name: 'A' },
-			{ albumImageUrl: 'art://b', duration: 100, id: 'b', name: 'B' },
-			{ albumImageUrl: 'art://a', duration: 100, id: 'c', name: 'C' },
-			{ albumImageUrl: 'art://d', duration: 100, id: 'd', name: 'D' },
+			{
+				albumImageUrl: 'art://a',
+				duration: 100,
+				id: 'a',
+				name: 'A',
+			},
+			{
+				albumImageUrl: 'art://b',
+				duration: 100,
+				id: 'b',
+				name: 'B',
+			},
+			{
+				albumImageUrl: 'art://a',
+				duration: 100,
+				id: 'c',
+				name: 'C',
+			},
+			{
+				albumImageUrl: 'art://d',
+				duration: 100,
+				id: 'd',
+				name: 'D',
+			},
 		] as Array<Track>;
-		const store: { track: Track | null; trackIndex: number; tracks: Array<Track> } = {
+		const store: {
+			track: Track | null;
+			trackIndex: number;
+			tracks: Array<Track>;
+		} = {
 			track: tracks[0],
 			trackIndex: 0,
 			tracks,
 		};
 		const orchestrator = createOrchestrator(store, () => {}, fakeNotification());
 		orchestrator.setUserServices(
-			userServices({ paletteQueue: palette.queue, paletteService: palette.service }),
+			userServices({
+				paletteQueue: palette.queue,
+				paletteService: palette.service,
+			}),
 		);
 
 		orchestrator.handleAlbumChange();
 		orchestrator.prewarmUpcomingPalettes();
 		await flush();
 
-		expect(palette.state.enqueued).toEqual(['art://d']);
+		expect(palette.state.enqueued).toEqual([
+			'art://d',
+		]);
 	});
 
 	it('bounds the lookahead to the prewarm count', async () => {
@@ -1691,7 +2375,10 @@ describe('PlaybackOrchestrator upcoming palettes', () => {
 			fakeNotification(),
 		);
 		orchestrator.setUserServices(
-			userServices({ paletteQueue: palette.queue, paletteService: palette.service }),
+			userServices({
+				paletteQueue: palette.queue,
+				paletteService: palette.service,
+			}),
 		);
 
 		orchestrator.prewarmUpcomingPalettes();
@@ -1707,7 +2394,10 @@ describe('PlaybackOrchestrator upcoming palettes', () => {
 		const store = palettePlaybackStore(6, 0);
 		const orchestrator = createOrchestrator(store, () => {}, fakeNotification());
 		orchestrator.setUserServices(
-			userServices({ paletteQueue: palette.queue, paletteService: palette.service }),
+			userServices({
+				paletteQueue: palette.queue,
+				paletteService: palette.service,
+			}),
 		);
 
 		orchestrator.prewarmUpcomingPalettes();
@@ -1731,8 +2421,18 @@ describe('PlaybackOrchestrator upcoming palettes', () => {
 		const palette = fakePalette();
 		const cached: Array<string> = [];
 		const tracks = [
-			{ albumImageUrl: 'art://a', duration: 100, id: 'a', name: 'A' },
-			{ albumImageUrl: 'art://b', duration: 100, id: 'b', name: 'B' },
+			{
+				albumImageUrl: 'art://a',
+				duration: 100,
+				id: 'a',
+				name: 'A',
+			},
+			{
+				albumImageUrl: 'art://b',
+				duration: 100,
+				id: 'b',
+				name: 'B',
+			},
 		] as Array<Track>;
 		const store = {
 			album: null,
@@ -1742,7 +2442,9 @@ describe('PlaybackOrchestrator upcoming palettes', () => {
 			trackIndex: 0,
 			tracks,
 		};
-		const trackSourceNative = fakeTrackSourceNative({ getCachedTrackFileUrl: () => '' });
+		const trackSourceNative = fakeTrackSourceNative({
+			getCachedTrackFileUrl: () => '',
+		});
 		const orchestrator = createOrchestrator(store, () => {}, fakeNotification(), {
 			cacheAlbumArt: (url) => {
 				cached.push(url);
@@ -1752,7 +2454,10 @@ describe('PlaybackOrchestrator upcoming palettes', () => {
 			trackSourceNative,
 		});
 		orchestrator.setUserServices(
-			userServices({ paletteQueue: palette.queue, paletteService: palette.service }),
+			userServices({
+				paletteQueue: palette.queue,
+				paletteService: palette.service,
+			}),
 		);
 
 		orchestrator.handleTrackPlaybackSourceChange();
@@ -1762,7 +2467,9 @@ describe('PlaybackOrchestrator upcoming palettes', () => {
 
 		orchestrator.handlePlaybackEvent('playback-cushion');
 		await flush();
-		expect(cached).toEqual(['art://b']);
+		expect(cached).toEqual([
+			'art://b',
+		]);
 		orchestrator.dispose();
 	});
 
@@ -1770,8 +2477,18 @@ describe('PlaybackOrchestrator upcoming palettes', () => {
 		const palette = fakePalette();
 		const cached: Array<string> = [];
 		const tracks = [
-			{ albumImageUrl: 'art://a', duration: 100, id: 'a', name: 'A' },
-			{ albumImageUrl: 'art://b', duration: 100, id: 'b', name: 'B' },
+			{
+				albumImageUrl: 'art://a',
+				duration: 100,
+				id: 'a',
+				name: 'A',
+			},
+			{
+				albumImageUrl: 'art://b',
+				duration: 100,
+				id: 'b',
+				name: 'B',
+			},
 		] as Array<Track>;
 		const store = {
 			album: null,
@@ -1781,7 +2498,9 @@ describe('PlaybackOrchestrator upcoming palettes', () => {
 			trackIndex: 0,
 			tracks,
 		};
-		const trackSourceNative = fakeTrackSourceNative({ getCachedTrackFileUrl: () => '' });
+		const trackSourceNative = fakeTrackSourceNative({
+			getCachedTrackFileUrl: () => '',
+		});
 		const orchestrator = createOrchestrator(store, () => {}, fakeNotification(), {
 			cacheAlbumArt: (url) => {
 				cached.push(url);
@@ -1792,7 +2511,10 @@ describe('PlaybackOrchestrator upcoming palettes', () => {
 			trackSourceNative,
 		});
 		orchestrator.setUserServices(
-			userServices({ paletteQueue: palette.queue, paletteService: palette.service }),
+			userServices({
+				paletteQueue: palette.queue,
+				paletteService: palette.service,
+			}),
 		);
 
 		orchestrator.handleTrackPlaybackSourceChange();
@@ -1802,7 +2524,9 @@ describe('PlaybackOrchestrator upcoming palettes', () => {
 
 		orchestrator.handlePlaybackEvent('playback-cushion');
 		await flush();
-		expect(cached).toEqual(['art://b']);
+		expect(cached).toEqual([
+			'art://b',
+		]);
 		orchestrator.dispose();
 	});
 });
@@ -1833,11 +2557,15 @@ describe('PlaybackOrchestrator downloaded track source precedence', () => {
 
 	it('plays a downloaded track from disk instead of streaming while online', () => {
 		const orchestrator = createOrchestrator(
-			downloadedStore([makeTrack('a')]),
+			downloadedStore([
+				makeTrack('a'),
+			]),
 			() => {},
 			fakeNotification(),
 			{
-				downloads: fakeDownloads({ a: '/downloads/a.mp3' }),
+				downloads: fakeDownloads({
+					a: '/downloads/a.mp3',
+				}),
 				getTrackCacheUrl: (id) => `https://${id}`,
 				isOfflinePlaybackMode: () => false,
 			},
@@ -1854,11 +2582,15 @@ describe('PlaybackOrchestrator downloaded track source precedence', () => {
 			getCachedTrackFileUrl: (id) => (id === 'a' ? '/cache/a' : ''),
 		});
 		const orchestrator = createOrchestrator(
-			downloadedStore([makeTrack('a')]),
+			downloadedStore([
+				makeTrack('a'),
+			]),
 			() => {},
 			fakeNotification(),
 			{
-				downloads: fakeDownloads({ a: '/downloads/a.mp3' }),
+				downloads: fakeDownloads({
+					a: '/downloads/a.mp3',
+				}),
 				getTrackCacheUrl: (id) => `https://${id}`,
 				trackSourceNative,
 			},
@@ -1871,13 +2603,20 @@ describe('PlaybackOrchestrator downloaded track source precedence', () => {
 	});
 
 	it('resolves the upcoming source to the downloaded file for a downloaded next track', () => {
-		const trackSourceNative = fakeTrackSourceNative({ getCachedTrackFileUrl: () => '' });
+		const trackSourceNative = fakeTrackSourceNative({
+			getCachedTrackFileUrl: () => '',
+		});
 		const orchestrator = createOrchestrator(
-			downloadedStore([makeTrack('a'), makeTrack('b')]),
+			downloadedStore([
+				makeTrack('a'),
+				makeTrack('b'),
+			]),
 			() => {},
 			fakeNotification(),
 			{
-				downloads: fakeDownloads({ b: '/downloads/b.mp3' }),
+				downloads: fakeDownloads({
+					b: '/downloads/b.mp3',
+				}),
 				getTrackCacheUrl: (id) => `https://${id}`,
 				trackSourceNative,
 			},
@@ -1890,9 +2629,13 @@ describe('PlaybackOrchestrator downloaded track source precedence', () => {
 	});
 
 	it('still streams a track that is not downloaded', () => {
-		const trackSourceNative = fakeTrackSourceNative({ getCachedTrackFileUrl: () => '' });
+		const trackSourceNative = fakeTrackSourceNative({
+			getCachedTrackFileUrl: () => '',
+		});
 		const orchestrator = createOrchestrator(
-			downloadedStore([makeTrack('a')]),
+			downloadedStore([
+				makeTrack('a'),
+			]),
 			() => {},
 			fakeNotification(),
 			{
@@ -1910,23 +2653,35 @@ describe('PlaybackOrchestrator downloaded track source precedence', () => {
 });
 
 describe('PlaybackOrchestrator playback errors', () => {
-	function errorStore(tracks: Array<Track>, trackIndex = 0): { track: Track | null } {
+	function errorStore(
+		tracks: Array<Track>,
+		trackIndex = 0,
+	): {
+		track: Track | null;
+	} {
 		return {
 			album: null,
 			isPlaying: true,
 			track: tracks[trackIndex] ?? null,
 			trackIndex,
 			tracks,
-		} as unknown as { track: Track | null };
+		} as unknown as {
+			track: Track | null;
+		};
 	}
 
 	it('shows an unsupported format toast naming the failed track', () => {
 		const toasts: Array<ToastModel> = [];
 		const orchestrator = createOrchestrator(
-			errorStore([makeTrack('a'), makeTrack('b')]),
+			errorStore([
+				makeTrack('a'),
+				makeTrack('b'),
+			]),
 			() => {},
 			fakeNotification(),
-			{ showToast: (model) => toasts.push(model) },
+			{
+				showToast: (model) => toasts.push(model),
+			},
 		);
 
 		orchestrator.handlePlaybackError({
@@ -1948,13 +2703,21 @@ describe('PlaybackOrchestrator playback errors', () => {
 	it('falls back to the active track when the error carries no track id', () => {
 		const toasts: Array<ToastModel> = [];
 		const orchestrator = createOrchestrator(
-			errorStore([makeTrack('a')]),
+			errorStore([
+				makeTrack('a'),
+			]),
 			() => {},
 			fakeNotification(),
-			{ showToast: (model) => toasts.push(model) },
+			{
+				showToast: (model) => toasts.push(model),
+			},
 		);
 
-		orchestrator.handlePlaybackError({ kind: 'network', message: 'timed out', trackId: null });
+		orchestrator.handlePlaybackError({
+			kind: 'network',
+			message: 'timed out',
+			trackId: null,
+		});
 
 		expect(toasts).toEqual([
 			{
@@ -1972,10 +2735,18 @@ describe('PlaybackOrchestrator playback errors', () => {
 			showToast: (model) => toasts.push(model),
 		});
 
-		orchestrator.handlePlaybackError({ kind: 'unknown', message: 'boom', trackId: 'gone' });
+		orchestrator.handlePlaybackError({
+			kind: 'unknown',
+			message: 'boom',
+			trackId: 'gone',
+		});
 
 		expect(toasts).toEqual([
-			{ detail: undefined, message: Strings.errorsPlaybackUnknown(), variant: ToastTypes.error },
+			{
+				detail: undefined,
+				message: Strings.errorsPlaybackUnknown(),
+				variant: ToastTypes.error,
+			},
 		]);
 		orchestrator.dispose();
 	});
@@ -1983,10 +2754,14 @@ describe('PlaybackOrchestrator playback errors', () => {
 	it('stays silent for an internal bridge failure', () => {
 		const toasts: Array<ToastModel> = [];
 		const orchestrator = createOrchestrator(
-			errorStore([makeTrack('a')]),
+			errorStore([
+				makeTrack('a'),
+			]),
 			() => {},
 			fakeNotification(),
-			{ showToast: (model) => toasts.push(model) },
+			{
+				showToast: (model) => toasts.push(model),
+			},
 		);
 
 		orchestrator.handlePlaybackError({
@@ -2001,7 +2776,11 @@ describe('PlaybackOrchestrator playback errors', () => {
 });
 
 function makeTrack(id: string): Track {
-	return { duration: 100, id, name: `Track ${id}` } as Track;
+	return {
+		duration: 100,
+		id,
+		name: `Track ${id}`,
+	} as Track;
 }
 
 interface FakeNotification extends TrackPlaybackNotificationNative {
@@ -2042,10 +2821,17 @@ interface ActionCalls {
 }
 
 function notificationPlaybackStore(overrides: Record<string, unknown> = {}): {
-	store: { track: Track | null };
+	store: {
+		track: Track | null;
+	};
 	calls: ActionCalls;
 } {
-	const calls: ActionCalls = { next: 0, playPause: 0, previousOrRestart: 0, stop: 0 };
+	const calls: ActionCalls = {
+		next: 0,
+		playPause: 0,
+		previousOrRestart: 0,
+		stop: 0,
+	};
 	const store = {
 		album: null,
 		isPlaying: true,
@@ -2066,14 +2852,21 @@ function notificationPlaybackStore(overrides: Record<string, unknown> = {}): {
 		subscribe: () => () => {},
 		track: makeTrack('a') as Track | null,
 		trackIndex: 0,
-		tracks: [makeTrack('a')] as Array<Track>,
+		tracks: [
+			makeTrack('a'),
+		] as Array<Track>,
 		...overrides,
 	};
-	return { calls, store };
+	return {
+		calls,
+		store,
+	};
 }
 
 function createOrchestrator(
-	playbackStore: { track: Track | null },
+	playbackStore: {
+		track: Track | null;
+	},
 	requestRerender: () => void = () => {},
 	notification: TrackPlaybackNotificationNative = fakeNotification(),
 	opts: {
@@ -2148,9 +2941,15 @@ function fakeTrackSourceNative(overrides: Partial<TrackSourceNative> = {}): Trac
 
 function fakeWaveformFiles(): {
 	files: WaveformFiles;
-	state: { cleared: number; stored: Set<string> };
+	state: {
+		cleared: number;
+		stored: Set<string>;
+	};
 } {
-	const state = { cleared: 0, stored: new Set<string>() };
+	const state = {
+		cleared: 0,
+		stored: new Set<string>(),
+	};
 	const files: WaveformFiles = {
 		clear: () => {
 			state.cleared += 1;
@@ -2159,7 +2958,10 @@ function fakeWaveformFiles(): {
 		count: () => Promise.resolve(state.stored.size),
 		has: (trackId) => state.stored.has(trackId),
 	};
-	return { files, state };
+	return {
+		files,
+		state,
+	};
 }
 
 function fakeWaveformQueue(waveformService?: WaveformService): {
@@ -2168,7 +2970,10 @@ function fakeWaveformQueue(waveformService?: WaveformService): {
 		'disposeWaveformQueue' | 'enqueueWaveform' | 'isWaveformQueueIdle' | 'reorderWaveformQueue'
 	>;
 	state: {
-		enqueued: Array<{ trackId: string; audioPath: string }>;
+		enqueued: Array<{
+			trackId: string;
+			audioPath: string;
+		}>;
 		reorders: Array<Array<string>>;
 		disposed: number;
 		running: number;
@@ -2176,7 +2981,10 @@ function fakeWaveformQueue(waveformService?: WaveformService): {
 } {
 	const state = {
 		disposed: 0,
-		enqueued: [] as Array<{ trackId: string; audioPath: string }>,
+		enqueued: [] as Array<{
+			trackId: string;
+			audioPath: string;
+		}>,
 		reorders: [] as Array<Array<string>>,
 		running: 0,
 	};
@@ -2188,7 +2996,10 @@ function fakeWaveformQueue(waveformService?: WaveformService): {
 			enqueueWaveform: (trackId: string, audioPath: string) => {
 				const status = waveformService?.getStatus(trackId);
 				if (status === 'ready' || status === 'failed') return;
-				state.enqueued.push({ audioPath, trackId });
+				state.enqueued.push({
+					audioPath,
+					trackId,
+				});
 				state.running += 1;
 			},
 			isWaveformQueueIdle: () => state.running === 0,
@@ -2202,9 +3013,13 @@ function fakeWaveformQueue(waveformService?: WaveformService): {
 
 function fakeWaveformRenderCache(urls: Record<string, string> = {}): {
 	cache: WaveformRenderCache;
-	state: { cleared: number };
+	state: {
+		cleared: number;
+	};
 } {
-	const state = { cleared: 0 };
+	const state = {
+		cleared: 0,
+	};
 	const cache = {
 		clear: () => {
 			state.cleared += 1;
@@ -2212,7 +3027,10 @@ function fakeWaveformRenderCache(urls: Record<string, string> = {}): {
 		getOrRequest: (trackId: string) => urls[trackId] ?? null,
 		subscribe: () => () => {},
 	} as unknown as WaveformRenderCache;
-	return { cache, state };
+	return {
+		cache,
+		state,
+	};
 }
 
 function fakePalette(): {
@@ -2268,21 +3086,44 @@ function userServices(overrides: Partial<PlaybackUserServices> = {}): PlaybackUs
 function waveformPlaybackStore(
 	trackIds: Array<string>,
 	trackIndex = 0,
-): { track: Track | null; trackIndex: number; tracks: Array<Track> } {
+): {
+	track: Track | null;
+	trackIndex: number;
+	tracks: Array<Track>;
+} {
 	const tracks = trackIds.map(makeTrack);
-	return { track: tracks[trackIndex] ?? null, trackIndex, tracks };
+	return {
+		track: tracks[trackIndex] ?? null,
+		trackIndex,
+		tracks,
+	};
 }
 
 function palettePlaybackStore(
 	count: number,
 	trackIndex = 0,
-): { track: Track | null; trackIndex: number; tracks: Array<Track> } {
+): {
+	track: Track | null;
+	trackIndex: number;
+	tracks: Array<Track>;
+} {
 	const tracks = Array.from(
-		{ length: count },
+		{
+			length: count,
+		},
 		(_, i) =>
-			({ albumImageUrl: `art://${i}`, duration: 100, id: String(i), name: `Track ${i}` }) as Track,
+			({
+				albumImageUrl: `art://${i}`,
+				duration: 100,
+				id: String(i),
+				name: `Track ${i}`,
+			}) as Track,
 	);
-	return { track: tracks[trackIndex] ?? null, trackIndex, tracks };
+	return {
+		track: tracks[trackIndex] ?? null,
+		trackIndex,
+		tracks,
+	};
 }
 
 function fakeScrobbleService(): ScrobbleService {
@@ -2294,9 +3135,13 @@ function fakeScrobbleService(): ScrobbleService {
 
 function trackingScrobbleService(pending = 0): {
 	service: ScrobbleService;
-	state: { syncCalls: number };
+	state: {
+		syncCalls: number;
+	};
 } {
-	const state = { syncCalls: 0 };
+	const state = {
+		syncCalls: 0,
+	};
 	const service = {
 		getPendingCount: () => pending,
 		syncFromNative: () => {
@@ -2304,7 +3149,10 @@ function trackingScrobbleService(pending = 0): {
 			return Promise.resolve();
 		},
 	} as unknown as ScrobbleService;
-	return { service, state };
+	return {
+		service,
+		state,
+	};
 }
 
 function subscribablePlaybackStore(overrides: Record<string, unknown> = {}): {
@@ -2331,23 +3179,36 @@ function subscribablePlaybackStore(overrides: Record<string, unknown> = {}): {
 		},
 		track: makeTrack('a') as Track | null,
 		trackIndex: 0,
-		tracks: [makeTrack('a')] as Array<Track>,
+		tracks: [
+			makeTrack('a'),
+		] as Array<Track>,
 		...overrides,
 	};
 	const notify = (): void => {
-		for (const listener of [...listeners]) {
+		for (const listener of [
+			...listeners,
+		]) {
 			listener();
 		}
 	};
-	return { notify, store };
+	return {
+		notify,
+		store,
+	};
 }
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
-function createDeferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+function createDeferred<T>(): {
+	promise: Promise<T>;
+	resolve: (value: T) => void;
+} {
 	let resolve!: (value: T) => void;
 	const promise = new Promise<T>((r) => {
 		resolve = r;
 	});
-	return { promise, resolve };
+	return {
+		promise,
+		resolve,
+	};
 }

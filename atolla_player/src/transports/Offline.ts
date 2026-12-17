@@ -44,7 +44,12 @@ export class OfflineTransport implements Transport {
 	async addItemsToPlaylist(playlistId: string, trackIds: Array<string>): Promise<void> {
 		const playlistName = this.resolvePlaylistName(playlistId);
 		for (const trackId of trackIds) {
-			this.playlistEditService.enqueue({ playlistId, playlistName, trackId, type: 'add' });
+			this.playlistEditService.enqueue({
+				playlistId,
+				playlistName,
+				trackId,
+				type: 'add',
+			});
 		}
 	}
 
@@ -55,13 +60,22 @@ export class OfflineTransport implements Transport {
 	async getAlbumReleaseDates(
 		page: number,
 		pageSize: number,
-	): Promise<{ hasMore: boolean; items: Array<{ id: string; releaseDate?: string }> }> {
+	): Promise<{
+		hasMore: boolean;
+		items: Array<{
+			id: string;
+			releaseDate?: string;
+		}>;
+	}> {
 		const all = this.collectAllAlbums();
 		const startIndex = Math.max(0, page - 1) * pageSize;
 		const slice = all.slice(startIndex, startIndex + Math.max(1, pageSize));
 		return {
 			hasMore: startIndex + slice.length < all.length,
-			items: slice.map((album) => ({ id: album.id, releaseDate: album.releaseDate })),
+			items: slice.map((album) => ({
+				id: album.id,
+				releaseDate: album.releaseDate,
+			})),
 		};
 	}
 
@@ -81,7 +95,9 @@ export class OfflineTransport implements Transport {
 			}
 		}
 
-		return sortAlbumsByDefaultOrder([...albumsById.values()]);
+		return sortAlbumsByDefaultOrder([
+			...albumsById.values(),
+		]);
 	}
 
 	async getAlbumsByIds(ids: Array<string>): Promise<Array<Album>> {
@@ -92,8 +108,13 @@ export class OfflineTransport implements Transport {
 	async getAlbums(
 		page: number,
 		pageSize: number,
-		_options?: { startsWith?: string },
-	): Promise<{ hasMore: boolean; items: Array<Album> }> {
+		_options?: {
+			startsWith?: string;
+		},
+	): Promise<{
+		hasMore: boolean;
+		items: Array<Album>;
+	}> {
 		return singleLocalPage(this.collectAllAlbums(), page, pageSize);
 	}
 
@@ -118,7 +139,12 @@ export class OfflineTransport implements Transport {
 					return null;
 				}
 
-				return { id: artistId, imageUrl: cachedImageUrl, logoUrl: cachedLogoUrl, name: '' };
+				return {
+					id: artistId,
+					imageUrl: cachedImageUrl,
+					logoUrl: cachedLogoUrl,
+					name: '',
+				};
 			}
 
 			return {
@@ -144,8 +170,13 @@ export class OfflineTransport implements Transport {
 	async getArtists(
 		page: number,
 		pageSize: number,
-		_options?: { startsWith?: string },
-	): Promise<{ hasMore: boolean; items: Array<Artist> }> {
+		_options?: {
+			startsWith?: string;
+		},
+	): Promise<{
+		hasMore: boolean;
+		items: Array<Artist>;
+	}> {
 		// downloaded data is local and bounded, so the offline grid loads the full
 		// list as a single page; the view's render-layer letter filter narrows it
 		return singleLocalPage(this.collectAllArtists(), page, pageSize);
@@ -170,8 +201,13 @@ export class OfflineTransport implements Transport {
 	async getGenres(
 		page: number,
 		pageSize: number,
-	): Promise<{ hasMore: boolean; items: Array<Genre> }> {
-		const allGenres = [...this.downloads.getAllGenres()]
+	): Promise<{
+		hasMore: boolean;
+		items: Array<Genre>;
+	}> {
+		const allGenres = [
+			...this.downloads.getAllGenres(),
+		]
 			.map((entry) => entry.genre)
 			.sort(compareBySortKey);
 
@@ -184,7 +220,9 @@ export class OfflineTransport implements Transport {
 	}
 
 	async getInstantMix(seed: InstantMixSeed, limit: number): Promise<Array<Track>> {
-		return buildInstantMix(seed, this.instantMixLibrary(), { limit });
+		return buildInstantMix(seed, this.instantMixLibrary(), {
+			limit,
+		});
 	}
 
 	async getLyrics(_trackId: string): Promise<Lyrics | null> {
@@ -198,8 +236,13 @@ export class OfflineTransport implements Transport {
 	async getPlaylists(
 		page: number,
 		pageSize: number,
-		_options?: { startsWith?: string },
-	): Promise<{ hasMore: boolean; items: Array<Playlist> }> {
+		_options?: {
+			startsWith?: string;
+		},
+	): Promise<{
+		hasMore: boolean;
+		items: Array<Playlist>;
+	}> {
 		return singleLocalPage(this.collectAllPlaylists(), page, pageSize);
 	}
 
@@ -224,11 +267,15 @@ export class OfflineTransport implements Transport {
 			}
 		}
 
-		return shuffleTracks([...years]).slice(0, Math.max(0, limit));
+		return shuffleTracks([
+			...years,
+		]).slice(0, Math.max(0, limit));
 	}
 
 	async getRecentlyAddedAlbums(limit: number): Promise<Array<Album>> {
-		return [...this.collectAllAlbums()]
+		return [
+			...this.collectAllAlbums(),
+		]
 			.sort((a, b) => compareDatesDescending(a.addedDate, b.addedDate))
 			.slice(0, Math.max(1, limit));
 	}
@@ -236,7 +283,10 @@ export class OfflineTransport implements Transport {
 	async getShuffledLibraryTracks(
 		page: number,
 		pageSize: number,
-	): Promise<{ hasMore: boolean; items: Array<Track> }> {
+	): Promise<{
+		hasMore: boolean;
+		items: Array<Track>;
+	}> {
 		const allTracks = shuffleTracks(
 			this.downloads
 				.getAllTracks()
@@ -286,15 +336,23 @@ export class OfflineTransport implements Transport {
 			}
 		}
 
-		return this.completedTracks([...trackIds]);
+		return this.completedTracks([
+			...trackIds,
+		]);
 	}
 
 	async getTracksByGenre(
 		genreId: string,
 		page: number,
 		pageSize: number,
-		options?: { sort?: TrackPageSort },
-	): Promise<{ hasMore: boolean; items: Array<Track>; totalCount: number }> {
+		options?: {
+			sort?: TrackPageSort;
+		},
+	): Promise<{
+		hasMore: boolean;
+		items: Array<Track>;
+		totalCount: number;
+	}> {
 		const collected = await this.collectGenreTracks(genreId);
 		const allTracks = options?.sort === 'random' ? shuffleTracks(collected) : collected;
 		const start = Math.max(0, page - 1) * pageSize;
@@ -314,8 +372,15 @@ export class OfflineTransport implements Transport {
 		playlistId: string,
 		page: number,
 		pageSize: number,
-		options?: { sort?: TrackPageSort },
-	): Promise<{ hasMore: boolean; items: Array<Track>; playlistId: string; totalCount?: number }> {
+		options?: {
+			sort?: TrackPageSort;
+		},
+	): Promise<{
+		hasMore: boolean;
+		items: Array<Track>;
+		playlistId: string;
+		totalCount?: number;
+	}> {
 		const all = await this.collectPlaylistTracks(playlistId);
 		return {
 			...singleLocalPage(options?.sort === 'random' ? shuffleTracks(all) : all, page, pageSize),
@@ -327,7 +392,10 @@ export class OfflineTransport implements Transport {
 		year: number,
 		page: number,
 		pageSize: number,
-	): Promise<{ hasMore: boolean; items: Array<Track> }> {
+	): Promise<{
+		hasMore: boolean;
+		items: Array<Track>;
+	}> {
 		const yearTracks = this.downloads
 			.getAllTracks()
 			.filter((entry) => entry.complete && trackReleaseYear(entry.track) === year)
@@ -347,7 +415,13 @@ export class OfflineTransport implements Transport {
 
 	async movePlaylistTrack(playlistId: string, trackId: string, toIndex: number): Promise<void> {
 		const playlistName = this.resolvePlaylistName(playlistId);
-		this.playlistEditService.enqueue({ playlistId, playlistName, toIndex, trackId, type: 'move' });
+		this.playlistEditService.enqueue({
+			playlistId,
+			playlistName,
+			toIndex,
+			trackId,
+			type: 'move',
+		});
 	}
 
 	peekArtistLogoUrl(artistId: string): string | null {
@@ -398,7 +472,12 @@ export class OfflineTransport implements Transport {
 
 	async removePlaylistTrack(playlistId: string, trackId: string): Promise<void> {
 		const playlistName = this.resolvePlaylistName(playlistId);
-		this.playlistEditService.enqueue({ playlistId, playlistName, trackId, type: 'remove' });
+		this.playlistEditService.enqueue({
+			playlistId,
+			playlistName,
+			trackId,
+			type: 'remove',
+		});
 	}
 
 	async scrobbleTrackPlayed(_trackId: string, _datePlayed: string): Promise<void> {
@@ -430,7 +509,14 @@ export class OfflineTransport implements Transport {
 			const metadata = this.downloads.getAlbumMetadata(entry.album.id);
 			albumsById.set(
 				entry.album.id,
-				normalizeAlbum(metadata ? { ...metadata, ...entry.album } : entry.album),
+				normalizeAlbum(
+					metadata
+						? {
+								...metadata,
+								...entry.album,
+							}
+						: entry.album,
+				),
 			);
 		}
 
@@ -443,7 +529,13 @@ export class OfflineTransport implements Transport {
 				continue;
 			}
 
-			genresByAlbumId.set(albumId, mergeGenreCollections([genresByAlbumId.get(albumId), genres]));
+			genresByAlbumId.set(
+				albumId,
+				mergeGenreCollections([
+					genresByAlbumId.get(albumId),
+					genres,
+				]),
+			);
 		}
 
 		for (const trackEntry of this.downloads.getAllTracks()) {
@@ -488,7 +580,10 @@ export class OfflineTransport implements Transport {
 			const existing = artistsById.get(artistId);
 			if (existing) {
 				if (!existing.logoUrl && albumEntry.artistLogoUrl) {
-					artistsById.set(artistId, { ...existing, logoUrl: albumEntry.artistLogoUrl });
+					artistsById.set(artistId, {
+						...existing,
+						logoUrl: albumEntry.artistLogoUrl,
+					});
 				}
 				continue;
 			}
@@ -520,8 +615,14 @@ export class OfflineTransport implements Transport {
 	private collectAllPlaylists(): Array<Playlist> {
 		const downloaded = this.downloads.getAllPlaylists().map((e) => e.playlist);
 		const pending = this.playlistCreateService.getPending();
-		const pendingPlaylists = pending.map((op) => ({ id: op.localId, name: op.name }));
-		return [...downloaded, ...pendingPlaylists];
+		const pendingPlaylists = pending.map((op) => ({
+			id: op.localId,
+			name: op.name,
+		}));
+		return [
+			...downloaded,
+			...pendingPlaylists,
+		];
 	}
 
 	private async collectGenreTracks(genreId: string): Promise<Array<Track>> {
@@ -544,7 +645,11 @@ export class OfflineTransport implements Transport {
 			.find((op) => op.localId === playlistId);
 		let trackIds: Array<string>;
 		if (localEntry) {
-			trackIds = localEntry.trackId ? [localEntry.trackId] : [];
+			trackIds = localEntry.trackId
+				? [
+						localEntry.trackId,
+					]
+				: [];
 		} else {
 			trackIds = this.downloads.getPlaylist(playlistId)?.trackIds ?? [];
 		}
@@ -604,13 +709,20 @@ export class OfflineTransport implements Transport {
 function applyPendingOperation(trackIds: Array<string>, op: PlaylistOperation): Array<string> {
 	switch (op.type) {
 		case 'add':
-			return trackIds.includes(op.trackId) ? trackIds : [...trackIds, op.trackId];
+			return trackIds.includes(op.trackId)
+				? trackIds
+				: [
+						...trackIds,
+						op.trackId,
+					];
 		case 'move': {
 			const from = trackIds.indexOf(op.trackId);
 			if (from < 0) {
 				return trackIds;
 			}
-			const moved = [...trackIds];
+			const moved = [
+				...trackIds,
+			];
 			moved.splice(from, 1);
 			moved.splice(op.toIndex, 0, op.trackId);
 			return moved;
@@ -623,7 +735,9 @@ function applyPendingOperation(trackIds: Array<string>, op: PlaylistOperation): 
 // jellyfin's SortName for an audio item is disc/track-number prefixed, not the title, so
 // track ordering compares names directly rather than going through compareBySortKey
 function sortTracksByName(tracks: Array<Track>): Array<Track> {
-	return [...tracks].sort((left, right) => {
+	return [
+		...tracks,
+	].sort((left, right) => {
 		const byName = compareTrackNames(left.name, right.name);
 		if (byName !== 0) {
 			return byName;
@@ -648,7 +762,9 @@ function compareTrackNames(left: string, right: string): number {
 }
 
 function sortTracksByNumber(tracks: Array<Track>): Array<Track> {
-	return [...tracks].sort((a, b) => (a.trackNumber ?? 0) - (b.trackNumber ?? 0));
+	return [
+		...tracks,
+	].sort((a, b) => (a.trackNumber ?? 0) - (b.trackNumber ?? 0));
 }
 
 // offline collections are local and bounded, so paginated reads return the whole list
@@ -658,12 +774,21 @@ function singleLocalPage<T>(
 	items: Array<T>,
 	page: number,
 	pageSize: number,
-): { hasMore: boolean; items: Array<T> } {
+): {
+	hasMore: boolean;
+	items: Array<T>;
+} {
 	const startIndex = Math.max(0, page - 1) * pageSize;
 	if (startIndex > 0) {
-		return { hasMore: false, items: [] };
+		return {
+			hasMore: false,
+			items: [],
+		};
 	}
-	return { hasMore: false, items };
+	return {
+		hasMore: false,
+		items,
+	};
 }
 
 // persisted album records can predate current metadata rules (or come from an
@@ -679,7 +804,9 @@ function normalizeAlbum(album: Album): Album {
 }
 
 function sortAlbumsByDefaultOrder(albums: Array<Album>): Array<Album> {
-	return [...albums].sort((left, right) => {
+	return [
+		...albums,
+	].sort((left, right) => {
 		const byDate = compareDatesDescending(left.releaseDate, right.releaseDate);
 		if (byDate !== 0) {
 			return byDate;
@@ -714,14 +841,21 @@ function parseDateTime(value: string | undefined): number | null {
 }
 
 function sortArtistsByName(artists: Array<Artist>): Array<Artist> {
-	return [...artists].sort(compareBySortKey);
+	return [
+		...artists,
+	].sort(compareBySortKey);
 }
 
 function shuffleTracks<T>(tracks: Array<T>): Array<T> {
-	const copy = [...tracks];
+	const copy = [
+		...tracks,
+	];
 	for (let i = copy.length - 1; i > 0; i--) {
 		const randomIndex = Math.floor(Math.random() * (i + 1));
-		[copy[i], copy[randomIndex]] = [copy[randomIndex], copy[i]];
+		[copy[i], copy[randomIndex]] = [
+			copy[randomIndex],
+			copy[i],
+		];
 	}
 	return copy;
 }

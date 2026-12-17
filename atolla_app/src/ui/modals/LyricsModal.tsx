@@ -34,19 +34,28 @@ export class LyricsModal extends StatefulComponent<LyricsModalViewModel, LyricsM
 
 		const resident = lyricsService.get(track.id);
 		if (resident !== undefined) {
-			this.setState({ lyrics: resident, status: LyricsStatuses.loaded });
+			this.setState({
+				lyrics: resident,
+				status: LyricsStatuses.loaded,
+			});
 			return;
 		}
 
 		lyricsService.load(track).then(
 			(lyrics) => {
 				if (!this.isDestroyed()) {
-					this.setState({ lyrics, status: LyricsStatuses.loaded });
+					this.setState({
+						lyrics,
+						status: LyricsStatuses.loaded,
+					});
 				}
 			},
 			() => {
 				if (!this.isDestroyed()) {
-					this.setState({ lyrics: null, status: LyricsStatuses.failed });
+					this.setState({
+						lyrics: null,
+						status: LyricsStatuses.failed,
+					});
 				}
 			},
 		);

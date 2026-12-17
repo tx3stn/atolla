@@ -9,7 +9,10 @@ const GITHUB_API = 'https://api.github.com/';
 const LATEST_RELEASE_URL = `${GITHUB_API}repos/tx3stn/atolla/releases/latest`;
 const DIGEST_PREFIX = 'sha256:';
 const PLACEHOLDER_VERSION = '0.0.0';
-const RATE_LIMITED_STATUSES = [403, 429];
+const RATE_LIMITED_STATUSES = [
+	403,
+	429,
+];
 const RELEASE_VERSION = /^(\d+)\.(\d+)\.(\d+)$/;
 
 interface GitHubAsset {
@@ -24,7 +27,11 @@ interface GitHubRelease {
 	tag_name: string;
 }
 
-type Version = [number, number, number];
+type Version = [
+	number,
+	number,
+	number,
+];
 
 export const CmdUpdate = {
 	flags: {},
@@ -135,7 +142,13 @@ function parsedRelease(body: Uint8Array | undefined): GitHubRelease | undefined 
 function releaseVersion(text: string): Version | undefined {
 	const match = RELEASE_VERSION.exec(text);
 
-	return match === null ? undefined : [Number(match[1]), Number(match[2]), Number(match[3])];
+	return match === null
+		? undefined
+		: [
+				Number(match[1]),
+				Number(match[2]),
+				Number(match[3]),
+			];
 }
 
 function throwIfNotInstalled(result: number, path: string, release: string): void {

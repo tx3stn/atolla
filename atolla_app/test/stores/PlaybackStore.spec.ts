@@ -3,7 +3,11 @@ import type { Track } from 'atolla_core/src/models/Track';
 import { PlaybackStore } from 'atolla_player/src/stores/Playback';
 
 function makeTrack(id: string, duration: number): Track {
-	return { duration, id, name: `Track ${id}` };
+	return {
+		duration,
+		id,
+		name: `Track ${id}`,
+	};
 }
 
 describe('PlaybackStore', () => {
@@ -32,7 +36,9 @@ describe('PlaybackStore', () => {
 
 	describe('seekTo()', () => {
 		it('sets progressSeconds and seekTarget', () => {
-			store.playTracks([makeTrack('a', 60)]);
+			store.playTracks([
+				makeTrack('a', 60),
+			]);
 			store.seekTo(30);
 
 			expect(store.progressSeconds).toBe(30);
@@ -40,7 +46,9 @@ describe('PlaybackStore', () => {
 		});
 
 		it('clamps to track duration', () => {
-			store.playTracks([makeTrack('a', 60)]);
+			store.playTracks([
+				makeTrack('a', 60),
+			]);
 			store.seekTo(999);
 
 			expect(store.seekTarget).toBe(60);
@@ -54,7 +62,9 @@ describe('PlaybackStore', () => {
 
 	describe('updateProgress()', () => {
 		it('updates progressSeconds', () => {
-			store.playTracks([makeTrack('a', 60)]);
+			store.playTracks([
+				makeTrack('a', 60),
+			]);
 			store.updateProgress(12);
 			expect(store.progressSeconds).toBe(12);
 		});
@@ -64,7 +74,9 @@ describe('PlaybackStore', () => {
 			store.subscribe(() => {
 				count += 1;
 			});
-			store.playTracks([makeTrack('a', 60)]);
+			store.playTracks([
+				makeTrack('a', 60),
+			]);
 			count = 0;
 
 			store.updateProgress(5);
@@ -73,7 +85,9 @@ describe('PlaybackStore', () => {
 		});
 
 		it('clears seekTarget', () => {
-			store.playTracks([makeTrack('a', 60)]);
+			store.playTracks([
+				makeTrack('a', 60),
+			]);
 			store.seekTo(30);
 			store.updateProgress(31);
 
@@ -86,7 +100,10 @@ describe('PlaybackStore', () => {
 		});
 
 		it('advances to next track when progress reaches duration', () => {
-			store.playTracks([makeTrack('a', 30), makeTrack('b', 60)]);
+			store.playTracks([
+				makeTrack('a', 30),
+				makeTrack('b', 60),
+			]);
 			store.updateProgress(30);
 
 			expect(store.trackIndex).toBe(1);
@@ -95,7 +112,9 @@ describe('PlaybackStore', () => {
 		});
 
 		it('stops playing when last track reaches duration', () => {
-			store.playTracks([makeTrack('a', 30)]);
+			store.playTracks([
+				makeTrack('a', 30),
+			]);
 			store.updateProgress(30);
 
 			expect(store.isPlaying).toBe(false);
@@ -103,7 +122,9 @@ describe('PlaybackStore', () => {
 		});
 
 		it('clamps progress to duration on last track', () => {
-			store.playTracks([makeTrack('a', 30)]);
+			store.playTracks([
+				makeTrack('a', 30),
+			]);
 			store.updateProgress(999);
 
 			expect(store.isPlaying).toBe(false);
@@ -111,7 +132,13 @@ describe('PlaybackStore', () => {
 		});
 
 		it('restarts queue from first track when loop mode is queue', () => {
-			store.playTracks([makeTrack('a', 30), makeTrack('b', 45)], 1);
+			store.playTracks(
+				[
+					makeTrack('a', 30),
+					makeTrack('b', 45),
+				],
+				1,
+			);
 			store.loopMode = 'queue';
 			store.updateProgress(45);
 
@@ -122,7 +149,12 @@ describe('PlaybackStore', () => {
 		});
 
 		it('restarts current track when loop mode is track', () => {
-			store.playTracks([makeTrack('a', 30)], 0);
+			store.playTracks(
+				[
+					makeTrack('a', 30),
+				],
+				0,
+			);
 			store.loopMode = 'track';
 			store.updateProgress(30);
 

@@ -12,8 +12,12 @@ describe('SearchStore', () => {
 		const persistence = new InMemoryKeyValueStore();
 		const store = new SearchStore(persistence);
 
-		expect(await store.addRecentSearch('Converge')).toEqual(['Converge']);
-		expect(await store.getRecentSearches()).toEqual(['Converge']);
+		expect(await store.addRecentSearch('Converge')).toEqual([
+			'Converge',
+		]);
+		expect(await store.getRecentSearches()).toEqual([
+			'Converge',
+		]);
 	});
 
 	it('keeps terms unique and moves repeated term to the top', async () => {
@@ -24,7 +28,10 @@ describe('SearchStore', () => {
 		await store.addRecentSearch('Jane Doe');
 		await store.addRecentSearch('converge');
 
-		expect(await store.getRecentSearches()).toEqual(['converge', 'Jane Doe']);
+		expect(await store.getRecentSearches()).toEqual([
+			'converge',
+			'Jane Doe',
+		]);
 	});
 
 	it('stores at most five recent terms in recency order', async () => {
@@ -38,7 +45,13 @@ describe('SearchStore', () => {
 		await store.addRecentSearch('Five');
 		await store.addRecentSearch('Six');
 
-		expect(await store.getRecentSearches()).toEqual(['Six', 'Five', 'Four', 'Three', 'Two']);
+		expect(await store.getRecentSearches()).toEqual([
+			'Six',
+			'Five',
+			'Four',
+			'Three',
+			'Two',
+		]);
 	});
 
 	it('ignores empty terms when adding to history', async () => {
@@ -48,12 +61,19 @@ describe('SearchStore', () => {
 		await store.addRecentSearch('Converge');
 		await store.addRecentSearch('   ');
 
-		expect(await store.getRecentSearches()).toEqual(['Converge']);
+		expect(await store.getRecentSearches()).toEqual([
+			'Converge',
+		]);
 	});
 
 	it('returns empty list for invalid persisted JSON shape', async () => {
 		const persistence = new InMemoryKeyValueStore();
-		persistence.storeString('recent_searches', JSON.stringify({ invalid: true }));
+		persistence.storeString(
+			'recent_searches',
+			JSON.stringify({
+				invalid: true,
+			}),
+		);
 		const store = new SearchStore(persistence);
 
 		expect(await store.getRecentSearches()).toEqual([]);

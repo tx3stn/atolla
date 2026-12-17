@@ -218,7 +218,9 @@ export class ReorderGestures {
 			this.host.setRowVerticalOffset(this.engine.identity, 0);
 		}
 		this.engine.settleNeighbours(this.engine.identity ?? '');
-		for (const identity of [...this.draggingIdentities]) {
+		for (const identity of [
+			...this.draggingIdentities,
+		]) {
 			this.release(identity);
 		}
 		this.engine.clearNeighbourTracking();

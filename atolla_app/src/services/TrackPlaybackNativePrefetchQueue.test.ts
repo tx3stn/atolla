@@ -35,10 +35,20 @@ describe('TrackPlaybackNativePrefetchQueue', () => {
 			},
 		);
 
-		queue.replaceQueue([createTrack('a'), createTrack('b'), createTrack('c')], 1);
+		queue.replaceQueue(
+			[
+				createTrack('a'),
+				createTrack('b'),
+				createTrack('c'),
+			],
+			1,
+		);
 		await waitFor(() => attemptedTrackIds.length === 2);
 
-		expect(attemptedTrackIds).toEqual(['b', 'c']);
+		expect(attemptedTrackIds).toEqual([
+			'b',
+			'c',
+		]);
 	});
 
 	it('limits prefetch depth to maxCount from the start index', async () => {
@@ -56,14 +66,22 @@ describe('TrackPlaybackNativePrefetchQueue', () => {
 		);
 
 		queue.replaceQueue(
-			[createTrack('a'), createTrack('b'), createTrack('c'), createTrack('d')],
+			[
+				createTrack('a'),
+				createTrack('b'),
+				createTrack('c'),
+				createTrack('d'),
+			],
 			1,
 			2,
 		);
 		await waitFor(() => attemptedTrackIds.length === 2);
 		await new Promise((resolve) => setTimeout(resolve, 20));
 
-		expect(attemptedTrackIds).toEqual(['b', 'c']);
+		expect(attemptedTrackIds).toEqual([
+			'b',
+			'c',
+		]);
 	});
 
 	it('replaces pending queue when new queue is provided', async () => {
@@ -80,12 +98,27 @@ describe('TrackPlaybackNativePrefetchQueue', () => {
 			},
 		);
 
-		queue.replaceQueue([createTrack('a'), createTrack('b')], 0);
-		queue.replaceQueue([createTrack('x'), createTrack('y')], 0);
+		queue.replaceQueue(
+			[
+				createTrack('a'),
+				createTrack('b'),
+			],
+			0,
+		);
+		queue.replaceQueue(
+			[
+				createTrack('x'),
+				createTrack('y'),
+			],
+			0,
+		);
 		await waitFor(() => attemptedTrackIds.includes('x') && attemptedTrackIds.includes('y'));
 
 		expect(attemptedTrackIds.includes('b')).toBe(false);
-		expect(attemptedTrackIds.slice(-2)).toEqual(['x', 'y']);
+		expect(attemptedTrackIds.slice(-2)).toEqual([
+			'x',
+			'y',
+		]);
 	});
 
 	it('unblocks after replaceQueue when a prior cacheTrack callback never fires', async () => {
@@ -106,19 +139,35 @@ describe('TrackPlaybackNativePrefetchQueue', () => {
 		);
 
 		// 'hung' will stall inProgress indefinitely
-		queue.replaceQueue([createTrack('hung')], 0);
+		queue.replaceQueue(
+			[
+				createTrack('hung'),
+			],
+			0,
+		);
 		await waitFor(() => attemptedTrackIds.includes('hung'));
 
 		// replace queue while inProgress is stuck
-		queue.replaceQueue([createTrack('x'), createTrack('y')], 0);
+		queue.replaceQueue(
+			[
+				createTrack('x'),
+				createTrack('y'),
+			],
+			0,
+		);
 		await waitFor(() => attemptedTrackIds.includes('x') && attemptedTrackIds.includes('y'));
 
-		expect(attemptedTrackIds.filter((id) => id !== 'hung')).toEqual(['x', 'y']);
+		expect(attemptedTrackIds.filter((id) => id !== 'hung')).toEqual([
+			'x',
+			'y',
+		]);
 	});
 
 	it('skips tracks that are already cached', async () => {
 		const attemptedTrackIds: Array<string> = [];
-		const cached = new Set<string>(['b']);
+		const cached = new Set<string>([
+			'b',
+		]);
 
 		const queue = new TrackPlaybackNativePrefetchQueue(
 			(track) => `https://audio/${track.id}`,
@@ -130,10 +179,19 @@ describe('TrackPlaybackNativePrefetchQueue', () => {
 			},
 		);
 
-		queue.replaceQueue([createTrack('a'), createTrack('b'), createTrack('c')], 1);
+		queue.replaceQueue(
+			[
+				createTrack('a'),
+				createTrack('b'),
+				createTrack('c'),
+			],
+			1,
+		);
 		await waitFor(() => attemptedTrackIds.length === 1);
 
-		expect(attemptedTrackIds).toEqual(['c']);
+		expect(attemptedTrackIds).toEqual([
+			'c',
+		]);
 	});
 
 	it('does not call onTrackStored for a stale generation when cacheTrack fires late', async () => {
@@ -157,11 +215,22 @@ describe('TrackPlaybackNativePrefetchQueue', () => {
 		);
 
 		// start 'stale'; its cacheTrack callback is held
-		queue.replaceQueue([createTrack('stale')], 0);
+		queue.replaceQueue(
+			[
+				createTrack('stale'),
+			],
+			0,
+		);
 		await waitFor(() => pendingCallback !== null);
 
 		// replace the queue while 'stale' is in flight
-		queue.replaceQueue([createTrack('x'), createTrack('y')], 0);
+		queue.replaceQueue(
+			[
+				createTrack('x'),
+				createTrack('y'),
+			],
+			0,
+		);
 		await waitFor(() => storedTrackIds.includes('x') && storedTrackIds.includes('y'));
 
 		// fire the stale callback; should be a no-op for the new generation
@@ -172,6 +241,9 @@ describe('TrackPlaybackNativePrefetchQueue', () => {
 		await new Promise((resolve) => setTimeout(resolve, 20));
 
 		expect(storedTrackIds).not.toContain('stale');
-		expect(storedTrackIds).toEqual(['x', 'y']);
+		expect(storedTrackIds).toEqual([
+			'x',
+			'y',
+		]);
 	});
 });

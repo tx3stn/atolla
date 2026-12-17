@@ -19,17 +19,32 @@ function makeSession(): AuthSession {
 }
 
 interface Calls {
-	applyState: Array<{ connectionMode?: ConnectionMode; isAuthRequired?: boolean }>;
+	applyState: Array<{
+		connectionMode?: ConnectionMode;
+		isAuthRequired?: boolean;
+	}>;
 	onOnline: number;
 	onSessionExpired: number;
 	onUserChanged: Array<string>;
-	setNativeAuthHeader: Array<{ header: string; serverUrl: string }>;
+	setNativeAuthHeader: Array<{
+		header: string;
+		serverUrl: string;
+	}>;
 	showToast: Array<string>;
 }
 
 function unauthorizedClient(): IHTTPClient {
-	const reject = () => Promise.resolve({ body: undefined, headers: {}, statusCode: 401 });
-	return { delete: reject, get: reject, post: reject } as unknown as IHTTPClient;
+	const reject = () =>
+		Promise.resolve({
+			body: undefined,
+			headers: {},
+			statusCode: 401,
+		});
+	return {
+		delete: reject,
+		get: reject,
+		post: reject,
+	} as unknown as IHTTPClient;
 }
 
 function makeConnectivity(opts?: {
@@ -91,26 +106,40 @@ function makeConnectivity(opts?: {
 		sessionManager,
 		setImageSourcesOffline: () => {},
 		setNativeAuthHeader: (header, serverUrl) =>
-			calls.setNativeAuthHeader.push({ header, serverUrl }),
+			calls.setNativeAuthHeader.push({
+				header,
+				serverUrl,
+			}),
 		showToast: (message) => calls.showToast.push(message),
 	};
 
 	const connectivity = new Connectivity(deps);
-	return { calls, connectivity };
+	return {
+		calls,
+		connectivity,
+	};
 }
 
 describe('Connectivity', () => {
 	it('bootstraps online with a session into a live transport', async () => {
 		const session = makeSession();
-		const { calls, connectivity } = makeConnectivity({ mode: ConnectionModes.online, session });
+		const { calls, connectivity } = makeConnectivity({
+			mode: ConnectionModes.online,
+			session,
+		});
 
 		await connectivity.bootstrap(session);
 
 		expect(connectivity.getTransport() instanceof LiveTransport).toBe(true);
 		expect(connectivity.getMode()).toBe(ConnectionModes.online);
-		expect(calls.onUserChanged).toEqual(['user-1']);
+		expect(calls.onUserChanged).toEqual([
+			'user-1',
+		]);
 		expect(calls.setNativeAuthHeader).toEqual([
-			{ header: 'MediaBrowser Token="tok"', serverUrl: 'https://server' },
+			{
+				header: 'MediaBrowser Token="tok"',
+				serverUrl: 'https://server',
+			},
 		]);
 		expect(
 			calls.applyState.some(
@@ -128,13 +157,22 @@ describe('Connectivity', () => {
 		await connectivity.bootstrap(null);
 
 		expect(connectivity.getTransport() instanceof OfflineTransport).toBe(true);
-		expect(calls.onUserChanged).toEqual(['shared']);
-		expect(calls.setNativeAuthHeader).toEqual([{ header: '', serverUrl: '' }]);
+		expect(calls.onUserChanged).toEqual([
+			'shared',
+		]);
+		expect(calls.setNativeAuthHeader).toEqual([
+			{
+				header: '',
+				serverUrl: '',
+			},
+		]);
 	});
 
 	it('setMode(online) with a session builds a live transport and triggers reconnect', async () => {
 		const session = makeSession();
-		const { calls, connectivity } = makeConnectivity({ session });
+		const { calls, connectivity } = makeConnectivity({
+			session,
+		});
 
 		const ok = await connectivity.setMode(ConnectionModes.online);
 
@@ -145,7 +183,9 @@ describe('Connectivity', () => {
 
 	it('setMode(offline) swaps to an offline transport without reconnecting', async () => {
 		const session = makeSession();
-		const { calls, connectivity } = makeConnectivity({ session });
+		const { calls, connectivity } = makeConnectivity({
+			session,
+		});
 
 		await connectivity.setMode(ConnectionModes.offline);
 
@@ -187,7 +227,10 @@ describe('Connectivity', () => {
 
 	it('handleSessionChanged(null) while online marks auth-required and drops the transport', async () => {
 		const session = makeSession();
-		const { calls, connectivity } = makeConnectivity({ mode: ConnectionModes.online, session });
+		const { calls, connectivity } = makeConnectivity({
+			mode: ConnectionModes.online,
+			session,
+		});
 		await connectivity.bootstrap(session);
 
 		connectivity.handleSessionChanged(null);
@@ -195,8 +238,14 @@ describe('Connectivity', () => {
 		expect(connectivity.getTransport() instanceof OfflineTransport).toBe(true);
 		expect(calls.applyState.some((s) => s.isAuthRequired === true)).toBe(true);
 		expect(calls.setNativeAuthHeader).toEqual([
-			{ header: 'MediaBrowser Token="tok"', serverUrl: 'https://server' },
-			{ header: '', serverUrl: '' },
+			{
+				header: 'MediaBrowser Token="tok"',
+				serverUrl: 'https://server',
+			},
+			{
+				header: '',
+				serverUrl: '',
+			},
 		]);
 	});
 });

@@ -50,7 +50,9 @@ export class HomePage extends BasePage {
 		await this.creepIntoTappableArea(`${this.upcomingAlbumPrefix}${lidarrId}`, 20);
 		const id = `${this.upcomingReleaseDayPrefix}${lidarrId}`;
 		const releaseDay = await this.elementByIDWithValue(id);
-		await releaseDay.waitForExist({ timeoutMsg: `Timed out waiting for release day: ${id}` });
+		await releaseDay.waitForExist({
+			timeoutMsg: `Timed out waiting for release day: ${id}`,
+		});
 		return this.readElementText(releaseDay, this.upcomingReleaseDayPrefix);
 	}
 
@@ -70,7 +72,10 @@ export class HomePage extends BasePage {
 		const positioned = await Promise.all(
 			ids.map(async (id) => {
 				const location = await this.elementByID(`card-${id}`).getLocation();
-				return { id, location };
+				return {
+					id,
+					location,
+				};
 			}),
 		);
 		return positioned
@@ -113,14 +118,35 @@ export class HomePage extends BasePage {
 		await this.driver.performActions([
 			{
 				actions: [
-					{ duration: 0, type: 'pointerMove', x, y: Math.floor(rect.height * 0.75) },
-					{ button: 0, type: 'pointerDown' },
-					{ duration: 40, type: 'pause' },
-					{ duration: 260, type: 'pointerMove', x, y: Math.floor(rect.height * 0.3) },
-					{ button: 0, type: 'pointerUp' },
+					{
+						duration: 0,
+						type: 'pointerMove',
+						x,
+						y: Math.floor(rect.height * 0.75),
+					},
+					{
+						button: 0,
+						type: 'pointerDown',
+					},
+					{
+						duration: 40,
+						type: 'pause',
+					},
+					{
+						duration: 260,
+						type: 'pointerMove',
+						x,
+						y: Math.floor(rect.height * 0.3),
+					},
+					{
+						button: 0,
+						type: 'pointerUp',
+					},
 				],
 				id,
-				parameters: { pointerType: 'touch' },
+				parameters: {
+					pointerType: 'touch',
+				},
 				type: 'pointer',
 			},
 		]);
@@ -135,14 +161,35 @@ export class HomePage extends BasePage {
 		await this.driver.performActions([
 			{
 				actions: [
-					{ duration: 0, type: 'pointerMove', x, y: startY },
-					{ button: 0, type: 'pointerDown' },
-					{ duration: 50, type: 'pause' },
-					{ duration: 300, type: 'pointerMove', x, y: endY },
-					{ button: 0, type: 'pointerUp' },
+					{
+						duration: 0,
+						type: 'pointerMove',
+						x,
+						y: startY,
+					},
+					{
+						button: 0,
+						type: 'pointerDown',
+					},
+					{
+						duration: 50,
+						type: 'pause',
+					},
+					{
+						duration: 300,
+						type: 'pointerMove',
+						x,
+						y: endY,
+					},
+					{
+						button: 0,
+						type: 'pointerUp',
+					},
 				],
 				id: 'pull-to-refresh-finger',
-				parameters: { pointerType: 'touch' },
+				parameters: {
+					pointerType: 'touch',
+				},
 				type: 'pointer',
 			},
 		]);

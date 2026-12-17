@@ -24,7 +24,9 @@ const MAX_SEEK_ATTEMPTS = 25;
 
 const TRACK_END_MARGIN_SECONDS = 0.05;
 
-type Bound = ResolvedSource & { trackId: string };
+type Bound = ResolvedSource & {
+	trackId: string;
+};
 
 export interface AudioPlayerDeps {
 	audio: AudioEngine;
@@ -33,7 +35,10 @@ export interface AudioPlayerDeps {
 }
 
 export interface AudioPlayer {
-	currentNativeTrack: () => { positionSeconds: number; trackId: string } | null;
+	currentNativeTrack: () => {
+		positionSeconds: number;
+		trackId: string;
+	} | null;
 	dispose: () => void;
 	refresh: () => void;
 	start: () => void;
@@ -91,7 +96,9 @@ export function makeAudioPlayer({ audio, playback, resolveSource }: AudioPlayerD
 		const resolved = resolveSource(track);
 		if (resolved === null) {
 			if (waitingId !== track.id) {
-				log.warn('no source for track', { trackId: track.id });
+				log.warn('no source for track', {
+					trackId: track.id,
+				});
 				waitingId = track.id;
 			}
 			unbind();
@@ -112,11 +119,16 @@ export function makeAudioPlayer({ audio, playback, resolveSource }: AudioPlayerD
 		}
 
 		if (!audio.configure(resolved.source, track.id, resolved.authHeader)) {
-			log.warn('engine refused the track', { trackId: track.id });
+			log.warn('engine refused the track', {
+				trackId: track.id,
+			});
 			return;
 		}
 
-		bound = { ...resolved, trackId: track.id };
+		bound = {
+			...resolved,
+			trackId: track.id,
+		};
 		handed = null;
 		offeredNextId = null;
 
@@ -157,7 +169,9 @@ export function makeAudioPlayer({ audio, playback, resolveSource }: AudioPlayerD
 		const resolved = resolveSource(next);
 		if (resolved === null) {
 			if (waitingNextId !== next.id) {
-				log.warn('no source for the next track', { trackId: next.id });
+				log.warn('no source for the next track', {
+					trackId: next.id,
+				});
 				waitingNextId = next.id;
 			}
 			audio.clearNext();
@@ -167,12 +181,17 @@ export function makeAudioPlayer({ audio, playback, resolveSource }: AudioPlayerD
 		waitingNextId = null;
 
 		if (!audio.configureNext(resolved.source, next.id, resolved.authHeader)) {
-			log.warn('engine refused the next track', { trackId: next.id });
+			log.warn('engine refused the next track', {
+				trackId: next.id,
+			});
 			audio.clearNext();
 			return;
 		}
 
-		handed = { ...resolved, trackId: next.id };
+		handed = {
+			...resolved,
+			trackId: next.id,
+		};
 	};
 
 	const engineMovedOnUnheard = (): boolean =>

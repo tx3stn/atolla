@@ -6,8 +6,16 @@ const NO_WAIT = 0;
 const A_WHILE = 10_000;
 
 const TRACKS = [
-	{ duration: 180, id: 't1', name: 'track t1' },
-	{ duration: 180, id: 't2', name: 'track t2' },
+	{
+		duration: 180,
+		id: 't1',
+		name: 'track t1',
+	},
+	{
+		duration: 180,
+		id: 't2',
+		name: 'track t2',
+	},
 ];
 
 describe('playbackSignature', () => {
@@ -124,11 +132,17 @@ describe('makeStateVersion', () => {
 
 	it('wakes every caller waiting on the same version', async () => {
 		const version = makeStateVersion();
-		const waiting = [version.waitPast(1, A_WHILE), version.waitPast(1, A_WHILE)];
+		const waiting = [
+			version.waitPast(1, A_WHILE),
+			version.waitPast(1, A_WHILE),
+		];
 
 		version.bump();
 
-		expect(await Promise.all(waiting)).toEqual([2, 2]);
+		expect(await Promise.all(waiting)).toEqual([
+			2,
+			2,
+		]);
 	});
 
 	it('leaves a caller waiting whose version the bump did not overtake', async () => {

@@ -11,13 +11,20 @@ export const config = {
 	before: attachToRunningApp,
 	capabilities: getAttachedCapabilities(platform),
 	// captures walk grids looking for named items, which takes longer than an assertion-led spec
-	mochaOpts: { ...base.mochaOpts, timeout: 240_000 },
+	mochaOpts: {
+		...base.mochaOpts,
+		timeout: 240_000,
+	},
 	async onComplete() {
 		onCompleteHook();
 		await combineReadmeImages();
 	},
 	onPrepare: () => {
-		mkdirSync(CAPTURE_DIR, { recursive: true });
+		mkdirSync(CAPTURE_DIR, {
+			recursive: true,
+		});
 	},
-	specs: ['*.test.ts'],
+	specs: [
+		'*.test.ts',
+	],
 };

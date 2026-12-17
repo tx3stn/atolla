@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import { type NetworkReachabilitySource, NetworkStatus, parseNetworkStatus } from './NetworkStatus';
 
-function fakeSource(
-	initial: string,
-): NetworkReachabilitySource & { emit(json: string): void; observerCount(): number } {
+function fakeSource(initial: string): NetworkReachabilitySource & {
+	emit(json: string): void;
+	observerCount(): number;
+} {
 	let json = initial;
 	const listeners = new Set<() => void>();
 	return {
@@ -42,8 +43,14 @@ describe('parseNetworkStatus', () => {
 	});
 
 	it('assumes online when the native module is absent or the blob is unparseable', () => {
-		expect(parseNetworkStatus('')).toEqual({ reachable: true, transport: 'none' });
-		expect(parseNetworkStatus('not json')).toEqual({ reachable: true, transport: 'none' });
+		expect(parseNetworkStatus('')).toEqual({
+			reachable: true,
+			transport: 'none',
+		});
+		expect(parseNetworkStatus('not json')).toEqual({
+			reachable: true,
+			transport: 'none',
+		});
 	});
 
 	it('falls back to none for an unknown transport', () => {

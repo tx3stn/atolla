@@ -15,23 +15,41 @@ const pageSize = 24;
 
 function makeNavigationController() {
 	let pushedComponent: unknown = null;
-	let pushedViewModel: Record<string, { id?: string }> | null = null;
+	let pushedViewModel: Record<
+		string,
+		{
+			id?: string;
+		}
+	> | null = null;
 	const navigationController = {
-		getPushed: () => ({ component: pushedComponent, viewModel: pushedViewModel }),
+		getPushed: () => ({
+			component: pushedComponent,
+			viewModel: pushedViewModel,
+		}),
 		push: (component: unknown, viewModel: unknown) => {
 			pushedComponent = component;
-			pushedViewModel = viewModel as Record<string, { id?: string }>;
+			pushedViewModel = viewModel as Record<
+				string,
+				{
+					id?: string;
+				}
+			>;
 		},
 	};
 	return navigationController;
 }
 
 function makeArtists(count: number) {
-	return Array.from({ length: count }, (_, index) => ({
-		id: `artist-${index}`,
-		imageUrl: `https://example.com/artist-${index}.jpg`,
-		name: `Artist ${String(index).padStart(3, '0')}`,
-	}));
+	return Array.from(
+		{
+			length: count,
+		},
+		(_, index) => ({
+			id: `artist-${index}`,
+			imageUrl: `https://example.com/artist-${index}.jpg`,
+			name: `Artist ${String(index).padStart(3, '0')}`,
+		}),
+	);
 }
 
 async function flushAsyncWork() {
@@ -40,17 +58,29 @@ async function flushAsyncWork() {
 }
 
 function makePreferences(): Preferences {
-	return new Preferences({ fetchString: async () => '', storeString: async () => {} });
+	return new Preferences({
+		fetchString: async () => '',
+		storeString: async () => {},
+	});
 }
 
 describe('ArtistsView', () => {
 	valdiIt('renders artist names from state', async (driver) => {
 		const artists = [
-			{ id: 'artist-1', name: 'Artist One' },
-			{ id: 'artist-2', name: 'Artist Two' },
+			{
+				id: 'artist-1',
+				name: 'Artist One',
+			},
+			{
+				id: 'artist-2',
+				name: 'Artist Two',
+			},
 		];
 		const transport = {
-			getArtists: async () => ({ hasMore: false, items: artists }),
+			getArtists: async () => ({
+				hasMore: false,
+				items: artists,
+			}),
 		};
 
 		const viewModel = {
@@ -64,7 +94,9 @@ describe('ArtistsView', () => {
 			viewCache: makeTestViewCache(),
 		};
 		const component = driver.renderComponent(ArtistsView, viewModel, undefined);
-		component.setState({ artists });
+		component.setState({
+			artists,
+		});
 
 		expect(component.state.artists.length).toBe(2);
 		const labels = elementTypeFind(
@@ -77,9 +109,17 @@ describe('ArtistsView', () => {
 	});
 
 	valdiIt('pushes ArtistView when card is tapped', async (driver) => {
-		const artists = [{ id: 'artist-1', name: 'Artist One' }];
+		const artists = [
+			{
+				id: 'artist-1',
+				name: 'Artist One',
+			},
+		];
 		const transport = {
-			getArtists: async () => ({ hasMore: false, items: artists }),
+			getArtists: async () => ({
+				hasMore: false,
+				items: artists,
+			}),
 		};
 
 		const navigationController = makeNavigationController();
@@ -93,7 +133,9 @@ describe('ArtistsView', () => {
 			viewCache: makeTestViewCache(),
 		};
 		const component = driver.renderComponent(ArtistsView, viewModel, undefined);
-		component.setState({ artists });
+		component.setState({
+			artists,
+		});
 
 		const views = elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View);
 		const firstCard = views.find(
@@ -109,10 +151,17 @@ describe('ArtistsView', () => {
 
 	valdiIt('opens context menu when card is long pressed', async (driver) => {
 		const artists = [
-			{ id: 'artist-1', logoUrl: 'https://example.com/logo.jpg', name: 'Artist One' },
+			{
+				id: 'artist-1',
+				logoUrl: 'https://example.com/logo.jpg',
+				name: 'Artist One',
+			},
 		];
 		const transport = {
-			getArtists: async () => ({ hasMore: false, items: artists }),
+			getArtists: async () => ({
+				hasMore: false,
+				items: artists,
+			}),
 		};
 
 		const viewModel = {
@@ -125,21 +174,44 @@ describe('ArtistsView', () => {
 			viewCache: makeTestViewCache(),
 		};
 		const component = driver.renderComponent(ArtistsView, viewModel, undefined);
-		component.setState({ artists });
+		component.setState({
+			artists,
+		});
 
-		component.handleArtistCardLongPress({ id: 'artist-1', kind: 'artist' });
+		component.handleArtistCardLongPress({
+			id: 'artist-1',
+			kind: 'artist',
+		});
 
-		expect(component.state.contextMenuCard).toEqual({ artist: artists[0], kind: 'artist' });
+		expect(component.state.contextMenuCard).toEqual({
+			artist: artists[0],
+			kind: 'artist',
+		});
 	});
 
 	valdiIt('buckets the letter filter on the sort key, not the display name', async (driver) => {
 		const artists = [
-			{ id: 'artist-1', name: 'The Cure', sortName: 'cure' },
-			{ id: 'artist-2', name: 'A Perfect Circle', sortName: 'perfect circle' },
-			{ id: 'artist-3', name: 'Chromatics', sortName: 'chromatics' },
+			{
+				id: 'artist-1',
+				name: 'The Cure',
+				sortName: 'cure',
+			},
+			{
+				id: 'artist-2',
+				name: 'A Perfect Circle',
+				sortName: 'perfect circle',
+			},
+			{
+				id: 'artist-3',
+				name: 'Chromatics',
+				sortName: 'chromatics',
+			},
 		];
 		const transport = {
-			getArtists: async () => ({ hasMore: false, items: artists }),
+			getArtists: async () => ({
+				hasMore: false,
+				items: artists,
+			}),
 		};
 
 		const viewModel = {
@@ -153,7 +225,9 @@ describe('ArtistsView', () => {
 			viewCache: makeTestViewCache(),
 		};
 		const component = driver.renderComponent(ArtistsView, viewModel, undefined);
-		component.setState({ artists });
+		component.setState({
+			artists,
+		});
 
 		const values = elementTypeFind(
 			componentGetElements(component),
@@ -168,9 +242,18 @@ describe('ArtistsView', () => {
 	valdiIt('requests a server-side prefix filter when a letter filter is active', async (driver) => {
 		const requestedStartsWith: Array<string | undefined> = [];
 		const transport = {
-			getArtists: (_page: number, _size: number, options?: { startsWith?: string }) => {
+			getArtists: (
+				_page: number,
+				_size: number,
+				options?: {
+					startsWith?: string;
+				},
+			) => {
 				requestedStartsWith.push(options?.startsWith);
-				return Promise.resolve({ hasMore: false, items: makeArtists(3) });
+				return Promise.resolve({
+					hasMore: false,
+					items: makeArtists(3),
+				});
 			},
 		};
 
@@ -234,7 +317,10 @@ describe('ArtistsView', () => {
 		'shows the nothing-downloaded empty state when offline with no artists',
 		async (driver) => {
 			const transport = {
-				getArtists: async () => ({ hasMore: false, items: [] }),
+				getArtists: async () => ({
+					hasMore: false,
+					items: [],
+				}),
 			};
 
 			const viewModel = {
@@ -272,7 +358,12 @@ describe('ArtistsView', () => {
 		const transport = {
 			getArtists: async () => ({
 				hasMore: false,
-				items: [{ id: 'artist-1', name: 'Artist One' }],
+				items: [
+					{
+						id: 'artist-1',
+						name: 'Artist One',
+					},
+				],
 			}),
 		};
 
@@ -300,11 +391,16 @@ describe('ArtistsView', () => {
 
 	describe('deferred loading', () => {
 		function renderHiddenArtists() {
-			const requests = { artists: 0 };
+			const requests = {
+				artists: 0,
+			};
 			const transport = {
 				getArtists: async () => {
 					requests.artists += 1;
-					return { hasMore: false, items: [] };
+					return {
+						hasMore: false,
+						items: [],
+					};
 				},
 			};
 			const viewModel = {
@@ -317,7 +413,11 @@ describe('ArtistsView', () => {
 				viewCache: makeTestViewCache(),
 			};
 			const instrumented = InstrumentedComponentJSX.create(ArtistsView, viewModel, undefined);
-			return { instrumented, requests, viewModel };
+			return {
+				instrumented,
+				requests,
+				viewModel,
+			};
 		}
 
 		it('loads nothing while inactive and not preloading', async () => {
@@ -332,7 +432,10 @@ describe('ArtistsView', () => {
 			const { instrumented, requests, viewModel } = renderHiddenArtists();
 			await flushAsyncWork();
 
-			instrumented.setViewModel({ ...viewModel, active: true });
+			instrumented.setViewModel({
+				...viewModel,
+				active: true,
+			});
 			await flushAsyncWork();
 
 			expect(requests.artists).toBe(1);
@@ -342,7 +445,10 @@ describe('ArtistsView', () => {
 			const { instrumented, requests, viewModel } = renderHiddenArtists();
 			await flushAsyncWork();
 
-			instrumented.setViewModel({ ...viewModel, preload: true });
+			instrumented.setViewModel({
+				...viewModel,
+				preload: true,
+			});
 			await flushAsyncWork();
 
 			expect(requests.artists).toBe(1);
@@ -350,10 +456,17 @@ describe('ArtistsView', () => {
 
 		it('does not load again when it becomes active after preloading', async () => {
 			const { instrumented, requests, viewModel } = renderHiddenArtists();
-			instrumented.setViewModel({ ...viewModel, preload: true });
+			instrumented.setViewModel({
+				...viewModel,
+				preload: true,
+			});
 			await flushAsyncWork();
 
-			instrumented.setViewModel({ ...viewModel, active: true, preload: true });
+			instrumented.setViewModel({
+				...viewModel,
+				active: true,
+				preload: true,
+			});
 			await flushAsyncWork();
 
 			expect(requests.artists).toBe(1);

@@ -24,7 +24,11 @@ describe('Toast', () => {
 	valdiIt('renders a success message with the success-tinted icon', async (driver) => {
 		const component = driver.renderComponent(
 			Toast,
-			{ ...baseViewModel, message: 'Added to playlist', variant: ToastTypes.success },
+			{
+				...baseViewModel,
+				message: 'Added to playlist',
+				variant: ToastTypes.success,
+			},
 			undefined,
 		);
 
@@ -41,7 +45,11 @@ describe('Toast', () => {
 	valdiIt('tints the icon with the destructive colour for errors', async (driver) => {
 		const component = driver.renderComponent(
 			Toast,
-			{ ...baseViewModel, message: 'Something failed', variant: ToastTypes.error },
+			{
+				...baseViewModel,
+				message: 'Something failed',
+				variant: ToastTypes.error,
+			},
 			undefined,
 		);
 
@@ -55,7 +63,11 @@ describe('Toast', () => {
 	valdiIt('shows a spinner instead of an icon for the progress variant', async (driver) => {
 		const component = driver.renderComponent(
 			Toast,
-			{ ...baseViewModel, message: 'syncing 3 changes…', variant: ToastTypes.progress },
+			{
+				...baseViewModel,
+				message: 'syncing 3 changes…',
+				variant: ToastTypes.progress,
+			},
 			undefined,
 		);
 
@@ -71,7 +83,11 @@ describe('Toast', () => {
 	valdiIt('tints the icon with the active colour for info', async (driver) => {
 		const component = driver.renderComponent(
 			Toast,
-			{ ...baseViewModel, message: 'nothing to sync', variant: ToastTypes.info },
+			{
+				...baseViewModel,
+				message: 'nothing to sync',
+				variant: ToastTypes.info,
+			},
 			undefined,
 		);
 
@@ -121,7 +137,12 @@ describe('Toast', () => {
 		const views = elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View);
 		const pill = views.find((view) => view.getAttribute('accessibilityLabel') === 'toast');
 		pill?.getAttribute('onDrag')?.(
-			dragEvent({ deltaX: 200, deltaY: 0, state: TouchEventState.Ended, velocityX: 0 }),
+			dragEvent({
+				deltaX: 200,
+				deltaY: 0,
+				state: TouchEventState.Ended,
+				velocityX: 0,
+			}),
 		);
 
 		await Promise.resolve();
@@ -148,7 +169,12 @@ describe('Toast', () => {
 		const views = elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View);
 		const pill = views.find((view) => view.getAttribute('accessibilityLabel') === 'toast');
 		pill?.getAttribute('onDrag')?.(
-			dragEvent({ deltaX: 20, deltaY: 0, state: TouchEventState.Ended, velocityX: 0 }),
+			dragEvent({
+				deltaX: 20,
+				deltaY: 0,
+				state: TouchEventState.Ended,
+				velocityX: 0,
+			}),
 		);
 
 		await Promise.resolve();

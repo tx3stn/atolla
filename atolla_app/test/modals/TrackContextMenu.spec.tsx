@@ -64,7 +64,12 @@ function createViewModel(overrides = {}) {
 		...overrides,
 	};
 
-	return { callOrder, queuedPlaylistIds, toasts, viewModel };
+	return {
+		callOrder,
+		queuedPlaylistIds,
+		toasts,
+		viewModel,
+	};
 }
 
 function tapAction(component: TrackContextMenu, accessibilityLabel: string): void {
@@ -99,8 +104,13 @@ describe('TrackContextMenu', () => {
 
 		addToQueueAction?.getAttribute('onTap')?.(touchEvent);
 
-		expect(callOrder).toEqual(['addToQueue:track-1', 'dismiss']);
-		expect(toasts).toEqual(['success:added to queue']);
+		expect(callOrder).toEqual([
+			'addToQueue:track-1',
+			'dismiss',
+		]);
+		expect(toasts).toEqual([
+			'success:added to queue',
+		]);
 	});
 
 	valdiIt('queues track to play next, toasts and dismisses', async (driver) => {
@@ -117,8 +127,13 @@ describe('TrackContextMenu', () => {
 
 		playNextAction?.getAttribute('onTap')?.(touchEvent);
 
-		expect(callOrder).toEqual(['playNext:track-1', 'dismiss']);
-		expect(toasts).toEqual(['success:playing next']);
+		expect(callOrder).toEqual([
+			'playNext:track-1',
+			'dismiss',
+		]);
+		expect(toasts).toEqual([
+			'success:playing next',
+		]);
 	});
 
 	valdiIt('adds track to up next, toasts and dismisses', async (driver) => {
@@ -135,19 +150,36 @@ describe('TrackContextMenu', () => {
 
 		addToUpNextAction?.getAttribute('onTap')?.(touchEvent);
 
-		expect(callOrder).toEqual(['addToUpNext:track-1', 'dismiss']);
-		expect(toasts).toEqual(['success:added to up next']);
+		expect(callOrder).toEqual([
+			'addToUpNext:track-1',
+			'dismiss',
+		]);
+		expect(toasts).toEqual([
+			'success:added to up next',
+		]);
 	});
 
 	valdiIt('queues the track with the playlist the menu was opened from', async (driver) => {
-		const { queuedPlaylistIds, viewModel } = createViewModel({ playlistId: 'playlist-1' });
+		const { queuedPlaylistIds, viewModel } = createViewModel({
+			playlistId: 'playlist-1',
+		});
 		const component = driver.renderComponent(TrackContextMenu, viewModel, undefined);
 
 		tapAction(component, 'track-context-play-next');
 		tapAction(component, 'track-context-add-to-queue');
 		tapAction(component, 'track-context-add-to-up-next');
 
-		expect(queuedPlaylistIds).toEqual([['playlist-1'], ['playlist-1'], ['playlist-1']]);
+		expect(queuedPlaylistIds).toEqual([
+			[
+				'playlist-1',
+			],
+			[
+				'playlist-1',
+			],
+			[
+				'playlist-1',
+			],
+		]);
 	});
 
 	valdiIt('queues the track with no playlist when opened from elsewhere', async (driver) => {
@@ -158,7 +190,17 @@ describe('TrackContextMenu', () => {
 		tapAction(component, 'track-context-add-to-queue');
 		tapAction(component, 'track-context-add-to-up-next');
 
-		expect(queuedPlaylistIds).toEqual([[null], [null], [null]]);
+		expect(queuedPlaylistIds).toEqual([
+			[
+				null,
+			],
+			[
+				null,
+			],
+			[
+				null,
+			],
+		]);
 	});
 
 	valdiIt('plays an instant mix with no playlist', async (driver) => {
@@ -166,7 +208,13 @@ describe('TrackContextMenu', () => {
 			playlistId: 'playlist-1',
 			transport: {
 				getArtistLogoUrl: () => Promise.resolve(null),
-				getInstantMix: () => Promise.resolve([{ ...track, id: 'mix-1' }]),
+				getInstantMix: () =>
+					Promise.resolve([
+						{
+							...track,
+							id: 'mix-1',
+						},
+					]),
 				peekArtistLogoUrl: () => undefined,
 			},
 		});
@@ -175,7 +223,9 @@ describe('TrackContextMenu', () => {
 		tapAction(component, 'track-context-instant-mix');
 		await flush();
 
-		expect(queuedPlaylistIds).toEqual([undefined]);
+		expect(queuedPlaylistIds).toEqual([
+			undefined,
+		]);
 	});
 
 	valdiIt('opens the artist and dismisses when the artist logo is tapped', async (driver) => {
@@ -197,8 +247,12 @@ describe('TrackContextMenu', () => {
 
 		artistLogo?.getAttribute('onTap')?.(touchEvent);
 
-		expect(artistTaps).toEqual(['artist']);
-		expect(callOrder).toEqual(['dismiss']);
+		expect(artistTaps).toEqual([
+			'artist',
+		]);
+		expect(callOrder).toEqual([
+			'dismiss',
+		]);
 		expect(toasts).toEqual([]);
 	});
 
@@ -221,15 +275,25 @@ describe('TrackContextMenu', () => {
 
 		albumRow?.getAttribute('onTap')?.(touchEvent);
 
-		expect(albumTaps).toEqual(['album']);
-		expect(callOrder).toEqual(['dismiss']);
+		expect(albumTaps).toEqual([
+			'album',
+		]);
+		expect(callOrder).toEqual([
+			'dismiss',
+		]);
 		expect(toasts).toEqual([]);
 	});
 
 	valdiIt('plays an instant mix seeded from the track and dismisses', async (driver) => {
 		const mix = [
-			{ ...track, id: 'mix-1' },
-			{ ...track, id: 'mix-2' },
+			{
+				...track,
+				id: 'mix-1',
+			},
+			{
+				...track,
+				id: 'mix-2',
+			},
 		];
 		const seeds: Array<unknown> = [];
 		const { callOrder, toasts, viewModel } = createViewModel({
@@ -255,8 +319,16 @@ describe('TrackContextMenu', () => {
 		instantMixAction?.getAttribute('onTap')?.(touchEvent);
 		await flush();
 
-		expect(seeds).toEqual([{ id: 'track-1', kind: 'track' }]);
-		expect(callOrder).toEqual(['dismiss', 'playTracks:mix-1,mix-2:0']);
+		expect(seeds).toEqual([
+			{
+				id: 'track-1',
+				kind: 'track',
+			},
+		]);
+		expect(callOrder).toEqual([
+			'dismiss',
+			'playTracks:mix-1,mix-2:0',
+		]);
 		expect(toasts).toEqual([]);
 	});
 
@@ -281,8 +353,12 @@ describe('TrackContextMenu', () => {
 		instantMixAction?.getAttribute('onTap')?.(touchEvent);
 		await flush();
 
-		expect(callOrder).toEqual(['dismiss']);
-		expect(toasts).toEqual(['error:instant mix failed']);
+		expect(callOrder).toEqual([
+			'dismiss',
+		]);
+		expect(toasts).toEqual([
+			'error:instant mix failed',
+		]);
 	});
 
 	valdiIt('toasts an error when the instant mix fetch rejects', async (driver) => {
@@ -306,7 +382,9 @@ describe('TrackContextMenu', () => {
 		instantMixAction?.getAttribute('onTap')?.(touchEvent);
 		await flush();
 
-		expect(toasts).toEqual(['error:instant mix failed']);
+		expect(toasts).toEqual([
+			'error:instant mix failed',
+		]);
 	});
 
 	valdiIt('dismisses without toast when backdrop is tapped', async (driver) => {
@@ -319,7 +397,9 @@ describe('TrackContextMenu', () => {
 
 		backdrop?.getAttribute('onTap')?.(touchEvent);
 
-		expect(callOrder).toEqual(['dismiss']);
+		expect(callOrder).toEqual([
+			'dismiss',
+		]);
 		expect(toasts).toEqual([]);
 	});
 
@@ -334,14 +414,19 @@ describe('TrackContextMenu', () => {
 			.find((view) => view.getAttribute('accessibilityLabel') === 'track-context-lyrics')
 			?.getAttribute('onTap')?.(touchEvent);
 
-		expect(callOrder).toEqual(['lyrics']);
+		expect(callOrder).toEqual([
+			'lyrics',
+		]);
 	});
 
 	valdiIt(
 		'toasts instead of opening lyrics for a track the server has no lyrics for',
 		async (driver) => {
 			const { callOrder, toasts, viewModel } = createViewModel({
-				track: { ...track, hasLyrics: false },
+				track: {
+					...track,
+					hasLyrics: false,
+				},
 			});
 			const component = driver.renderComponent(TrackContextMenu, viewModel, undefined);
 
@@ -352,7 +437,9 @@ describe('TrackContextMenu', () => {
 				.find((view) => view.getAttribute('accessibilityLabel') === 'track-context-lyrics')
 				?.getAttribute('onTap')?.(touchEvent);
 
-			expect(toasts).toEqual(['error:no lyrics for this track']);
+			expect(toasts).toEqual([
+				'error:no lyrics for this track',
+			]);
 			expect(callOrder).toEqual([]);
 		},
 	);
@@ -380,7 +467,12 @@ describe('TrackContextMenu', () => {
 	});
 
 	valdiIt('addresses the preview artwork by album id', async (driver) => {
-		const { viewModel } = createViewModel({ track: { ...track, albumId: 'album-1' } });
+		const { viewModel } = createViewModel({
+			track: {
+				...track,
+				albumId: 'album-1',
+			},
+		});
 		const component = driver.renderComponent(TrackContextMenu, viewModel, undefined);
 
 		const sources = elementTypeFind(
@@ -428,7 +520,10 @@ describe('TrackContextMenu', () => {
 
 	valdiIt('keeps the lyrics row tappable when availability is unknown', async (driver) => {
 		const { callOrder, viewModel } = createViewModel({
-			track: { ...track, hasLyrics: undefined },
+			track: {
+				...track,
+				hasLyrics: undefined,
+			},
 		});
 		const component = driver.renderComponent(TrackContextMenu, viewModel, undefined);
 
@@ -439,6 +534,8 @@ describe('TrackContextMenu', () => {
 			.find((view) => view.getAttribute('accessibilityLabel') === 'track-context-lyrics')
 			?.getAttribute('onTap')?.(touchEvent);
 
-		expect(callOrder).toEqual(['lyrics']);
+		expect(callOrder).toEqual([
+			'lyrics',
+		]);
 	});
 });

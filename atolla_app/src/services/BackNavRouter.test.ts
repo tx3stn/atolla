@@ -3,14 +3,20 @@ import type { NavigationController } from 'valdi_navigation/src/NavigationContro
 import { FooterTabs } from '../models/App';
 import { BackNavRouter } from './BackNavRouter';
 
-function stubController(): { controller: NavigationController; popped: () => number } {
+function stubController(): {
+	controller: NavigationController;
+	popped: () => number;
+} {
 	let count = 0;
 	const controller = {
 		pop: () => {
 			count += 1;
 		},
 	} as unknown as NavigationController;
-	return { controller, popped: () => count };
+	return {
+		controller,
+		popped: () => count,
+	};
 }
 
 describe('BackNavRouter', () => {

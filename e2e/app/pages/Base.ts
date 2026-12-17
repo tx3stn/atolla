@@ -88,7 +88,9 @@ export class BasePage {
 				}
 				return false;
 			},
-			{ timeoutMsg: `Timed out waiting for visible accessibility prefix: ${prefix}` },
+			{
+				timeoutMsg: `Timed out waiting for visible accessibility prefix: ${prefix}`,
+			},
 		);
 
 		if (!visible) {
@@ -175,20 +177,39 @@ export class BasePage {
 		// ChainablePromiseElement is a runtime thenable but TS doesn't type it as Promise
 		const resolvedElement = await (element as unknown as Promise<WebdriverIO.Element>);
 		await resolvedElement.waitForDisplayed();
-		const rect = { ...(await resolvedElement.getLocation()), ...(await resolvedElement.getSize()) };
+		const rect = {
+			...(await resolvedElement.getLocation()),
+			...(await resolvedElement.getSize()),
+		};
 		const centerX = Math.floor(rect.x + rect.width / 2);
 		const centerY = Math.floor(rect.y + rect.height / 2);
 
 		await this.driver.performActions([
 			{
 				actions: [
-					{ duration: 0, type: 'pointerMove', x: centerX, y: centerY },
-					{ button: 0, type: 'pointerDown' },
-					{ duration: durationMs, type: 'pause' },
-					{ button: 0, type: 'pointerUp' },
+					{
+						duration: 0,
+						type: 'pointerMove',
+						x: centerX,
+						y: centerY,
+					},
+					{
+						button: 0,
+						type: 'pointerDown',
+					},
+					{
+						duration: durationMs,
+						type: 'pause',
+					},
+					{
+						button: 0,
+						type: 'pointerUp',
+					},
 				],
 				id: 'long-press-finger',
-				parameters: { pointerType: 'touch' },
+				parameters: {
+					pointerType: 'touch',
+				},
 				type: 'pointer',
 			},
 		]);
@@ -203,7 +224,10 @@ export class BasePage {
 		const headerBottom = (await header.getLocation('y')) + (await header.getSize('height'));
 		const footerTop = await this.elementByID(this.footerHome).getLocation('y');
 		for (let step = 0; step < maxSteps; step += 1) {
-			const rect = { ...(await element.getLocation()), ...(await element.getSize()) };
+			const rect = {
+				...(await element.getLocation()),
+				...(await element.getSize()),
+			};
 			if (rect.y < headerBottom) {
 				await this.creepUp();
 			} else if (rect.y + rect.height > footerTop) {
@@ -258,7 +282,10 @@ export class BasePage {
 				return false;
 			}
 			const { height } = await this.driver.getWindowSize();
-			const rect = { ...(await element.getLocation()), ...(await element.getSize()) };
+			const rect = {
+				...(await element.getLocation()),
+				...(await element.getSize()),
+			};
 			return rect.y >= 0 && rect.y + rect.height <= height;
 		} catch {
 			return false;
@@ -270,7 +297,10 @@ export class BasePage {
 			if (this.isAndroid()) {
 				await this.driver.waitUntil(
 					async () => this.driver.$('android=new UiSelector().text("Allow")').isExisting(),
-					{ timeout: 2_000, timeoutMsg: '' },
+					{
+						timeout: 2_000,
+						timeoutMsg: '',
+					},
 				);
 				await this.driver.$('android=new UiSelector().text("Allow")').click();
 			} else {
@@ -288,8 +318,13 @@ export class BasePage {
 		ignorePrefix?: string,
 	): Promise<string> {
 		const reads = this.isAndroid()
-			? [() => element.getText()]
-			: [() => element.getAttribute('value'), () => element.getText()];
+			? [
+					() => element.getText(),
+				]
+			: [
+					() => element.getAttribute('value'),
+					() => element.getText(),
+				];
 
 		for (const read of reads) {
 			try {
@@ -308,7 +343,10 @@ export class BasePage {
 		elements: Array<WebdriverIO.Element>,
 	): Promise<Array<WebdriverIO.Element>> {
 		const positioned = await Promise.all(
-			elements.map(async (element) => ({ element, y: (await element.getLocation()).y })),
+			elements.map(async (element) => ({
+				element,
+				y: (await element.getLocation()).y,
+			})),
 		);
 		return positioned.sort((a, b) => a.y - b.y).map((entry) => entry.element);
 	}
@@ -319,8 +357,14 @@ export class BasePage {
 			throw new Error('Need at least two rows to reorder');
 		}
 
-		const start = { ...(await handles[0].getLocation()), ...(await handles[0].getSize()) };
-		const second = { ...(await handles[1].getLocation()), ...(await handles[1].getSize()) };
+		const start = {
+			...(await handles[0].getLocation()),
+			...(await handles[0].getSize()),
+		};
+		const second = {
+			...(await handles[1].getLocation()),
+			...(await handles[1].getSize()),
+		};
 		const x = Math.floor(start.x + start.width / 2);
 		const startY = Math.floor(start.y + start.height / 2);
 		const rowGap = Math.max(1, Math.floor(second.y - start.y));
@@ -328,16 +372,45 @@ export class BasePage {
 		await this.driver.performActions([
 			{
 				actions: [
-					{ duration: 0, type: 'pointerMove', x, y: startY },
-					{ button: 0, type: 'pointerDown' },
-					{ duration: 300, type: 'pause' },
-					{ duration: 250, type: 'pointerMove', x, y: startY + Math.floor(rowGap * 0.6) },
-					{ duration: 250, type: 'pointerMove', x, y: startY + Math.floor(rowGap * 1.2) },
-					{ duration: 150, type: 'pause' },
-					{ button: 0, type: 'pointerUp' },
+					{
+						duration: 0,
+						type: 'pointerMove',
+						x,
+						y: startY,
+					},
+					{
+						button: 0,
+						type: 'pointerDown',
+					},
+					{
+						duration: 300,
+						type: 'pause',
+					},
+					{
+						duration: 250,
+						type: 'pointerMove',
+						x,
+						y: startY + Math.floor(rowGap * 0.6),
+					},
+					{
+						duration: 250,
+						type: 'pointerMove',
+						x,
+						y: startY + Math.floor(rowGap * 1.2),
+					},
+					{
+						duration: 150,
+						type: 'pause',
+					},
+					{
+						button: 0,
+						type: 'pointerUp',
+					},
 				],
 				id: 'reorder-finger',
-				parameters: { pointerType: 'touch' },
+				parameters: {
+					pointerType: 'touch',
+				},
 				type: 'pointer',
 			},
 		]);
@@ -372,15 +445,43 @@ export class BasePage {
 		await this.driver.performActions([
 			{
 				actions: [
-					{ duration: 0, type: 'pointerMove', x, y: Math.floor(rect.height * fromRatio) },
-					{ button: 0, type: 'pointerDown' },
-					{ duration: 40, type: 'pause' },
-					{ duration: moveMs, type: 'pointerMove', x, y: Math.floor(rect.height * toRatio) },
-					...(settleMs > 0 ? [{ duration: settleMs, type: 'pause' }] : []),
-					{ button: 0, type: 'pointerUp' },
+					{
+						duration: 0,
+						type: 'pointerMove',
+						x,
+						y: Math.floor(rect.height * fromRatio),
+					},
+					{
+						button: 0,
+						type: 'pointerDown',
+					},
+					{
+						duration: 40,
+						type: 'pause',
+					},
+					{
+						duration: moveMs,
+						type: 'pointerMove',
+						x,
+						y: Math.floor(rect.height * toRatio),
+					},
+					...(settleMs > 0
+						? [
+								{
+									duration: settleMs,
+									type: 'pause',
+								},
+							]
+						: []),
+					{
+						button: 0,
+						type: 'pointerUp',
+					},
 				],
 				id,
-				parameters: { pointerType: 'touch' },
+				parameters: {
+					pointerType: 'touch',
+				},
 				type: 'pointer',
 			},
 		]);
@@ -402,14 +503,35 @@ export class BasePage {
 			await this.driver.performActions([
 				{
 					actions: [
-						{ duration: 0, type: 'pointerMove', x: Math.floor(rect.width * 0.02), y },
-						{ button: 0, type: 'pointerDown' },
-						{ duration: 100, type: 'pause' },
-						{ duration: 250, type: 'pointerMove', x: Math.floor(rect.width * 0.7), y },
-						{ button: 0, type: 'pointerUp' },
+						{
+							duration: 0,
+							type: 'pointerMove',
+							x: Math.floor(rect.width * 0.02),
+							y,
+						},
+						{
+							button: 0,
+							type: 'pointerDown',
+						},
+						{
+							duration: 100,
+							type: 'pause',
+						},
+						{
+							duration: 250,
+							type: 'pointerMove',
+							x: Math.floor(rect.width * 0.7),
+							y,
+						},
+						{
+							button: 0,
+							type: 'pointerUp',
+						},
 					],
 					id: 'swipe-back-finger',
-					parameters: { pointerType: 'touch' },
+					parameters: {
+						pointerType: 'touch',
+					},
 					type: 'pointer',
 				},
 			]);

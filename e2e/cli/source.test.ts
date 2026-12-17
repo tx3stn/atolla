@@ -11,19 +11,51 @@ import { pairedToken } from './paired';
 import { silence } from './silence';
 import { FetchTransport } from './transport';
 
-const KITCHEN = { audioPort: 45973, clockPort: 45972, name: 'Kitchen', port: 45971 };
-const LOUNGE = { audioPort: 45976, clockPort: 45975, name: 'Lounge', port: 45974 };
+const KITCHEN = {
+	audioPort: 45973,
+	clockPort: 45972,
+	name: 'Kitchen',
+	port: 45971,
+};
+const LOUNGE = {
+	audioPort: 45976,
+	clockPort: 45975,
+	name: 'Lounge',
+	port: 45974,
+};
 
-const FIRST: Track = { duration: 3, id: 'first', name: 'first' };
-const LONG: Track = { duration: 10, id: 'long', name: 'long' };
-const TRACKS: Array<Track> = [FIRST, LONG];
+const FIRST: Track = {
+	duration: 3,
+	id: 'first',
+	name: 'first',
+};
+const LONG: Track = {
+	duration: 10,
+	id: 'long',
+	name: 'long',
+};
+const TRACKS: Array<Track> = [
+	FIRST,
+	LONG,
+];
 
-const CD: Track = { duration: 3, id: 'cd', name: 'cd' };
-const HI_RES: Track = { duration: 6, id: 'hi-res', name: 'hi-res' };
+const CD: Track = {
+	duration: 3,
+	id: 'cd',
+	name: 'cd',
+};
+const HI_RES: Track = {
+	duration: 6,
+	id: 'hi-res',
+	name: 'hi-res',
+};
 
 const STREAM_LATENCY_MS = 3000;
 
-const TABLET = { controllerId: 'tablet-1', controllerName: 'lounge tablet' };
+const TABLET = {
+	controllerId: 'tablet-1',
+	controllerName: 'lounge tablet',
+};
 
 interface Speaker {
 	client: PlayerClient;
@@ -42,17 +74,29 @@ describe('joining a source', () => {
 		const configPath = join(root, 'player.json');
 		const dataDir = join(root, 'data');
 
-		mkdirSync(dataDir, { mode: 0o700, recursive: true });
+		mkdirSync(dataDir, {
+			mode: 0o700,
+			recursive: true,
+		});
 		mkdirSync(join(dataDir, 'media'));
 
 		for (const track of TRACKS) {
 			writeFileSync(join(dataDir, 'media', track.id), silence(track.duration));
 		}
 
-		writeFileSync(join(dataDir, 'media', CD.id), silence(CD.duration, { bits: 16, rate: 44100 }));
+		writeFileSync(
+			join(dataDir, 'media', CD.id),
+			silence(CD.duration, {
+				bits: 16,
+				rate: 44100,
+			}),
+		);
 		writeFileSync(
 			join(dataDir, 'media', HI_RES.id),
-			silence(HI_RES.duration, { bits: 24, rate: 96000 }),
+			silence(HI_RES.duration, {
+				bits: 24,
+				rate: 96000,
+			}),
 		);
 
 		writeFileSync(
@@ -71,11 +115,18 @@ describe('joining a source', () => {
 			}),
 		);
 
-		const cli = new Cli({ config: configPath });
+		const cli = new Cli({
+			config: configPath,
+		});
 		const code = pairingCode(cli.pair().stdout);
 		const daemon = await cli.run();
 		const client = controller(speaker);
-		return { client, code, daemon, token: await pairedToken(client, code) };
+		return {
+			client,
+			code,
+			daemon,
+			token: await pairedToken(client, code),
+		};
 	}
 
 	function controller(speaker: typeof KITCHEN): PlayerClient {
@@ -131,13 +182,21 @@ describe('joining a source', () => {
 	afterEach(async () => {
 		await kitchen.daemon.stop();
 		await lounge.daemon.stop();
-		rmSync(dir, { force: true, recursive: true });
+		rmSync(dir, {
+			force: true,
+			recursive: true,
+		});
 	});
 
 	it('receives audio while its source plays, and plays out what it holds once the source has played its queue', async () => {
 		await joinKitchen();
 
-		await kitchen.client.command(kitchen.token, { command: 'setQueue', tracks: [FIRST] });
+		await kitchen.client.command(kitchen.token, {
+			command: 'setQueue',
+			tracks: [
+				FIRST,
+			],
+		});
 
 		await until(lounge, (state) => state.members[0].source?.receiving === true, 'audio to arrive');
 		await until(kitchen, (state) => !state.playback.isPlaying, 'the kitchen to finish');
@@ -158,11 +217,18 @@ describe('joining a source', () => {
 
 	it('stops receiving at once when its source pauses', async () => {
 		await joinKitchen();
-		await kitchen.client.command(kitchen.token, { command: 'setQueue', tracks: [LONG] });
+		await kitchen.client.command(kitchen.token, {
+			command: 'setQueue',
+			tracks: [
+				LONG,
+			],
+		});
 		await until(lounge, (state) => state.members[0].source?.receiving === true, 'audio to arrive');
 
 		const pausedAt = Date.now();
-		await kitchen.client.command(kitchen.token, { command: 'pause' });
+		await kitchen.client.command(kitchen.token, {
+			command: 'pause',
+		});
 		await until(
 			lounge,
 			(state) => state.members[0].source?.receiving === false,
@@ -174,7 +240,12 @@ describe('joining a source', () => {
 
 	it('stops receiving once another controller takes its source over', async () => {
 		await joinKitchen();
-		await kitchen.client.command(kitchen.token, { command: 'setQueue', tracks: [LONG] });
+		await kitchen.client.command(kitchen.token, {
+			command: 'setQueue',
+			tracks: [
+				LONG,
+			],
+		});
 		await until(lounge, (state) => state.members[0].source?.receiving === true, 'audio to arrive');
 
 		const tablet = controller(KITCHEN);
@@ -189,7 +260,12 @@ describe('joining a source', () => {
 	});
 
 	it('stops playing its own queue when it joins a source', async () => {
-		await lounge.client.command(lounge.token, { command: 'setQueue', tracks: [FIRST] });
+		await lounge.client.command(lounge.token, {
+			command: 'setQueue',
+			tracks: [
+				FIRST,
+			],
+		});
 		await until(lounge, (state) => state.playback.isPlaying, 'the lounge to play');
 
 		await joinKitchen();
@@ -204,7 +280,9 @@ describe('joining a source', () => {
 		await joinKitchen();
 		const joined = await snapshot(lounge);
 
-		await lounge.client.command(lounge.token, { command: 'joinSource' });
+		await lounge.client.command(lounge.token, {
+			command: 'joinSource',
+		});
 		const left = await snapshot(lounge);
 
 		expect(joined.members[0].source?.port).toBe(KITCHEN.audioPort);
@@ -213,7 +291,13 @@ describe('joining a source', () => {
 
 	it('keeps receiving across a gapless change of sample rate', async () => {
 		await joinKitchen();
-		await kitchen.client.command(kitchen.token, { command: 'setQueue', tracks: [CD, HI_RES] });
+		await kitchen.client.command(kitchen.token, {
+			command: 'setQueue',
+			tracks: [
+				CD,
+				HI_RES,
+			],
+		});
 
 		await until(
 			kitchen,

@@ -37,7 +37,11 @@ describe('POST /pair', () => {
 	}
 
 	function pair(
-		overrides: Partial<{ code: string; controllerId: string; controllerName: string }> = {},
+		overrides: Partial<{
+			code: string;
+			controllerId: string;
+			controllerName: string;
+		}> = {},
 	): Promise<PairingOutcome> {
 		return pairController(client, controllerCrypto, {
 			code,
@@ -71,7 +75,9 @@ describe('POST /pair', () => {
 		dataDir = join(dir, 'data');
 		const configPath = join(dir, 'etc', 'player.json');
 
-		mkdirSync(dirname(configPath), { recursive: true });
+		mkdirSync(dirname(configPath), {
+			recursive: true,
+		});
 		writeFileSync(
 			configPath,
 			playerConfig({
@@ -86,7 +92,9 @@ describe('POST /pair', () => {
 			}),
 		);
 
-		cli = new Cli({ config: configPath });
+		cli = new Cli({
+			config: configPath,
+		});
 		code = pairingCode(cli.pair().stdout);
 		daemon = await cli.run();
 		client = new PlayerClient(
@@ -100,7 +108,10 @@ describe('POST /pair', () => {
 
 	afterEach(async () => {
 		await daemon.stop();
-		rmSync(dir, { force: true, recursive: true });
+		rmSync(dir, {
+			force: true,
+			recursive: true,
+		});
 	});
 
 	it('pairs a controller holding the provisioned code', async () => {
@@ -128,19 +139,34 @@ describe('POST /pair', () => {
 		const second = await tokenFrom(pair());
 
 		expect(second).not.toBe(first);
-		expect(controllers()).toEqual([expect.objectContaining({ token: second })]);
+		expect(controllers()).toEqual([
+			expect.objectContaining({
+				token: second,
+			}),
+		]);
 	});
 
 	it('keeps a second controller alongside the first', async () => {
 		await pair();
-		await pair({ controllerId: 'phone-2', controllerName: 'pixel 9' });
+		await pair({
+			controllerId: 'phone-2',
+			controllerName: 'pixel 9',
+		});
 
-		expect(controllers().map((held) => held.controllerId)).toEqual(['phone-1', 'phone-2']);
+		expect(controllers().map((held) => held.controllerId)).toEqual([
+			'phone-1',
+			'phone-2',
+		]);
 	});
 
 	it('refuses the token of a forgotten controller without a restart, and keeps the others', async () => {
 		const forgotten = await tokenFrom(pair());
-		const kept = await tokenFrom(pair({ controllerId: 'phone-2', controllerName: 'pixel 9' }));
+		const kept = await tokenFrom(
+			pair({
+				controllerId: 'phone-2',
+				controllerName: 'pixel 9',
+			}),
+		);
 
 		expect(cli.pair('--forget', 'phone-1').code).toBe(0);
 		expect((await client.state(forgotten)).status).toBe(401);
@@ -148,17 +174,31 @@ describe('POST /pair', () => {
 	});
 
 	it('refuses a wrong code without recording a controller', async () => {
-		expect(await pair({ code: wrongCode() })).toEqual({
+		expect(
+			await pair({
+				code: wrongCode(),
+			}),
+		).toEqual({
 			kind: 'refused',
-			problem: expect.objectContaining({ code: 'invalid_pairing_code', status: 401 }),
+			problem: expect.objectContaining({
+				code: 'invalid_pairing_code',
+				status: 401,
+			}),
 		});
 		expect(existsSync(join(dataDir, 'pairing', 'controllers'))).toBe(false);
 	});
 
 	it('refuses a controller name carrying a control character', async () => {
-		expect(await pair({ controllerName: '\u001b[2Kkitchen' })).toEqual({
+		expect(
+			await pair({
+				controllerName: '\u001b[2Kkitchen',
+			}),
+		).toEqual({
 			kind: 'refused',
-			problem: expect.objectContaining({ code: 'malformed_body', status: 400 }),
+			problem: expect.objectContaining({
+				code: 'malformed_body',
+				status: 400,
+			}),
 		});
 		expect(existsSync(join(dataDir, 'pairing', 'controllers'))).toBe(false);
 	});
@@ -166,50 +206,113 @@ describe('POST /pair', () => {
 	// The curve only advances when an attempt actually reaches the credential, so a throttled
 	// caller cannot extend its own block by hammering, nor can a legitimate client retrying.
 	it('throttles after three refusals and holds the block without extending it', async () => {
-		for (const _ of [1, 2, 3]) {
-			expect(await pair({ code: wrongCode() })).toMatchObject({ kind: 'refused' });
+		for (const _ of [
+			1,
+			2,
+			3,
+		]) {
+			expect(
+				await pair({
+					code: wrongCode(),
+				}),
+			).toMatchObject({
+				kind: 'refused',
+			});
 		}
 
-		expect(await pair({ code: wrongCode() })).toEqual({
+		expect(
+			await pair({
+				code: wrongCode(),
+			}),
+		).toEqual({
 			kind: 'refused',
-			problem: expect.objectContaining({ code: 'too_many_attempts', retryAfterSeconds: 1 }),
+			problem: expect.objectContaining({
+				code: 'too_many_attempts',
+				retryAfterSeconds: 1,
+			}),
 		});
-		expect(await pair({ code: wrongCode() })).toMatchObject({
-			problem: { retryAfterSeconds: 1 },
+		expect(
+			await pair({
+				code: wrongCode(),
+			}),
+		).toMatchObject({
+			problem: {
+				retryAfterSeconds: 1,
+			},
 		});
 
 		await new Promise((resolve) => setTimeout(resolve, 1_100));
 
-		expect(await pair({ code: wrongCode() })).toMatchObject({
-			problem: { code: 'invalid_pairing_code' },
+		expect(
+			await pair({
+				code: wrongCode(),
+			}),
+		).toMatchObject({
+			problem: {
+				code: 'invalid_pairing_code',
+			},
 		});
-		expect(await pair({ code: wrongCode() })).toMatchObject({
-			problem: { code: 'too_many_attempts', retryAfterSeconds: 2 },
+		expect(
+			await pair({
+				code: wrongCode(),
+			}),
+		).toMatchObject({
+			problem: {
+				code: 'too_many_attempts',
+				retryAfterSeconds: 2,
+			},
 		});
 	});
 
 	// the gate is in front of the code comparison, so the block is not something a controller can
 	// spend a correct code to leave early
 	it('refuses even the provisioned code while the caller is blocked', async () => {
-		for (const _ of [1, 2, 3]) {
-			await pair({ code: wrongCode() });
+		for (const _ of [
+			1,
+			2,
+			3,
+		]) {
+			await pair({
+				code: wrongCode(),
+			});
 		}
 
-		expect(await pair()).toMatchObject({ problem: { code: 'too_many_attempts' } });
+		expect(await pair()).toMatchObject({
+			problem: {
+				code: 'too_many_attempts',
+			},
+		});
 	});
 
 	// two failures stay under the free allowance, so the pair below is reached rather than blocked.
 	// Its own start is the third failure, so uncleared, the next wrong code would answer 429.
 	it('clears the failures behind a successful pair', async () => {
-		for (const _ of [1, 2]) {
-			await pair({ code: wrongCode() });
+		for (const _ of [
+			1,
+			2,
+		]) {
+			await pair({
+				code: wrongCode(),
+			});
 		}
 
-		expect(await pair()).toMatchObject({ kind: 'paired' });
+		expect(await pair()).toMatchObject({
+			kind: 'paired',
+		});
 
-		for (const _ of [1, 2, 3]) {
-			expect(await pair({ code: wrongCode() })).toMatchObject({
-				problem: { code: 'invalid_pairing_code' },
+		for (const _ of [
+			1,
+			2,
+			3,
+		]) {
+			expect(
+				await pair({
+					code: wrongCode(),
+				}),
+			).toMatchObject({
+				problem: {
+					code: 'invalid_pairing_code',
+				},
 			});
 		}
 	});

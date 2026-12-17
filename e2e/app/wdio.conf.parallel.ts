@@ -4,7 +4,10 @@ import { config as base } from './wdio.conf';
 type Capabilities = Record<string, unknown>;
 
 function createDevicePool(devices: Array<Capabilities>) {
-	const slots = devices.map((caps) => ({ caps, cid: undefined as string | undefined }));
+	const slots = devices.map((caps) => ({
+		caps,
+		cid: undefined as string | undefined,
+	}));
 
 	return {
 		claim(cid: string): Capabilities {
@@ -35,11 +38,20 @@ const pools: Record<string, ReturnType<typeof createDevicePool>> = {
 export const config = {
 	...base,
 	capabilities: [
-		{ ...androidDevices[0], 'wdio:maxInstances': androidDevices.length },
-		{ ...iosDevices[0], 'wdio:maxInstances': iosDevices.length },
+		{
+			...androidDevices[0],
+			'wdio:maxInstances': androidDevices.length,
+		},
+		{
+			...iosDevices[0],
+			'wdio:maxInstances': iosDevices.length,
+		},
 	],
 	maxInstances: androidDevices.length + iosDevices.length,
-	mochaOpts: { ...base.mochaOpts, bail: 0 },
+	mochaOpts: {
+		...base.mochaOpts,
+		bail: 0,
+	},
 	onWorkerEnd(cid: string) {
 		for (const pool of Object.values(pools)) pool.release(cid);
 	},

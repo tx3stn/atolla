@@ -15,12 +15,18 @@ const LYRICS_ALBUM_ID = 'album-1';
 // checked against the position it belongs to
 const SYNCED_LINE = /^synced line (\d+) at (\d+)s/;
 
-function parseSyncedLine(text: string): { lineNumber: number; seconds: number } {
+function parseSyncedLine(text: string): {
+	lineNumber: number;
+	seconds: number;
+} {
 	const match = SYNCED_LINE.exec(text);
 	if (!match) {
 		throw new Error(`Highlighted line is not a synced fixture line: "${text}"`);
 	}
-	return { lineNumber: Number(match[1]), seconds: Number(match[2]) };
+	return {
+		lineNumber: Number(match[1]),
+		seconds: Number(match[2]),
+	};
 }
 
 async function openLyricsAlbum(): Promise<void> {

@@ -58,6 +58,13 @@ export function toUpcomingAlbums(albums: Array<LidarrAlbum>): Array<UpcomingAlbu
 	return upcoming.sort(
 		(a, b) =>
 			a.releaseDate.localeCompare(b.releaseDate) ||
-			compareBySortKey({ name: a.artistName }, { name: b.artistName }),
+			compareBySortKey(
+				{
+					name: a.artistName,
+				},
+				{
+					name: b.artistName,
+				},
+			),
 	);
 }

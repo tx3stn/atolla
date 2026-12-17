@@ -193,7 +193,9 @@ export class JellyfinAuthService {
 		secret: string,
 		timeoutMs = 60_000,
 		pollIntervalMs = 2_000,
-		options?: { isCancelled?: () => boolean },
+		options?: {
+			isCancelled?: () => boolean;
+		},
 	): Promise<void> {
 		const isCancelled = () => options?.isCancelled?.() === true;
 
@@ -288,7 +290,9 @@ export class JellyfinAuthService {
 
 	async fetchServerDetails(): Promise<SystemInfoPublicResult> {
 		if (this.isMockMode) {
-			return { ServerName: 'atolla mock server' };
+			return {
+				ServerName: 'atolla mock server',
+			};
 		}
 
 		try {
@@ -420,7 +424,11 @@ export class JellyfinAuthService {
 			() =>
 				this.client.post(
 					'/Users/AuthenticateWithQuickConnect',
-					new TextEncoder().encode(JSON.stringify({ Secret: secret })),
+					new TextEncoder().encode(
+						JSON.stringify({
+							Secret: secret,
+						}),
+					),
 					this.createHeaders(undefined, identity),
 				),
 			'quick connect redeem',
@@ -477,7 +485,10 @@ export class JellyfinAuthService {
 
 	private connectionError(cause: unknown, context: string) {
 		const detail = typeof cause === 'string' ? cause : cause instanceof Error ? cause.message : '';
-		log.error('connection error', { context, detail });
+		log.error('connection error', {
+			context,
+			detail,
+		});
 		return detail ? AuthErrors.CONNECTION_ERROR.withDetail(detail) : AuthErrors.CONNECTION_ERROR;
 	}
 
@@ -505,7 +516,10 @@ export class JellyfinAuthService {
 			// cancel last so a throw from it cannot skip the reject
 			const clearDeadline = this.timer(() => {
 				if (!finish()) return;
-				log.error('request timed out', { context, timeoutMs });
+				log.error('request timed out', {
+					context,
+					timeoutMs,
+				});
 				reject(AuthErrors.SERVER_UNREACHABLE);
 				canceler.cancel();
 			}, timeoutMs);

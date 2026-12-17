@@ -123,7 +123,10 @@ export class HomeTab extends Component<HomeTabViewModel> {
 			return;
 		}
 		// best-effort: navigate on the id; ArtistView self-heals the name/image
-		pushArtist(controller, this.detailDeps(), { id: artistId, name: '' });
+		pushArtist(controller, this.detailDeps(), {
+			id: artistId,
+			name: '',
+		});
 	};
 
 	private handleGenreTap = (genre: Genre): void => {

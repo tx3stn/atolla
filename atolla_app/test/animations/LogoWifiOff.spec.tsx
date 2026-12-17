@@ -25,7 +25,9 @@ describe('LogoWifiOff', () => {
 	});
 
 	valdiIt('renders the provided accessibility label', async (driver) => {
-		const viewModel = { accessibilityId: 'connectivity-fab-wifi-off' };
+		const viewModel = {
+			accessibilityId: 'connectivity-fab-wifi-off',
+		};
 		const component = driver.renderComponent(LogoWifiOff, viewModel, undefined);
 		const views = elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View);
 		const root = views.find(

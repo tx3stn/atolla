@@ -9,16 +9,38 @@ import { type IComponentTestDriver, valdiIt } from 'valdi_test/test/JSXTestUtils
 import { scrollEvent, styleAttribute } from '../util/testEvents';
 
 const lyrics: Lyrics = {
-	lines: [{ text: 'first line' }, { text: '' }, { text: 'third line' }],
+	lines: [
+		{
+			text: 'first line',
+		},
+		{
+			text: '',
+		},
+		{
+			text: 'third line',
+		},
+	],
 	synced: false,
 };
 
 const syncedLyrics: Lyrics = {
 	lines: [
-		{ startSeconds: 3, text: 'line at 3s' },
-		{ startSeconds: 5, text: 'line at 5s' },
-		{ startSeconds: 7, text: 'line at 7s' },
-		{ startSeconds: 9, text: 'line at 9s' },
+		{
+			startSeconds: 3,
+			text: 'line at 3s',
+		},
+		{
+			startSeconds: 5,
+			text: 'line at 5s',
+		},
+		{
+			startSeconds: 7,
+			text: 'line at 7s',
+		},
+		{
+			startSeconds: 9,
+			text: 'line at 9s',
+		},
 	],
 	synced: true,
 };
@@ -40,7 +62,9 @@ function fakePlayback(progressSeconds = 0) {
 	return {
 		advanceTo(seconds: number): void {
 			store.progressSeconds = seconds;
-			for (const listener of [...listeners]) {
+			for (const listener of [
+				...listeners,
+			]) {
 				listener();
 			}
 		},
@@ -65,7 +89,9 @@ function scrollElement(all: Elements) {
 // which the element's getAttribute typing doesn't cover
 function scrollAttribute(all: Elements, name: string): unknown {
 	const scroll = scrollElement(all) as unknown as
-		| { getAttribute: (name: string) => unknown }
+		| {
+				getAttribute: (name: string) => unknown;
+		  }
 		| undefined;
 	return scroll?.getAttribute(name);
 }
@@ -86,7 +112,12 @@ function layoutPanel(all: Elements, viewportHeight: number, lineTops: Array<numb
 	for (const [index, top] of lineTops.entries()) {
 		labels
 			.find((label) => label.getAttribute('accessibilityLabel') === `lyrics-line-${index}`)
-			?.getAttribute('onLayout')?.({ height: 20, width: 300, x: 0, y: top });
+			?.getAttribute('onLayout')?.({
+			height: 20,
+			width: 300,
+			x: 0,
+			y: top,
+		});
 	}
 }
 
@@ -110,7 +141,16 @@ function followToLastLine(
 		undefined,
 	);
 	const all = () => component.renderer.getComponentRootElements(component, true);
-	layoutPanel(all(), 200, [0, 100, 200, 300]);
+	layoutPanel(
+		all(),
+		200,
+		[
+			0,
+			100,
+			200,
+			300,
+		],
+	);
 
 	playback.advanceTo(9);
 
@@ -185,7 +225,10 @@ describe('LyricsPanel', () => {
 				accessibilityId: 'lyrics',
 				bottomPadding: 0,
 				horizontalPadding: 14,
-				lyrics: { lines: [], synced: false },
+				lyrics: {
+					lines: [],
+					synced: false,
+				},
 				status: LyricsStatuses.loaded,
 				topPadding: 0,
 			},
@@ -228,7 +271,9 @@ describe('LyricsPanel', () => {
 		expect(
 			views.find((view) => view.getAttribute('accessibilityLabel') === 'lyrics-failed'),
 		).toBeDefined();
-		expect(labels.map((label) => label.getAttribute('value'))).toEqual(['failed to load lyrics']);
+		expect(labels.map((label) => label.getAttribute('value'))).toEqual([
+			'failed to load lyrics',
+		]);
 	});
 
 	valdiIt('highlights the line matching the current playback position', async (driver) => {
@@ -345,7 +390,12 @@ describe('LyricsPanel', () => {
 		layoutPanel(
 			component.renderer.getComponentRootElements(component, true),
 			200,
-			[0, 100, 200, 300],
+			[
+				0,
+				100,
+				200,
+				300,
+			],
 		);
 
 		playback.advanceTo(9);
@@ -385,7 +435,12 @@ describe('LyricsPanel', () => {
 		layoutPanel(
 			component.renderer.getComponentRootElements(component, true),
 			200,
-			[0, 100, 200, 300],
+			[
+				0,
+				100,
+				200,
+				300,
+			],
 		);
 
 		playback.advanceTo(3);
@@ -413,7 +468,12 @@ describe('LyricsPanel', () => {
 			layoutPanel(
 				component.renderer.getComponentRootElements(component, true),
 				200,
-				[0, 100, 200, 300],
+				[
+					0,
+					100,
+					200,
+					300,
+				],
 			);
 
 			playback.advanceTo(5);
@@ -487,9 +547,20 @@ describe('LyricsPanel', () => {
 		);
 
 		const scroll = scrollElement(component.renderer.getComponentRootElements(component, true));
-		scroll?.getAttribute('onScroll')?.(scrollEvent({ y: 140 }));
-		scroll?.getAttribute('onScroll')?.(scrollEvent({ y: 0 }));
+		scroll?.getAttribute('onScroll')?.(
+			scrollEvent({
+				y: 140,
+			}),
+		);
+		scroll?.getAttribute('onScroll')?.(
+			scrollEvent({
+				y: 0,
+			}),
+		);
 
-		expect(offsets).toEqual([140, 0]);
+		expect(offsets).toEqual([
+			140,
+			0,
+		]);
 	});
 });

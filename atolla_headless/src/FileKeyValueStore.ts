@@ -4,7 +4,12 @@ import { ensureDirectory } from './EnsureDirectory';
 export interface StoreFiles {
 	createDirectorySync(path: string, createIntermediates: boolean): boolean;
 	existsSync(path: string): boolean;
-	readFileSync(path: string, options?: { encoding?: 'utf8' }): string | ArrayBuffer;
+	readFileSync(
+		path: string,
+		options?: {
+			encoding?: 'utf8';
+		},
+	): string | ArrayBuffer;
 	writeFileSync(path: string, data: string): void;
 }
 
@@ -18,7 +23,11 @@ export function makeFileKeyValueStore(files: StoreFiles, directory: string): Fil
 	return {
 		fetchString: (key) => {
 			try {
-				return Promise.resolve(files.readFileSync(pathFor(key), { encoding: 'utf8' }) as string);
+				return Promise.resolve(
+					files.readFileSync(pathFor(key), {
+						encoding: 'utf8',
+					}) as string,
+				);
 			} catch {
 				return Promise.reject(new Error(`no value stored for ${key}`));
 			}

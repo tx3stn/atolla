@@ -53,7 +53,12 @@ export class RenderStats implements IRendererEventListener {
 			return;
 		}
 
-		this.changedPropsByComponent.set(componentName, new Set([viewModelPropertyName]));
+		this.changedPropsByComponent.set(
+			componentName,
+			new Set([
+				viewModelPropertyName,
+			]),
+		);
 	}
 
 	onRenderBegin(): void {}

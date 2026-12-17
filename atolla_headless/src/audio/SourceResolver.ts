@@ -31,7 +31,10 @@ export function makeSourceResolver(
 	return (track) => {
 		const local = resolveLocalSource(deps.config, track.id);
 		if (local !== null && deps.files.existsSync(local)) {
-			return { authHeader: '', source: local };
+			return {
+				authHeader: '',
+				source: local,
+			};
 		}
 
 		const owner = deps.queueOwner.get();
@@ -46,7 +49,12 @@ export function makeSourceResolver(
 
 		const url = access.transport.getTrackCacheUrl(track.id);
 
-		return url === null ? null : { authHeader: access.authHeader, source: url };
+		return url === null
+			? null
+			: {
+					authHeader: access.authHeader,
+					source: url,
+				};
 	};
 }
 

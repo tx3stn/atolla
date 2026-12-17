@@ -22,7 +22,12 @@ function createDownloadsMock(params: {
 	tracks?: Array<DownloadedTrackEntry>;
 }) {
 	const albums = params.albums ?? [];
-	const albumMetadata = new Map((params.albumMetadata ?? []).map((album) => [album.id, album]));
+	const albumMetadata = new Map(
+		(params.albumMetadata ?? []).map((album) => [
+			album.id,
+			album,
+		]),
+	);
 	const genres = params.genres ?? [];
 	const playlists = params.playlists ?? [];
 	const tracks = params.tracks ?? [];
@@ -30,10 +35,30 @@ function createDownloadsMock(params: {
 	for (const entry of params.artists ?? []) {
 		artistById[entry.artist.id] = entry;
 	}
-	const albumById = new Map(albums.map((entry) => [entry.album.id, entry]));
-	const genreById = new Map(genres.map((entry) => [entry.genre.id, entry]));
-	const playlistById = new Map(playlists.map((entry) => [entry.playlist.id, entry]));
-	const trackById = new Map(tracks.map((entry) => [entry.track.id, entry]));
+	const albumById = new Map(
+		albums.map((entry) => [
+			entry.album.id,
+			entry,
+		]),
+	);
+	const genreById = new Map(
+		genres.map((entry) => [
+			entry.genre.id,
+			entry,
+		]),
+	);
+	const playlistById = new Map(
+		playlists.map((entry) => [
+			entry.playlist.id,
+			entry,
+		]),
+	);
+	const trackById = new Map(
+		tracks.map((entry) => [
+			entry.track.id,
+			entry,
+		]),
+	);
 
 	return {
 		getAlbum: (albumId: string) => albumById.get(albumId),
@@ -67,7 +92,11 @@ function downloadedTrack(
 	},
 ): DownloadedTrackEntry {
 	return {
-		albumIds: options.albumId ? [options.albumId] : [],
+		albumIds: options.albumId
+			? [
+					options.albumId,
+				]
+			: [],
 		attempts: 0,
 		complete: options.complete,
 		failed: false,
@@ -91,7 +120,10 @@ function downloadedTrack(
 
 function downloadedGenre(id: string, trackIds: Array<string>): DownloadedGenreEntry {
 	return {
-		genre: { id, name: id },
+		genre: {
+			id,
+			name: id,
+		},
 		trackArtistLogoUrls: {},
 		trackIds,
 	};
@@ -155,13 +187,21 @@ describe('OfflineTransport', () => {
 	});
 
 	it('resolves an artist logo from the image cache when nothing is downloaded', async () => {
-		const resolved: Array<[string, string]> = [];
+		const resolved: Array<
+			[
+				string,
+				string,
+			]
+		> = [];
 		const transport = new OfflineTransport(
 			createDownloadsMock({}) as never,
 			playlistCreateService,
 			new PlaylistEditService(createNullStore()),
 			(category, identity) => {
-				resolved.push([category, identity]);
+				resolved.push([
+					category,
+					identity,
+				]);
 				return category === 'artist_logo' ? 'file:///cache/artist_logo_abc' : null;
 			},
 		);
@@ -169,7 +209,10 @@ describe('OfflineTransport', () => {
 		const logoUrl = await transport.getArtistLogoUrl('artist-1');
 
 		expect(logoUrl).toBe('file:///cache/artist_logo_abc');
-		expect(resolved).toContainEqual(['artist_logo', 'artist-1']);
+		expect(resolved).toContainEqual([
+			'artist_logo',
+			'artist-1',
+		]);
 	});
 
 	it('peeks the artist logo without waiting, so a first render can show it', () => {
@@ -276,7 +319,11 @@ describe('OfflineTransport', () => {
 			createDownloadsMock({
 				genres: [
 					{
-						genre: { id: 'genre-1', imageUrl: 'https://img/genre-1.png', name: 'Rock' },
+						genre: {
+							id: 'genre-1',
+							imageUrl: 'https://img/genre-1.png',
+							name: 'Rock',
+						},
 						trackArtistLogoUrls: {},
 						trackIds: [],
 					},
@@ -288,7 +335,11 @@ describe('OfflineTransport', () => {
 
 		const genre = await transport.getGenre('genre-1');
 
-		expect(genre).toEqual({ id: 'genre-1', imageUrl: 'https://img/genre-1.png', name: 'Rock' });
+		expect(genre).toEqual({
+			id: 'genre-1',
+			imageUrl: 'https://img/genre-1.png',
+			name: 'Rock',
+		});
 	});
 
 	it('returns null for a genre that is not downloaded', async () => {
@@ -334,12 +385,21 @@ describe('OfflineTransport', () => {
 			createDownloadsMock({
 				playlists: [
 					{
-						playlist: { id: 'playlist-1', name: 'Roadtrip' },
+						playlist: {
+							id: 'playlist-1',
+							name: 'Roadtrip',
+						},
 						trackArtistLogoUrls: {},
-						trackIds: ['track-1'],
+						trackIds: [
+							'track-1',
+						],
 					},
 				],
-				tracks: [downloadedTrack('track-1', { complete: true })],
+				tracks: [
+					downloadedTrack('track-1', {
+						complete: true,
+					}),
+				],
 			}) as never,
 			playlistCreateService,
 			new PlaylistEditService(createNullStore()),
@@ -347,7 +407,9 @@ describe('OfflineTransport', () => {
 
 		const page = await transport.getTracksByPlaylist('playlist-1', 1, 50);
 
-		expect(page.items.map((track) => track.id)).toEqual(['track-1']);
+		expect(page.items.map((track) => track.id)).toEqual([
+			'track-1',
+		]);
 		expect(page.playlistId).toBe('playlist-1');
 	});
 
@@ -366,7 +428,10 @@ describe('OfflineTransport', () => {
 			createDownloadsMock({
 				albums: [
 					{
-						album: { artistId: 'artist-1', id: 'album-x' },
+						album: {
+							artistId: 'artist-1',
+							id: 'album-x',
+						},
 						artistLogoUrl: '',
 						trackIds: [],
 						// simulates a legacy/incomplete persisted album missing name + artistName
@@ -389,11 +454,16 @@ describe('OfflineTransport', () => {
 			createDownloadsMock({
 				playlists: [
 					{
-						playlist: { id: 'playlist-1', name: 'Playlist One' },
+						playlist: {
+							id: 'playlist-1',
+							name: 'Playlist One',
+						},
 						trackArtistLogoUrls: {
 							'track-1': 'https://img/logo-artist-1.png',
 						},
-						trackIds: ['track-1'],
+						trackIds: [
+							'track-1',
+						],
 					},
 				],
 				tracks: [
@@ -403,7 +473,9 @@ describe('OfflineTransport', () => {
 						complete: true,
 						failed: false,
 						genreIds: [],
-						playlistIds: ['playlist-1'],
+						playlistIds: [
+							'playlist-1',
+						],
 						requiredImageKeys: [],
 						streamUrl: 'file:///track-1.mp3',
 						track: {
@@ -429,9 +501,17 @@ describe('OfflineTransport', () => {
 			createDownloadsMock({
 				genres: [
 					{
-						genre: { id: 'genre-1', name: 'Noise Rock', trackCount: 1 },
-						trackArtistLogoUrls: { 'track-1': 'https://img/logo-artist-1.png' },
-						trackIds: ['track-1'],
+						genre: {
+							id: 'genre-1',
+							name: 'Noise Rock',
+							trackCount: 1,
+						},
+						trackArtistLogoUrls: {
+							'track-1': 'https://img/logo-artist-1.png',
+						},
+						trackIds: [
+							'track-1',
+						],
 					},
 				],
 				tracks: [
@@ -440,7 +520,9 @@ describe('OfflineTransport', () => {
 						attempts: 0,
 						complete: true,
 						failed: false,
-						genreIds: ['genre-1'],
+						genreIds: [
+							'genre-1',
+						],
 						playlistIds: [],
 						requiredImageKeys: [],
 						streamUrl: 'file:///track-1.mp3',
@@ -461,8 +543,12 @@ describe('OfflineTransport', () => {
 		const tracksPage = await transport.getTracksByGenre('genre-1', 1, 10);
 		const logoUrl = await transport.getArtistLogoUrl('artist-1');
 
-		expect(genresPage.items.map((genre) => genre.id)).toEqual(['genre-1']);
-		expect(tracksPage.items.map((track) => track.id)).toEqual(['track-1']);
+		expect(genresPage.items.map((genre) => genre.id)).toEqual([
+			'genre-1',
+		]);
+		expect(tracksPage.items.map((track) => track.id)).toEqual([
+			'track-1',
+		]);
 		expect(tracksPage.totalCount).toBe(1);
 		expect(logoUrl).toBe('https://img/logo-artist-1.png');
 	});
@@ -470,11 +556,26 @@ describe('OfflineTransport', () => {
 	it('sorts genre tracks by name so offline matches the online ordering', async () => {
 		const transport = new OfflineTransport(
 			createDownloadsMock({
-				genres: [downloadedGenre('genre-1', ['track-3', 'track-1', 'track-2'])],
+				genres: [
+					downloadedGenre('genre-1', [
+						'track-3',
+						'track-1',
+						'track-2',
+					]),
+				],
 				tracks: [
-					downloadedTrack('track-1', { complete: true, name: 'Beta' }),
-					downloadedTrack('track-2', { complete: true, name: 'alpha' }),
-					downloadedTrack('track-3', { complete: true, name: 'Gamma' }),
+					downloadedTrack('track-1', {
+						complete: true,
+						name: 'Beta',
+					}),
+					downloadedTrack('track-2', {
+						complete: true,
+						name: 'alpha',
+					}),
+					downloadedTrack('track-3', {
+						complete: true,
+						name: 'Gamma',
+					}),
 				],
 			}) as never,
 			playlistCreateService,
@@ -483,13 +584,23 @@ describe('OfflineTransport', () => {
 
 		const tracksPage = await transport.getTracksByGenre('genre-1', 1, 10);
 
-		expect(tracksPage.items.map((track) => track.name)).toEqual(['alpha', 'Beta', 'Gamma']);
+		expect(tracksPage.items.map((track) => track.name)).toEqual([
+			'alpha',
+			'Beta',
+			'Gamma',
+		]);
 	});
 
 	it("ignores the track's server sort name, which is disc/track-number prefixed", async () => {
 		const transport = new OfflineTransport(
 			createDownloadsMock({
-				genres: [downloadedGenre('genre-1', ['track-1', 'track-2', 'track-3'])],
+				genres: [
+					downloadedGenre('genre-1', [
+						'track-1',
+						'track-2',
+						'track-3',
+					]),
+				],
 				tracks: [
 					downloadedTrack('track-1', {
 						complete: true,
@@ -501,7 +612,10 @@ describe('OfflineTransport', () => {
 						name: 'Anthem',
 						sortName: '0001 - 0002 - anthem',
 					}),
-					downloadedTrack('track-3', { complete: true, name: 'Meridian' }),
+					downloadedTrack('track-3', {
+						complete: true,
+						name: 'Meridian',
+					}),
 				],
 			}) as never,
 			playlistCreateService,
@@ -510,15 +624,31 @@ describe('OfflineTransport', () => {
 
 		const tracksPage = await transport.getTracksByGenre('genre-1', 1, 10);
 
-		expect(tracksPage.items.map((track) => track.name)).toEqual(['Anthem', 'Meridian', 'Zenith']);
+		expect(tracksPage.items.map((track) => track.name)).toEqual([
+			'Anthem',
+			'Meridian',
+			'Zenith',
+		]);
 	});
 
 	it('sorts genre tracks by name when there is no downloaded genre index', async () => {
 		const transport = new OfflineTransport(
 			createDownloadsMock({
 				tracks: [
-					downloadedTrack('track-1', { complete: true, genreIds: ['genre-1'], name: 'Gamma' }),
-					downloadedTrack('track-2', { complete: true, genreIds: ['genre-1'], name: 'Alpha' }),
+					downloadedTrack('track-1', {
+						complete: true,
+						genreIds: [
+							'genre-1',
+						],
+						name: 'Gamma',
+					}),
+					downloadedTrack('track-2', {
+						complete: true,
+						genreIds: [
+							'genre-1',
+						],
+						name: 'Alpha',
+					}),
 				],
 			}) as never,
 			playlistCreateService,
@@ -527,17 +657,35 @@ describe('OfflineTransport', () => {
 
 		const tracksPage = await transport.getTracksByGenre('genre-1', 1, 10);
 
-		expect(tracksPage.items.map((track) => track.name)).toEqual(['Alpha', 'Gamma']);
+		expect(tracksPage.items.map((track) => track.name)).toEqual([
+			'Alpha',
+			'Gamma',
+		]);
 	});
 
 	it('paginates genre tracks over the sorted list', async () => {
 		const transport = new OfflineTransport(
 			createDownloadsMock({
-				genres: [downloadedGenre('genre-1', ['track-1', 'track-2', 'track-3'])],
+				genres: [
+					downloadedGenre('genre-1', [
+						'track-1',
+						'track-2',
+						'track-3',
+					]),
+				],
 				tracks: [
-					downloadedTrack('track-1', { complete: true, name: 'Gamma' }),
-					downloadedTrack('track-2', { complete: true, name: 'Alpha' }),
-					downloadedTrack('track-3', { complete: true, name: 'Beta' }),
+					downloadedTrack('track-1', {
+						complete: true,
+						name: 'Gamma',
+					}),
+					downloadedTrack('track-2', {
+						complete: true,
+						name: 'Alpha',
+					}),
+					downloadedTrack('track-3', {
+						complete: true,
+						name: 'Beta',
+					}),
 				],
 			}) as never,
 			playlistCreateService,
@@ -547,9 +695,14 @@ describe('OfflineTransport', () => {
 		const firstPage = await transport.getTracksByGenre('genre-1', 1, 2);
 		const secondPage = await transport.getTracksByGenre('genre-1', 2, 2);
 
-		expect(firstPage.items.map((track) => track.name)).toEqual(['Alpha', 'Beta']);
+		expect(firstPage.items.map((track) => track.name)).toEqual([
+			'Alpha',
+			'Beta',
+		]);
 		expect(firstPage.hasMore).toBe(true);
-		expect(secondPage.items.map((track) => track.name)).toEqual(['Gamma']);
+		expect(secondPage.items.map((track) => track.name)).toEqual([
+			'Gamma',
+		]);
 		expect(secondPage.hasMore).toBe(false);
 	});
 
@@ -595,8 +748,12 @@ describe('OfflineTransport', () => {
 							imageUrl: 'https://img/playlist.jpg',
 							name: 'Playlist One',
 						},
-						trackArtistLogoUrls: { 'track-1': 'https://img/logo-artist-1.png' },
-						trackIds: ['track-1'],
+						trackArtistLogoUrls: {
+							'track-1': 'https://img/logo-artist-1.png',
+						},
+						trackIds: [
+							'track-1',
+						],
 					},
 				],
 				tracks: [
@@ -606,7 +763,9 @@ describe('OfflineTransport', () => {
 						complete: true,
 						failed: false,
 						genreIds: [],
-						playlistIds: ['playlist-1'],
+						playlistIds: [
+							'playlist-1',
+						],
 						requiredImageKeys: [],
 						streamUrl: 'file:///track-1.mp3',
 						track: {
@@ -626,7 +785,9 @@ describe('OfflineTransport', () => {
 						complete: true,
 						failed: false,
 						genreIds: [],
-						playlistIds: ['playlist-1'],
+						playlistIds: [
+							'playlist-1',
+						],
 						requiredImageKeys: [],
 						streamUrl: 'file:///track-2.mp3',
 						track: {
@@ -653,8 +814,14 @@ describe('OfflineTransport', () => {
 		const tracksByAlbum = await transport.getTracksByAlbum('album-1');
 
 		expect(artists).toEqual([
-			{ id: 'artist-2', name: 'Another Artist' },
-			{ id: 'artist-1', name: 'Artist One' },
+			{
+				id: 'artist-2',
+				name: 'Another Artist',
+			},
+			{
+				id: 'artist-1',
+				name: 'Artist One',
+			},
 		]);
 		expect(albums).toEqual([
 			{
@@ -681,8 +848,12 @@ describe('OfflineTransport', () => {
 				name: 'Album One',
 			},
 		]);
-		expect(tracksByArtist.map((track) => track.id)).toEqual(['track-1']);
-		expect(tracksByAlbum.map((track) => track.id)).toEqual(['track-1']);
+		expect(tracksByArtist.map((track) => track.id)).toEqual([
+			'track-1',
+		]);
+		expect(tracksByAlbum.map((track) => track.id)).toEqual([
+			'track-1',
+		]);
 	});
 
 	it('sorts artist and album lists case-insensitively', async () => {
@@ -695,7 +866,9 @@ describe('OfflineTransport', () => {
 						complete: true,
 						failed: false,
 						genreIds: [],
-						playlistIds: ['playlist-1'],
+						playlistIds: [
+							'playlist-1',
+						],
 						requiredImageKeys: [],
 						streamUrl: 'file:///track-1.mp3',
 						track: {
@@ -714,7 +887,9 @@ describe('OfflineTransport', () => {
 						complete: true,
 						failed: false,
 						genreIds: [],
-						playlistIds: ['playlist-1'],
+						playlistIds: [
+							'playlist-1',
+						],
 						requiredImageKeys: [],
 						streamUrl: 'file:///track-2.mp3',
 						track: {
@@ -736,8 +911,14 @@ describe('OfflineTransport', () => {
 		const artists = (await transport.getArtists(1, 1000)).items;
 		const albums = (await transport.getAlbums(1, 1000)).items;
 
-		expect(artists.map((artist) => artist.name)).toEqual(['alpha artist', 'Bravo Artist']);
-		expect(albums.map((album) => album.name)).toEqual(['alpha album', 'Bravo Album']);
+		expect(artists.map((artist) => artist.name)).toEqual([
+			'alpha artist',
+			'Bravo Artist',
+		]);
+		expect(albums.map((album) => album.name)).toEqual([
+			'alpha album',
+			'Bravo Album',
+		]);
 	});
 
 	it('sorts offline artists alphabetically while ignoring leading The', async () => {
@@ -750,7 +931,9 @@ describe('OfflineTransport', () => {
 						complete: true,
 						failed: false,
 						genreIds: [],
-						playlistIds: ['playlist-1'],
+						playlistIds: [
+							'playlist-1',
+						],
 						requiredImageKeys: [],
 						streamUrl: 'file:///track-1.mp3',
 						track: {
@@ -767,7 +950,9 @@ describe('OfflineTransport', () => {
 						complete: true,
 						failed: false,
 						genreIds: [],
-						playlistIds: ['playlist-1'],
+						playlistIds: [
+							'playlist-1',
+						],
 						requiredImageKeys: [],
 						streamUrl: 'file:///track-2.mp3',
 						track: {
@@ -786,20 +971,47 @@ describe('OfflineTransport', () => {
 
 		const artists = (await transport.getArtists(1, 1000)).items;
 
-		expect(artists.map((artist) => artist.name)).toEqual(['Arcade Fire', 'The Beatles']);
+		expect(artists.map((artist) => artist.name)).toEqual([
+			'Arcade Fire',
+			'The Beatles',
+		]);
 	});
 
 	it('sorts downloaded artists by their stored server key, alongside artists without one', async () => {
 		const transport = new OfflineTransport(
 			createDownloadsMock({
 				artists: [
-					{ albumIds: [], artist: { id: 'artist-1', name: 'NNAMDÏ', sortName: 'nnamdï' } },
 					{
 						albumIds: [],
-						artist: { id: 'artist-2', name: 'A Perfect Circle', sortName: 'perfect circle' },
+						artist: {
+							id: 'artist-1',
+							name: 'NNAMDÏ',
+							sortName: 'nnamdï',
+						},
 					},
-					{ albumIds: [], artist: { id: 'artist-3', name: 'MØL', sortName: 'møl' } },
-					{ albumIds: [], artist: { id: 'artist-4', name: 'Deafheaven' } },
+					{
+						albumIds: [],
+						artist: {
+							id: 'artist-2',
+							name: 'A Perfect Circle',
+							sortName: 'perfect circle',
+						},
+					},
+					{
+						albumIds: [],
+						artist: {
+							id: 'artist-3',
+							name: 'MØL',
+							sortName: 'møl',
+						},
+					},
+					{
+						albumIds: [],
+						artist: {
+							id: 'artist-4',
+							name: 'Deafheaven',
+						},
+					},
 				],
 			}) as never,
 			playlistCreateService,
@@ -864,8 +1076,13 @@ describe('OfflineTransport', () => {
 				],
 				artists: [
 					{
-						albumIds: ['album-1'],
-						artist: { id: 'artist-1', name: 'Artist One' },
+						albumIds: [
+							'album-1',
+						],
+						artist: {
+							id: 'artist-1',
+							name: 'Artist One',
+						},
 					},
 				],
 			}) as never,
@@ -885,7 +1102,10 @@ describe('OfflineTransport', () => {
 				artists: [
 					{
 						albumIds: [],
-						artist: { id: 'artist-1', name: 'Artist One' },
+						artist: {
+							id: 'artist-1',
+							name: 'Artist One',
+						},
 					},
 				],
 				tracks: [
@@ -895,7 +1115,9 @@ describe('OfflineTransport', () => {
 						complete: true,
 						failed: false,
 						genreIds: [],
-						playlistIds: ['playlist-1'],
+						playlistIds: [
+							'playlist-1',
+						],
 						requiredImageKeys: [],
 						streamUrl: 'file:///track-1.mp3',
 						track: {
@@ -924,7 +1146,11 @@ describe('OfflineTransport', () => {
 				artists: [
 					{
 						albumIds: [],
-						artist: { id: 'artist-1', imageUrl: 'https://img/artist-1.jpg', name: 'Artist One' },
+						artist: {
+							id: 'artist-1',
+							imageUrl: 'https://img/artist-1.jpg',
+							name: 'Artist One',
+						},
 					},
 				],
 			}) as never,
@@ -935,7 +1161,11 @@ describe('OfflineTransport', () => {
 		const artists = (await transport.getArtists(1, 1000)).items;
 
 		expect(artists).toEqual([
-			{ id: 'artist-1', imageUrl: 'https://img/artist-1.jpg', name: 'Artist One' },
+			{
+				id: 'artist-1',
+				imageUrl: 'https://img/artist-1.jpg',
+				name: 'Artist One',
+			},
 		]);
 	});
 
@@ -951,12 +1181,18 @@ describe('OfflineTransport', () => {
 							name: 'Album One',
 						},
 						artistLogoUrl: null,
-						trackIds: ['track-3', 'track-1', 'track-2'],
+						trackIds: [
+							'track-3',
+							'track-1',
+							'track-2',
+						],
 					},
 				],
 				tracks: [
 					{
-						albumIds: ['album-1'],
+						albumIds: [
+							'album-1',
+						],
 						attempts: 0,
 						complete: true,
 						failed: false,
@@ -973,7 +1209,9 @@ describe('OfflineTransport', () => {
 						},
 					},
 					{
-						albumIds: ['album-1'],
+						albumIds: [
+							'album-1',
+						],
 						attempts: 0,
 						complete: true,
 						failed: false,
@@ -990,7 +1228,9 @@ describe('OfflineTransport', () => {
 						},
 					},
 					{
-						albumIds: ['album-1'],
+						albumIds: [
+							'album-1',
+						],
 						attempts: 0,
 						complete: true,
 						failed: false,
@@ -1014,7 +1254,11 @@ describe('OfflineTransport', () => {
 
 		const tracks = await transport.getTracksByAlbum('album-1');
 
-		expect(tracks.map((t) => t.id)).toEqual(['track-1', 'track-2', 'track-3']);
+		expect(tracks.map((t) => t.id)).toEqual([
+			'track-1',
+			'track-2',
+			'track-3',
+		]);
 	});
 
 	it('sorts tracks from a playlist-originated album by track number', async () => {
@@ -1027,7 +1271,9 @@ describe('OfflineTransport', () => {
 						complete: true,
 						failed: false,
 						genreIds: [],
-						playlistIds: ['playlist-1'],
+						playlistIds: [
+							'playlist-1',
+						],
 						requiredImageKeys: [],
 						streamUrl: '',
 						track: {
@@ -1044,7 +1290,9 @@ describe('OfflineTransport', () => {
 						complete: true,
 						failed: false,
 						genreIds: [],
-						playlistIds: ['playlist-1'],
+						playlistIds: [
+							'playlist-1',
+						],
 						requiredImageKeys: [],
 						streamUrl: '',
 						track: {
@@ -1061,7 +1309,9 @@ describe('OfflineTransport', () => {
 						complete: true,
 						failed: false,
 						genreIds: [],
-						playlistIds: ['playlist-1'],
+						playlistIds: [
+							'playlist-1',
+						],
 						requiredImageKeys: [],
 						streamUrl: '',
 						track: {
@@ -1080,7 +1330,11 @@ describe('OfflineTransport', () => {
 
 		const tracks = await transport.getTracksByAlbum('album-1');
 
-		expect(tracks.map((t) => t.id)).toEqual(['track-1', 'track-2', 'track-3']);
+		expect(tracks.map((t) => t.id)).toEqual([
+			'track-1',
+			'track-2',
+			'track-3',
+		]);
 	});
 
 	it('includes releaseDate on album stubs built from playlist-originated tracks', async () => {
@@ -1093,7 +1347,9 @@ describe('OfflineTransport', () => {
 						complete: true,
 						failed: false,
 						genreIds: [],
-						playlistIds: ['playlist-1'],
+						playlistIds: [
+							'playlist-1',
+						],
 						requiredImageKeys: [],
 						streamUrl: '',
 						track: {
@@ -1127,7 +1383,12 @@ describe('OfflineTransport', () => {
 						artistId: 'artist-1',
 						artistName: 'Artist One',
 						bio: 'about the album',
-						genres: [{ id: 'genre-1', name: 'Post Rock' }],
+						genres: [
+							{
+								id: 'genre-1',
+								name: 'Post Rock',
+							},
+						],
 						id: 'album-1',
 						imageUrl: 'https://img/album-1.jpg',
 						name: 'Album One',
@@ -1138,7 +1399,12 @@ describe('OfflineTransport', () => {
 					downloadedTrack('track-1', {
 						albumId: 'album-1',
 						complete: true,
-						genres: [{ id: 'genre-2', name: 'Ambient' }],
+						genres: [
+							{
+								id: 'genre-2',
+								name: 'Ambient',
+							},
+						],
 					}),
 				],
 			}) as never,
@@ -1154,7 +1420,12 @@ describe('OfflineTransport', () => {
 				artistId: 'artist-1',
 				artistName: 'Artist One',
 				bio: 'about the album',
-				genres: [{ id: 'genre-1', name: 'Post Rock' }],
+				genres: [
+					{
+						id: 'genre-1',
+						name: 'Post Rock',
+					},
+				],
 				id: 'album-1',
 				imageUrl: 'https://img/album-1.jpg',
 				name: 'Album One',
@@ -1171,7 +1442,12 @@ describe('OfflineTransport', () => {
 						artistId: 'artist-1',
 						artistName: 'Artist One',
 						bio: 'about the album',
-						genres: [{ id: 'genre-1', name: 'Post Rock' }],
+						genres: [
+							{
+								id: 'genre-1',
+								name: 'Post Rock',
+							},
+						],
 						id: 'album-1',
 						imageUrl: 'https://img/album-1.jpg',
 						name: 'Album One',
@@ -1188,18 +1464,32 @@ describe('OfflineTransport', () => {
 							name: 'Album One',
 						},
 						artistLogoUrl: null,
-						trackIds: ['track-1'],
+						trackIds: [
+							'track-1',
+						],
 					},
 				],
-				tracks: [downloadedTrack('track-1', { albumId: 'album-1', complete: true })],
+				tracks: [
+					downloadedTrack('track-1', {
+						albumId: 'album-1',
+						complete: true,
+					}),
+				],
 			}) as never,
 			playlistCreateService,
 			new PlaylistEditService(createNullStore()),
 		);
 
-		const albums = await transport.getAlbumsByIds(['album-1']);
+		const albums = await transport.getAlbumsByIds([
+			'album-1',
+		]);
 
-		expect(albums[0].genres).toEqual([{ id: 'genre-1', name: 'Post Rock' }]);
+		expect(albums[0].genres).toEqual([
+			{
+				id: 'genre-1',
+				name: 'Post Rock',
+			},
+		]);
 		expect(albums[0].releaseDate).toBe('2021-03-04');
 		expect(albums[0].bio).toBe('about the album');
 	});
@@ -1208,18 +1498,30 @@ describe('OfflineTransport', () => {
 		const transport = new OfflineTransport(
 			createDownloadsMock({
 				tracks: [
-					downloadedTrack('track-1', { complete: true }),
-					downloadedTrack('track-2', { complete: false }),
-					downloadedTrack('track-3', { complete: true }),
+					downloadedTrack('track-1', {
+						complete: true,
+					}),
+					downloadedTrack('track-2', {
+						complete: false,
+					}),
+					downloadedTrack('track-3', {
+						complete: true,
+					}),
 				],
 			}) as never,
 			playlistCreateService,
 			new PlaylistEditService(createNullStore()),
 		);
 
-		const tracks = await transport.getTracksByIds(['track-1', 'track-2', 'track-missing']);
+		const tracks = await transport.getTracksByIds([
+			'track-1',
+			'track-2',
+			'track-missing',
+		]);
 
-		expect(tracks.map((track) => track.id)).toEqual(['track-1']);
+		expect(tracks.map((track) => track.id)).toEqual([
+			'track-1',
+		]);
 	});
 
 	it('finds playlist-originated albums and artists when searching offline', async () => {
@@ -1257,9 +1559,15 @@ describe('OfflineTransport', () => {
 
 		const results = await transport.search('one');
 
-		expect(results.albums.map((album) => album.id)).toEqual(['album-1']);
-		expect(results.artists.map((artist) => artist.id)).toEqual(['artist-1']);
-		expect(results.tracks.map((track) => track.id)).toEqual(['track-1']);
+		expect(results.albums.map((album) => album.id)).toEqual([
+			'album-1',
+		]);
+		expect(results.artists.map((artist) => artist.id)).toEqual([
+			'artist-1',
+		]);
+		expect(results.tracks.map((track) => track.id)).toEqual([
+			'track-1',
+		]);
 	});
 
 	it('omits playlist-originated albums and artists whose tracks have not downloaded yet', async () => {
@@ -1310,14 +1618,25 @@ describe('OfflineTransport', () => {
 					downloadedTrack('track-1', {
 						albumId: 'album-1',
 						complete: true,
-						genres: [{ id: 'genre-1', name: 'Post Rock' }],
+						genres: [
+							{
+								id: 'genre-1',
+								name: 'Post Rock',
+							},
+						],
 					}),
 					downloadedTrack('track-2', {
 						albumId: 'album-1',
 						complete: true,
 						genres: [
-							{ id: 'genre-1', name: 'Post Rock' },
-							{ id: 'genre-2', name: 'Ambient' },
+							{
+								id: 'genre-1',
+								name: 'Post Rock',
+							},
+							{
+								id: 'genre-2',
+								name: 'Ambient',
+							},
 						],
 					}),
 				],
@@ -1329,8 +1648,14 @@ describe('OfflineTransport', () => {
 		const albums = (await transport.getAlbums(1, 1000)).items;
 
 		expect(albums[0]?.genres).toEqual([
-			{ id: 'genre-2', name: 'Ambient' },
-			{ id: 'genre-1', name: 'Post Rock' },
+			{
+				id: 'genre-2',
+				name: 'Ambient',
+			},
+			{
+				id: 'genre-1',
+				name: 'Post Rock',
+			},
 		]);
 	});
 
@@ -1378,7 +1703,11 @@ describe('OfflineTransport', () => {
 
 		const albums = (await transport.getAlbums(1, 1000)).items;
 
-		expect(albums.map((album) => album.id)).toEqual(['album-new', 'album-old', 'album-no-date']);
+		expect(albums.map((album) => album.id)).toEqual([
+			'album-new',
+			'album-old',
+			'album-no-date',
+		]);
 	});
 
 	it('returns artist albums without forcing alphabetical ordering', async () => {
@@ -1409,7 +1738,16 @@ describe('OfflineTransport', () => {
 					},
 				],
 				artists: [
-					{ albumIds: ['album-new', 'album-old'], artist: { id: 'artist-1', name: 'Artist One' } },
+					{
+						albumIds: [
+							'album-new',
+							'album-old',
+						],
+						artist: {
+							id: 'artist-1',
+							name: 'Artist One',
+						},
+					},
 				],
 			}) as never,
 			playlistCreateService,
@@ -1418,7 +1756,10 @@ describe('OfflineTransport', () => {
 
 		const albums = await transport.getAlbumsByArtist('artist-1');
 
-		expect(albums.map((album) => album.id)).toEqual(['album-new', 'album-old']);
+		expect(albums.map((album) => album.id)).toEqual([
+			'album-new',
+			'album-old',
+		]);
 	});
 
 	it("includes playlist-originated albums alongside the artist's downloaded albums", async () => {
@@ -1434,11 +1775,21 @@ describe('OfflineTransport', () => {
 							releaseDate: '2025-01-01',
 						},
 						artistLogoUrl: null,
-						trackIds: ['track-1'],
+						trackIds: [
+							'track-1',
+						],
 					},
 				],
 				artists: [
-					{ albumIds: ['album-downloaded'], artist: { id: 'artist-1', name: 'Artist One' } },
+					{
+						albumIds: [
+							'album-downloaded',
+						],
+						artist: {
+							id: 'artist-1',
+							name: 'Artist One',
+						},
+					},
 				],
 				tracks: [
 					downloadedTrack('track-1', {
@@ -1460,7 +1811,10 @@ describe('OfflineTransport', () => {
 
 		const albums = await transport.getAlbumsByArtist('artist-1');
 
-		expect(albums.map((album) => album.id)).toEqual(['album-downloaded', 'album-from-playlist']);
+		expect(albums.map((album) => album.id)).toEqual([
+			'album-downloaded',
+			'album-from-playlist',
+		]);
 	});
 
 	it("includes playlist-originated tracks alongside the artist's downloaded album tracks", async () => {
@@ -1475,11 +1829,21 @@ describe('OfflineTransport', () => {
 							name: 'Downloaded Album',
 						},
 						artistLogoUrl: null,
-						trackIds: ['track-1'],
+						trackIds: [
+							'track-1',
+						],
 					},
 				],
 				artists: [
-					{ albumIds: ['album-downloaded'], artist: { id: 'artist-1', name: 'Artist One' } },
+					{
+						albumIds: [
+							'album-downloaded',
+						],
+						artist: {
+							id: 'artist-1',
+							name: 'Artist One',
+						},
+					},
 				],
 				tracks: [
 					downloadedTrack('track-1', {
@@ -1500,16 +1864,28 @@ describe('OfflineTransport', () => {
 
 		const tracks = await transport.getTracksByArtist('artist-1');
 
-		expect(tracks.map((track) => track.id)).toEqual(['track-1', 'track-2']);
+		expect(tracks.map((track) => track.id)).toEqual([
+			'track-1',
+			'track-2',
+		]);
 	});
 
 	it('picks distinct years present in the completed downloads', async () => {
 		const transport = new OfflineTransport(
 			createDownloadsMock({
 				tracks: [
-					downloadedTrack('track-1', { complete: true, productionYear: 2008 }),
-					downloadedTrack('track-2', { complete: true, productionYear: 2008 }),
-					downloadedTrack('track-3', { complete: true, productionYear: 1998 }),
+					downloadedTrack('track-1', {
+						complete: true,
+						productionYear: 2008,
+					}),
+					downloadedTrack('track-2', {
+						complete: true,
+						productionYear: 2008,
+					}),
+					downloadedTrack('track-3', {
+						complete: true,
+						productionYear: 1998,
+					}),
 				],
 			}) as never,
 			playlistCreateService,
@@ -1518,15 +1894,27 @@ describe('OfflineTransport', () => {
 
 		const years = await transport.getRandomMusicYears(3);
 
-		expect([...years].sort()).toEqual([1998, 2008]);
+		expect(
+			[
+				...years,
+			].sort(),
+		).toEqual([
+			1998,
+			2008,
+		]);
 	});
 
 	it('ignores incomplete and undated downloads when picking years', async () => {
 		const transport = new OfflineTransport(
 			createDownloadsMock({
 				tracks: [
-					downloadedTrack('track-1', { complete: false, productionYear: 1999 }),
-					downloadedTrack('track-2', { complete: true }),
+					downloadedTrack('track-1', {
+						complete: false,
+						productionYear: 1999,
+					}),
+					downloadedTrack('track-2', {
+						complete: true,
+					}),
 				],
 			}) as never,
 			playlistCreateService,
@@ -1540,10 +1928,22 @@ describe('OfflineTransport', () => {
 		const transport = new OfflineTransport(
 			createDownloadsMock({
 				tracks: [
-					downloadedTrack('track-b', { complete: true, productionYear: 2010 }),
-					downloadedTrack('track-a', { complete: true, productionYear: 2010 }),
-					downloadedTrack('track-c', { complete: true, productionYear: 1990 }),
-					downloadedTrack('track-d', { complete: false, productionYear: 2010 }),
+					downloadedTrack('track-b', {
+						complete: true,
+						productionYear: 2010,
+					}),
+					downloadedTrack('track-a', {
+						complete: true,
+						productionYear: 2010,
+					}),
+					downloadedTrack('track-c', {
+						complete: true,
+						productionYear: 1990,
+					}),
+					downloadedTrack('track-d', {
+						complete: false,
+						productionYear: 2010,
+					}),
 				],
 			}) as never,
 			playlistCreateService,
@@ -1553,9 +1953,13 @@ describe('OfflineTransport', () => {
 		const firstPage = await transport.getTracksByYear(2010, 1, 1);
 		const secondPage = await transport.getTracksByYear(2010, 2, 1);
 
-		expect(firstPage.items.map((track) => track.id)).toEqual(['track-a']);
+		expect(firstPage.items.map((track) => track.id)).toEqual([
+			'track-a',
+		]);
 		expect(firstPage.hasMore).toBe(true);
-		expect(secondPage.items.map((track) => track.id)).toEqual(['track-b']);
+		expect(secondPage.items.map((track) => track.id)).toEqual([
+			'track-b',
+		]);
 		expect(secondPage.hasMore).toBe(false);
 	});
 
@@ -1574,10 +1978,18 @@ describe('OfflineTransport', () => {
 			const transport = new OfflineTransport(
 				createDownloadsMock({
 					tracks: [
-						downloadedTrack('track-a', { complete: true }),
-						downloadedTrack('track-b', { complete: true }),
-						downloadedTrack('track-c', { complete: true }),
-						downloadedTrack('track-d', { complete: true }),
+						downloadedTrack('track-a', {
+							complete: true,
+						}),
+						downloadedTrack('track-b', {
+							complete: true,
+						}),
+						downloadedTrack('track-c', {
+							complete: true,
+						}),
+						downloadedTrack('track-d', {
+							complete: true,
+						}),
 					],
 				}) as never,
 				playlistCreateService,
@@ -1589,17 +2001,37 @@ describe('OfflineTransport', () => {
 			);
 			const ids = items.map((track) => track.id);
 
-			expect([...ids].sort()).toEqual(['track-a', 'track-b', 'track-c', 'track-d']);
-			expect(ids).not.toEqual(['track-a', 'track-b', 'track-c', 'track-d']);
+			expect(
+				[
+					...ids,
+				].sort(),
+			).toEqual([
+				'track-a',
+				'track-b',
+				'track-c',
+				'track-d',
+			]);
+			expect(ids).not.toEqual([
+				'track-a',
+				'track-b',
+				'track-c',
+				'track-d',
+			]);
 		});
 
 		it('excludes tracks that are not fully downloaded', async () => {
 			const transport = new OfflineTransport(
 				createDownloadsMock({
 					tracks: [
-						downloadedTrack('track-a', { complete: true }),
-						downloadedTrack('track-b', { complete: false }),
-						downloadedTrack('track-c', { complete: true }),
+						downloadedTrack('track-a', {
+							complete: true,
+						}),
+						downloadedTrack('track-b', {
+							complete: false,
+						}),
+						downloadedTrack('track-c', {
+							complete: true,
+						}),
 					],
 				}) as never,
 				playlistCreateService,
@@ -1608,16 +2040,25 @@ describe('OfflineTransport', () => {
 
 			const { items } = await transport.getShuffledLibraryTracks(1, 500);
 
-			expect(items.map((track) => track.id).sort()).toEqual(['track-a', 'track-c']);
+			expect(items.map((track) => track.id).sort()).toEqual([
+				'track-a',
+				'track-c',
+			]);
 		});
 
 		it('pages the shuffled result and reports whether more remain', async () => {
 			const transport = new OfflineTransport(
 				createDownloadsMock({
 					tracks: [
-						downloadedTrack('track-a', { complete: true }),
-						downloadedTrack('track-b', { complete: true }),
-						downloadedTrack('track-c', { complete: true }),
+						downloadedTrack('track-a', {
+							complete: true,
+						}),
+						downloadedTrack('track-b', {
+							complete: true,
+						}),
+						downloadedTrack('track-c', {
+							complete: true,
+						}),
 					],
 				}) as never,
 				playlistCreateService,
@@ -1669,7 +2110,10 @@ describe('OfflineTransport', () => {
 				createDownloadsMock({
 					playlists: [
 						{
-							playlist: { id: 'downloaded-1', name: 'Downloaded Playlist' },
+							playlist: {
+								id: 'downloaded-1',
+								name: 'Downloaded Playlist',
+							},
 							trackArtistLogoUrls: {},
 							trackIds: [],
 						},
@@ -1747,74 +2191,147 @@ describe('OfflineTransport', () => {
 		it('builds a mix from the downloaded genre index', async () => {
 			const transport = new OfflineTransport(
 				createDownloadsMock({
-					genres: [downloadedGenre('genre-1', ['track-1', 'track-2'])],
+					genres: [
+						downloadedGenre('genre-1', [
+							'track-1',
+							'track-2',
+						]),
+					],
 					tracks: [
-						downloadedTrack('track-1', { complete: true }),
-						downloadedTrack('track-2', { complete: true }),
-						downloadedTrack('track-3', { complete: true }),
+						downloadedTrack('track-1', {
+							complete: true,
+						}),
+						downloadedTrack('track-2', {
+							complete: true,
+						}),
+						downloadedTrack('track-3', {
+							complete: true,
+						}),
 					],
 				}) as never,
 				playlistCreateService,
 				new PlaylistEditService(createNullStore()),
 			);
 
-			const mix = await transport.getInstantMix({ id: 'genre-1', kind: 'genre' }, 200);
+			const mix = await transport.getInstantMix(
+				{
+					id: 'genre-1',
+					kind: 'genre',
+				},
+				200,
+			);
 
-			expect(mix.map((track) => track.id).sort()).toEqual(['track-1', 'track-2']);
+			expect(mix.map((track) => track.id).sort()).toEqual([
+				'track-1',
+				'track-2',
+			]);
 		});
 
 		it('mixes from the index even when the stored tracks carry no genres', async () => {
 			const transport = new OfflineTransport(
 				createDownloadsMock({
-					genres: [downloadedGenre('genre-1', ['track-1', 'track-2'])],
+					genres: [
+						downloadedGenre('genre-1', [
+							'track-1',
+							'track-2',
+						]),
+					],
 					tracks: [
-						downloadedTrack('track-1', { complete: true }),
-						downloadedTrack('track-2', { complete: true }),
+						downloadedTrack('track-1', {
+							complete: true,
+						}),
+						downloadedTrack('track-2', {
+							complete: true,
+						}),
 					],
 				}) as never,
 				playlistCreateService,
 				new PlaylistEditService(createNullStore()),
 			);
 
-			const mix = await transport.getInstantMix({ id: 'track-1', kind: 'track' }, 200);
+			const mix = await transport.getInstantMix(
+				{
+					id: 'track-1',
+					kind: 'track',
+				},
+				200,
+			);
 
 			expect(mix.every((track) => track.genres == null)).toBe(true);
-			expect(mix.map((track) => track.id).sort()).toEqual(['track-1', 'track-2']);
+			expect(mix.map((track) => track.id).sort()).toEqual([
+				'track-1',
+				'track-2',
+			]);
 		});
 
 		it('leaves incomplete downloads out of the mix', async () => {
 			const transport = new OfflineTransport(
 				createDownloadsMock({
-					genres: [downloadedGenre('genre-1', ['track-1', 'track-2'])],
+					genres: [
+						downloadedGenre('genre-1', [
+							'track-1',
+							'track-2',
+						]),
+					],
 					tracks: [
-						downloadedTrack('track-1', { complete: true }),
-						downloadedTrack('track-2', { complete: false }),
+						downloadedTrack('track-1', {
+							complete: true,
+						}),
+						downloadedTrack('track-2', {
+							complete: false,
+						}),
 					],
 				}) as never,
 				playlistCreateService,
 				new PlaylistEditService(createNullStore()),
 			);
 
-			const mix = await transport.getInstantMix({ id: 'genre-1', kind: 'genre' }, 200);
+			const mix = await transport.getInstantMix(
+				{
+					id: 'genre-1',
+					kind: 'genre',
+				},
+				200,
+			);
 
-			expect(mix.map((track) => track.id)).toEqual(['track-1']);
+			expect(mix.map((track) => track.id)).toEqual([
+				'track-1',
+			]);
 		});
 
 		it('puts the seed track first for a track seed', async () => {
 			const transport = new OfflineTransport(
 				createDownloadsMock({
-					genres: [downloadedGenre('genre-1', ['track-1', 'track-2', 'track-3'])],
+					genres: [
+						downloadedGenre('genre-1', [
+							'track-1',
+							'track-2',
+							'track-3',
+						]),
+					],
 					tracks: [
-						downloadedTrack('track-1', { complete: true }),
-						downloadedTrack('track-2', { complete: true }),
-						downloadedTrack('track-3', { complete: true }),
+						downloadedTrack('track-1', {
+							complete: true,
+						}),
+						downloadedTrack('track-2', {
+							complete: true,
+						}),
+						downloadedTrack('track-3', {
+							complete: true,
+						}),
 					],
 				}) as never,
 				playlistCreateService,
 				new PlaylistEditService(createNullStore()),
 			);
 
-			const mix = await transport.getInstantMix({ id: 'track-2', kind: 'track' }, 200);
+			const mix = await transport.getInstantMix(
+				{
+					id: 'track-2',
+					kind: 'track',
+				},
+				200,
+			);
 
 			expect(mix[0].id).toBe('track-2');
 			expect(mix).toHaveLength(3);
@@ -1828,41 +2345,85 @@ describe('OfflineTransport', () => {
 							album: {
 								artistId: 'artist-1',
 								artistName: 'Artist One',
-								genres: [{ id: 'genre-1', name: 'genre-1' }],
+								genres: [
+									{
+										id: 'genre-1',
+										name: 'genre-1',
+									},
+								],
 								id: 'album-1',
 								name: 'Album One',
 							},
 							artistLogoUrl: null,
-							trackIds: ['track-1'],
+							trackIds: [
+								'track-1',
+							],
 						},
 					],
-					genres: [downloadedGenre('genre-1', ['track-1', 'track-2'])],
+					genres: [
+						downloadedGenre('genre-1', [
+							'track-1',
+							'track-2',
+						]),
+					],
 					tracks: [
-						downloadedTrack('track-1', { albumId: 'album-1', complete: true }),
-						downloadedTrack('track-2', { complete: true }),
+						downloadedTrack('track-1', {
+							albumId: 'album-1',
+							complete: true,
+						}),
+						downloadedTrack('track-2', {
+							complete: true,
+						}),
 					],
 				}) as never,
 				playlistCreateService,
 				new PlaylistEditService(createNullStore()),
 			);
 
-			const mix = await transport.getInstantMix({ id: 'album-1', kind: 'album' }, 200);
+			const mix = await transport.getInstantMix(
+				{
+					id: 'album-1',
+					kind: 'album',
+				},
+				200,
+			);
 
-			expect(mix.map((track) => track.id).sort()).toEqual(['track-1', 'track-2']);
+			expect(mix.map((track) => track.id).sort()).toEqual([
+				'track-1',
+				'track-2',
+			]);
 		});
 
 		it('honours the requested limit', async () => {
-			const trackIds = ['track-1', 'track-2', 'track-3', 'track-4', 'track-5'];
+			const trackIds = [
+				'track-1',
+				'track-2',
+				'track-3',
+				'track-4',
+				'track-5',
+			];
 			const transport = new OfflineTransport(
 				createDownloadsMock({
-					genres: [downloadedGenre('genre-1', trackIds)],
-					tracks: trackIds.map((id) => downloadedTrack(id, { complete: true })),
+					genres: [
+						downloadedGenre('genre-1', trackIds),
+					],
+					tracks: trackIds.map((id) =>
+						downloadedTrack(id, {
+							complete: true,
+						}),
+					),
 				}) as never,
 				playlistCreateService,
 				new PlaylistEditService(createNullStore()),
 			);
 
-			const mix = await transport.getInstantMix({ id: 'genre-1', kind: 'genre' }, 2);
+			const mix = await transport.getInstantMix(
+				{
+					id: 'genre-1',
+					kind: 'genre',
+				},
+				2,
+			);
 
 			expect(mix).toHaveLength(2);
 		});
@@ -1871,18 +2432,36 @@ describe('OfflineTransport', () => {
 			const transport = new OfflineTransport(
 				createDownloadsMock({
 					tracks: [
-						downloadedTrack('track-1', { artistId: 'artist-1', complete: true }),
-						downloadedTrack('track-2', { artistId: 'artist-1', complete: true }),
-						downloadedTrack('track-3', { artistId: 'artist-2', complete: true }),
+						downloadedTrack('track-1', {
+							artistId: 'artist-1',
+							complete: true,
+						}),
+						downloadedTrack('track-2', {
+							artistId: 'artist-1',
+							complete: true,
+						}),
+						downloadedTrack('track-3', {
+							artistId: 'artist-2',
+							complete: true,
+						}),
 					],
 				}) as never,
 				playlistCreateService,
 				new PlaylistEditService(createNullStore()),
 			);
 
-			const mix = await transport.getInstantMix({ id: 'track-1', kind: 'track' }, 200);
+			const mix = await transport.getInstantMix(
+				{
+					id: 'track-1',
+					kind: 'track',
+				},
+				200,
+			);
 
-			expect(mix.map((track) => track.id).sort()).toEqual(['track-1', 'track-2']);
+			expect(mix.map((track) => track.id).sort()).toEqual([
+				'track-1',
+				'track-2',
+			]);
 		});
 
 		it('returns an empty mix when nothing is downloaded', async () => {
@@ -1892,7 +2471,13 @@ describe('OfflineTransport', () => {
 				new PlaylistEditService(createNullStore()),
 			);
 
-			const mix = await transport.getInstantMix({ id: 'track-1', kind: 'track' }, 200);
+			const mix = await transport.getInstantMix(
+				{
+					id: 'track-1',
+					kind: 'track',
+				},
+				200,
+			);
 
 			expect(mix).toEqual([]);
 		});

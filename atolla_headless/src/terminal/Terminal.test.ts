@@ -3,14 +3,19 @@ import { makeTerminal } from './Terminal';
 
 function collector() {
 	const written: Array<string> = [];
-	return { terminal: (colour: boolean) => makeTerminal((t) => written.push(t), colour), written };
+	return {
+		terminal: (colour: boolean) => makeTerminal((t) => written.push(t), colour),
+		written,
+	};
 }
 
 describe('makeTerminal', () => {
 	it('terminates every line with exactly one newline', () => {
 		const { terminal, written } = collector();
 		terminal(false).write('hello');
-		expect(written).toEqual(['hello\n']);
+		expect(written).toEqual([
+			'hello\n',
+		]);
 	});
 
 	it('emits no escape sequences when colour is off', () => {

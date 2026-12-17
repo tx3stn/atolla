@@ -27,14 +27,20 @@ describe('signed requests', () => {
 	let token: string;
 
 	function getState(signature: string): Promise<Response> {
-		return fetch(`${BASE_URL}/state`, { headers: { 'Atolla-Signature': signature } });
+		return fetch(`${BASE_URL}/state`, {
+			headers: {
+				'Atolla-Signature': signature,
+			},
+		});
 	}
 
 	beforeEach(async () => {
 		dir = mkdtempSync(join(tmpdir(), 'atolla-cli-'));
 		const configPath = join(dir, 'etc', 'player.json');
 
-		mkdirSync(dirname(configPath), { recursive: true });
+		mkdirSync(dirname(configPath), {
+			recursive: true,
+		});
 		writeFileSync(
 			configPath,
 			playerConfig({
@@ -49,7 +55,9 @@ describe('signed requests', () => {
 			}),
 		);
 
-		cli = new Cli({ config: configPath });
+		cli = new Cli({
+			config: configPath,
+		});
 		const code = pairingCode(cli.pair().stdout);
 		daemon = await cli.run();
 
@@ -63,7 +71,10 @@ describe('signed requests', () => {
 
 	afterEach(async () => {
 		await daemon.stop();
-		rmSync(dir, { force: true, recursive: true });
+		rmSync(dir, {
+			force: true,
+			recursive: true,
+		});
 	});
 
 	it('refuses a signed request sent a second time', async () => {

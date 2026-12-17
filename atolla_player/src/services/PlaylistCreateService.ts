@@ -46,9 +46,16 @@ export class PlaylistCreateService {
 
 	enqueue(name: string, trackId: string): Playlist {
 		const localId = `local-playlist-${Date.now()}`;
-		this.pending.push({ localId, name, trackId });
+		this.pending.push({
+			localId,
+			name,
+			trackId,
+		});
 		if (this.isLoaded) void this.persist();
-		return { id: localId, name };
+		return {
+			id: localId,
+			name,
+		};
 	}
 
 	getPending(): ReadonlyArray<PendingPlaylistCreate> {
@@ -56,7 +63,10 @@ export class PlaylistCreateService {
 	}
 
 	async flush(transport: Transport): Promise<{
-		errors: Array<{ error: string; name: string }>;
+		errors: Array<{
+			error: string;
+			name: string;
+		}>;
 		idMappings: Array<{
 			imageUrl?: string;
 			initialTrackId: string;
@@ -66,10 +76,19 @@ export class PlaylistCreateService {
 		}>;
 	}> {
 		await this.load();
-		if (this.pending.length === 0) return { errors: [], idMappings: [] };
+		if (this.pending.length === 0)
+			return {
+				errors: [],
+				idMappings: [],
+			};
 
-		const ops = [...this.pending];
-		const errors: Array<{ error: string; name: string }> = [];
+		const ops = [
+			...this.pending,
+		];
+		const errors: Array<{
+			error: string;
+			name: string;
+		}> = [];
 		const idMappings: Array<{
 			imageUrl: string | undefined;
 			initialTrackId: string;
@@ -91,12 +110,18 @@ export class PlaylistCreateService {
 				const idx = this.pending.findIndex((p) => p.localId === op.localId);
 				if (idx >= 0) this.pending.splice(idx, 1);
 			} catch (e: unknown) {
-				errors.push({ error: extractErrorMessage(e), name: op.name });
+				errors.push({
+					error: extractErrorMessage(e),
+					name: op.name,
+				});
 			}
 		}
 
 		await this.persist();
-		return { errors, idMappings };
+		return {
+			errors,
+			idMappings,
+		};
 	}
 
 	private async persist(): Promise<void> {

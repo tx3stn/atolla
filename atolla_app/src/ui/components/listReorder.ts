@@ -29,19 +29,31 @@ export function neighbourShifts(
 	slots: Array<RowSlot>,
 	fromIndex: number,
 	targetIndex: number,
-): Array<{ index: number; offset: number }> {
+): Array<{
+	index: number;
+	offset: number;
+}> {
 	if (targetIndex === fromIndex) return [];
 
 	const draggedHeight = slots[fromIndex].height;
-	const shifts: Array<{ index: number; offset: number }> = [];
+	const shifts: Array<{
+		index: number;
+		offset: number;
+	}> = [];
 
 	if (targetIndex > fromIndex) {
 		for (let i = fromIndex + 1; i <= targetIndex; i++) {
-			shifts.push({ index: i, offset: -draggedHeight });
+			shifts.push({
+				index: i,
+				offset: -draggedHeight,
+			});
 		}
 	} else {
 		for (let i = targetIndex; i < fromIndex; i++) {
-			shifts.push({ index: i, offset: draggedHeight });
+			shifts.push({
+				index: i,
+				offset: draggedHeight,
+			});
 		}
 	}
 
@@ -71,7 +83,10 @@ export function snapDisplacement(
 // negative scrolls up, positive down; magnitude ramps with proximity and saturates at maxStep
 export function edgeScrollDelta(
 	fingerY: number,
-	viewport: { bottom: number; top: number },
+	viewport: {
+		bottom: number;
+		top: number;
+	},
 	edge: number,
 	maxStep: number,
 ): number {
@@ -107,15 +122,27 @@ export function resolveAutoScrollEngagement(
 	tolerance: number,
 ): AutoScrollEngagement {
 	if (!current || current.direction !== direction) {
-		return { anchorY: fingerY, direction, engaged: true };
+		return {
+			anchorY: fingerY,
+			direction,
+			engaged: true,
+		};
 	}
 
 	const travelTowardEdge = (fingerY - current.anchorY) * direction;
 	if (travelTowardEdge > tolerance) {
-		return { anchorY: fingerY, direction, engaged: true };
+		return {
+			anchorY: fingerY,
+			direction,
+			engaged: true,
+		};
 	}
 	if (travelTowardEdge < -tolerance) {
-		return { anchorY: fingerY, direction, engaged: false };
+		return {
+			anchorY: fingerY,
+			direction,
+			engaged: false,
+		};
 	}
 
 	return current;

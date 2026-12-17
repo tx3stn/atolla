@@ -12,5 +12,8 @@ export function handleMedia(deps: MediaDeps, body: string): Promise<Answer> {
 	const window = JSON.parse(body) as CacheWindow;
 	deps.fetchList.setWindow(window.trackIds);
 
-	return Promise.resolve({ body: '', status: TAKEN });
+	return Promise.resolve({
+		body: '',
+		status: TAKEN,
+	});
 }

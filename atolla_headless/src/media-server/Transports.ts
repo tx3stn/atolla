@@ -46,7 +46,13 @@ export interface MediaServerTransports {
 const log = getLogger('media-server-transports');
 
 export function makeMediaServerTransports(deps: MediaServerTransportsDeps): MediaServerTransports {
-	const cached = new Map<string, { access: MediaServerAccess; credential: MediaServer }>();
+	const cached = new Map<
+		string,
+		{
+			access: MediaServerAccess;
+			credential: MediaServer;
+		}
+	>();
 
 	const build = (credential: MediaServer, options: BuildOptions): MediaServerAccess => ({
 		authHeader: createClientHeader(
@@ -87,18 +93,25 @@ export function makeMediaServerTransports(deps: MediaServerTransportsDeps): Medi
 
 			const access = build(credential, {
 				onSessionExpired: () => {
-					log.warn('credential rejected, dropped', { userId });
+					log.warn('credential rejected, dropped', {
+						userId,
+					});
 					deps.credentials.drop(userId);
 				},
 			});
-			cached.set(userId, { access, credential });
+			cached.set(userId, {
+				access,
+				credential,
+			});
 
 			return access;
 		},
 		// No onSessionExpired here: a re-push carrying a dead token would evict the working
 		// credential this account is already streaming with.
 		verify: async (credential) => {
-			const { transport } = build(credential, { requestTimeoutMs: VERIFY_TIMEOUT_MS });
+			const { transport } = build(credential, {
+				requestTimeoutMs: VERIFY_TIMEOUT_MS,
+			});
 
 			try {
 				const user = await transport.getUser();

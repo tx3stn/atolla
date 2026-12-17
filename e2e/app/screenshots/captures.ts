@@ -10,12 +10,36 @@ const README_GAP = 48;
 
 // each readme section embeds one image built from two captures, left then right
 const SECTIONS = [
-	{ left: 'player', name: 'player', right: 'player-queue' },
-	{ left: 'home', name: 'home', right: 'home-scrolled' },
-	{ left: 'artist', name: 'artist', right: 'artist-scrolled' },
-	{ left: 'library', name: 'library', right: 'genre' },
-	{ left: 'album', name: 'album', right: 'album-scrolled' },
-	{ left: 'search', name: 'search-settings', right: 'settings' },
+	{
+		left: 'player',
+		name: 'player',
+		right: 'player-queue',
+	},
+	{
+		left: 'home',
+		name: 'home',
+		right: 'home-scrolled',
+	},
+	{
+		left: 'artist',
+		name: 'artist',
+		right: 'artist-scrolled',
+	},
+	{
+		left: 'library',
+		name: 'library',
+		right: 'genre',
+	},
+	{
+		left: 'album',
+		name: 'album',
+		right: 'album-scrolled',
+	},
+	{
+		left: 'search',
+		name: 'search-settings',
+		right: 'settings',
+	},
 ];
 
 // webdriver saves the raw framebuffer, which squares off the corners the device rounds and drops
@@ -27,8 +51,17 @@ export async function saveCapture(name: string): Promise<void> {
 	if (String(capabilities.platformName ?? '').toLowerCase() === 'ios') {
 		try {
 			const udid = String(capabilities.udid ?? 'booted');
-			const args = ['simctl', 'io', udid, 'screenshot', '--mask=alpha', file];
-			execFileSync('xcrun', args, { stdio: 'ignore' });
+			const args = [
+				'simctl',
+				'io',
+				udid,
+				'screenshot',
+				'--mask=alpha',
+				file,
+			];
+			execFileSync('xcrun', args, {
+				stdio: 'ignore',
+			});
 			return;
 		} catch {
 			// a real device has no simulator to ask, so fall back to the framebuffer
@@ -39,9 +72,10 @@ export async function saveCapture(name: string): Promise<void> {
 }
 
 export async function combineReadmeImages(): Promise<void> {
-	const missing = SECTIONS.flatMap((section) => [section.left, section.right]).filter(
-		(capture) => !existsSync(`${CAPTURE_DIR}/${capture}.png`),
-	);
+	const missing = SECTIONS.flatMap((section) => [
+		section.left,
+		section.right,
+	]).filter((capture) => !existsSync(`${CAPTURE_DIR}/${capture}.png`));
 
 	// a bailed run leaves an incomplete set: the test failure is the error worth reporting, so say
 	// what is missing and leave the previous readme images alone rather than failing again here
@@ -80,18 +114,33 @@ async function joinSideBySide(leftPath: string, rightPath: string, outPath: stri
 	const width = leftMeta.width * 2 + README_GAP;
 	const height = leftMeta.height;
 
-	mkdirSync(dirname(out), { recursive: true });
+	mkdirSync(dirname(out), {
+		recursive: true,
+	});
 	await sharp({
 		create: {
-			background: { alpha: 0, b: 0, g: 0, r: 0 },
+			background: {
+				alpha: 0,
+				b: 0,
+				g: 0,
+				r: 0,
+			},
 			channels: 4,
 			height,
 			width,
 		},
 	})
 		.composite([
-			{ input: left, left: 0, top: 0 },
-			{ input: right, left: leftMeta.width + README_GAP, top: 0 },
+			{
+				input: left,
+				left: 0,
+				top: 0,
+			},
+			{
+				input: right,
+				left: leftMeta.width + README_GAP,
+				top: 0,
+			},
 		])
 		.png()
 		.toFile(out);

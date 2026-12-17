@@ -28,11 +28,27 @@ const SILENT = 'none';
 const USER_ID = 'u1';
 
 // Longer than either test takes, so it is still the current track when the media server goes away.
-const PLAYING: Track = { duration: 30, id: 'playing', name: 'playing' };
-const NEXT: Track = { duration: 2, id: 'next', name: 'next' };
-const LATER: Track = { duration: 2, id: 'later', name: 'later' };
+const PLAYING: Track = {
+	duration: 30,
+	id: 'playing',
+	name: 'playing',
+};
+const NEXT: Track = {
+	duration: 2,
+	id: 'next',
+	name: 'next',
+};
+const LATER: Track = {
+	duration: 2,
+	id: 'later',
+	name: 'later',
+};
 
-const TRACKS = [PLAYING, NEXT, LATER];
+const TRACKS = [
+	PLAYING,
+	NEXT,
+	LATER,
+];
 
 describe('fetching the cache window from the media server', () => {
 	let client: PlayerClient;
@@ -69,15 +85,24 @@ describe('fetching the cache window from the media server', () => {
 
 	beforeEach(async () => {
 		jellyfin = startJellyfin(
-			[USER_ID],
-			new Map(TRACKS.map((track) => [track.id, new Uint8Array(silence(track.duration))])),
+			[
+				USER_ID,
+			],
+			new Map(
+				TRACKS.map((track) => [
+					track.id,
+					new Uint8Array(silence(track.duration)),
+				]),
+			),
 		);
 		dir = mkdtempSync(join(tmpdir(), 'atolla-cli-'));
 		const dataDir = join(dir, 'data');
 		const configPath = join(dir, 'etc', 'player.json');
 		mediaDir = join(dataDir, 'media');
 
-		mkdirSync(dirname(configPath), { recursive: true });
+		mkdirSync(dirname(configPath), {
+			recursive: true,
+		});
 		writeFileSync(
 			configPath,
 			playerConfig({
@@ -93,7 +118,9 @@ describe('fetching the cache window from the media server', () => {
 			}),
 		);
 
-		const cli = new Cli({ config: configPath });
+		const cli = new Cli({
+			config: configPath,
+		});
 		const code = pairingCode(cli.pair().stdout);
 		daemon = await cli.run();
 		client = new PlayerClient(
@@ -118,7 +145,10 @@ describe('fetching the cache window from the media server', () => {
 	afterEach(async () => {
 		await daemon.stop();
 		await jellyfin.stop();
-		rmSync(dir, { force: true, recursive: true });
+		rmSync(dir, {
+			force: true,
+			recursive: true,
+		});
 	});
 
 	it('downloads the tracks in the window except the one playing, which it streams', async () => {
@@ -128,7 +158,9 @@ describe('fetching the cache window from the media server', () => {
 			tracks: TRACKS,
 			userId: USER_ID,
 		});
-		await putCacheWindow(BASE_URL, token, { trackIds: TRACKS.map((track) => track.id) });
+		await putCacheWindow(BASE_URL, token, {
+			trackIds: TRACKS.map((track) => track.id),
+		});
 
 		await eventually(() => isCached(NEXT) && isCached(LATER), 'the window to download');
 
@@ -142,11 +174,15 @@ describe('fetching the cache window from the media server', () => {
 			tracks: TRACKS,
 			userId: USER_ID,
 		});
-		await putCacheWindow(BASE_URL, token, { trackIds: TRACKS.map((track) => track.id) });
+		await putCacheWindow(BASE_URL, token, {
+			trackIds: TRACKS.map((track) => track.id),
+		});
 		await eventually(() => isCached(NEXT), 'the next track to download');
 
 		await jellyfin.stop();
-		await client.command(token, { command: 'next' });
+		await client.command(token, {
+			command: 'next',
+		});
 
 		await eventually(async () => {
 			const state = await snapshot();

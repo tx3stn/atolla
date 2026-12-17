@@ -45,8 +45,17 @@ function settled(promise: PromiseLike<unknown>): Promise<void> {
 }
 
 function unauthorizedClient(): IHTTPClient {
-	const reject = () => Promise.resolve({ body: undefined, headers: {}, statusCode: 401 });
-	return { delete: reject, get: reject, post: reject } as unknown as IHTTPClient;
+	const reject = () =>
+		Promise.resolve({
+			body: undefined,
+			headers: {},
+			statusCode: 401,
+		});
+	return {
+		delete: reject,
+		get: reject,
+		post: reject,
+	} as unknown as IHTTPClient;
 }
 
 function makeConnectivity(over?: {
@@ -144,49 +153,74 @@ function makeConnectivity(over?: {
 	};
 
 	const connectivity = new Connectivity(deps);
-	return { calls, connectivity, state };
+	return {
+		calls,
+		connectivity,
+		state,
+	};
 }
 
 describe('Connectivity image sources offline flag', () => {
 	it('allows image fetches online with a session', async () => {
-		const { calls, connectivity } = makeConnectivity({ mode: ConnectionModes.online });
+		const { calls, connectivity } = makeConnectivity({
+			mode: ConnectionModes.online,
+		});
 
 		await connectivity.bootstrap(makeSession());
 
-		expect(calls.imageSourcesOffline).toEqual([false]);
+		expect(calls.imageSourcesOffline).toEqual([
+			false,
+		]);
 	});
 
 	it('blocks image fetches offline, even with a session', async () => {
-		const { calls, connectivity } = makeConnectivity({ mode: ConnectionModes.offline });
+		const { calls, connectivity } = makeConnectivity({
+			mode: ConnectionModes.offline,
+		});
 
 		await connectivity.bootstrap(makeSession());
 
-		expect(calls.imageSourcesOffline).toEqual([true]);
+		expect(calls.imageSourcesOffline).toEqual([
+			true,
+		]);
 	});
 
 	it('blocks image fetches online without a session', async () => {
-		const { calls, connectivity } = makeConnectivity({ mode: ConnectionModes.online });
+		const { calls, connectivity } = makeConnectivity({
+			mode: ConnectionModes.online,
+		});
 
 		await connectivity.bootstrap(null);
 
-		expect(calls.imageSourcesOffline).toEqual([true]);
+		expect(calls.imageSourcesOffline).toEqual([
+			true,
+		]);
 	});
 
 	it('follows a switch to offline mode', async () => {
 		const session = makeSession();
-		const { calls, connectivity } = makeConnectivity({ mode: ConnectionModes.online, session });
+		const { calls, connectivity } = makeConnectivity({
+			mode: ConnectionModes.online,
+			session,
+		});
 		await connectivity.bootstrap(session);
 
 		await connectivity.setMode(ConnectionModes.offline);
 
-		expect(calls.imageSourcesOffline).toEqual([false, true]);
+		expect(calls.imageSourcesOffline).toEqual([
+			false,
+			true,
+		]);
 	});
 });
 
 describe('Connectivity.isLive', () => {
 	it('is live online with a session', async () => {
 		const session = makeSession();
-		const { connectivity } = makeConnectivity({ mode: ConnectionModes.online, session });
+		const { connectivity } = makeConnectivity({
+			mode: ConnectionModes.online,
+			session,
+		});
 
 		await connectivity.bootstrap(session);
 
@@ -194,7 +228,9 @@ describe('Connectivity.isLive', () => {
 	});
 
 	it('is not live online without a session', async () => {
-		const { connectivity } = makeConnectivity({ mode: ConnectionModes.online });
+		const { connectivity } = makeConnectivity({
+			mode: ConnectionModes.online,
+		});
 
 		await connectivity.bootstrap(null);
 
@@ -203,7 +239,10 @@ describe('Connectivity.isLive', () => {
 
 	it('is not live offline, even with a session', async () => {
 		const session = makeSession();
-		const { connectivity } = makeConnectivity({ mode: ConnectionModes.offline, session });
+		const { connectivity } = makeConnectivity({
+			mode: ConnectionModes.offline,
+			session,
+		});
 
 		await connectivity.bootstrap(session);
 
@@ -296,7 +335,10 @@ describe('Connectivity.bootstrap auth-required decision', () => {
 
 		expect(calls.onOnline).toBe(1);
 		// the user scope must be activated before the reconnect sync runs
-		expect(calls.onUserChanged).toEqual(['shared', 'user-1']);
+		expect(calls.onUserChanged).toEqual([
+			'shared',
+			'user-1',
+		]);
 	});
 });
 
@@ -405,7 +447,9 @@ describe('Connectivity.cancelConnect', () => {
 		connectivity.connect('https://second');
 		await flush();
 
-		expect(calls.login).toEqual(['https://second']);
+		expect(calls.login).toEqual([
+			'https://second',
+		]);
 	});
 });
 
@@ -465,7 +509,10 @@ describe('Connectivity session expiry', () => {
 
 	it('expires once when several native 401s land together', async () => {
 		const session = makeSession();
-		const { calls, connectivity } = makeConnectivity({ mode: ConnectionModes.online, session });
+		const { calls, connectivity } = makeConnectivity({
+			mode: ConnectionModes.online,
+			session,
+		});
 		await connectivity.bootstrap(session);
 
 		connectivity.expireSessionIfCurrent(CURRENT_AUTH_HEADER);
@@ -497,7 +544,10 @@ describe('Connectivity session expiry', () => {
 
 	it('expires a later session once the first expiry has finished', async () => {
 		const session = makeSession();
-		const { calls, connectivity } = makeConnectivity({ mode: ConnectionModes.online, session });
+		const { calls, connectivity } = makeConnectivity({
+			mode: ConnectionModes.online,
+			session,
+		});
 		await connectivity.bootstrap(session);
 		connectivity.expireSessionIfCurrent(CURRENT_AUTH_HEADER);
 		await flush();
@@ -513,7 +563,10 @@ describe('Connectivity session expiry', () => {
 describe('Connectivity.expireSessionIfCurrent', () => {
 	async function liveConnectivity(): Promise<ReturnType<typeof makeConnectivity>> {
 		const session = makeSession();
-		const harness = makeConnectivity({ mode: ConnectionModes.online, session });
+		const harness = makeConnectivity({
+			mode: ConnectionModes.online,
+			session,
+		});
 		await harness.connectivity.bootstrap(session);
 		return harness;
 	}
@@ -546,7 +599,9 @@ describe('Connectivity.expireSessionIfCurrent', () => {
 	});
 
 	it('ignores a 401 when there is no session', async () => {
-		const { calls, connectivity } = makeConnectivity({ mode: ConnectionModes.offline });
+		const { calls, connectivity } = makeConnectivity({
+			mode: ConnectionModes.offline,
+		});
 		await connectivity.bootstrap(null);
 
 		connectivity.expireSessionIfCurrent(CURRENT_AUTH_HEADER);
@@ -558,7 +613,9 @@ describe('Connectivity.expireSessionIfCurrent', () => {
 
 describe('Connectivity going online with an expired session', () => {
 	it('re-opens the prompt instead of going online', async () => {
-		const { calls, connectivity } = makeConnectivity({ sessionExpired: true });
+		const { calls, connectivity } = makeConnectivity({
+			sessionExpired: true,
+		});
 		await connectivity.bootstrap(null);
 
 		const ok = await connectivity.setMode(ConnectionModes.online);
@@ -570,7 +627,9 @@ describe('Connectivity going online with an expired session', () => {
 	});
 
 	it('still lets a fresh install reach the connect screen', async () => {
-		const { calls, connectivity, state } = makeConnectivity({ sessionExpired: false });
+		const { calls, connectivity, state } = makeConnectivity({
+			sessionExpired: false,
+		});
 		await connectivity.bootstrap(null);
 
 		const ok = await connectivity.setMode(ConnectionModes.online);
@@ -602,7 +661,10 @@ describe('Connectivity.reauthenticate', () => {
 
 		expect(connected).toBe(true);
 		expect(connectivity.getMode()).toBe(ConnectionModes.online);
-		expect(calls.onUserChanged).toEqual(['shared', 'user-1']);
+		expect(calls.onUserChanged).toEqual([
+			'shared',
+			'user-1',
+		]);
 		expect(calls.onOnline).toBe(1);
 	});
 

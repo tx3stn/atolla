@@ -6,14 +6,27 @@
 		"module": "ESNext",
 		"moduleResolution": "Bundler",
 		"paths": {
-			"atolla_core/*": ["./atolla_core/*"],
-			"atolla_sync/*": ["./atolla_sync/*"]
+			"atolla_core/*": [
+				"./atolla_core/*"
+			],
+			"atolla_sync/*": [
+				"./atolla_sync/*"
+			]
 		},
 		"resolveJsonModule": true,
 		"skipLibCheck": true,
 		"strict": true,
 		"target": "ES2022",
-		"types": ["bun-types", "mocha", "node", "@wdio/globals/types"]
+		"types": [
+			"bun-types",
+			"mocha",
+			"node",
+			"@wdio/globals/types"
+		]
 	},
-	"include": ["e2e/**/*.ts", ".scripts/*.ts", "tools/**/*.ts"]
+	"include": [
+		"e2e/**/*.ts",
+		".scripts/*.ts",
+		"tools/**/*.ts"
+	]
 }

@@ -58,8 +58,15 @@ export function attachServer(httpServer: HttpServer, deps: ServerDeps): void {
 				break;
 
 			default:
-				log.warn('route not implemented', { bodyBytes: body.length, route, target });
-				answer = Promise.resolve({ body: '', status: 501 });
+				log.warn('route not implemented', {
+					bodyBytes: body.length,
+					route,
+					target,
+				});
+				answer = Promise.resolve({
+					body: '',
+					status: 501,
+				});
 		}
 
 		answer.then(
@@ -67,7 +74,11 @@ export function attachServer(httpServer: HttpServer, deps: ServerDeps): void {
 				httpServer.respond(requestId, resolved.status, resolved.body);
 			},
 			(error: unknown) => {
-				log.error('route threw', { error: String(error), route, target });
+				log.error('route threw', {
+					error: String(error),
+					route,
+					target,
+				});
 				httpServer.respond(requestId, 500, '');
 			},
 		);

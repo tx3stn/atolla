@@ -22,7 +22,9 @@ interface GaplessPlayerState {
 }
 
 export class GaplessPlayer extends StatefulComponent<GaplessPlayerViewModel, GaplessPlayerState> {
-	state: GaplessPlayerState = { muted: this.isMuted() };
+	state: GaplessPlayerState = {
+		muted: this.isMuted(),
+	};
 
 	onCreate(): void {
 		if (!this.viewModel.featureFlags.multiRoom) {
@@ -64,7 +66,9 @@ export class GaplessPlayer extends StatefulComponent<GaplessPlayerViewModel, Gap
 	private syncMuted = (): void => {
 		const muted = this.isMuted();
 		if (muted !== this.state.muted) {
-			this.setState({ muted });
+			this.setState({
+				muted,
+			});
 		}
 	};
 }

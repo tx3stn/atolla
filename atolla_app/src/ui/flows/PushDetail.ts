@@ -64,7 +64,9 @@ export function pushAlbum(
 			viewCache: deps.viewCache,
 		},
 		{},
-		{ animated: deps.preferences.animationsEnabled },
+		{
+			animated: deps.preferences.animationsEnabled,
+		},
 	);
 	headerStore.setVisible(true);
 }
@@ -94,7 +96,9 @@ export function pushArtist(
 			viewCache: deps.viewCache,
 		},
 		{},
-		{ animated: deps.preferences.animationsEnabled },
+		{
+			animated: deps.preferences.animationsEnabled,
+		},
 	);
 	headerStore.setVisible(true);
 }
@@ -124,7 +128,9 @@ export function pushPlaylist(
 			viewCache: deps.viewCache,
 		},
 		{},
-		{ animated: deps.preferences.animationsEnabled },
+		{
+			animated: deps.preferences.animationsEnabled,
+		},
 	);
 	headerStore.setVisible(true);
 }
@@ -154,7 +160,9 @@ export function pushGenre(
 			viewCache: deps.viewCache,
 		},
 		{},
-		{ animated: deps.preferences.animationsEnabled },
+		{
+			animated: deps.preferences.animationsEnabled,
+		},
 	);
 	headerStore.setVisible(true);
 }

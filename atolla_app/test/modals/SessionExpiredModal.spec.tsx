@@ -38,7 +38,9 @@ function makeViewModel(
 		onSignIn: () => {},
 		onStayOffline: () => {},
 		quickConnectCode: null,
-		toastService: { show: () => {} } as unknown as ToastService,
+		toastService: {
+			show: () => {},
+		} as unknown as ToastService,
 		...overrides,
 	};
 }
@@ -64,7 +66,9 @@ describe('SessionExpiredModal', () => {
 	valdiIt('shows the quick connect code once the server has issued one', async (driver) => {
 		const component = driver.renderComponent(
 			SessionExpiredModal,
-			makeViewModel({ quickConnectCode: 'ABC123' }),
+			makeViewModel({
+				quickConnectCode: 'ABC123',
+			}),
 			undefined,
 		);
 
@@ -75,7 +79,9 @@ describe('SessionExpiredModal', () => {
 	valdiIt('spins while the sign in is in flight', async (driver) => {
 		const component = driver.renderComponent(
 			SessionExpiredModal,
-			makeViewModel({ isConnecting: true }),
+			makeViewModel({
+				isConnecting: true,
+			}),
 			undefined,
 		);
 
@@ -85,7 +91,9 @@ describe('SessionExpiredModal', () => {
 	valdiIt('shows a failed sign in rather than closing over it', async (driver) => {
 		const component = driver.renderComponent(
 			SessionExpiredModal,
-			makeViewModel({ errorMessage: AuthErrors.SERVER_UNREACHABLE }),
+			makeViewModel({
+				errorMessage: AuthErrors.SERVER_UNREACHABLE,
+			}),
 			undefined,
 		);
 
@@ -96,7 +104,9 @@ describe('SessionExpiredModal', () => {
 		let signIns = 0;
 		const component = driver.renderComponent(
 			SessionExpiredModal,
-			makeViewModel({ onSignIn: () => (signIns += 1) }),
+			makeViewModel({
+				onSignIn: () => (signIns += 1),
+			}),
 			undefined,
 		);
 
@@ -109,7 +119,10 @@ describe('SessionExpiredModal', () => {
 		let signIns = 0;
 		const component = driver.renderComponent(
 			SessionExpiredModal,
-			makeViewModel({ isConnecting: true, onSignIn: () => (signIns += 1) }),
+			makeViewModel({
+				isConnecting: true,
+				onSignIn: () => (signIns += 1),
+			}),
 			undefined,
 		);
 
@@ -122,7 +135,9 @@ describe('SessionExpiredModal', () => {
 		let dismissals = 0;
 		const component = driver.renderComponent(
 			SessionExpiredModal,
-			makeViewModel({ onStayOffline: () => (dismissals += 1) }),
+			makeViewModel({
+				onStayOffline: () => (dismissals += 1),
+			}),
 			undefined,
 		);
 

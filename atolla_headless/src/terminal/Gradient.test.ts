@@ -3,11 +3,19 @@ import { BELL_STOPS, channels, sample, TENTACLE_STOPS } from './Gradient';
 
 describe('channels', () => {
 	it('splits a hex colour into rgb', () => {
-		expect(channels('#12DDB9')).toEqual([0x12, 0xdd, 0xb9]);
+		expect(channels('#12DDB9')).toEqual([
+			0x12,
+			0xdd,
+			0xb9,
+		]);
 	});
 
 	it('handles a channel of zero', () => {
-		expect(channels('#00917F')).toEqual([0, 0x91, 0x7f]);
+		expect(channels('#00917F')).toEqual([
+			0,
+			0x91,
+			0x7f,
+		]);
 	});
 });
 

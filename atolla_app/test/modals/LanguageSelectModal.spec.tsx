@@ -29,13 +29,19 @@ describe('LanguageSelectModal', () => {
 
 		optionView(component, 'fr')?.getAttribute('onTap')?.(touchEvent);
 
-		expect(selected).toEqual(['fr']);
+		expect(selected).toEqual([
+			'fr',
+		]);
 	});
 
 	valdiIt('reuses the same handler for an option across renders', async (driver) => {
 		const component = driver.renderComponent(
 			LanguageSelectModal,
-			{ onCancel: () => {}, onSelect: () => {}, selectedLanguage: 'en' },
+			{
+				onCancel: () => {},
+				onSelect: () => {},
+				selectedLanguage: 'en',
+			},
 			undefined,
 		);
 		const first = optionView(component, 'fr')?.getAttribute('onTap');

@@ -10,15 +10,25 @@ import * as WorkerService from 'worker/src/WorkerService';
 type ExtractPalette = (id: string) => Promise<Palette | null>;
 
 type MockWorker = IWorkerServiceClient<IPaletteNativeWorker> & {
-	api: { extractPalette: jasmine.Spy };
+	api: {
+		extractPalette: jasmine.Spy;
+	};
 	dispose: jasmine.Spy;
 };
 
 const MOCK_PALETTE: Palette = {
-	accent: { hex: '#ff0000' },
-	muted_on_surface: { hex: '#cccccc' },
-	on_surface: { hex: '#ffffff' },
-	surface: { hex: '#880000' },
+	accent: {
+		hex: '#ff0000',
+	},
+	muted_on_surface: {
+		hex: '#cccccc',
+	},
+	on_surface: {
+		hex: '#ffffff',
+	},
+	surface: {
+		hex: '#880000',
+	},
 };
 
 function createMockWorker(extractPalette: ExtractPalette): MockWorker {
@@ -51,7 +61,11 @@ function deferred<T>() {
 		resolve = res;
 		reject = rej;
 	});
-	return { promise, reject, resolve };
+	return {
+		promise,
+		reject,
+		resolve,
+	};
 }
 
 async function tick() {
@@ -79,7 +93,10 @@ describe('PaletteGenerationQueue', () => {
 
 	function makeQueue(service = createMockPaletteService()) {
 		const queue = new PaletteGenerationQueue(service as never);
-		return { queue, service };
+		return {
+			queue,
+			service,
+		};
 	}
 
 	function extractedIds(): Array<string> {
@@ -225,9 +242,18 @@ describe('PaletteGenerationQueue', () => {
 			const { queue } = makeQueue(service);
 
 			const albums: Array<Album> = [
-				{ id: 'a1', imageUrl: 'https://example.com/new.jpg' } as Album,
-				{ id: 'a2', imageUrl: 'https://example.com/existing.jpg' } as Album,
-				{ id: 'a3', imageUrl: null } as unknown as Album,
+				{
+					id: 'a1',
+					imageUrl: 'https://example.com/new.jpg',
+				} as Album,
+				{
+					id: 'a2',
+					imageUrl: 'https://example.com/existing.jpg',
+				} as Album,
+				{
+					id: 'a3',
+					imageUrl: null,
+				} as unknown as Album,
 			];
 
 			queue.enqueueAlbums(albums);
@@ -244,9 +270,18 @@ describe('PaletteGenerationQueue', () => {
 			const { queue } = makeQueue();
 
 			const tracks: Array<Track> = [
-				{ albumImageUrl: 'https://example.com/art.jpg', id: 't1' } as Track,
-				{ albumImageUrl: 'https://example.com/art.jpg', id: 't2' } as Track,
-				{ albumImageUrl: 'https://example.com/other.jpg', id: 't3' } as Track,
+				{
+					albumImageUrl: 'https://example.com/art.jpg',
+					id: 't1',
+				} as Track,
+				{
+					albumImageUrl: 'https://example.com/art.jpg',
+					id: 't2',
+				} as Track,
+				{
+					albumImageUrl: 'https://example.com/other.jpg',
+					id: 't3',
+				} as Track,
 			];
 
 			queue.enqueuePlaylistTracks(tracks);

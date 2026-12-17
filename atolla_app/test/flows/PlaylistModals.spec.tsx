@@ -49,26 +49,52 @@ async function flush(): Promise<void> {
 }
 
 function mockTrack(id = 'track-1'): Track {
-	return { duration: 180, id, name: `Track ${id}` } as Track;
+	return {
+		duration: 180,
+		id,
+		name: `Track ${id}`,
+	} as Track;
 }
 
 function mockTransport(overrides: Record<string, unknown> = {}): Transport {
 	return {
 		addItemsToPlaylist: () => Promise.resolve(),
-		createPlaylist: (name: string) => Promise.resolve({ id: 'playlist-new', name } as Playlist),
-		getPlaylists: () => Promise.resolve({ hasMore: false, items: [] }),
+		createPlaylist: (name: string) =>
+			Promise.resolve({
+				id: 'playlist-new',
+				name,
+			} as Playlist),
+		getPlaylists: () =>
+			Promise.resolve({
+				hasMore: false,
+				items: [],
+			}),
 		...overrides,
 	} as unknown as Transport;
 }
 
 function mockToastService(): ToastService {
-	return { show: jasmine.createSpy('show') } as unknown as ToastService;
+	return {
+		show: jasmine.createSpy('show'),
+	} as unknown as ToastService;
 }
 
-function renderHost(driver: IComponentTestDriver): { component: unknown; slot: DetachedSlot } {
+function renderHost(driver: IComponentTestDriver): {
+	component: unknown;
+	slot: DetachedSlot;
+} {
 	const slot = new DetachedSlot();
-	const component = driver.renderComponent(SlotHost, { slot }, undefined);
-	return { component, slot };
+	const component = driver.renderComponent(
+		SlotHost,
+		{
+			slot,
+		},
+		undefined,
+	);
+	return {
+		component,
+		slot,
+	};
 }
 
 async function typeNameAndCreate(component: unknown, name: string): Promise<void> {
@@ -82,12 +108,18 @@ async function typeNameAndCreate(component: unknown, name: string): Promise<void
 
 // closing the slot renders synchronously and resumes awaiting test bodies mid-render, so a
 // flush count can land before the callback; wait on the callback itself instead
-function deferred(): { resolve: () => void; settled: Promise<void> } {
+function deferred(): {
+	resolve: () => void;
+	settled: Promise<void>;
+} {
 	let resolve = (): void => {};
 	const settled = new Promise<void>((r) => {
 		resolve = r;
 	});
-	return { resolve, settled };
+	return {
+		resolve,
+		settled,
+	};
 }
 
 describe('PlaylistModals', () => {
@@ -99,7 +131,9 @@ describe('PlaylistModals', () => {
 				animationsEnabled: false,
 				gridColumns: 2,
 				toastService: mockToastService(),
-				tracks: pagedFromArray([mockTrack()]),
+				tracks: pagedFromArray([
+					mockTrack(),
+				]),
 				transport: mockTransport(),
 			});
 			await flush();
@@ -114,7 +148,9 @@ describe('PlaylistModals', () => {
 				animationsEnabled: false,
 				gridColumns: 2,
 				toastService: mockToastService(),
-				tracks: pagedFromArray([mockTrack()]),
+				tracks: pagedFromArray([
+					mockTrack(),
+				]),
 				transport: mockTransport(),
 			});
 			await flush();
@@ -133,11 +169,12 @@ describe('PlaylistModals', () => {
 				const addItemsToPlaylist = jasmine
 					.createSpy('addItemsToPlaylist')
 					.and.returnValue(Promise.resolve());
-				const createPlaylist = jasmine
-					.createSpy('createPlaylist')
-					.and.callFake((name: string) =>
-						Promise.resolve({ id: 'playlist-new', name } as Playlist),
-					);
+				const createPlaylist = jasmine.createSpy('createPlaylist').and.callFake((name: string) =>
+					Promise.resolve({
+						id: 'playlist-new',
+						name,
+					} as Playlist),
+				);
 				const created = deferred();
 				const onPlaylistCreated = jasmine
 					.createSpy('onPlaylistCreated')
@@ -147,16 +184,26 @@ describe('PlaylistModals', () => {
 					animationsEnabled: false,
 					onPlaylistCreated,
 					playlistFlow: new CancelableController(() => false),
-					tracks: pagedFromArray([mockTrack('track-9')]),
-					transport: mockTransport({ addItemsToPlaylist, createPlaylist }),
+					tracks: pagedFromArray([
+						mockTrack('track-9'),
+					]),
+					transport: mockTransport({
+						addItemsToPlaylist,
+						createPlaylist,
+					}),
 				});
 				await flush();
 				await typeNameAndCreate(component, 'Roadtrip');
 				await created.settled;
 
 				expect(createPlaylist).toHaveBeenCalledWith('Roadtrip');
-				expect(addItemsToPlaylist).toHaveBeenCalledWith('playlist-new', ['track-9']);
-				expect(onPlaylistCreated).toHaveBeenCalledWith({ id: 'playlist-new', name: 'Roadtrip' });
+				expect(addItemsToPlaylist).toHaveBeenCalledWith('playlist-new', [
+					'track-9',
+				]);
+				expect(onPlaylistCreated).toHaveBeenCalledWith({
+					id: 'playlist-new',
+					name: 'Roadtrip',
+				});
 			},
 		);
 
@@ -166,7 +213,9 @@ describe('PlaylistModals', () => {
 			openCreatePlaylist(slot, {
 				animationsEnabled: false,
 				playlistFlow: new CancelableController(() => false),
-				tracks: pagedFromArray([mockTrack()]),
+				tracks: pagedFromArray([
+					mockTrack(),
+				]),
 				transport: mockTransport(),
 			});
 			await flush();
@@ -183,7 +232,9 @@ describe('PlaylistModals', () => {
 				animationsEnabled: false,
 				onPlaylistCreated,
 				playlistFlow: new CancelableController(() => true),
-				tracks: pagedFromArray([mockTrack()]),
+				tracks: pagedFromArray([
+					mockTrack(),
+				]),
 				transport: mockTransport(),
 			});
 			await flush();
@@ -200,8 +251,12 @@ describe('PlaylistModals', () => {
 				animationsEnabled: false,
 				onPlaylistCreated,
 				playlistFlow: new CancelableController(() => false),
-				tracks: pagedFromArray([mockTrack()]),
-				transport: mockTransport({ createPlaylist: () => Promise.reject(new Error('nope')) }),
+				tracks: pagedFromArray([
+					mockTrack(),
+				]),
+				transport: mockTransport({
+					createPlaylist: () => Promise.reject(new Error('nope')),
+				}),
 			});
 			await flush();
 			await typeNameAndCreate(component, 'Roadtrip');

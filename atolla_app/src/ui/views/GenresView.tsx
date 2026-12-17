@@ -146,11 +146,15 @@ export class GenresView extends StatefulComponent<GenresViewModel, GenresState> 
 	}
 
 	private bump = (): void => {
-		this.setState({ revision: this.state.revision + 1 });
+		this.setState({
+			revision: this.state.revision + 1,
+		});
 	};
 
 	private handleContextMenuDismiss = (): void => {
-		this.setState({ contextMenuCard: null });
+		this.setState({
+			contextMenuCard: null,
+		});
 	};
 
 	private handleContextMenuEntityTap = (): void => {
@@ -174,16 +178,27 @@ export class GenresView extends StatefulComponent<GenresViewModel, GenresState> 
 	}): void => {
 		const genre = this.state.genres.find((candidate) => candidate.id === card.id);
 		if (!genre) return;
-		this.setState({ contextMenuCard: { genre, kind: 'genre' } });
+		this.setState({
+			contextMenuCard: {
+				genre,
+				kind: 'genre',
+			},
+		});
 		openCardContextMenu(this.viewModel.modalSlot, {
 			animationsEnabled: this.viewModel.preferences.animationsEnabled,
-			card: { genre, kind: 'genre' },
+			card: {
+				genre,
+				kind: 'genre',
+			},
 			gridColumns: this.viewModel.preferences.gridColumns,
 			isPinned: this.viewModel.pinnedItemsStore?.isPinned('genre', genre.id) ?? false,
 			onDismiss: this.handleContextMenuDismiss,
 			onEntityTap: this.handleContextMenuEntityTap,
 			onPin: () => {
-				void this.viewModel.pinnedItemsStore?.pin({ genre, kind: 'genre' });
+				void this.viewModel.pinnedItemsStore?.pin({
+					genre,
+					kind: 'genre',
+				});
 			},
 			onUnpin: () => {
 				void this.viewModel.pinnedItemsStore?.unpin('genre', genre.id);
@@ -238,10 +253,17 @@ export class GenresView extends StatefulComponent<GenresViewModel, GenresState> 
 		}
 		this.viewModel.viewCache.invalidate(this.cacheKey());
 		this.pagedGridController.reset();
-		this.setState({ hasMore: true, isRefreshing: true, nextPageFailed: false, page: 0 });
+		this.setState({
+			hasMore: true,
+			isRefreshing: true,
+			nextPageFailed: false,
+			page: 0,
+		});
 		void this.pagedGridController.loadNextPage().then(() => {
 			if (!this.isDestroyed()) {
-				this.setState({ isRefreshing: false });
+				this.setState({
+					isRefreshing: false,
+				});
 			}
 		});
 	};
@@ -250,12 +272,16 @@ export class GenresView extends StatefulComponent<GenresViewModel, GenresState> 
 		const key = this.cacheKey();
 		const cached = this.viewModel.viewCache.get<Array<Genre>>(key);
 		if (cached && cached.length > 0) {
-			this.setState({ genres: cached });
+			this.setState({
+				genres: cached,
+			});
 			return;
 		}
 		void this.viewModel.viewCache.load<Array<Genre>>(key).then((disk) => {
 			if (disk && disk.length > 0 && !this.isDestroyed() && this.state.genres.length === 0) {
-				this.setState({ genres: disk });
+				this.setState({
+					genres: disk,
+				});
 			}
 		});
 	}
@@ -290,7 +316,11 @@ export class GenresView extends StatefulComponent<GenresViewModel, GenresState> 
 		try {
 			preloadAtollaImages(
 				items.map((item) =>
-					buildImageSource({ category: 'genre_art', id: item.id, url: item.imageUrl }),
+					buildImageSource({
+						category: 'genre_art',
+						id: item.id,
+						url: item.imageUrl,
+					}),
 				),
 			);
 		} catch {

@@ -26,8 +26,16 @@ function credential(userId: string, overrides: Partial<MediaServer> = {}): Media
 	};
 }
 
-function respondingWith(responses: Array<{ body?: unknown; statusCode: number }>) {
-	const calls: Array<{ headers?: Record<string, string>; pathOrUrl: string }> = [];
+function respondingWith(
+	responses: Array<{
+		body?: unknown;
+		statusCode: number;
+	}>,
+) {
+	const calls: Array<{
+		headers?: Record<string, string>;
+		pathOrUrl: string;
+	}> = [];
 
 	const answer = () => {
 		const response = responses.shift();
@@ -48,16 +56,27 @@ function respondingWith(responses: Array<{ body?: unknown; statusCode: number }>
 	const client = {
 		delete: () => answer(),
 		get: (pathOrUrl: string, headers?: Record<string, string>) => {
-			calls.push({ headers, pathOrUrl });
+			calls.push({
+				headers,
+				pathOrUrl,
+			});
 			return answer();
 		},
 		post: () => answer(),
 	};
 
-	return { calls, client: client as unknown as IHTTPClient };
+	return {
+		calls,
+		client: client as unknown as IHTTPClient,
+	};
 }
 
-function fixture(responses: Array<{ body?: unknown; statusCode: number }> = []) {
+function fixture(
+	responses: Array<{
+		body?: unknown;
+		statusCode: number;
+	}> = [],
+) {
 	const credentials = makeMediaServerCredentials(makeStateVersion());
 	const baseUrls: Array<string> = [];
 	const { calls, client } = respondingWith(responses);
@@ -71,7 +90,12 @@ function fixture(responses: Array<{ body?: unknown; statusCode: number }> = []) 
 		},
 	});
 
-	return { baseUrls, calls, credentials, transports };
+	return {
+		baseUrls,
+		calls,
+		credentials,
+		transports,
+	};
 }
 
 describe('forUser', () => {
@@ -97,7 +121,13 @@ describe('forUser', () => {
 	// speaker as two devices and revoking one leaves the other working.
 	it('identifies as the same client on the requests it makes', async () => {
 		const { calls, credentials, transports } = fixture([
-			{ body: { Id: 'u1', Name: 'Listening Room' }, statusCode: 200 },
+			{
+				body: {
+					Id: 'u1',
+					Name: 'Listening Room',
+				},
+				statusCode: 200,
+			},
 		]);
 		credentials.push(credential('u1'));
 
@@ -113,7 +143,9 @@ describe('forUser', () => {
 		credentials.push(credential('u1'));
 
 		expect(transports.forUser('u1')).toBe(transports.forUser('u1'));
-		expect(baseUrls).toEqual(['http://jellyfin.local:8096']);
+		expect(baseUrls).toEqual([
+			'http://jellyfin.local:8096',
+		]);
 	});
 
 	// The credential carries the base URL, so a re-provisioned account cannot keep the old client.
@@ -122,7 +154,11 @@ describe('forUser', () => {
 		credentials.push(credential('u1'));
 		const first = transports.forUser('u1');
 
-		credentials.push(credential('u1', { accessToken: 'minted-again' })); // mobsf-ignore: js_hardcoded_secret
+		credentials.push(
+			credential('u1', {
+				accessToken: 'minted-again',
+			}),
+		); // mobsf-ignore: js_hardcoded_secret
 		const second = transports.forUser('u1');
 
 		expect(second).not.toBe(first);
@@ -152,7 +188,13 @@ describe('forUser', () => {
 describe('verify', () => {
 	it('accepts a token the server answers for with the same account', async () => {
 		const { calls, transports } = fixture([
-			{ body: { Id: 'u1', Name: 'Listening Room' }, statusCode: 200 },
+			{
+				body: {
+					Id: 'u1',
+					Name: 'Listening Room',
+				},
+				statusCode: 200,
+			},
 		]);
 
 		expect(await transports.verify(credential('u1'))).toBe(VerifyOutcomes.verified);
@@ -160,42 +202,74 @@ describe('verify', () => {
 	});
 
 	it('refuses a token belonging to another account', async () => {
-		const { transports } = fixture([{ body: { Id: 'someone-else' }, statusCode: 200 }]);
+		const { transports } = fixture([
+			{
+				body: {
+					Id: 'someone-else',
+				},
+				statusCode: 200,
+			},
+		]);
 
 		expect(await transports.verify(credential('u1'))).toBe(VerifyOutcomes.mismatch);
 	});
 
 	it('refuses a token the server no longer honours', async () => {
-		const { transports } = fixture([{ statusCode: 401 }]);
+		const { transports } = fixture([
+			{
+				statusCode: 401,
+			},
+		]);
 
 		expect(await transports.verify(credential('u1'))).toBe(VerifyOutcomes.mismatch);
 	});
 
 	it('reports a server it could not reach separately from one that said no', async () => {
-		const { transports } = fixture([{ statusCode: 500 }]);
+		const { transports } = fixture([
+			{
+				statusCode: 500,
+			},
+		]);
 
 		expect(await transports.verify(credential('u1'))).toBe(VerifyOutcomes.unreachable);
 	});
 
 	it('stores nothing and evicts nothing, whichever way it goes', async () => {
 		const { credentials, transports } = fixture([
-			{ body: { Id: 'u1' }, statusCode: 200 },
-			{ statusCode: 401 },
+			{
+				body: {
+					Id: 'u1',
+				},
+				statusCode: 200,
+			},
+			{
+				statusCode: 401,
+			},
 		]);
 		credentials.push(credential('u1'));
 		const held = transports.forUser('u1');
 
 		await transports.verify(credential('u2'));
-		await transports.verify(credential('u1', { accessToken: 'revoked' }));
+		await transports.verify(
+			credential('u1', {
+				accessToken: 'revoked',
+			}),
+		);
 
-		expect(credentials.userIds()).toEqual(['u1']);
+		expect(credentials.userIds()).toEqual([
+			'u1',
+		]);
 		expect(transports.forUser('u1')).toBe(held);
 	});
 });
 
 describe('a credential the server stops honouring', () => {
 	it('is dropped when a request through it is rejected', async () => {
-		const { credentials, transports } = fixture([{ statusCode: 401 }]);
+		const { credentials, transports } = fixture([
+			{
+				statusCode: 401,
+			},
+		]);
 		credentials.push(credential('u1'));
 
 		const access = transports.forUser('u1');
@@ -205,7 +279,11 @@ describe('a credential the server stops honouring', () => {
 	});
 
 	it('survives a request that merely failed', async () => {
-		const { credentials, transports } = fixture([{ statusCode: 500 }]);
+		const { credentials, transports } = fixture([
+			{
+				statusCode: 500,
+			},
+		]);
 		credentials.push(credential('u1'));
 
 		const access = transports.forUser('u1');

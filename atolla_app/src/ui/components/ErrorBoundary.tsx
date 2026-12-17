@@ -27,12 +27,18 @@ interface ErrorBoundaryState {
 // Valdi unwinds a render exception to the nearest ancestor implementing onError; without a boundary
 // a single throw below tears down the entire app in production builds, so render a fallback instead
 export class ErrorBoundary extends StatefulComponent<ErrorBoundaryViewModel, ErrorBoundaryState> {
-	state: ErrorBoundaryState = { error: null };
+	state: ErrorBoundaryState = {
+		error: null,
+	};
 
 	onError(error: Error): void {
 		const caught = describeCaughtError(error);
-		log.error('caught render error', { message: caught.message });
-		this.setState({ error: caught });
+		log.error('caught render error', {
+			message: caught.message,
+		});
+		this.setState({
+			error: caught,
+		});
 	}
 
 	onRender(): void {
@@ -61,7 +67,9 @@ export class ErrorBoundary extends StatefulComponent<ErrorBoundaryViewModel, Err
 
 	onViewModelUpdate(prevViewModel?: ErrorBoundaryViewModel): void {
 		if (this.state.error && this.viewModel.resetKey !== prevViewModel?.resetKey) {
-			this.setState({ error: null });
+			this.setState({
+				error: null,
+			});
 		}
 	}
 
@@ -78,8 +86,16 @@ export class ErrorBoundary extends StatefulComponent<ErrorBoundaryViewModel, Err
 // the renderer hands onError a RendererError wrapper whose own message/stack are unreliable (this JS
 // engine drops them when Error is subclassed); the real thrown cause is carried on `sourceError`
 function describeCaughtError(error: Error): CaughtError {
-	const cause = (error as { sourceError?: unknown }).sourceError ?? error;
-	return { message: readMessage(cause), stack: readStack(cause) };
+	const cause =
+		(
+			error as {
+				sourceError?: unknown;
+			}
+		).sourceError ?? error;
+	return {
+		message: readMessage(cause),
+		stack: readStack(cause),
+	};
 }
 
 function formatErrorForCopy(error: CaughtError): string {
@@ -96,7 +112,11 @@ function readMessage(cause: unknown): string {
 
 function readStack(cause: unknown): string | null {
 	try {
-		const stack = (cause as { stack?: unknown }).stack;
+		const stack = (
+			cause as {
+				stack?: unknown;
+			}
+		).stack;
 		return typeof stack === 'string' && stack.length > 0 ? stack : null;
 	} catch {
 		return null;

@@ -57,7 +57,12 @@ function makeOnThisDayService() {
 		refresh: 0,
 	};
 	const albums: Array<Album> = [
-		{ artistId: 'ar1', artistName: 'Artist', id: 'a1', name: 'Album One' },
+		{
+			artistId: 'ar1',
+			artistName: 'Artist',
+			id: 'a1',
+			name: 'Album One',
+		},
 	];
 	const service = {
 		ensureLoaded: async () => {
@@ -71,20 +76,36 @@ function makeOnThisDayService() {
 		refresh: async (
 			_transport: unknown,
 			_now: Date,
-			options: { force?: boolean; lookaheadDays: number },
+			options: {
+				force?: boolean;
+				lookaheadDays: number;
+			},
 		) => {
 			calls.refresh += 1;
 			calls.lookaheadDays.push(options.lookaheadDays);
-			return { error: undefined };
+			return {
+				error: undefined,
+			};
 		},
 	} as unknown as OnThisDayService;
-	return { calls, service };
+	return {
+		calls,
+		service,
+	};
 }
 
 function makeRecentlyAddedService() {
-	const calls = { loadCached: 0, refresh: 0 };
+	const calls = {
+		loadCached: 0,
+		refresh: 0,
+	};
 	const albums: Array<Album> = [
-		{ artistId: 'ar1', artistName: 'Artist', id: 'r1', name: 'Recent' },
+		{
+			artistId: 'ar1',
+			artistName: 'Artist',
+			id: 'r1',
+			name: 'Recent',
+		},
 	];
 	const service = {
 		loadCached: async () => {
@@ -96,7 +117,10 @@ function makeRecentlyAddedService() {
 			return albums;
 		},
 	} as unknown as RecentlyAddedService;
-	return { calls, service };
+	return {
+		calls,
+		service,
+	};
 }
 
 function makeBaseDeps() {
@@ -107,9 +131,17 @@ function makeBaseDeps() {
 		lyricsService: {} as LyricsService,
 		onInitialLoadSettled: () => {},
 		onOpenAlbum: () => {},
-		playbackStore: { subscribe: () => () => {} } as unknown as PlaybackStore,
-		preferences: new Preferences({ fetchString: async () => '', storeString: async () => {} }),
-		toastService: { show: () => {}, subscribe: () => () => {} } as unknown as ToastService,
+		playbackStore: {
+			subscribe: () => () => {},
+		} as unknown as PlaybackStore,
+		preferences: new Preferences({
+			fetchString: async () => '',
+			storeString: async () => {},
+		}),
+		toastService: {
+			show: () => {},
+			subscribe: () => () => {},
+		} as unknown as ToastService,
 		transport: {} as Transport,
 		upcoming,
 	};
@@ -124,11 +156,24 @@ function findByLabel(component: unknown, label: string) {
 
 async function renderHomeForPlaylistFlow(driver: IComponentTestDriver) {
 	const base = makeBaseDeps();
-	base.playbackStore = { subscribe: () => () => {} } as unknown as PlaybackStore;
+	base.playbackStore = {
+		subscribe: () => () => {},
+	} as unknown as PlaybackStore;
 	base.transport = {
 		getArtistLogoUrl: () => Promise.resolve(null),
-		getPlaylists: () => Promise.resolve({ hasMore: false, items: [] }),
-		getTracksByAlbum: () => Promise.resolve([{ duration: 180, id: 't1', name: 'Track' }]),
+		getPlaylists: () =>
+			Promise.resolve({
+				hasMore: false,
+				items: [],
+			}),
+		getTracksByAlbum: () =>
+			Promise.resolve([
+				{
+					duration: 180,
+					id: 't1',
+					name: 'Track',
+				},
+			]),
 		peekArtistLogoUrl: () => undefined,
 	} as unknown as Transport;
 	await base.preferences.setAnimationsEnabled(false);
@@ -159,7 +204,12 @@ function buildViewModel(
 	recentlyAddedService: RecentlyAddedService | undefined,
 	recentlyPlayedTracks: Array<Track> = [],
 ): HomeViewModel {
-	return { ...base, onThisDayService, recentlyAddedService, recentlyPlayedTracks };
+	return {
+		...base,
+		onThisDayService,
+		recentlyAddedService,
+		recentlyPlayedTracks,
+	};
 }
 
 describe('HomeView', () => {
@@ -196,12 +246,17 @@ describe('HomeView', () => {
 		);
 		await flushAsyncWork();
 
-		expect(onThisDay.calls.lookaheadDays).toEqual([7]);
+		expect(onThisDay.calls.lookaheadDays).toEqual([
+			7,
+		]);
 
 		await base.preferences.setOnThisDayLookaheadDays(14);
 		await flushAsyncWork();
 
-		expect(onThisDay.calls.lookaheadDays).toEqual([7, 14]);
+		expect(onThisDay.calls.lookaheadDays).toEqual([
+			7,
+			14,
+		]);
 	});
 
 	it('does not reload when an unrelated view-model update leaves the services unchanged', async () => {
@@ -217,9 +272,16 @@ describe('HomeView', () => {
 		await flushAsyncWork();
 		expect(onThisDay.calls.ensureLoaded).toBe(1);
 
-		const track = { albumName: 'A', artistName: 'B', id: 't1', name: 'Song' } as unknown as Track;
+		const track = {
+			albumName: 'A',
+			artistName: 'B',
+			id: 't1',
+			name: 'Song',
+		} as unknown as Track;
 		instrumented.setViewModel(
-			buildViewModel(base, onThisDay.service, recentlyAdded.service, [track]),
+			buildViewModel(base, onThisDay.service, recentlyAdded.service, [
+				track,
+			]),
 		);
 		await flushAsyncWork();
 
@@ -236,7 +298,9 @@ describe('HomeView', () => {
 		};
 		const component = driver.renderComponent(
 			HomeView,
-			buildViewModel(makeBaseDeps(), undefined, undefined, [track]),
+			buildViewModel(makeBaseDeps(), undefined, undefined, [
+				track,
+			]),
 			undefined,
 		);
 		await flushAsyncWork();
@@ -270,7 +334,14 @@ describe('HomeView', () => {
 		} as unknown as PlaybackStore;
 		base.transport = {
 			getArtistLogoUrl: () => Promise.resolve(null),
-			getTracksByAlbum: () => Promise.resolve([{ duration: 180, id: 't1', name: 'Track' }]),
+			getTracksByAlbum: () =>
+				Promise.resolve([
+					{
+						duration: 180,
+						id: 't1',
+						name: 'Track',
+					},
+				]),
 			peekArtistLogoUrl: () => undefined,
 		} as unknown as Transport;
 		await base.preferences.setAnimationsEnabled(false);
@@ -289,7 +360,11 @@ describe('HomeView', () => {
 				componentGetElements(component),
 				IRenderedElementViewClass.View,
 			).find((view) => view.getAttribute('accessibilityLabel') === 'card-r1');
-			card?.getAttribute('onTouch')?.(touchEventWith({ state: 0 }));
+			card?.getAttribute('onTouch')?.(
+				touchEventWith({
+					state: 0,
+				}),
+			);
 			jasmine.clock().tick(500);
 		} finally {
 			jasmine.clock().uninstall();
@@ -302,7 +377,9 @@ describe('HomeView', () => {
 		addToQueue?.getAttribute('onTap')?.(touchEvent);
 		await flushAsyncWork();
 
-		expect(toasts).toEqual(['success:added to queue']);
+		expect(toasts).toEqual([
+			'success:added to queue',
+		]);
 	});
 
 	valdiIt('queues every recently-added item from the section header', async (driver) => {
@@ -317,7 +394,13 @@ describe('HomeView', () => {
 		base.transport = {
 			getArtistLogoUrl: () => Promise.resolve(null),
 			getTracksByAlbum: (albumId: string) =>
-				Promise.resolve([{ duration: 180, id: `${albumId}-t1`, name: 'Track' }]),
+				Promise.resolve([
+					{
+						duration: 180,
+						id: `${albumId}-t1`,
+						name: 'Track',
+					},
+				]),
 			peekArtistLogoUrl: () => undefined,
 		} as unknown as Transport;
 		await base.preferences.setAnimationsEnabled(false);
@@ -344,7 +427,11 @@ describe('HomeView', () => {
 		addToQueue?.getAttribute('onTap')?.(touchEvent);
 		await flushAsyncWork();
 
-		expect(queued).toEqual([['r1-t1']]);
+		expect(queued).toEqual([
+			[
+				'r1-t1',
+			],
+		]);
 	});
 
 	valdiIt('plays the on-this-day section oldest release first', async (driver) => {
@@ -382,14 +469,23 @@ describe('HomeView', () => {
 		base.transport = {
 			getArtistLogoUrl: () => Promise.resolve(null),
 			getTracksByAlbum: (albumId: string) =>
-				Promise.resolve([{ duration: 180, id: `${albumId}-t1`, name: 'Track' }]),
+				Promise.resolve([
+					{
+						duration: 180,
+						id: `${albumId}-t1`,
+						name: 'Track',
+					},
+				]),
 			peekArtistLogoUrl: () => undefined,
 		} as unknown as Transport;
 		await base.preferences.setAnimationsEnabled(false);
 
 		const onThisDay = makeOnThisDayService();
-		(onThisDay.service as unknown as { getAlbumsForDate: () => Array<Album> }).getAlbumsForDate =
-			() => albums;
+		(
+			onThisDay.service as unknown as {
+				getAlbumsForDate: () => Array<Album>;
+			}
+		).getAlbumsForDate = () => albums;
 
 		const component = driver.renderComponent(
 			HomeViewWithSlot,
@@ -412,7 +508,11 @@ describe('HomeView', () => {
 		play?.getAttribute('onTap')?.(touchEvent);
 		await flushAsyncWork();
 
-		expect(played).toEqual([['older-t1']]);
+		expect(played).toEqual([
+			[
+				'older-t1',
+			],
+		]);
 	});
 
 	valdiIt('opens add-to-playlist from the section header', async (driver) => {
@@ -436,7 +536,11 @@ describe('HomeView', () => {
 
 		jasmine.clock().install();
 		try {
-			findByLabel(component, 'card-r1')?.getAttribute('onTouch')?.(touchEventWith({ state: 0 }));
+			findByLabel(component, 'card-r1')?.getAttribute('onTouch')?.(
+				touchEventWith({
+					state: 0,
+				}),
+			);
 			jasmine.clock().tick(500);
 		} finally {
 			jasmine.clock().uninstall();
@@ -510,7 +614,10 @@ describe('HomeView initial load', () => {
 		const onInitialLoadSettled = jasmine.createSpy('onInitialLoadSettled');
 		const instrumented = InstrumentedComponentJSX.create(
 			HomeView,
-			{ ...buildViewModel(base, onThisDay.service, recentlyAdded.service), onInitialLoadSettled },
+			{
+				...buildViewModel(base, onThisDay.service, recentlyAdded.service),
+				onInitialLoadSettled,
+			},
 			undefined,
 		);
 		await flushAsyncWork();
@@ -545,7 +652,15 @@ describe('HomeView upcoming', () => {
 
 		const component = driver.renderComponent(
 			HomeView,
-			buildViewModel({ ...base, lidarr, upcoming }, undefined, undefined),
+			buildViewModel(
+				{
+					...base,
+					lidarr,
+					upcoming,
+				},
+				undefined,
+				undefined,
+			),
 			undefined,
 		);
 		await flushAsyncWork();
@@ -556,27 +671,58 @@ describe('HomeView upcoming', () => {
 	valdiIt('shows upcoming albums soonest first with their release dates', async (driver) => {
 		const base = makeBaseDeps();
 		const { lidarr, upcoming } = await connectedLidarr([
-			lidarrAlbum({ id: 1, releaseDate: '2099-03-01T00:00:00Z', title: 'Jane Doe' }),
-			lidarrAlbum({ id: 2, releaseDate: '2099-01-15T00:00:00Z', title: 'Axe to Fall' }),
+			lidarrAlbum({
+				id: 1,
+				releaseDate: '2099-03-01T00:00:00Z',
+				title: 'Jane Doe',
+			}),
+			lidarrAlbum({
+				id: 2,
+				releaseDate: '2099-01-15T00:00:00Z',
+				title: 'Axe to Fall',
+			}),
 		]);
 
 		const component = driver.renderComponent(
 			HomeView,
-			buildViewModel({ ...base, lidarr, upcoming }, undefined, undefined),
+			buildViewModel(
+				{
+					...base,
+					lidarr,
+					upcoming,
+				},
+				undefined,
+				undefined,
+			),
 			undefined,
 		);
 		await flushAsyncWork();
 
-		expect(upcomingCardIds(component)).toEqual(['card-detail-lidarr-2', 'card-detail-lidarr-1']);
+		expect(upcomingCardIds(component)).toEqual([
+			'card-detail-lidarr-2',
+			'card-detail-lidarr-1',
+		]);
 		expect(labelValues(component)).toContain(Strings.dateDayMonth('15th', Strings.monthJanuary()));
 	});
 
 	valdiIt('writes the release day in the chosen language', async (driver) => {
 		const base = makeBaseDeps();
-		const { lidarr, upcoming } = await connectedLidarr([lidarrAlbum({ id: 1 })]);
+		const { lidarr, upcoming } = await connectedLidarr([
+			lidarrAlbum({
+				id: 1,
+			}),
+		]);
 		const component = driver.renderComponent(
 			HomeView,
-			buildViewModel({ ...base, lidarr, upcoming }, undefined, undefined),
+			buildViewModel(
+				{
+					...base,
+					lidarr,
+					upcoming,
+				},
+				undefined,
+				undefined,
+			),
 			undefined,
 		);
 		await flushAsyncWork();
@@ -590,12 +736,23 @@ describe('HomeView upcoming', () => {
 	valdiIt('says out today on a release that comes out today', async (driver) => {
 		const base = makeBaseDeps();
 		const { lidarr, upcoming } = await connectedLidarr([
-			lidarrAlbum({ id: 1, releaseDate: releasedOn(new Date()) }),
+			lidarrAlbum({
+				id: 1,
+				releaseDate: releasedOn(new Date()),
+			}),
 		]);
 
 		const component = driver.renderComponent(
 			HomeView,
-			buildViewModel({ ...base, lidarr, upcoming }, undefined, undefined),
+			buildViewModel(
+				{
+					...base,
+					lidarr,
+					upcoming,
+				},
+				undefined,
+				undefined,
+			),
 			undefined,
 		);
 		await flushAsyncWork();
@@ -607,11 +764,22 @@ describe('HomeView upcoming', () => {
 		const base = makeBaseDeps();
 		const today = new Date();
 		const { lidarr, upcoming } = await connectedLidarr([
-			lidarrAlbum({ id: 1, releaseDate: releasedOn(today) }),
+			lidarrAlbum({
+				id: 1,
+				releaseDate: releasedOn(today),
+			}),
 		]);
 		const component = driver.renderComponent(
 			HomeView,
-			buildViewModel({ ...base, lidarr, upcoming }, undefined, undefined),
+			buildViewModel(
+				{
+					...base,
+					lidarr,
+					upcoming,
+				},
+				undefined,
+				undefined,
+			),
 			undefined,
 		);
 		await flushAsyncWork();
@@ -638,7 +806,15 @@ describe('HomeView upcoming', () => {
 
 		const component = driver.renderComponent(
 			HomeView,
-			buildViewModel({ ...base, lidarr, upcoming }, undefined, undefined),
+			buildViewModel(
+				{
+					...base,
+					lidarr,
+					upcoming,
+				},
+				undefined,
+				undefined,
+			),
 			undefined,
 		);
 		await flushAsyncWork();
@@ -656,7 +832,15 @@ describe('HomeView upcoming', () => {
 		const { lidarr, upcoming } = await connectedLidarr(fourReleases());
 		const component = driver.renderComponent(
 			HomeView,
-			buildViewModel({ ...base, lidarr, upcoming }, undefined, undefined),
+			buildViewModel(
+				{
+					...base,
+					lidarr,
+					upcoming,
+				},
+				undefined,
+				undefined,
+			),
 			undefined,
 		);
 		await flushAsyncWork();
@@ -673,21 +857,42 @@ describe('HomeView upcoming', () => {
 			fetchString: () => Promise.reject(new Error('missing key')),
 			storeString: () => Promise.reject(new Error('disk full')),
 		};
-		const { lidarr, upcoming } = await connectedLidarr([lidarrAlbum({ id: 1 })], failingStore);
+		const { lidarr, upcoming } = await connectedLidarr(
+			[
+				lidarrAlbum({
+					id: 1,
+				}),
+			],
+			failingStore,
+		);
 
 		const component = driver.renderComponent(
 			HomeView,
-			buildViewModel({ ...base, lidarr, upcoming }, undefined, undefined),
+			buildViewModel(
+				{
+					...base,
+					lidarr,
+					upcoming,
+				},
+				undefined,
+				undefined,
+			),
 			undefined,
 		);
 		await flushAsyncWork();
 
-		expect(upcomingCardIds(component)).toEqual(['card-detail-lidarr-1']);
+		expect(upcomingCardIds(component)).toEqual([
+			'card-detail-lidarr-1',
+		]);
 	});
 
 	valdiIt('shows the saved list without asking lidarr while offline', async (driver) => {
 		const base = makeBaseDeps();
-		const { calendarCalls, lidarr, upcoming } = await connectedLidarr([lidarrAlbum({ id: 1 })]);
+		const { calendarCalls, lidarr, upcoming } = await connectedLidarr([
+			lidarrAlbum({
+				id: 1,
+			}),
+		]);
 		const client = lidarr.client();
 		if (client === null) {
 			throw new Error('lidarr should be connected');
@@ -697,7 +902,15 @@ describe('HomeView upcoming', () => {
 		const component = driver.renderComponent(
 			HomeView,
 			{
-				...buildViewModel({ ...base, lidarr, upcoming }, undefined, undefined),
+				...buildViewModel(
+					{
+						...base,
+						lidarr,
+						upcoming,
+					},
+					undefined,
+					undefined,
+				),
 				connectionMode: ConnectionModes.offline,
 			},
 			undefined,
@@ -705,15 +918,29 @@ describe('HomeView upcoming', () => {
 		await flushAsyncWork();
 
 		expect(calendarCalls.count).toBe(1);
-		expect(upcomingCardIds(component)).toEqual(['card-detail-lidarr-1']);
+		expect(upcomingCardIds(component)).toEqual([
+			'card-detail-lidarr-1',
+		]);
 	});
 
 	valdiIt('shows the section once lidarr is connected', async (driver) => {
 		const base = makeBaseDeps();
-		const { lidarr, upcoming } = unconnectedLidarr([lidarrAlbum({ id: 1 })]);
+		const { lidarr, upcoming } = unconnectedLidarr([
+			lidarrAlbum({
+				id: 1,
+			}),
+		]);
 		const component = driver.renderComponent(
 			HomeView,
-			buildViewModel({ ...base, lidarr, upcoming }, undefined, undefined),
+			buildViewModel(
+				{
+					...base,
+					lidarr,
+					upcoming,
+				},
+				undefined,
+				undefined,
+			),
 			undefined,
 		);
 		await flushAsyncWork();
@@ -721,15 +948,29 @@ describe('HomeView upcoming', () => {
 		await lidarr.connect('http://lidarr.local:8686', 'key-1');
 		await flushAsyncWork();
 
-		expect(upcomingCardIds(component)).toEqual(['card-detail-lidarr-1']);
+		expect(upcomingCardIds(component)).toEqual([
+			'card-detail-lidarr-1',
+		]);
 	});
 
 	valdiIt('hides the section once lidarr is disconnected', async (driver) => {
 		const base = makeBaseDeps();
-		const { lidarr, upcoming } = await connectedLidarr([lidarrAlbum({ id: 1 })]);
+		const { lidarr, upcoming } = await connectedLidarr([
+			lidarrAlbum({
+				id: 1,
+			}),
+		]);
 		const component = driver.renderComponent(
 			HomeView,
-			buildViewModel({ ...base, lidarr, upcoming }, undefined, undefined),
+			buildViewModel(
+				{
+					...base,
+					lidarr,
+					upcoming,
+				},
+				undefined,
+				undefined,
+			),
 			undefined,
 		);
 		await flushAsyncWork();
@@ -744,7 +985,9 @@ describe('HomeView upcoming', () => {
 
 function lidarrAlbum(overrides: Partial<LidarrAlbum> = {}): LidarrAlbum {
 	return {
-		artist: { artistName: 'Converge' },
+		artist: {
+			artistName: 'Converge',
+		},
 		id: 1,
 		images: [],
 		releaseDate: '2099-01-15T00:00:00Z',
@@ -759,10 +1002,22 @@ function releasedOn(day: Date): string {
 
 function fourReleases(): Array<LidarrAlbum> {
 	return [
-		lidarrAlbum({ id: 4, releaseDate: '2099-04-01T00:00:00Z' }),
-		lidarrAlbum({ id: 2, releaseDate: '2099-02-01T00:00:00Z' }),
-		lidarrAlbum({ id: 1, releaseDate: '2099-01-01T00:00:00Z' }),
-		lidarrAlbum({ id: 3, releaseDate: '2099-03-01T00:00:00Z' }),
+		lidarrAlbum({
+			id: 4,
+			releaseDate: '2099-04-01T00:00:00Z',
+		}),
+		lidarrAlbum({
+			id: 2,
+			releaseDate: '2099-02-01T00:00:00Z',
+		}),
+		lidarrAlbum({
+			id: 1,
+			releaseDate: '2099-01-01T00:00:00Z',
+		}),
+		lidarrAlbum({
+			id: 3,
+			releaseDate: '2099-03-01T00:00:00Z',
+		}),
 	];
 }
 
@@ -770,7 +1025,9 @@ function unconnectedLidarr(
 	albums: Array<LidarrAlbum>,
 	upcomingStore: KeyValueStore = new InMemoryKeyValueStore(),
 ) {
-	const calendarCalls = { count: 0 };
+	const calendarCalls = {
+		count: 0,
+	};
 	const transport: HttpTransport = {
 		get: (url) => {
 			const isCalendar = url.includes('/api/v1/calendar');
@@ -794,7 +1051,11 @@ function unconnectedLidarr(
 		upcoming,
 	});
 
-	return { calendarCalls, lidarr, upcoming };
+	return {
+		calendarCalls,
+		lidarr,
+		upcoming,
+	};
 }
 
 async function connectedLidarr(

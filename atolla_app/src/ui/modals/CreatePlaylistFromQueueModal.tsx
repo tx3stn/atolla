@@ -40,18 +40,25 @@ export class CreatePlaylistFromQueueModal extends StatefulComponent<
 	};
 
 	private toggleIncludePlayed = (): void => {
-		this.setState({ includePlayed: !this.state.includePlayed });
+		this.setState({
+			includePlayed: !this.state.includePlayed,
+		});
 	};
 
 	private toggleIncludeUpNext = (): void => {
-		this.setState({ includeUpNext: !this.state.includeUpNext });
+		this.setState({
+			includeUpNext: !this.state.includeUpNext,
+		});
 	};
 
 	handleCreate = (): void => {
 		const { onCancel, onCreate } = this.viewModel;
 		const name = this.state.playlistName.trim();
 		if (!name || this.state.isCreating) return;
-		this.setState({ errorMessage: null, isCreating: true });
+		this.setState({
+			errorMessage: null,
+			isCreating: true,
+		});
 		onCreate(name, {
 			includePlayed: this.state.includePlayed,
 			includeUpNext: this.state.includeUpNext,
@@ -60,12 +67,18 @@ export class CreatePlaylistFromQueueModal extends StatefulComponent<
 				onCancel();
 			})
 			.catch((e: unknown) => {
-				this.setState({ errorMessage: extractErrorMessage(e), isCreating: false });
+				this.setState({
+					errorMessage: extractErrorMessage(e),
+					isCreating: false,
+				});
 			});
 	};
 
 	handleNameChange = (value: unknown): void => {
-		this.setState({ errorMessage: null, playlistName: normalizeInputValue(value) });
+		this.setState({
+			errorMessage: null,
+			playlistName: normalizeInputValue(value),
+		});
 	};
 
 	onRender(): void {

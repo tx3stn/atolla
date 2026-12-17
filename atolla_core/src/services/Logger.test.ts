@@ -34,7 +34,9 @@ describe('getLogger', () => {
 		const entries = captureEntries();
 		const log = getLogger('home');
 
-		log.debug('rendered', { count: 3 });
+		log.debug('rendered', {
+			count: 3,
+		});
 
 		expect(entries).toHaveLength(1);
 		expect(entries[0]).toContain('[DEBUG]');
@@ -76,7 +78,9 @@ describe('getLogger', () => {
 		const log = getLogger('auth');
 
 		log.debug('trace');
-		log.error('connection error', { detail: 'https://host/x?api_key=SECRET' });
+		log.error('connection error', {
+			detail: 'https://host/x?api_key=SECRET',
+		});
 
 		expect(entries).toHaveLength(0);
 		expect(logSpy).toHaveBeenCalledTimes(1);
@@ -120,6 +124,11 @@ describe('getLogger', () => {
 		log.warn('w');
 		log.error('e');
 
-		expect(levels).toEqual(['debug', 'info', 'warn', 'error']);
+		expect(levels).toEqual([
+			'debug',
+			'info',
+			'warn',
+			'error',
+		]);
 	});
 });

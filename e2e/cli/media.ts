@@ -12,7 +12,10 @@ function put(
 ): Promise<Response> {
 	return fetch(`${baseUrl}${path}`, {
 		body,
-		headers: { 'Atolla-Signature': signature, 'Content-Type': contentType },
+		headers: {
+			'Atolla-Signature': signature,
+			'Content-Type': contentType,
+		},
 		method: 'PUT',
 	});
 }

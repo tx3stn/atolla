@@ -70,7 +70,9 @@ export class AddToPlaylistView extends StatefulComponent<
 	}
 
 	private clearErrorMessage = (): void => {
-		this.setState({ errorMessage: null });
+		this.setState({
+			errorMessage: null,
+		});
 	};
 
 	state: AddToPlaylistState = {
@@ -100,18 +102,25 @@ export class AddToPlaylistView extends StatefulComponent<
 		if (this.state.isAddingToPlaylist) return;
 		const { tracks, transport, toastService, onDismiss } = this.viewModel;
 
-		this.setState({ isAddingToPlaylist: true });
+		this.setState({
+			isAddingToPlaylist: true,
+		});
 		try {
 			const { alive } = await this.addFlow.run(
 				addTracksToPlaylist(
 					card.id,
 					tracks,
 					(playlistId, trackIds) => transport.addItemsToPlaylist(playlistId, trackIds),
-					{ isCancelled: () => this.isDestroyed() },
+					{
+						isCancelled: () => this.isDestroyed(),
+					},
 				),
 			);
 			if (!alive) return;
-			toastService.show({ message: Strings.addedToPlaylist(), variant: ToastTypes.success });
+			toastService.show({
+				message: Strings.addedToPlaylist(),
+				variant: ToastTypes.success,
+			});
 			onDismiss();
 		} catch (e: unknown) {
 			if (this.isDestroyed()) return;
@@ -119,10 +128,21 @@ export class AddToPlaylistView extends StatefulComponent<
 				e != null &&
 				typeof e === 'object' &&
 				'message' in e &&
-				typeof (e as { message: unknown }).message === 'string'
-					? (e as { message: string }).message
+				typeof (
+					e as {
+						message: unknown;
+					}
+				).message === 'string'
+					? (
+							e as {
+								message: string;
+							}
+						).message
 					: 'Unknown error';
-			this.setState({ errorMessage: message, isAddingToPlaylist: false });
+			this.setState({
+				errorMessage: message,
+				isAddingToPlaylist: false,
+			});
 		}
 	};
 

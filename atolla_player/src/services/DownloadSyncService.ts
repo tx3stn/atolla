@@ -15,11 +15,22 @@ import { readAllPages } from './TrackSource';
 
 export interface DownloadSyncTarget {
 	addTracksToPlaylist(params: AddTracksToPlaylistParams): void;
-	getAllAlbums(): Array<{ album: Album }>;
-	getAllArtists(): Array<{ artist: Artist }>;
-	getAllGenres(): Array<{ genre: Genre }>;
-	getAllPlaylists(): Array<{ playlist: Playlist; trackIds: ReadonlyArray<string> }>;
-	getAllTracks(): Array<{ track: Track }>;
+	getAllAlbums(): Array<{
+		album: Album;
+	}>;
+	getAllArtists(): Array<{
+		artist: Artist;
+	}>;
+	getAllGenres(): Array<{
+		genre: Genre;
+	}>;
+	getAllPlaylists(): Array<{
+		playlist: Playlist;
+		trackIds: ReadonlyArray<string>;
+	}>;
+	getAllTracks(): Array<{
+		track: Track;
+	}>;
 	getDownloadingCount(): number;
 	refreshArtwork(refresh: ArtworkRefresh): void;
 	refreshTracks(tracks: ReadonlyArray<Track>): Promise<void>;
@@ -94,7 +105,9 @@ export class DownloadSyncService {
 		try {
 			await this.refreshTracks(transport);
 		} catch (error) {
-			this.log.warn('track refresh failed', { message: messageOf(error) });
+			this.log.warn('track refresh failed', {
+				message: messageOf(error),
+			});
 		}
 
 		try {
@@ -103,7 +116,9 @@ export class DownloadSyncService {
 				playlists.map((entry) => entry.playlist.id),
 			);
 		} catch (error) {
-			this.log.warn('artwork refresh failed', { message: messageOf(error) });
+			this.log.warn('artwork refresh failed', {
+				message: messageOf(error),
+			});
 		}
 	}
 
@@ -141,7 +156,12 @@ export class DownloadSyncService {
 			'playlist',
 		);
 
-		downloads.refreshArtwork({ albums, artists, genres, playlists });
+		downloads.refreshArtwork({
+			albums,
+			artists,
+			genres,
+			playlists,
+		});
 	}
 
 	private async refreshTracks(transport: DownloadSyncTransport): Promise<void> {
@@ -164,7 +184,10 @@ export class DownloadSyncService {
 					resolved.push(item);
 				}
 			} catch (error) {
-				this.log.warn(`${label} artwork refresh failed`, { id, message: messageOf(error) });
+				this.log.warn(`${label} artwork refresh failed`, {
+					id,
+					message: messageOf(error),
+				});
 			}
 		}
 		return resolved;
@@ -185,7 +208,9 @@ export class DownloadSyncService {
 		const { albums, artists, resolvedGenres, tracks } = await resolveDownloadTracks(
 			transport,
 			newTracks,
-			{ resolveMissingLogos: true },
+			{
+				resolveMissingLogos: true,
+			},
 		);
 		if (tracks.length === 0) return;
 		this.deps.downloadService.addTracksToPlaylist({

@@ -148,7 +148,10 @@ export class PlayerClient {
 		path: string,
 		token: string,
 		body?: string,
-	): { answered: Promise<SignedResponse>; cancel: () => void } {
+	): {
+		answered: Promise<SignedResponse>;
+		cancel: () => void;
+	} {
 		let inFlight: PendingRequest<HttpResponse> | undefined;
 		let cancelled = false;
 
@@ -162,7 +165,10 @@ export class PlayerClient {
 
 			inFlight = this.send(method, path, body, headers);
 
-			return Promise.resolve(inFlight).then((response) => ({ nonce: signature.nonce, response }));
+			return Promise.resolve(inFlight).then((response) => ({
+				nonce: signature.nonce,
+				response,
+			}));
 		};
 
 		const answered = attempt().then((first) => {
@@ -178,7 +184,10 @@ export class PlayerClient {
 			inFlight?.cancel?.();
 		};
 
-		return { answered, cancel };
+		return {
+			answered,
+			cancel,
+		};
 	}
 
 	private headers(): HttpHeaders {
@@ -203,7 +212,10 @@ export class PlayerClient {
 			throw new Error(ANSWER_NOT_OPENED);
 		}
 
-		return { ...response, body: new TextEncoder().encode(plaintext) };
+		return {
+			...response,
+			body: new TextEncoder().encode(plaintext),
+		};
 	}
 
 	private send(
@@ -245,10 +257,15 @@ export class PlayerClient {
 			status: response.statusCode,
 		}));
 
-		const raced = Promise.race([answer, cancelled]);
+		const raced = Promise.race([
+			answer,
+			cancelled,
+		]);
 		raced.catch(() => {});
 
-		return Object.assign(raced, { cancel });
+		return Object.assign(raced, {
+			cancel,
+		});
 	}
 
 	private signed<T>(

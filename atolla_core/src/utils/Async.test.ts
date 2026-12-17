@@ -56,7 +56,9 @@ describe('retryResolve', () => {
 				calls += 1;
 				return calls < 3 ? Promise.reject(new Error('flaky')) : Promise.resolve('recovered');
 			},
-			{ delayMs: 0 },
+			{
+				delayMs: 0,
+			},
 		);
 		expect(result).toBe('recovered');
 		expect(calls).toBe(3);
@@ -71,7 +73,10 @@ describe('retryResolve', () => {
 					calls += 1;
 					return Promise.reject(new Error('always'));
 				},
-				{ attempts: 2, delayMs: 0 },
+				{
+					attempts: 2,
+					delayMs: 0,
+				},
 			);
 		} catch (error) {
 			caught = error;

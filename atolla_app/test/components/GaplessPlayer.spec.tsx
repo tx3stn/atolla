@@ -15,7 +15,9 @@ function mountPlayer(
 		GaplessPlayer,
 		{
 			activeSourceUrl: null,
-			featureFlags: { multiRoom },
+			featureFlags: {
+				multiRoom,
+			},
 			isPlaying: false,
 			nextSourceUrl: null,
 			playbackStore: new PlaybackStore(),

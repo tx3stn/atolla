@@ -32,7 +32,11 @@ export function selectQueueTracksForPlaylist<T>(
 	if (current === undefined) return [];
 	const played = options.includePlayed ? tracks.slice(0, currentIndex) : [];
 	const upNext = options.includeUpNext ? tracks.slice(currentIndex + 1) : [];
-	return [...played, current, ...upNext];
+	return [
+		...played,
+		current,
+		...upNext,
+	];
 }
 
 // creates the playlist (a mutation that always completes) then streams the tracks in.

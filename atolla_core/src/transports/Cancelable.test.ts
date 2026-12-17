@@ -3,7 +3,9 @@ import { type CancelablePromise, PromiseCanceler } from 'valdi_core/src/Cancelab
 import { tracked } from './Cancelable';
 
 function requestWithCancel(cancel: () => void): CancelablePromise<unknown> {
-	return { cancel } as CancelablePromise<unknown>;
+	return {
+		cancel,
+	} as CancelablePromise<unknown>;
 }
 
 describe('tracked', () => {

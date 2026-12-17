@@ -47,7 +47,13 @@ export class AssetCache {
 			this.pendingResolvers.set(key, list);
 
 			try {
-				preloadAtollaImages([buildImageSource({ category, id, url })]);
+				preloadAtollaImages([
+					buildImageSource({
+						category,
+						id,
+						url,
+					}),
+				]);
 			} catch {
 				// no native preload bridge here: treat as done.
 				done();
@@ -75,11 +81,23 @@ export class AssetCache {
 			? AssetOutputType.IMAGE_ANDROID
 			: AssetOutputType.IMAGE_IOS;
 		const sources = [
-			buildImageSource({ category: 'album_art', id, url: imageUrl }),
-			buildImageSource({ category: 'album_art_blurred', id, url: imageUrl }),
+			buildImageSource({
+				category: 'album_art',
+				id,
+				url: imageUrl,
+			}),
+			buildImageSource({
+				category: 'album_art_blurred',
+				id,
+				url: imageUrl,
+			}),
 		];
 		for (const source of sources) {
-			let subscription: { unsubscribe(): void } | undefined;
+			let subscription:
+				| {
+						unsubscribe(): void;
+				  }
+				| undefined;
 			subscription = addAssetLoadObserver(
 				source,
 				() => {
@@ -94,7 +112,9 @@ export class AssetCache {
 	resolveCachedImageWaiters(identity: string, category: ImageCategory): void {
 		const resolvers = this.pendingResolvers.get(imageCacheKey(identity, category));
 		if (!resolvers || resolvers.length === 0) return;
-		for (const resolve of [...resolvers]) {
+		for (const resolve of [
+			...resolvers,
+		]) {
 			resolve();
 		}
 	}

@@ -9,7 +9,13 @@ export interface DriverDeps {
 export async function handleDriver(deps: DriverDeps, body: string): Promise<Answer> {
 	const { controllerId, controllerName } = JSON.parse(body) as Driver;
 
-	deps.driver.set({ controllerId, controllerName });
+	deps.driver.set({
+		controllerId,
+		controllerName,
+	});
 
-	return { body: '', status: 204 };
+	return {
+		body: '',
+		status: 204,
+	};
 }

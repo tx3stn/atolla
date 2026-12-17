@@ -22,7 +22,9 @@ interface FooterNavState {
 }
 
 export class FooterNav extends StatefulComponent<FooterNavViewModel, FooterNavState> {
-	state: FooterNavState = { footer: defaultFooterColors };
+	state: FooterNavState = {
+		footer: defaultFooterColors,
+	};
 
 	onCreate(): void {
 		this.syncFooter();
@@ -30,7 +32,9 @@ export class FooterNav extends StatefulComponent<FooterNavViewModel, FooterNavSt
 	}
 
 	private syncFooter(): void {
-		this.setState({ footer: this.viewModel.barColors.footer });
+		this.setState({
+			footer: this.viewModel.barColors.footer,
+		});
 	}
 
 	onRender() {

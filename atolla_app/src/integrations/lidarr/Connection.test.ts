@@ -24,7 +24,11 @@ function server(statusCode: number, body: string) {
 		put: () => Promise.reject(new Error('unused')),
 	};
 
-	return { keys, transport, urls };
+	return {
+		keys,
+		transport,
+		urls,
+	};
 }
 
 function connection(
@@ -61,7 +65,9 @@ describe('LidarrConnection', () => {
 
 			await lidarrConnection.connect(' lidarr.local:8686/ ', 'key-1');
 
-			expect(urls).toEqual(['https://lidarr.local:8686/api/v1/system/status']);
+			expect(urls).toEqual([
+				'https://lidarr.local:8686/api/v1/system/status',
+			]);
 			expect(lidarrConnection.connected()?.url).toBe('https://lidarr.local:8686');
 		});
 
@@ -71,7 +77,9 @@ describe('LidarrConnection', () => {
 
 			await lidarrConnection.connect('http://lidarr.local:8686', ' key-1 \n');
 
-			expect(keys).toEqual(['key-1']);
+			expect(keys).toEqual([
+				'key-1',
+			]);
 			expect(lidarrConnection.connected()?.apiKey).toBe('key-1');
 		});
 
@@ -189,7 +197,10 @@ describe('LidarrConnection', () => {
 
 			await restored.load();
 
-			expect(restored.connected()).toEqual({ apiKey: 'key-1', url: 'http://lidarr.local:8686' });
+			expect(restored.connected()).toEqual({
+				apiKey: 'key-1',
+				url: 'http://lidarr.local:8686',
+			});
 		});
 
 		it('restores the address without the key after a disconnect', async () => {

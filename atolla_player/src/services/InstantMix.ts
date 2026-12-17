@@ -54,12 +54,17 @@ export function buildGenreIndex(genres: Array<InstantMixCollectionEntry>): Genre
 			if (existing) {
 				existing.push(entry.id);
 			} else {
-				genreIdsByTrackId.set(trackId, [entry.id]);
+				genreIdsByTrackId.set(trackId, [
+					entry.id,
+				]);
 			}
 		}
 	}
 
-	return { genreIdsByTrackId, trackIdsByGenreId };
+	return {
+		genreIdsByTrackId,
+		trackIdsByGenreId,
+	};
 }
 
 export function buildInstantMix(
@@ -71,14 +76,24 @@ export function buildInstantMix(
 		index: buildGenreIndex(library.genres),
 		library,
 		random: options.random ?? Math.random,
-		tracksById: new Map(library.tracks.map((track) => [track.id, track])),
+		tracksById: new Map(
+			library.tracks.map((track) => [
+				track.id,
+				track,
+			]),
+		),
 	};
 
 	const limit = Math.max(1, options.limit ?? INSTANT_MIX_LIMIT);
 	const lead = leadTrack(seed, context);
 	const related = relatedTracks(seed, context, lead, limit - (lead ? 1 : 0));
 
-	return lead ? [lead, ...related] : related;
+	return lead
+		? [
+				lead,
+				...related,
+			]
+		: related;
 }
 
 function albumSeedGenreIds(albumId: string, context: MixContext): Set<string> {
@@ -114,7 +129,9 @@ function artistTrackIds(artistId: string, context: MixContext): Array<string> {
 		}
 	}
 
-	return [...trackIds];
+	return [
+		...trackIds,
+	];
 }
 
 function genreIdsOfTracks(trackIds: Array<string>, context: MixContext): Set<string> {
@@ -233,7 +250,9 @@ function seedGenreIds(seed: InstantMixSeed, context: MixContext): Set<string> {
 		case 'artist':
 			return genreIdsOfTracks(artistTrackIds(seed.id, context), context);
 		case 'genre':
-			return new Set([seed.id]);
+			return new Set([
+				seed.id,
+			]);
 		case 'playlist':
 			return genreIdsOfTracks(playlistTrackIds(seed.id, context), context);
 		case 'track':
@@ -247,10 +266,15 @@ function sample<T>(items: Array<T>, count: number, random: () => number): Array<
 		return [];
 	}
 
-	const copy = [...items];
+	const copy = [
+		...items,
+	];
 	for (let i = 0; i < wanted; i++) {
 		const swapIndex = i + Math.floor(random() * (copy.length - i));
-		[copy[i], copy[swapIndex]] = [copy[swapIndex], copy[i]];
+		[copy[i], copy[swapIndex]] = [
+			copy[swapIndex],
+			copy[i],
+		];
 	}
 	return copy.slice(0, wanted);
 }
@@ -283,7 +307,9 @@ function spreadAcrossAlbums(
 		if (queue) {
 			queue.push(track);
 		} else {
-			queuesByKey.set(key, [track]);
+			queuesByKey.set(key, [
+				track,
+			]);
 		}
 	}
 
@@ -373,12 +399,16 @@ function tracksByGenreOverlap(
 		if (band) {
 			band.push(track);
 		} else {
-			bands.set(overlap, [track]);
+			bands.set(overlap, [
+				track,
+			]);
 		}
 	}
 
 	const ranked: Array<Track> = [];
-	for (const overlap of [...bands.keys()].sort((left, right) => right - left)) {
+	for (const overlap of [
+		...bands.keys(),
+	].sort((left, right) => right - left)) {
 		ranked.push(...shuffle(bands.get(overlap) ?? [], context.random));
 	}
 

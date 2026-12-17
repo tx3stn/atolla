@@ -8,7 +8,11 @@ import { join, resolve } from 'node:path';
 const tsconfigDir = join(import.meta.dir, '..', 'atolla_core');
 const tsconfigPath = join(tsconfigDir, 'tsconfig.json');
 
-let tsconfig: { compilerOptions: { paths: Record<string, Array<string>> } };
+let tsconfig: {
+	compilerOptions: {
+		paths: Record<string, Array<string>>;
+	};
+};
 try {
 	tsconfig = JSON.parse(readFileSync(tsconfigPath, 'utf8'));
 } catch {

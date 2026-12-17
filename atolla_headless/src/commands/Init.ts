@@ -17,9 +17,18 @@ import { FLAG_LANGUAGE, FLAG_NAME, FLAG_SYSTEM } from './Flags';
 
 export const CmdInit = {
 	flags: {
-		[FLAG_LANGUAGE]: { describe: Strings.flagLanguage, kind: 'value' },
-		[FLAG_NAME]: { describe: Strings.flagName, kind: 'value' },
-		[FLAG_SYSTEM]: { describe: Strings.flagSystem, kind: 'boolean' },
+		[FLAG_LANGUAGE]: {
+			describe: Strings.flagLanguage,
+			kind: 'value',
+		},
+		[FLAG_NAME]: {
+			describe: Strings.flagName,
+			kind: 'value',
+		},
+		[FLAG_SYSTEM]: {
+			describe: Strings.flagSystem,
+			kind: 'boolean',
+		},
 	},
 	helpTextLong: Strings.initHelpLong,
 	helpTextShort: Strings.initHelpShort,

@@ -162,17 +162,28 @@ export class ArtistsView extends StatefulComponent<ArtistsViewModel, ArtistsStat
 	}): void => {
 		const artist = this.state.artists.find((candidate) => candidate.id === card.id);
 		if (!artist) return;
-		this.setState({ contextMenuCard: { artist, kind: 'artist' } });
+		this.setState({
+			contextMenuCard: {
+				artist,
+				kind: 'artist',
+			},
+		});
 		openCardContextMenu(this.viewModel.modalSlot, {
 			animationsEnabled: this.viewModel.preferences.animationsEnabled,
-			card: { artist, kind: 'artist' },
+			card: {
+				artist,
+				kind: 'artist',
+			},
 			gridColumns: this.viewModel.preferences.gridColumns,
 			isPinned: this.viewModel.pinnedItemsStore?.isPinned('artist', artist.id) ?? false,
 			onArtistTap: this.handleContextMenuArtistTap,
 			onDismiss: this.handleContextMenuDismiss,
 			onEntityTap: this.handleContextMenuEntityTap,
 			onPin: () => {
-				void this.viewModel.pinnedItemsStore?.pin({ artist, kind: 'artist' });
+				void this.viewModel.pinnedItemsStore?.pin({
+					artist,
+					kind: 'artist',
+				});
 			},
 			onUnpin: () => {
 				void this.viewModel.pinnedItemsStore?.unpin('artist', artist.id);
@@ -256,7 +267,9 @@ export class ArtistsView extends StatefulComponent<ArtistsViewModel, ArtistsStat
 	};
 
 	private handleContextMenuDismiss = (): void => {
-		this.setState({ contextMenuCard: null });
+		this.setState({
+			contextMenuCard: null,
+		});
 	};
 
 	private cacheKey(): string {
@@ -269,10 +282,17 @@ export class ArtistsView extends StatefulComponent<ArtistsViewModel, ArtistsStat
 		}
 		this.viewModel.viewCache.invalidate(this.cacheKey());
 		this.pagedGridController.reset();
-		this.setState({ hasMore: true, isRefreshing: true, nextPageFailed: false, page: 0 });
+		this.setState({
+			hasMore: true,
+			isRefreshing: true,
+			nextPageFailed: false,
+			page: 0,
+		});
 		void this.pagedGridController.loadNextPage().then(() => {
 			if (!this.isDestroyed()) {
-				this.setState({ isRefreshing: false });
+				this.setState({
+					isRefreshing: false,
+				});
 			}
 		});
 	};
@@ -281,12 +301,16 @@ export class ArtistsView extends StatefulComponent<ArtistsViewModel, ArtistsStat
 		const key = this.cacheKey();
 		const cached = this.viewModel.viewCache.get<Array<Artist>>(key);
 		if (cached && cached.length > 0) {
-			this.setState({ artists: cached });
+			this.setState({
+				artists: cached,
+			});
 			return;
 		}
 		void this.viewModel.viewCache.load<Array<Artist>>(key).then((disk) => {
 			if (disk && disk.length > 0 && !this.isDestroyed() && this.state.artists.length === 0) {
-				this.setState({ artists: disk });
+				this.setState({
+					artists: disk,
+				});
 			}
 		});
 	}
@@ -308,7 +332,9 @@ export class ArtistsView extends StatefulComponent<ArtistsViewModel, ArtistsStat
 	};
 
 	private bump = (): void => {
-		this.setState({ revision: this.state.revision + 1 });
+		this.setState({
+			revision: this.state.revision + 1,
+		});
 	};
 
 	private detailDeps(): DetailPushDeps {
@@ -355,7 +381,11 @@ export class ArtistsView extends StatefulComponent<ArtistsViewModel, ArtistsStat
 		try {
 			preloadAtollaImages(
 				items.map((item) =>
-					buildImageSource({ category: 'artist_image_thumb', id: item.id, url: item.imageUrl }),
+					buildImageSource({
+						category: 'artist_image_thumb',
+						id: item.id,
+						url: item.imageUrl,
+					}),
 				),
 			);
 		} catch {

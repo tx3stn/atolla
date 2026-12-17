@@ -31,7 +31,9 @@ describe('playlist reorder', () => {
 				const after = await playlistDetail.visibleTrackTitles();
 				return after[0] === before[1] && after[1] === before[0];
 			},
-			{ timeoutMsg: 'Playlist rows did not swap after dragging the first row below the second' },
+			{
+				timeoutMsg: 'Playlist rows did not swap after dragging the first row below the second',
+			},
 		);
 	});
 });
@@ -82,7 +84,9 @@ describe('now playing queue reorder', () => {
 				const secondIndex = after.indexOf(before[1]);
 				return secondIndex !== -1 && firstIndex > secondIndex;
 			},
-			{ timeoutMsg: 'First up next track was not moved below the second after dragging' },
+			{
+				timeoutMsg: 'First up next track was not moved below the second after dragging',
+			},
 		);
 	});
 });

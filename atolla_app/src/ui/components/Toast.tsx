@@ -17,8 +17,14 @@ const iconSize = 18;
 // an approximation of two lines at the pill's width — exact truncation isn't measurable here.
 const longMessageLength = 56;
 
-const enterAnimation = { damping: 22, stiffness: 260 };
-const exitAnimation = { curve: AnimationCurve.EaseIn, duration: 0.18 };
+const enterAnimation = {
+	damping: 22,
+	stiffness: 260,
+};
+const exitAnimation = {
+	curve: AnimationCurve.EaseIn,
+	duration: 0.18,
+};
 
 export interface ToastViewModel {
 	animationsEnabled: boolean;
@@ -44,13 +50,22 @@ interface VariantIcon {
 
 function variantIcon(variant: ToastType): VariantIcon | null {
 	if (variant === ToastTypes.success) {
-		return { src: res.checkmark, tint: theme.colors.success };
+		return {
+			src: res.checkmark,
+			tint: theme.colors.success,
+		};
 	}
 	if (variant === ToastTypes.error) {
-		return { src: res.alert, tint: theme.colors.destructive };
+		return {
+			src: res.alert,
+			tint: theme.colors.destructive,
+		};
 	}
 	if (variant === ToastTypes.info) {
-		return { src: res.info, tint: theme.colors.active };
+		return {
+			src: res.info,
+			tint: theme.colors.active,
+		};
 	}
 	return null;
 }
@@ -68,7 +83,10 @@ const swipeDismissVelocity = 600;
 const swipeOffScreen = Math.round((theme.windowWidth - swipeBase * 2) * 1.4);
 
 export class Toast extends StatefulComponent<ToastViewModel, ToastState> {
-	state: ToastState = { expanded: false, shown: false };
+	state: ToastState = {
+		expanded: false,
+		shown: false,
+	};
 
 	private containerRef = new ElementRef();
 
@@ -127,7 +145,12 @@ export class Toast extends StatefulComponent<ToastViewModel, ToastState> {
 			if (this.isDestroyed()) {
 				return;
 			}
-			this.setStateAnimated({ shown: true }, enterAnimation);
+			this.setStateAnimated(
+				{
+					shown: true,
+				},
+				enterAnimation,
+			);
 		});
 	}
 
@@ -141,7 +164,12 @@ export class Toast extends StatefulComponent<ToastViewModel, ToastState> {
 			if (this.isDestroyed()) {
 				return;
 			}
-			void this.setStateAnimatedPromise({ shown: false }, exitAnimation).then(() => {
+			void this.setStateAnimatedPromise(
+				{
+					shown: false,
+				},
+				exitAnimation,
+			).then(() => {
 				if (!this.isDestroyed()) {
 					this.viewModel.onDismissed();
 				}
@@ -168,10 +196,16 @@ export class Toast extends StatefulComponent<ToastViewModel, ToastState> {
 
 		if (isHorizontal && (hasEnoughDistance || hasEnoughVelocity)) {
 			const offset = event.deltaX > 0 ? swipeOffScreen : -swipeOffScreen;
-			void this.runAnimatePromise({ damping: 30, stiffness: 300 }, () => {
-				this.containerRef.setAttribute('left', swipeBase + offset);
-				this.containerRef.setAttribute('right', swipeBase - offset);
-			}).then(() => {
+			void this.runAnimatePromise(
+				{
+					damping: 30,
+					stiffness: 300,
+				},
+				() => {
+					this.containerRef.setAttribute('left', swipeBase + offset);
+					this.containerRef.setAttribute('right', swipeBase - offset);
+				},
+			).then(() => {
 				if (!this.isDestroyed()) {
 					this.viewModel.onDismissed();
 				}
@@ -179,10 +213,16 @@ export class Toast extends StatefulComponent<ToastViewModel, ToastState> {
 			return;
 		}
 
-		this.runAnimate({ damping: 18, stiffness: 280 }, () => {
-			this.containerRef.setAttribute('left', swipeBase);
-			this.containerRef.setAttribute('right', swipeBase);
-		});
+		this.runAnimate(
+			{
+				damping: 18,
+				stiffness: 280,
+			},
+			() => {
+				this.containerRef.setAttribute('left', swipeBase);
+				this.containerRef.setAttribute('right', swipeBase);
+			},
+		);
 	};
 
 	// an explicit onTap action wins; otherwise a toast with detail or an over-long message taps to
@@ -218,7 +258,9 @@ export class Toast extends StatefulComponent<ToastViewModel, ToastState> {
 	}
 
 	private toggleExpanded = (): void => {
-		this.setState({ expanded: !this.state.expanded });
+		this.setState({
+			expanded: !this.state.expanded,
+		});
 	};
 }
 

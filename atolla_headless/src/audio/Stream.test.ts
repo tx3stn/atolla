@@ -13,7 +13,11 @@ const RESTARTED_KITCHEN_KEY = 'a1c3e5f7092b4d6f8a0c2e4b6d8f1a3c5e7092b4d6f8a1c3e
 
 interface FakeStreamEngine extends Pick<AudioEngine, 'joinSource' | 'receiving' | 'serveStream'> {
 	joinable: boolean;
-	joined: Array<{ host: string; key: string; port: number }>;
+	joined: Array<{
+		host: string;
+		key: string;
+		port: number;
+	}>;
 	listening: boolean;
 	receives: boolean;
 }
@@ -23,7 +27,11 @@ function fakeEngine(): FakeStreamEngine {
 		joinable: true,
 		joined: [],
 		joinSource: (host, port, key) => {
-			engine.joined.push({ host, key, port });
+			engine.joined.push({
+				host,
+				key,
+				port,
+			});
 			return engine.joinable;
 		},
 		listening: true,
@@ -38,9 +46,16 @@ function fakeEngine(): FakeStreamEngine {
 function fixture() {
 	const audio = fakeEngine();
 	const version = makeStateVersion();
-	const stream = makeAudioStream({ audio, version });
+	const stream = makeAudioStream({
+		audio,
+		version,
+	});
 
-	return { audio, stream, version };
+	return {
+		audio,
+		stream,
+		version,
+	};
 }
 
 describe('makeAudioStream', () => {
@@ -64,7 +79,9 @@ describe('makeAudioStream', () => {
 		stream.join(KITCHEN);
 		const before = version.current;
 
-		stream.join({ ...KITCHEN });
+		stream.join({
+			...KITCHEN,
+		});
 
 		expect(audio.joined).toHaveLength(1);
 		expect(version.current).toBe(before);
@@ -74,9 +91,18 @@ describe('makeAudioStream', () => {
 		const { audio, stream } = fixture();
 		stream.join(KITCHEN);
 
-		stream.join({ ...KITCHEN, key: RESTARTED_KITCHEN_KEY });
+		stream.join({
+			...KITCHEN,
+			key: RESTARTED_KITCHEN_KEY,
+		});
 
-		expect(audio.joined).toEqual([KITCHEN, { ...KITCHEN, key: RESTARTED_KITCHEN_KEY }]);
+		expect(audio.joined).toEqual([
+			KITCHEN,
+			{
+				...KITCHEN,
+				key: RESTARTED_KITCHEN_KEY,
+			},
+		]);
 	});
 
 	it('reports the source it joined, and none once it leaves', () => {
@@ -86,9 +112,20 @@ describe('makeAudioStream', () => {
 		const joined = stream.source();
 		stream.join(null);
 
-		expect(joined).toEqual({ host: KITCHEN.host, port: KITCHEN.port, receiving: false });
+		expect(joined).toEqual({
+			host: KITCHEN.host,
+			port: KITCHEN.port,
+			receiving: false,
+		});
 		expect(stream.source()).toBeUndefined();
-		expect(audio.joined).toEqual([KITCHEN, { host: '', key: '', port: 0 }]);
+		expect(audio.joined).toEqual([
+			KITCHEN,
+			{
+				host: '',
+				key: '',
+				port: 0,
+			},
+		]);
 	});
 
 	it('reports no source when the engine could not join it', () => {

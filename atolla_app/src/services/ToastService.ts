@@ -48,7 +48,10 @@ export class ToastService {
 	// transient: shows the toast and schedules it to begin closing after durationMs
 	show(model: ToastModel, durationMs = 2500): void {
 		this.timer = clearToastTimer(this.timer);
-		this.current = { closing: false, model };
+		this.current = {
+			closing: false,
+			model,
+		};
 		this.notify();
 		this.timer = setTimeout(() => {
 			this.startClose();
@@ -59,7 +62,10 @@ export class ToastService {
 	// replaces the model, so progress updates flow through here.
 	showPersistent(model: ToastModel): void {
 		this.timer = clearToastTimer(this.timer);
-		this.current = { closing: false, model };
+		this.current = {
+			closing: false,
+			model,
+		};
 		this.notify();
 	}
 
@@ -67,7 +73,10 @@ export class ToastService {
 	startClose(): void {
 		this.timer = clearToastTimer(this.timer);
 		if (this.current && !this.current.closing) {
-			this.current = { closing: true, model: this.current.model };
+			this.current = {
+				closing: true,
+				model: this.current.model,
+			};
 			this.notify();
 		}
 	}

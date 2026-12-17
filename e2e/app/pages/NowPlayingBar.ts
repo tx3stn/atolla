@@ -41,13 +41,17 @@ export class NowPlayingBar extends BasePage {
 
 	async currentTrackName(): Promise<string> {
 		const el = this.elementByID(this.trackName);
-		await el.waitForExist({ timeoutMsg: 'Timed out waiting for track name' });
+		await el.waitForExist({
+			timeoutMsg: 'Timed out waiting for track name',
+		});
 		return (await el.getText()) ?? '';
 	}
 
 	async getArtistName(): Promise<string> {
 		const el = this.elementByID(this.artistLogoText);
-		await el.waitForExist({ timeoutMsg: 'Timed out waiting for now playing artist name' });
+		await el.waitForExist({
+			timeoutMsg: 'Timed out waiting for now playing artist name',
+		});
 		return (await el.getText()) ?? '';
 	}
 
@@ -59,19 +63,38 @@ export class NowPlayingBar extends BasePage {
 	async seekToRatio(ratio: number): Promise<void> {
 		const progressId = await this.revealProgressBar();
 		const el = this.elementByID(progressId);
-		const rect = { ...(await el.getLocation()), ...(await el.getSize()) };
+		const rect = {
+			...(await el.getLocation()),
+			...(await el.getSize()),
+		};
 		const x = Math.floor(rect.x + rect.width * ratio);
 		const y = Math.floor(rect.y + rect.height * 0.5);
 		await this.driver.performActions([
 			{
 				actions: [
-					{ duration: 0, type: 'pointerMove', x, y },
-					{ button: 0, type: 'pointerDown' },
-					{ duration: 50, type: 'pause' },
-					{ button: 0, type: 'pointerUp' },
+					{
+						duration: 0,
+						type: 'pointerMove',
+						x,
+						y,
+					},
+					{
+						button: 0,
+						type: 'pointerDown',
+					},
+					{
+						duration: 50,
+						type: 'pause',
+					},
+					{
+						button: 0,
+						type: 'pointerUp',
+					},
 				],
 				id: 'seek-finger',
-				parameters: { pointerType: 'touch' },
+				parameters: {
+					pointerType: 'touch',
+				},
 				type: 'pointer',
 			},
 		]);
@@ -82,7 +105,9 @@ export class NowPlayingBar extends BasePage {
 		);
 		await this.driver.waitUntil(
 			async () => (await fill.getSize()).width >= rect.width * (ratio - 0.1),
-			{ timeoutMsg: `Seek to ${ratio} never showed on the progress bar` },
+			{
+				timeoutMsg: `Seek to ${ratio} never showed on the progress bar`,
+			},
 		);
 	}
 
@@ -172,8 +197,13 @@ export class NowPlayingBar extends BasePage {
 	// pull-down-to-collapse gesture instead
 	private async swipeArtworkPager(id: string, from: number, to: number): Promise<void> {
 		const pager = this.elementByID(this.artworkPager);
-		await pager.waitForDisplayed({ timeoutMsg: 'Timed out waiting for the artwork pager' });
-		const rect = { ...(await pager.getLocation()), ...(await pager.getSize()) };
+		await pager.waitForDisplayed({
+			timeoutMsg: 'Timed out waiting for the artwork pager',
+		});
+		const rect = {
+			...(await pager.getLocation()),
+			...(await pager.getSize()),
+		};
 		const y = Math.floor(rect.y + rect.height * 0.5);
 		const fromX = Math.floor(rect.x + rect.width * from);
 		const toX = Math.floor(rect.x + rect.width * to);
@@ -181,16 +211,45 @@ export class NowPlayingBar extends BasePage {
 		await this.driver.performActions([
 			{
 				actions: [
-					{ duration: 0, type: 'pointerMove', x: fromX, y },
-					{ button: 0, type: 'pointerDown' },
-					{ duration: 80, type: 'pause' },
-					{ duration: 200, type: 'pointerMove', x: Math.floor((fromX + toX) / 2), y },
-					{ duration: 200, type: 'pointerMove', x: toX, y },
-					{ duration: 80, type: 'pause' },
-					{ button: 0, type: 'pointerUp' },
+					{
+						duration: 0,
+						type: 'pointerMove',
+						x: fromX,
+						y,
+					},
+					{
+						button: 0,
+						type: 'pointerDown',
+					},
+					{
+						duration: 80,
+						type: 'pause',
+					},
+					{
+						duration: 200,
+						type: 'pointerMove',
+						x: Math.floor((fromX + toX) / 2),
+						y,
+					},
+					{
+						duration: 200,
+						type: 'pointerMove',
+						x: toX,
+						y,
+					},
+					{
+						duration: 80,
+						type: 'pause',
+					},
+					{
+						button: 0,
+						type: 'pointerUp',
+					},
 				],
 				id,
-				parameters: { pointerType: 'touch' },
+				parameters: {
+					pointerType: 'touch',
+				},
 				type: 'pointer',
 			},
 		]);
@@ -248,11 +307,16 @@ export class NowPlayingBar extends BasePage {
 			),
 		);
 
-		const ranked = [...heights].sort((a, b) => a - b);
+		const ranked = [
+			...heights,
+		].sort((a, b) => a - b);
 		const baseline = ranked[Math.floor(ranked.length / 2)];
 		// the fixture's one deliberately long line wraps to several rows, so cap how much taller counts
 		const candidates = heights
-			.map((height, index) => ({ height, index }))
+			.map((height, index) => ({
+				height,
+				index,
+			}))
 			.filter(({ height }) => height > baseline && height < baseline * 1.8);
 		if (candidates.length === 0) {
 			return undefined;
@@ -284,19 +348,25 @@ export class NowPlayingBar extends BasePage {
 
 	async tapTogglePlayback(): Promise<void> {
 		const el = this.elementByID(this.togglePlayback);
-		await el.waitForDisplayed({ timeoutMsg: 'Timed out waiting for playback toggle' });
+		await el.waitForDisplayed({
+			timeoutMsg: 'Timed out waiting for playback toggle',
+		});
 		await el.click();
 	}
 
 	async tapNext(): Promise<void> {
 		const el = this.elementByID(this.next);
-		await el.waitForDisplayed({ timeoutMsg: 'Timed out waiting for next button' });
+		await el.waitForDisplayed({
+			timeoutMsg: 'Timed out waiting for next button',
+		});
 		await el.click();
 	}
 
 	async tapPrevious(): Promise<void> {
 		const el = this.elementByID(this.previous);
-		await el.waitForDisplayed({ timeoutMsg: 'Timed out waiting for previous button' });
+		await el.waitForDisplayed({
+			timeoutMsg: 'Timed out waiting for previous button',
+		});
 		await el.click();
 	}
 
@@ -336,7 +406,10 @@ export class NowPlayingBar extends BasePage {
 			try {
 				await this.revealQueueTab(tabId, `${swipeHint}-${attempt}`);
 				await this.elementByID(tabId).click();
-				await this.elementByID(pageId).waitForExist({ timeout: 4000, timeoutMsg: '' });
+				await this.elementByID(pageId).waitForExist({
+					timeout: 4000,
+					timeoutMsg: '',
+				});
 				return;
 			} catch {
 				// tab staled mid-settle or the tap was dropped, scroll back to it and retry
@@ -364,7 +437,10 @@ export class NowPlayingBar extends BasePage {
 		const tab = this.elementByID(tabId);
 		if (!(await tab.isDisplayed().catch(() => false))) return false;
 
-		const rect = { ...(await tab.getLocation()), ...(await tab.getSize()) };
+		const rect = {
+			...(await tab.getLocation()),
+			...(await tab.getSize()),
+		};
 		return rect.y >= 0 && rect.y + rect.height <= (await this.footerNavTop());
 	}
 
@@ -392,7 +468,9 @@ export class NowPlayingBar extends BasePage {
 			async () =>
 				(await this.elementByID(this.queuePageUpNext).isExisting()) ||
 				(await this.elementByID(this.queuePageBackTo).isExisting()),
-			{ timeoutMsg: 'Timed out waiting for now playing queue list to exist' },
+			{
+				timeoutMsg: 'Timed out waiting for now playing queue list to exist',
+			},
 		);
 	}
 
@@ -402,7 +480,9 @@ export class NowPlayingBar extends BasePage {
 			this.activeTab === 'upNext' ? this.trackTitleUpNextPrefix : this.trackTitleBackToPrefix;
 		await this.driver.waitUntil(
 			async () => (await this.allByAccessibilityPrefix(prefix)).length > 0,
-			{ timeoutMsg: 'Timed out waiting for visible queue tracks' },
+			{
+				timeoutMsg: 'Timed out waiting for visible queue tracks',
+			},
 		);
 	}
 
@@ -484,7 +564,9 @@ export class NowPlayingBar extends BasePage {
 	async tapCreatePlaylistFromQueue(): Promise<void> {
 		await this.waitForQueueList();
 		const el = this.elementByID(this.createPlaylistFromQueue);
-		await el.waitForDisplayed({ timeoutMsg: 'Timed out waiting for create playlist button' });
+		await el.waitForDisplayed({
+			timeoutMsg: 'Timed out waiting for create playlist button',
+		});
 		await el.click();
 	}
 
@@ -514,7 +596,10 @@ export class NowPlayingBar extends BasePage {
 			if (!(await this.isExpanded())) return;
 			await this.swipeVertical(`collapse-${attempt}`, 0.12, 0.45, 50, 250);
 			await this.driver
-				.waitUntil(async () => !(await this.isExpanded()), { timeout: 1_500, timeoutMsg: '' })
+				.waitUntil(async () => !(await this.isExpanded()), {
+					timeout: 1_500,
+					timeoutMsg: '',
+				})
 				.catch(() => {});
 		}
 
@@ -529,7 +614,10 @@ export class NowPlayingBar extends BasePage {
 
 		const bar = this.elementByID(this.bar);
 		await bar.waitForDisplayed();
-		const rect = { ...(await bar.getLocation()), ...(await bar.getSize()) };
+		const rect = {
+			...(await bar.getLocation()),
+			...(await bar.getSize()),
+		};
 		const y = Math.floor(rect.y + rect.height * 0.5);
 		const startX = Math.floor(rect.x + rect.width * 0.8);
 		const endX = Math.floor(rect.x + rect.width * 0.1);
@@ -537,14 +625,35 @@ export class NowPlayingBar extends BasePage {
 		await this.driver.performActions([
 			{
 				actions: [
-					{ duration: 0, type: 'pointerMove', x: startX, y },
-					{ button: 0, type: 'pointerDown' },
-					{ duration: 50, type: 'pause' },
-					{ duration: 250, type: 'pointerMove', x: endX, y },
-					{ button: 0, type: 'pointerUp' },
+					{
+						duration: 0,
+						type: 'pointerMove',
+						x: startX,
+						y,
+					},
+					{
+						button: 0,
+						type: 'pointerDown',
+					},
+					{
+						duration: 50,
+						type: 'pause',
+					},
+					{
+						duration: 250,
+						type: 'pointerMove',
+						x: endX,
+						y,
+					},
+					{
+						button: 0,
+						type: 'pointerUp',
+					},
 				],
 				id: 'dismiss-now-playing-finger',
-				parameters: { pointerType: 'touch' },
+				parameters: {
+					pointerType: 'touch',
+				},
 				type: 'pointer',
 			},
 		]);
@@ -593,7 +702,10 @@ export class NowPlayingBar extends BasePage {
 	// the scroll content, starting higher hits the artwork collapse-drag zone and tears the surface down
 	private async revealProgressBar(maxSwipes = 3): Promise<string> {
 		for (let attempt = 0; attempt <= maxSwipes; attempt += 1) {
-			for (const id of [this.progress, this.progressPlain]) {
+			for (const id of [
+				this.progress,
+				this.progressPlain,
+			]) {
 				const visible = await this.elementByID(id)
 					.isDisplayed()
 					.catch(() => false);
@@ -617,15 +729,43 @@ export class NowPlayingBar extends BasePage {
 		await this.driver.performActions([
 			{
 				actions: [
-					{ duration: 0, type: 'pointerMove', x, y: Math.floor(rect.height * fromRatio) },
-					{ button: 0, type: 'pointerDown' },
-					{ duration: pauseMs, type: 'pause' },
-					{ duration: durationMs, type: 'pointerMove', x, y: Math.floor(rect.height * toRatio) },
-					...(holdMs > 0 ? [{ duration: holdMs, type: 'pause' as const }] : []),
-					{ button: 0, type: 'pointerUp' },
+					{
+						duration: 0,
+						type: 'pointerMove',
+						x,
+						y: Math.floor(rect.height * fromRatio),
+					},
+					{
+						button: 0,
+						type: 'pointerDown',
+					},
+					{
+						duration: pauseMs,
+						type: 'pause',
+					},
+					{
+						duration: durationMs,
+						type: 'pointerMove',
+						x,
+						y: Math.floor(rect.height * toRatio),
+					},
+					...(holdMs > 0
+						? [
+								{
+									duration: holdMs,
+									type: 'pause' as const,
+								},
+							]
+						: []),
+					{
+						button: 0,
+						type: 'pointerUp',
+					},
 				],
 				id,
-				parameters: { pointerType: 'touch' },
+				parameters: {
+					pointerType: 'touch',
+				},
 				type: 'pointer',
 			},
 		]);

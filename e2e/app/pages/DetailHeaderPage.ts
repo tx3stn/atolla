@@ -37,14 +37,35 @@ export class DetailHeaderPage extends BasePage {
 			await this.driver.performActions([
 				{
 					actions: [
-						{ duration: 0, type: 'pointerMove', x, y: startY },
-						{ button: 0, type: 'pointerDown' },
-						{ duration: 50, type: 'pause' },
-						{ duration: 300, type: 'pointerMove', x, y: endY },
-						{ button: 0, type: 'pointerUp' },
+						{
+							duration: 0,
+							type: 'pointerMove',
+							x,
+							y: startY,
+						},
+						{
+							button: 0,
+							type: 'pointerDown',
+						},
+						{
+							duration: 50,
+							type: 'pause',
+						},
+						{
+							duration: 300,
+							type: 'pointerMove',
+							x,
+							y: endY,
+						},
+						{
+							button: 0,
+							type: 'pointerUp',
+						},
 					],
 					id: 'reveal-header-finger',
-					parameters: { pointerType: 'touch' },
+					parameters: {
+						pointerType: 'touch',
+					},
 					type: 'pointer',
 				},
 			]);
@@ -54,7 +75,10 @@ export class DetailHeaderPage extends BasePage {
 		let usedArtworkSwipe = false;
 		try {
 			if ((await artworkEl.isExisting()) && (await artworkEl.isDisplayed())) {
-				const rect = { ...(await artworkEl.getLocation()), ...(await artworkEl.getSize()) };
+				const rect = {
+					...(await artworkEl.getLocation()),
+					...(await artworkEl.getSize()),
+				};
 
 				const x = Math.floor(rect.x + rect.width * 0.5);
 				const startY = Math.floor(rect.y + rect.height * 0.3);
@@ -80,19 +104,25 @@ export class DetailHeaderPage extends BasePage {
 
 	async tapArtistsTab(): Promise<void> {
 		const el = this.elementByID(this.artistsTab);
-		await el.waitForDisplayed({ timeoutMsg: 'Timed out waiting for artists tab' });
+		await el.waitForDisplayed({
+			timeoutMsg: 'Timed out waiting for artists tab',
+		});
 		await el.click();
 	}
 
 	async tapAlbumsTab(): Promise<void> {
 		const el = this.elementByID(this.albumsTab);
-		await el.waitForDisplayed({ timeoutMsg: 'Timed out waiting for albums tab' });
+		await el.waitForDisplayed({
+			timeoutMsg: 'Timed out waiting for albums tab',
+		});
 		await el.click();
 	}
 
 	async tapPlaylistsTab(): Promise<void> {
 		const el = this.elementByID(this.playlistsTab);
-		await el.waitForDisplayed({ timeoutMsg: 'Timed out waiting for playlists tab' });
+		await el.waitForDisplayed({
+			timeoutMsg: 'Timed out waiting for playlists tab',
+		});
 		await el.click();
 	}
 }

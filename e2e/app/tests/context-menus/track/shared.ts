@@ -11,7 +11,12 @@ function shouldSkip(): boolean {
 		return true;
 	}
 
-	const maxInstances = (browser.options as { maxInstances?: number }).maxInstances ?? 1;
+	const maxInstances =
+		(
+			browser.options as {
+				maxInstances?: number;
+			}
+		).maxInstances ?? 1;
 	return maxInstances > 1;
 }
 

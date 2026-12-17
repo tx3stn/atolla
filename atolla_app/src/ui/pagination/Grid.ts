@@ -82,7 +82,10 @@ export function createPagedGridController<TItem>(
 		isLoadingPage = true;
 
 		if (!isFirstPage) {
-			args.setState({ isLoadingNextPage: true, nextPageFailed: false });
+			args.setState({
+				isLoadingNextPage: true,
+				nextPageFailed: false,
+			});
 		}
 
 		const request = args.fetchPage(nextPage);
@@ -98,7 +101,12 @@ export function createPagedGridController<TItem>(
 			currentPage = nextPage;
 			isLoadingPage = false;
 			hasMore = page.hasMore;
-			currentItems = isFirstPage ? page.items : [...currentItems, ...page.items];
+			currentItems = isFirstPage
+				? page.items
+				: [
+						...currentItems,
+						...page.items,
+					];
 			args.onPageLoaded?.(page.items);
 
 			args.setState({
@@ -115,7 +123,10 @@ export function createPagedGridController<TItem>(
 			inFlight = undefined;
 
 			isLoadingPage = false;
-			args.setState({ isLoadingNextPage: false, nextPageFailed: true });
+			args.setState({
+				isLoadingNextPage: false,
+				nextPageFailed: true,
+			});
 		}
 	};
 

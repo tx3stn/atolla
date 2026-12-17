@@ -17,7 +17,9 @@ import { PlaybackReportingConnection } from '../integrations/playback-reporting/
 
 const TEST_NOW = Date.UTC(2026, 0, 15, 0, 0, 0);
 
-type FakeQueue = NativeScrobbleQueue & { entries: Array<PendingScrobble> };
+type FakeQueue = NativeScrobbleQueue & {
+	entries: Array<PendingScrobble>;
+};
 
 function createQueue(initial: Array<Omit<PendingScrobble, 'line'>> = []): FakeQueue {
 	const entries: Array<PendingScrobble> = initial.map((entry) => ({
@@ -32,7 +34,9 @@ function createQueue(initial: Array<Omit<PendingScrobble, 'line'>> = []): FakeQu
 			}
 		},
 		entries,
-		read: () => [...entries],
+		read: () => [
+			...entries,
+		],
 	};
 }
 
@@ -42,14 +46,37 @@ describe('ScrobbleService with LiveTransport', () => {
 	function createHTTPClient(
 		statusCode: number,
 		body?: Uint8Array,
-	): { calls: Array<{ method: string; pathOrUrl: string }>; client: IHTTPClient } {
-		const calls: Array<{ method: string; pathOrUrl: string }> = [];
+	): {
+		calls: Array<{
+			method: string;
+			pathOrUrl: string;
+		}>;
+		client: IHTTPClient;
+	} {
+		const calls: Array<{
+			method: string;
+			pathOrUrl: string;
+		}> = [];
 		const respond = (method: string) => (pathOrUrl: string) => {
-			calls.push({ method, pathOrUrl });
-			return Promise.resolve({ body, headers: {}, statusCode });
+			calls.push({
+				method,
+				pathOrUrl,
+			});
+			return Promise.resolve({
+				body,
+				headers: {},
+				statusCode,
+			});
 		};
-		const client = { delete: respond('delete'), get: respond('get'), post: respond('post') };
-		return { calls, client: client as unknown as IHTTPClient };
+		const client = {
+			delete: respond('delete'),
+			get: respond('get'),
+			post: respond('post'),
+		};
+		return {
+			calls,
+			client: client as unknown as IHTTPClient,
+		};
 	}
 
 	function serviceWith(client: IHTTPClient, queue: FakeQueue): ScrobbleService {
@@ -66,7 +93,13 @@ describe('ScrobbleService with LiveTransport', () => {
 
 	it('delivers a native pending scrobble to the server and acks it on 200', async () => {
 		const { calls, client } = createHTTPClient(200);
-		const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, playedMs: 0, trackId: 'track-1' }]);
+		const queue = createQueue([
+			{
+				playedAtMs: TEST_NOW - 1000,
+				playedMs: 0,
+				trackId: 'track-1',
+			},
+		]);
 		const service = serviceWith(client, queue);
 
 		await service.syncFromNative();
@@ -82,7 +115,13 @@ describe('ScrobbleService with LiveTransport', () => {
 		const warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
 		try {
 			const { calls, client } = createHTTPClient(401);
-			const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, playedMs: 0, trackId: 'track-1' }]);
+			const queue = createQueue([
+				{
+					playedAtMs: TEST_NOW - 1000,
+					playedMs: 0,
+					trackId: 'track-1',
+				},
+			]);
 			const service = serviceWith(client, queue);
 
 			await service.syncFromNative();
@@ -98,7 +137,13 @@ describe('ScrobbleService with LiveTransport', () => {
 		const warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
 		try {
 			const { calls, client } = createHTTPClient(400, new TextEncoder().encode('{"Error":"bad"}'));
-			const queue = createQueue([{ playedAtMs: TEST_NOW - 1000, playedMs: 0, trackId: 'track-1' }]);
+			const queue = createQueue([
+				{
+					playedAtMs: TEST_NOW - 1000,
+					playedMs: 0,
+					trackId: 'track-1',
+				},
+			]);
 			const service = serviceWith(client, queue);
 
 			await service.syncFromNative();
@@ -114,7 +159,9 @@ describe('ScrobbleService with LiveTransport', () => {
 
 describe('ScrobbleService with playback reporting, atolla-stats and LiveTransport', () => {
 	const details: PlayDetails = {
-		artistNames: ['Test Artist'],
+		artistNames: [
+			'Test Artist',
+		],
 		durationSeconds: 184,
 		serverId: 'server-1',
 		trackId: 'track-1',
@@ -128,7 +175,10 @@ describe('ScrobbleService with playback reporting, atolla-stats and LiveTranspor
 		const jellyfin = {
 			post: (pathOrUrl: string) => {
 				requests.push(`post ${pathOrUrl.split('?')[0]}`);
-				return Promise.resolve({ headers: {}, statusCode: scrobbleStatuses.shift() ?? 200 });
+				return Promise.resolve({
+					headers: {},
+					statusCode: scrobbleStatuses.shift() ?? 200,
+				});
 			},
 		} as unknown as IHTTPClient;
 		const plugin: HttpTransport = {
@@ -162,7 +212,14 @@ describe('ScrobbleService with playback reporting, atolla-stats and LiveTranspor
 			},
 			put: () => Promise.reject(new Error('unused')),
 		};
-		return { jellyfin, listenBodies, plugin, reportBodies, requests, stats };
+		return {
+			jellyfin,
+			listenBodies,
+			plugin,
+			reportBodies,
+			requests,
+			stats,
+		};
 	}
 
 	async function serviceWith(
@@ -204,9 +261,21 @@ describe('ScrobbleService with playback reporting, atolla-stats and LiveTranspor
 	}
 
 	it('reports the play, submits the listen, then marks it played', async () => {
-		const { jellyfin, plugin, requests, stats } = servers([200], ['[{"Status":"Added"}]']);
+		const { jellyfin, plugin, requests, stats } = servers(
+			[
+				200,
+			],
+			[
+				'[{"Status":"Added"}]',
+			],
+		);
 		const queue = createQueue([
-			{ details, playedAtMs: TEST_NOW - 1000, playedMs: 184000, trackId: 'track-1' },
+			{
+				details,
+				playedAtMs: TEST_NOW - 1000,
+				playedMs: 184000,
+				trackId: 'track-1',
+			},
 		]);
 		const service = await serviceWith(jellyfin, plugin, stats, queue);
 
@@ -221,9 +290,21 @@ describe('ScrobbleService with playback reporting, atolla-stats and LiveTranspor
 	});
 
 	it('sends atolla-stats the listen for the play', async () => {
-		const { jellyfin, listenBodies, plugin, stats } = servers([200], ['[{"Status":"Added"}]']);
+		const { jellyfin, listenBodies, plugin, stats } = servers(
+			[
+				200,
+			],
+			[
+				'[{"Status":"Added"}]',
+			],
+		);
 		const queue = createQueue([
-			{ details, playedAtMs: TEST_NOW - 1000, playedMs: 184000, trackId: 'track-1' },
+			{
+				details,
+				playedAtMs: TEST_NOW - 1000,
+				playedMs: 184000,
+				trackId: 'track-1',
+			},
 		]);
 		const service = await serviceWith(jellyfin, plugin, stats, queue);
 
@@ -258,11 +339,22 @@ describe('ScrobbleService with playback reporting, atolla-stats and LiveTranspor
 		const warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
 		try {
 			const { jellyfin, plugin, reportBodies, stats } = servers(
-				[500, 200],
-				['[{"Status":"Added"}]', '[{"Status":"Skipped","Message":"Already reported"}]'],
+				[
+					500,
+					200,
+				],
+				[
+					'[{"Status":"Added"}]',
+					'[{"Status":"Skipped","Message":"Already reported"}]',
+				],
 			);
 			const queue = createQueue([
-				{ details, playedAtMs: TEST_NOW - 1000, playedMs: 184000, trackId: 'track-1' },
+				{
+					details,
+					playedAtMs: TEST_NOW - 1000,
+					playedMs: 184000,
+					trackId: 'track-1',
+				},
 			]);
 			const service = await serviceWith(jellyfin, plugin, stats, queue);
 

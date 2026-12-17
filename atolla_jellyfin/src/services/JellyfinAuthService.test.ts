@@ -36,7 +36,11 @@ function createHTTPClient(responses: Array<MockHTTPResponse | Error>) {
 
 	const client = {
 		get: (pathOrUrl: string, headers?: Record<string, string>) => {
-			calls.push({ headers, method: 'GET', pathOrUrl });
+			calls.push({
+				headers,
+				method: 'GET',
+				pathOrUrl,
+			});
 			return nextResponse();
 		},
 		post: (
@@ -44,12 +48,20 @@ function createHTTPClient(responses: Array<MockHTTPResponse | Error>) {
 			body?: ArrayBuffer | Uint8Array,
 			headers?: Record<string, string>,
 		) => {
-			calls.push({ body, headers, method: 'POST', pathOrUrl });
+			calls.push({
+				body,
+				headers,
+				method: 'POST',
+				pathOrUrl,
+			});
 			return nextResponse();
 		},
 	};
 
-	return { calls, client: client as unknown as IHTTPClient };
+	return {
+		calls,
+		client: client as unknown as IHTTPClient,
+	};
 }
 
 // a client whose every request behaves the same way, for polling / failure tests that
@@ -67,7 +79,11 @@ function stubClient(impl: {
 // hands back the scheduled deadline so a test can fire it synchronously instead of waiting 10s,
 // and records clears so we can assert a settled request doesn't leave its timer running
 function manualTimer() {
-	const state = { cleared: 0, fire: () => {}, scheduled: 0 };
+	const state = {
+		cleared: 0,
+		fire: () => {},
+		scheduled: 0,
+	};
 	const timer = (callback: () => void, _ms: number) => {
 		state.scheduled += 1;
 		state.fire = callback;
@@ -77,12 +93,17 @@ function manualTimer() {
 		};
 	};
 
-	return { state, timer };
+	return {
+		state,
+		timer,
+	};
 }
 
 // a request that never settles, so only the deadline can resolve it. optionally reports cancelation.
 function neverSettles(onCancel?: () => void) {
-	const promise = new Promise<never>(() => {}) as Promise<never> & { cancel?: () => void };
+	const promise = new Promise<never>(() => {}) as Promise<never> & {
+		cancel?: () => void;
+	};
 	promise.cancel = () => onCancel?.();
 
 	return promise;
@@ -136,7 +157,10 @@ describe('client identity', () => {
 	function quickConnectClient() {
 		return createHTTPClient([
 			jsonResponse(200, true),
-			jsonResponse(200, { Code: 'X', Secret: 'Y' }),
+			jsonResponse(200, {
+				Code: 'X',
+				Secret: 'Y',
+			}),
 		]);
 	}
 
@@ -155,7 +179,9 @@ describe('client identity', () => {
 
 	it('setClientDeviceId updates the id used in subsequent requests', async () => {
 		const { calls, client } = quickConnectClient();
-		const service = makeService({ client });
+		const service = makeService({
+			client,
+		});
 
 		service.setClientDeviceId('updated-device');
 		await service.startQuickConnect();
@@ -165,7 +191,9 @@ describe('client identity', () => {
 
 	it('setClientDeviceName updates the name used in subsequent requests', async () => {
 		const { calls, client } = quickConnectClient();
-		const service = makeService({ client });
+		const service = makeService({
+			client,
+		});
 
 		service.setClientDeviceName('iPad Pro');
 		await service.startQuickConnect();
@@ -174,9 +202,15 @@ describe('client identity', () => {
 	});
 
 	it('carries the token in the authorization header on an authenticated call', async () => {
-		const { calls, client } = createHTTPClient([jsonResponse(200, { Id: 'user-1' })]);
+		const { calls, client } = createHTTPClient([
+			jsonResponse(200, {
+				Id: 'user-1',
+			}),
+		]);
 
-		await makeService({ client }).validateSession(validSession);
+		await makeService({
+			client,
+		}).validateSession(validSession);
 
 		expect(calls[0].pathOrUrl).toContain('/Users/Me');
 		expect(calls[0].headers?.Authorization).toContain('Token="token-1"');
@@ -187,7 +221,10 @@ describe('loadSession', () => {
 	const serviceWithStored = (stored: AuthSession | null) =>
 		new JellyfinAuthService({
 			client: createHTTPClient([]).client,
-			store: { ...createStore(), loadSession: () => Promise.resolve(stored) },
+			store: {
+				...createStore(),
+				loadSession: () => Promise.resolve(stored),
+			},
 		});
 
 	it('returns the session when all identity fields are non-empty strings', async () => {
@@ -208,7 +245,12 @@ describe('loadSession', () => {
 	});
 
 	it('returns null when an identity field is an empty string', async () => {
-		expect(await serviceWithStored({ ...validSession, accessToken: '' }).loadSession()).toBeNull();
+		expect(
+			await serviceWithStored({
+				...validSession,
+				accessToken: '',
+			}).loadSession(),
+		).toBeNull();
 	});
 });
 
@@ -228,61 +270,86 @@ describe('saveSession', () => {
 				return Promise.resolve();
 			},
 		};
-		await new JellyfinAuthService({ client: createHTTPClient([]).client, store }).saveSession(
-			validSession,
-		);
+		await new JellyfinAuthService({
+			client: createHTTPClient([]).client,
+			store,
+		}).saveSession(validSession);
 		expect(saved).toEqual(validSession);
 	});
 });
 
 describe('startQuickConnect', () => {
 	it('throws QUICK_CONNECT_NOT_AVAILABLE when initiate returns 401', async () => {
-		const { client } = createHTTPClient([jsonResponse(200, true), jsonResponse(401, {})]);
-		await expect(makeService({ client }).startQuickConnect()).rejects.toBe(
-			JellyfinAuthErrors.QUICK_CONNECT_NOT_AVAILABLE,
-		);
+		const { client } = createHTTPClient([
+			jsonResponse(200, true),
+			jsonResponse(401, {}),
+		]);
+		await expect(
+			makeService({
+				client,
+			}).startQuickConnect(),
+		).rejects.toBe(JellyfinAuthErrors.QUICK_CONNECT_NOT_AVAILABLE);
 	});
 
 	it('throws SERVER_UNREACHABLE when the enabled check cannot reach the server', async () => {
-		const { client } = createHTTPClient([new Error('server unreachable')]);
-		await expect(makeService({ client }).startQuickConnect()).rejects.toHaveProperty(
-			'err',
-			AuthErrors.SERVER_UNREACHABLE.err,
-		);
+		const { client } = createHTTPClient([
+			new Error('server unreachable'),
+		]);
+		await expect(
+			makeService({
+				client,
+			}).startQuickConnect(),
+		).rejects.toHaveProperty('err', AuthErrors.SERVER_UNREACHABLE.err);
 	});
 
 	it('throws SERVER_UNREACHABLE on network failure during initiate', async () => {
-		const { client } = createHTTPClient([jsonResponse(200, true), new Error('ECONNREFUSED')]);
-		await expect(makeService({ client }).startQuickConnect()).rejects.toHaveProperty(
-			'err',
-			AuthErrors.SERVER_UNREACHABLE.err,
-		);
+		const { client } = createHTTPClient([
+			jsonResponse(200, true),
+			new Error('ECONNREFUSED'),
+		]);
+		await expect(
+			makeService({
+				client,
+			}).startQuickConnect(),
+		).rejects.toHaveProperty('err', AuthErrors.SERVER_UNREACHABLE.err);
 	});
 
 	it('throws CONNECTION_ERROR when response is missing Code', async () => {
 		const { client } = createHTTPClient([
 			jsonResponse(200, true),
-			jsonResponse(200, { Secret: 'secret-only' }),
+			jsonResponse(200, {
+				Secret: 'secret-only',
+			}),
 		]);
-		await expect(makeService({ client }).startQuickConnect()).rejects.toHaveProperty(
-			'err',
-			AuthErrors.CONNECTION_ERROR.err,
-		);
+		await expect(
+			makeService({
+				client,
+			}).startQuickConnect(),
+		).rejects.toHaveProperty('err', AuthErrors.CONNECTION_ERROR.err);
 	});
 
 	it('throws CONNECTION_ERROR when response body is empty', async () => {
-		const { client } = createHTTPClient([jsonResponse(200, true), jsonResponse(200)]);
-		await expect(makeService({ client }).startQuickConnect()).rejects.toHaveProperty(
-			'err',
-			AuthErrors.CONNECTION_ERROR.err,
-		);
+		const { client } = createHTTPClient([
+			jsonResponse(200, true),
+			jsonResponse(200),
+		]);
+		await expect(
+			makeService({
+				client,
+			}).startQuickConnect(),
+		).rejects.toHaveProperty('err', AuthErrors.CONNECTION_ERROR.err);
 	});
 });
 
 describe('request deadline', () => {
 	it('rejects with SERVER_UNREACHABLE when the request outlives the deadline', async () => {
 		const { state, timer } = manualTimer();
-		const service = makeService({ client: stubClient({ get: () => neverSettles() }), timer });
+		const service = makeService({
+			client: stubClient({
+				get: () => neverSettles(),
+			}),
+			timer,
+		});
 
 		const pending = service.startQuickConnect();
 		state.fire();
@@ -294,7 +361,9 @@ describe('request deadline', () => {
 		let canceled = 0;
 		const { state, timer } = manualTimer();
 		const service = makeService({
-			client: stubClient({ get: () => neverSettles(() => (canceled += 1)) }),
+			client: stubClient({
+				get: () => neverSettles(() => (canceled += 1)),
+			}),
 			timer,
 		});
 
@@ -327,10 +396,16 @@ describe('request deadline', () => {
 		const { state, timer } = manualTimer();
 		const { client } = createHTTPClient([
 			jsonResponse(200, true),
-			jsonResponse(200, { Code: 'X', Secret: 'Y' }),
+			jsonResponse(200, {
+				Code: 'X',
+				Secret: 'Y',
+			}),
 		]);
 
-		await makeService({ client, timer }).startQuickConnect();
+		await makeService({
+			client,
+			timer,
+		}).startQuickConnect();
 
 		expect(state.scheduled).toBe(2);
 		expect(state.cleared).toBe(2);
@@ -340,7 +415,9 @@ describe('request deadline', () => {
 		const { state, timer } = manualTimer();
 		let release: (value: MockHTTPResponse) => void = () => {};
 		const service = makeService({
-			client: stubClient({ get: () => new Promise<MockHTTPResponse>((r) => (release = r)) }),
+			client: stubClient({
+				get: () => new Promise<MockHTTPResponse>((r) => (release = r)),
+			}),
 			timer,
 		});
 
@@ -355,7 +432,9 @@ describe('request deadline', () => {
 		const { state, timer } = manualTimer();
 		let nowMs = 0;
 		const service = makeService({
-			client: stubClient({ get: () => neverSettles() }),
+			client: stubClient({
+				get: () => neverSettles(),
+			}),
 			now: () => nowMs,
 			sleep: (ms: number) => {
 				nowMs += ms;
@@ -375,10 +454,14 @@ describe('request deadline', () => {
 
 describe('startQuickConnect server classification', () => {
 	it('reports NOT_A_JELLYFIN_SERVER when the host answers with a non-success status', async () => {
-		const { client } = createHTTPClient([jsonResponse(404, {})]);
-		await expect(makeService({ client }).startQuickConnect()).rejects.toBe(
-			JellyfinAuthErrors.NOT_A_JELLYFIN_SERVER,
-		);
+		const { client } = createHTTPClient([
+			jsonResponse(404, {}),
+		]);
+		await expect(
+			makeService({
+				client,
+			}).startQuickConnect(),
+		).rejects.toBe(JellyfinAuthErrors.NOT_A_JELLYFIN_SERVER);
 	});
 
 	it('reports NOT_A_JELLYFIN_SERVER when the host answers 200 with an html body', async () => {
@@ -389,24 +472,36 @@ describe('startQuickConnect server classification', () => {
 				statusCode: 200,
 			},
 		]);
-		await expect(makeService({ client }).startQuickConnect()).rejects.toBe(
-			JellyfinAuthErrors.NOT_A_JELLYFIN_SERVER,
-		);
+		await expect(
+			makeService({
+				client,
+			}).startQuickConnect(),
+		).rejects.toBe(JellyfinAuthErrors.NOT_A_JELLYFIN_SERVER);
 	});
 
 	it('reports NOT_A_JELLYFIN_SERVER when the body is valid json but not a boolean', async () => {
-		const { client } = createHTTPClient([jsonResponse(200, { Items: [] })]);
-		await expect(makeService({ client }).startQuickConnect()).rejects.toBe(
-			JellyfinAuthErrors.NOT_A_JELLYFIN_SERVER,
-		);
+		const { client } = createHTTPClient([
+			jsonResponse(200, {
+				Items: [],
+			}),
+		]);
+		await expect(
+			makeService({
+				client,
+			}).startQuickConnect(),
+		).rejects.toBe(JellyfinAuthErrors.NOT_A_JELLYFIN_SERVER);
 	});
 
 	// only a real jellyfin that says "no" earns the message pointing at the jellyfin dashboard
 	it('reports QUICK_CONNECT_NOT_AVAILABLE when jellyfin returns enabled:false', async () => {
-		const { client } = createHTTPClient([jsonResponse(200, false)]);
-		await expect(makeService({ client }).startQuickConnect()).rejects.toBe(
-			JellyfinAuthErrors.QUICK_CONNECT_NOT_AVAILABLE,
-		);
+		const { client } = createHTTPClient([
+			jsonResponse(200, false),
+		]);
+		await expect(
+			makeService({
+				client,
+			}).startQuickConnect(),
+		).rejects.toBe(JellyfinAuthErrors.QUICK_CONNECT_NOT_AVAILABLE);
 	});
 });
 
@@ -424,12 +519,19 @@ describe('waitForQuickConnectApproval', () => {
 		await expect(service.waitForQuickConnectApproval('secret', 3_000)).rejects.toBe(
 			JellyfinAuthErrors.QUICK_CONNECT_TIMED_OUT,
 		);
-		expect(sleepCalls).toEqual([3_000]);
+		expect(sleepCalls).toEqual([
+			3_000,
+		]);
 	});
 
 	it('real: throws QUICK_CONNECT_TIMED_OUT after all polls fail to authenticate', async () => {
 		const client = stubClient({
-			get: () => Promise.resolve(jsonResponse(200, { Authenticated: false })),
+			get: () =>
+				Promise.resolve(
+					jsonResponse(200, {
+						Authenticated: false,
+					}),
+				),
 		});
 		let nowMs = 0;
 		const service = makeService({
@@ -452,7 +554,11 @@ describe('waitForQuickConnectApproval', () => {
 			get: () => {
 				polls += 1;
 				cancelled = polls >= 2;
-				return Promise.resolve(jsonResponse(200, { Authenticated: false }));
+				return Promise.resolve(
+					jsonResponse(200, {
+						Authenticated: false,
+					}),
+				);
 			},
 		});
 		let nowMs = 0;
@@ -476,17 +582,30 @@ describe('waitForQuickConnectApproval', () => {
 	// cancel is not a failure — the caller distinguishes it from approval by its own state
 	it('real: resolves rather than timing out when canceled before the budget expires', async () => {
 		const client = stubClient({
-			get: () => Promise.resolve(jsonResponse(200, { Authenticated: false })),
+			get: () =>
+				Promise.resolve(
+					jsonResponse(200, {
+						Authenticated: false,
+					}),
+				),
 		});
-		const service = makeService({ client, now: () => 0, sleep: () => Promise.resolve() });
+		const service = makeService({
+			client,
+			now: () => 0,
+			sleep: () => Promise.resolve(),
+		});
 
 		await expect(
-			service.waitForQuickConnectApproval('secret', 60_000, 2_000, { isCancelled: () => true }),
+			service.waitForQuickConnectApproval('secret', 60_000, 2_000, {
+				isCancelled: () => true,
+			}),
 		).resolves.toBeUndefined();
 	});
 
 	it('real: throws SERVER_UNREACHABLE on network failure during poll', async () => {
-		const client = stubClient({ get: () => Promise.reject(new Error('network down')) });
+		const client = stubClient({
+			get: () => Promise.reject(new Error('network down')),
+		});
 		const service = makeService({
 			client,
 			now: () => 0,
@@ -500,39 +619,63 @@ describe('waitForQuickConnectApproval', () => {
 
 describe('authenticateWithQuickConnect', () => {
 	it('throws CONNECTION_ERROR on non-success HTTP status', async () => {
-		const { client } = createHTTPClient([jsonResponse(401, {})]);
+		const { client } = createHTTPClient([
+			jsonResponse(401, {}),
+		]);
 		await expect(
-			makeService({ client }).authenticateWithQuickConnect('https://demo.jellyfin.local', 'secret'),
+			makeService({
+				client,
+			}).authenticateWithQuickConnect('https://demo.jellyfin.local', 'secret'),
 		).rejects.toHaveProperty('err', AuthErrors.CONNECTION_ERROR.err);
 	});
 
 	it('throws CONNECTION_ERROR when AccessToken is missing from response', async () => {
 		const { client } = createHTTPClient([
-			jsonResponse(200, { ServerId: 's1', User: { Id: 'u1' } }),
+			jsonResponse(200, {
+				ServerId: 's1',
+				User: {
+					Id: 'u1',
+				},
+			}),
 		]);
 		await expect(
-			makeService({ client }).authenticateWithQuickConnect('https://demo.jellyfin.local', 'secret'),
+			makeService({
+				client,
+			}).authenticateWithQuickConnect('https://demo.jellyfin.local', 'secret'),
 		).rejects.toHaveProperty('err', AuthErrors.CONNECTION_ERROR.err);
 	});
 
 	it('throws CONNECTION_ERROR when User.Id is missing from response', async () => {
 		const { client } = createHTTPClient([
-			jsonResponse(200, { AccessToken: 'tok', ServerId: 's1', User: {} }),
+			jsonResponse(200, {
+				AccessToken: 'tok',
+				ServerId: 's1',
+				User: {},
+			}),
 		]);
 		await expect(
-			makeService({ client }).authenticateWithQuickConnect('https://demo.jellyfin.local', 'secret'),
+			makeService({
+				client,
+			}).authenticateWithQuickConnect('https://demo.jellyfin.local', 'secret'),
 		).rejects.toHaveProperty('err', AuthErrors.CONNECTION_ERROR.err);
 	});
 
 	it('returns a session including the server name from /System/Info/Public', async () => {
 		const { calls, client } = createHTTPClient([
-			jsonResponse(200, { AccessToken: 'tok', ServerId: 's1', User: { Id: 'u1' } }),
-			jsonResponse(200, { ServerName: 'Living Room Server' }),
+			jsonResponse(200, {
+				AccessToken: 'tok',
+				ServerId: 's1',
+				User: {
+					Id: 'u1',
+				},
+			}),
+			jsonResponse(200, {
+				ServerName: 'Living Room Server',
+			}),
 		]);
-		const session = await makeService({ client }).authenticateWithQuickConnect(
-			'https://demo.jellyfin.local',
-			'secret',
-		);
+		const session = await makeService({
+			client,
+		}).authenticateWithQuickConnect('https://demo.jellyfin.local', 'secret');
 		expect(session).toEqual({
 			accessToken: 'tok',
 			serverId: 's1',
@@ -545,13 +688,18 @@ describe('authenticateWithQuickConnect', () => {
 
 	it('still authenticates with an empty server name when the info fetch fails', async () => {
 		const { client } = createHTTPClient([
-			jsonResponse(200, { AccessToken: 'tok', ServerId: 's1', User: { Id: 'u1' } }),
+			jsonResponse(200, {
+				AccessToken: 'tok',
+				ServerId: 's1',
+				User: {
+					Id: 'u1',
+				},
+			}),
 			new Error('network down'),
 		]);
-		const session = await makeService({ client }).authenticateWithQuickConnect(
-			'https://demo.jellyfin.local',
-			'secret',
-		);
+		const session = await makeService({
+			client,
+		}).authenticateWithQuickConnect('https://demo.jellyfin.local', 'secret');
 		expect(session.serverName).toBe('');
 		expect(session.accessToken).toBe('tok');
 	});
@@ -566,14 +714,27 @@ describe('mintDeviceToken', () => {
 
 	function minted() {
 		return createHTTPClient([
-			jsonResponse(200, { Code: 'ABC123', Secret: 'secret-1' }),
+			jsonResponse(200, {
+				Code: 'ABC123',
+				Secret: 'secret-1',
+			}),
 			jsonResponse(200, true),
-			jsonResponse(200, { AccessToken: 'kitchen-token', ServerId: 's1', User: { Id: 'user-1' } }),
+			jsonResponse(200, {
+				AccessToken: 'kitchen-token',
+				ServerId: 's1',
+				User: {
+					Id: 'user-1',
+				},
+			}),
 		]);
 	}
 
 	function service(client: IHTTPClient) {
-		return makeService({ client, clientDeviceId: 'phone-1', clientDeviceName: 'Pixel 9' });
+		return makeService({
+			client,
+			clientDeviceId: 'phone-1',
+			clientDeviceName: 'Pixel 9',
+		});
 	}
 
 	it('initiates under the speaker identity, with no token of its own', async () => {
@@ -618,7 +779,9 @@ describe('mintDeviceToken', () => {
 	});
 
 	it('reads a refused initiate as quick connect being switched off', async () => {
-		const { client } = createHTTPClient([jsonResponse(401, {})]);
+		const { client } = createHTTPClient([
+			jsonResponse(401, {}),
+		]);
 
 		await expect(service(client).mintDeviceToken(kitchen, validSession)).rejects.toHaveProperty(
 			'err',
@@ -628,7 +791,10 @@ describe('mintDeviceToken', () => {
 
 	it('reports our own dead session when the authorize leg is rejected', async () => {
 		const { client } = createHTTPClient([
-			jsonResponse(200, { Code: 'ABC123', Secret: 'secret-1' }),
+			jsonResponse(200, {
+				Code: 'ABC123',
+				Secret: 'secret-1',
+			}),
 			jsonResponse(401, {}),
 		]);
 
@@ -640,7 +806,10 @@ describe('mintDeviceToken', () => {
 
 	it('refuses when the server declines to authorize the code', async () => {
 		const { client } = createHTTPClient([
-			jsonResponse(200, { Code: 'ABC123', Secret: 'secret-1' }),
+			jsonResponse(200, {
+				Code: 'ABC123',
+				Secret: 'secret-1',
+			}),
 			jsonResponse(200, false),
 		]);
 
@@ -652,9 +821,18 @@ describe('mintDeviceToken', () => {
 
 	it('refuses a token minted against a different account', async () => {
 		const { client } = createHTTPClient([
-			jsonResponse(200, { Code: 'ABC123', Secret: 'secret-1' }),
+			jsonResponse(200, {
+				Code: 'ABC123',
+				Secret: 'secret-1',
+			}),
 			jsonResponse(200, true),
-			jsonResponse(200, { AccessToken: 'kitchen-token', ServerId: 's1', User: { Id: 'user-2' } }),
+			jsonResponse(200, {
+				AccessToken: 'kitchen-token',
+				ServerId: 's1',
+				User: {
+					Id: 'user-2',
+				},
+			}),
 		]);
 
 		await expect(service(client).mintDeviceToken(kitchen, validSession)).rejects.toHaveProperty(
@@ -667,34 +845,54 @@ describe('mintDeviceToken', () => {
 describe('fetchServerDetails', () => {
 	it('returns the server name from /System/Info/Public', async () => {
 		const { calls, client } = createHTTPClient([
-			jsonResponse(200, { ServerName: 'My Jellyfin', Version: '10.9.0' }),
+			jsonResponse(200, {
+				ServerName: 'My Jellyfin',
+				Version: '10.9.0',
+			}),
 		]);
-		const details = await makeService({ client }).fetchServerDetails();
+		const details = await makeService({
+			client,
+		}).fetchServerDetails();
 		expect(details.ServerName).toBe('My Jellyfin');
 		expect(calls[0].pathOrUrl).toBe('/System/Info/Public');
 	});
 
 	it('returns an empty result on a non-success status', async () => {
-		const { client } = createHTTPClient([jsonResponse(500, {})]);
-		const details = await makeService({ client }).fetchServerDetails();
+		const { client } = createHTTPClient([
+			jsonResponse(500, {}),
+		]);
+		const details = await makeService({
+			client,
+		}).fetchServerDetails();
 		expect(details.ServerName).toBeUndefined();
 	});
 
 	it('returns an empty result on a network error', async () => {
-		const { client } = createHTTPClient([new Error('network error')]);
-		const details = await makeService({ client }).fetchServerDetails();
+		const { client } = createHTTPClient([
+			new Error('network error'),
+		]);
+		const details = await makeService({
+			client,
+		}).fetchServerDetails();
 		expect(details.ServerName).toBeUndefined();
 	});
 
 	it('returns an empty result for a malformed body', async () => {
-		const { client } = createHTTPClient([jsonResponse(200)]);
-		const details = await makeService({ client }).fetchServerDetails();
+		const { client } = createHTTPClient([
+			jsonResponse(200),
+		]);
+		const details = await makeService({
+			client,
+		}).fetchServerDetails();
 		expect(details.ServerName).toBeUndefined();
 	});
 
 	it('mock mode returns the mock server name without a request', async () => {
 		const { calls, client } = createHTTPClient([]);
-		const details = await makeService({ client, isMockMode: true }).fetchServerDetails();
+		const details = await makeService({
+			client,
+			isMockMode: true,
+		}).fetchServerDetails();
 		expect(details.ServerName).toBe('atolla mock server');
 		expect(calls.length).toBe(0);
 	});
@@ -718,7 +916,9 @@ describe('validateSession', () => {
 
 	it('mock: returns false when access token is empty', async () => {
 		expect(
-			await makeService({ isMockMode: true }).validateSession({
+			await makeService({
+				isMockMode: true,
+			}).validateSession({
 				...validSession,
 				accessToken: '',
 			}),
@@ -726,13 +926,25 @@ describe('validateSession', () => {
 	});
 
 	it('returns false on network error', async () => {
-		const client = stubClient({ get: () => Promise.reject(new Error('network error')) });
-		expect(await makeService({ client }).validateSession(validSession)).toBe(false);
+		const client = stubClient({
+			get: () => Promise.reject(new Error('network error')),
+		});
+		expect(
+			await makeService({
+				client,
+			}).validateSession(validSession),
+		).toBe(false);
 	});
 
 	it('returns false on non-success HTTP status', async () => {
-		const { client } = createHTTPClient([jsonResponse(401, {})]);
-		expect(await makeService({ client }).validateSession(validSession)).toBe(false);
+		const { client } = createHTTPClient([
+			jsonResponse(401, {}),
+		]);
+		expect(
+			await makeService({
+				client,
+			}).validateSession(validSession),
+		).toBe(false);
 	});
 });
 
@@ -745,16 +957,24 @@ describe('probeInitialAlbums', () => {
 	});
 
 	it('throws FAILED_TO_FETCH_DATA on non-success HTTP status', async () => {
-		const { client } = createHTTPClient([jsonResponse(403, {})]);
-		await expect(makeService({ client }).probeInitialAlbums(validSession)).rejects.toBe(
-			AuthErrors.FAILED_TO_FETCH_DATA,
-		);
+		const { client } = createHTTPClient([
+			jsonResponse(403, {}),
+		]);
+		await expect(
+			makeService({
+				client,
+			}).probeInitialAlbums(validSession),
+		).rejects.toBe(AuthErrors.FAILED_TO_FETCH_DATA);
 	});
 
 	it('throws FAILED_TO_FETCH_DATA on network error', async () => {
-		const client = stubClient({ get: () => Promise.reject(new Error('network error')) });
-		await expect(makeService({ client }).probeInitialAlbums(validSession)).rejects.toBe(
-			AuthErrors.FAILED_TO_FETCH_DATA,
-		);
+		const client = stubClient({
+			get: () => Promise.reject(new Error('network error')),
+		});
+		await expect(
+			makeService({
+				client,
+			}).probeInitialAlbums(validSession),
+		).rejects.toBe(AuthErrors.FAILED_TO_FETCH_DATA);
 	});
 });

@@ -6,10 +6,18 @@ import { type AudioPlayer, makeAudioPlayer } from './Player';
 import type { ResolvedSource } from './SourceResolver';
 
 function track(id: string): Track {
-	return { duration: 180, id, name: `track ${id}` };
+	return {
+		duration: 180,
+		id,
+		name: `track ${id}`,
+	};
 }
 
-const TRACKS = [track('t1'), track('t2'), track('t3')];
+const TRACKS = [
+	track('t1'),
+	track('t2'),
+	track('t3'),
+];
 
 interface Handed {
 	authHeader: string;
@@ -42,7 +50,11 @@ function fakeEngine(): FakeEngine {
 			engine.next = null;
 		},
 		configure: (source: string, trackId: string, authHeader: string) => {
-			engine.configured.push({ authHeader, source, trackId });
+			engine.configured.push({
+				authHeader,
+				source,
+				trackId,
+			});
 			engine.current = trackId;
 			engine.next = null;
 			engine.position = 0;
@@ -50,8 +62,16 @@ function fakeEngine(): FakeEngine {
 		},
 		configured: [],
 		configureNext: (source: string, trackId: string, authHeader: string) => {
-			engine.handedOver.push({ authHeader, source, trackId });
-			engine.next = { authHeader, source, trackId };
+			engine.handedOver.push({
+				authHeader,
+				source,
+				trackId,
+			});
+			engine.next = {
+				authHeader,
+				source,
+				trackId,
+			};
 			return true;
 		},
 		consumeEvent: () => engine.events.shift() ?? '',
@@ -91,7 +111,13 @@ function moveOnToNext(engine: FakeEngine): void {
 }
 
 function onDisk(present: Array<string>): (trackId: string) => ResolvedSource | null {
-	return (id) => (present.includes(id) ? { authHeader: '', source: `/media/${id}` } : null);
+	return (id) =>
+		present.includes(id)
+			? {
+					authHeader: '',
+					source: `/media/${id}`,
+				}
+			: null;
 }
 
 function fixture(
@@ -114,7 +140,11 @@ function fixture(
 
 	player.start();
 
-	return { audio, playback, player };
+	return {
+		audio,
+		playback,
+		player,
+	};
 }
 
 describe('makeAudioPlayer', () => {
@@ -123,7 +153,13 @@ describe('makeAudioPlayer', () => {
 
 		playback.playTracks(TRACKS, 0);
 
-		expect(audio.configured).toEqual([{ authHeader: '', source: '/media/t1', trackId: 't1' }]);
+		expect(audio.configured).toEqual([
+			{
+				authHeader: '',
+				source: '/media/t1',
+				trackId: 't1',
+			},
+		]);
 		expect(audio.playing).toBe(true);
 	});
 
@@ -147,7 +183,10 @@ describe('makeAudioPlayer', () => {
 
 		expect(audio.configured).toHaveLength(0);
 
-		resolved = { authHeader: 'MediaBrowser Token="abc"', source: 'https://demo/Audio/t1/stream' };
+		resolved = {
+			authHeader: 'MediaBrowser Token="abc"',
+			source: 'https://demo/Audio/t1/stream',
+		};
 		player.refresh();
 
 		expect(audio.configured).toHaveLength(1);
@@ -164,7 +203,10 @@ describe('makeAudioPlayer', () => {
 
 		expect(audio.configured).toHaveLength(0);
 
-		resolved = { authHeader: 'MediaBrowser Token="abc"', source: 'https://demo/Audio/t1/stream' };
+		resolved = {
+			authHeader: 'MediaBrowser Token="abc"',
+			source: 'https://demo/Audio/t1/stream',
+		};
 		playback.playPause();
 
 		expect(audio.configured).toEqual([
@@ -189,7 +231,10 @@ describe('makeAudioPlayer', () => {
 		playback.playTracks(TRACKS, 0);
 		playback.playPause();
 
-		resolved = { authHeader: 'MediaBrowser Token="new"', source: 'https://demo/Audio/t1/stream' };
+		resolved = {
+			authHeader: 'MediaBrowser Token="new"',
+			source: 'https://demo/Audio/t1/stream',
+		};
 		playback.playPause();
 
 		expect(audio.configured[audio.configured.length - 1]).toEqual({
@@ -212,15 +257,27 @@ describe('makeAudioPlayer', () => {
 	});
 
 	it('keeps a playing track on the source it started with', () => {
-		let resolved: ResolvedSource = { authHeader: '', source: '/media/t1' };
+		let resolved: ResolvedSource = {
+			authHeader: '',
+			source: '/media/t1',
+		};
 		const { audio, player, playback } = fixture(() => resolved);
 
 		playback.playTracks(TRACKS, 0);
-		resolved = { authHeader: 'MediaBrowser Token="abc"', source: 'https://demo/Audio/t1/stream' };
+		resolved = {
+			authHeader: 'MediaBrowser Token="abc"',
+			source: 'https://demo/Audio/t1/stream',
+		};
 		audio.position = 5_000;
 		player.tick();
 
-		expect(audio.configured).toEqual([{ authHeader: '', source: '/media/t1', trackId: 't1' }]);
+		expect(audio.configured).toEqual([
+			{
+				authHeader: '',
+				source: '/media/t1',
+				trackId: 't1',
+			},
+		]);
 	});
 
 	it('binds the next track when the queue moves on', () => {
@@ -255,7 +312,9 @@ describe('makeAudioPlayer', () => {
 		playback.playTracks(TRACKS, 0);
 		playback.seekTo(42);
 
-		expect(audio.seeks).toEqual([42_000]);
+		expect(audio.seeks).toEqual([
+			42_000,
+		]);
 	});
 
 	it('seeks again when the same position is asked for twice', () => {
@@ -266,7 +325,10 @@ describe('makeAudioPlayer', () => {
 		player.tick();
 		playback.seekTo(42);
 
-		expect(audio.seeks).toEqual([42_000, 42_000]);
+		expect(audio.seeks).toEqual([
+			42_000,
+			42_000,
+		]);
 	});
 
 	it('seeks a track it binds while the store is already partway through', () => {
@@ -276,24 +338,37 @@ describe('makeAudioPlayer', () => {
 		playback.playTracks(TRACKS, 0);
 		playback.updateProgress(30);
 
-		resolved = { authHeader: '', source: '/media/t1' };
+		resolved = {
+			authHeader: '',
+			source: '/media/t1',
+		};
 		player.refresh();
 
-		expect(audio.seeks).toEqual([30_000]);
+		expect(audio.seeks).toEqual([
+			30_000,
+		]);
 	});
 
 	it('keeps the position when a rebind changes the source under a paused track', () => {
-		let resolved: ResolvedSource = { authHeader: 'Token="old"', source: 'https://demo/t1' };
+		let resolved: ResolvedSource = {
+			authHeader: 'Token="old"',
+			source: 'https://demo/t1',
+		};
 		const { audio, playback } = fixture(() => resolved);
 
 		playback.playTracks(TRACKS, 0);
 		playback.playPause();
 		playback.updateProgress(30);
 
-		resolved = { authHeader: 'Token="new"', source: 'https://demo/t1' };
+		resolved = {
+			authHeader: 'Token="new"',
+			source: 'https://demo/t1',
+		};
 		playback.playPause();
 
-		expect(audio.seeks).toEqual([30_000]);
+		expect(audio.seeks).toEqual([
+			30_000,
+		]);
 	});
 
 	it('seeks nowhere when the queue simply moves to the next track', () => {
@@ -322,7 +397,10 @@ describe('makeAudioPlayer', () => {
 		playback.playTracks(TRACKS, 0);
 		playback.updateProgress(30);
 
-		resolved = { authHeader: '', source: '/media/t1' };
+		resolved = {
+			authHeader: '',
+			source: '/media/t1',
+		};
 		player.refresh();
 
 		expect(audio.seeks).toEqual([]);
@@ -330,7 +408,9 @@ describe('makeAudioPlayer', () => {
 		player.tick();
 		player.tick();
 
-		expect(audio.seeks).toEqual([30_000]);
+		expect(audio.seeks).toEqual([
+			30_000,
+		]);
 	});
 
 	it('leaves the restored position alone while the seek is still pending', () => {
@@ -341,7 +421,10 @@ describe('makeAudioPlayer', () => {
 		playback.playTracks(TRACKS, 0);
 		playback.updateProgress(30);
 
-		resolved = { authHeader: '', source: '/media/t1' };
+		resolved = {
+			authHeader: '',
+			source: '/media/t1',
+		};
 		player.refresh();
 		player.tick();
 
@@ -356,7 +439,10 @@ describe('makeAudioPlayer', () => {
 		playback.playTracks(TRACKS, 0);
 		playback.updateProgress(30);
 
-		resolved = { authHeader: '', source: '/media/t1' };
+		resolved = {
+			authHeader: '',
+			source: '/media/t1',
+		};
 		player.refresh();
 
 		for (let tick = 0; tick < 30; tick++) {
@@ -438,7 +524,13 @@ describe('makeAudioPlayer', () => {
 	it('gives the queue a fresh run when the listener presses play again', () => {
 		const { audio, player, playback } = fixture();
 
-		playback.playTracks([...TRACKS, track('t4')], 0);
+		playback.playTracks(
+			[
+				...TRACKS,
+				track('t4'),
+			],
+			0,
+		);
 		audio.events.push(
 			'error:network:t1:Not authorized',
 			'error:network:t2:Not authorized',
@@ -514,7 +606,11 @@ describe('makeAudioPlayer', () => {
 
 		playback.playTracks(TRACKS, 0);
 
-		expect(audio.next).toEqual({ authHeader: '', source: '/media/t2', trackId: 't2' });
+		expect(audio.next).toEqual({
+			authHeader: '',
+			source: '/media/t2',
+			trackId: 't2',
+		});
 	});
 
 	it('leaves the track alone when the engine moves on to the next one by itself', () => {
@@ -534,7 +630,9 @@ describe('makeAudioPlayer', () => {
 
 		playback.playTracks(TRACKS, 0);
 		moveOnToNext(audio);
-		playback.addToQueue([track('t4')]);
+		playback.addToQueue([
+			track('t4'),
+		]);
 		player.tick();
 
 		expect(playback.trackIndex).toBe(1);
@@ -560,7 +658,9 @@ describe('makeAudioPlayer', () => {
 		playback.playTracks(TRACKS, 0);
 		audio.events.push('completed:t1');
 		audio.current = 't2';
-		playback.playNext([track('t4')]);
+		playback.playNext([
+			track('t4'),
+		]);
 		player.tick();
 
 		expect(playback.trackIndex).toBe(1);
@@ -571,7 +671,9 @@ describe('makeAudioPlayer', () => {
 		const { audio, playback } = fixture();
 
 		playback.playTracks(TRACKS, 0);
-		playback.playNext([track('t4')]);
+		playback.playNext([
+			track('t4'),
+		]);
 
 		expect(audio.next?.trackId).toBe('t4');
 	});
@@ -625,7 +727,10 @@ describe('makeAudioPlayer', () => {
 
 		playback.playTracks(TRACKS, 0);
 		playback.playPause();
-		resolved = (id) => ({ authHeader: 'Token="new"', source: `https://demo/${id}` });
+		resolved = (id) => ({
+			authHeader: 'Token="new"',
+			source: `https://demo/${id}`,
+		});
 		playback.playPause();
 
 		expect(audio.next).toEqual({
@@ -651,7 +756,10 @@ describe('makeAudioPlayer', () => {
 		const resolvedIds: Array<string> = [];
 		const { audio, player, playback } = fixture((id) => {
 			resolvedIds.push(id);
-			return { authHeader: '', source: `/media/${id}` };
+			return {
+				authHeader: '',
+				source: `/media/${id}`,
+			};
 		});
 
 		playback.playTracks(TRACKS, 0);
@@ -660,7 +768,10 @@ describe('makeAudioPlayer', () => {
 		audio.position = 2_000;
 		player.tick();
 
-		expect(resolvedIds).toEqual(['t1', 't2']);
+		expect(resolvedIds).toEqual([
+			't1',
+			't2',
+		]);
 	});
 
 	it('keeps the reported position under the track duration, so the engine decides when it ends', () => {
@@ -685,7 +796,11 @@ describe('makeAudioPlayer', () => {
 	});
 
 	it('stops the track before it when the track it moves to has no file yet', () => {
-		const { audio, playback } = fixture(onDisk(['t1']));
+		const { audio, playback } = fixture(
+			onDisk([
+				't1',
+			]),
+		);
 
 		playback.playTracks(TRACKS, 0);
 		playback.jumpToIndex(2);
@@ -714,7 +829,13 @@ describe('makeAudioPlayer', () => {
 		present.push('t1');
 		player.tick();
 
-		expect(audio.configured).toEqual([{ authHeader: '', source: '/media/t1', trackId: 't1' }]);
+		expect(audio.configured).toEqual([
+			{
+				authHeader: '',
+				source: '/media/t1',
+				trackId: 't1',
+			},
+		]);
 		expect(audio.playing).toBe(true);
 		expect(audio.seeks).toEqual([]);
 	});
@@ -729,18 +850,26 @@ describe('makeAudioPlayer', () => {
 		player.tick();
 
 		expect(audio.current).toBe('t1');
-		expect(audio.seeks).toEqual([42_000]);
+		expect(audio.seeks).toEqual([
+			42_000,
+		]);
 	});
 
 	it('offers the next track once its file arrives', () => {
-		const present = ['t1'];
+		const present = [
+			't1',
+		];
 		const { audio, player, playback } = fixture(onDisk(present));
 
 		playback.playTracks(TRACKS, 0);
 		present.push('t2');
 		player.tick();
 
-		expect(audio.next).toEqual({ authHeader: '', source: '/media/t2', trackId: 't2' });
+		expect(audio.next).toEqual({
+			authHeader: '',
+			source: '/media/t2',
+			trackId: 't2',
+		});
 	});
 
 	it('reports what the engine holds for a restore to follow', () => {
@@ -751,7 +880,10 @@ describe('makeAudioPlayer', () => {
 		playback.playTracks(TRACKS, 0);
 		audio.position = 12_000;
 
-		expect(player.currentNativeTrack()).toEqual({ positionSeconds: 12, trackId: 't1' });
+		expect(player.currentNativeTrack()).toEqual({
+			positionSeconds: 12,
+			trackId: 't1',
+		});
 	});
 
 	it('stops following the store once disposed', () => {

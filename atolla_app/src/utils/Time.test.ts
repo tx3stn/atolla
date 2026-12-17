@@ -35,7 +35,10 @@ describe('formatDuration', () => {
 });
 
 describe('formatDuration properties', () => {
-	const trackLength = fc.integer({ max: 359999, min: 0 });
+	const trackLength = fc.integer({
+		max: 359999,
+		min: 0,
+	});
 
 	it('round-trips back to the seconds it was given', () => {
 		fc.assert(
@@ -56,7 +59,16 @@ describe('formatDuration properties', () => {
 	it('never shrinks as the duration grows', () => {
 		fc.assert(
 			fc.property(trackLength, trackLength, (left, right) => {
-				const [shorter, longer] = left <= right ? [left, right] : [right, left];
+				const [shorter, longer] =
+					left <= right
+						? [
+								left,
+								right,
+							]
+						: [
+								right,
+								left,
+							];
 
 				expect(formatDuration(longer).length).toBeGreaterThanOrEqual(
 					formatDuration(shorter).length,
@@ -68,7 +80,12 @@ describe('formatDuration properties', () => {
 	it('produces a well-formed duration for any finite number of seconds', () => {
 		fc.assert(
 			fc.property(
-				fc.double({ max: 359999, min: -359999, noDefaultInfinity: true, noNaN: true }),
+				fc.double({
+					max: 359999,
+					min: -359999,
+					noDefaultInfinity: true,
+					noNaN: true,
+				}),
 				(seconds) => {
 					expect(formatDuration(seconds)).toMatch(/^\d+:[0-5]\d$|^\d+:[0-5]\d:[0-5]\d$/);
 				},
@@ -79,7 +96,12 @@ describe('formatDuration properties', () => {
 	it('never reports more time than it was given', () => {
 		fc.assert(
 			fc.property(
-				fc.double({ max: 359999, min: 0, noDefaultInfinity: true, noNaN: true }),
+				fc.double({
+					max: 359999,
+					min: 0,
+					noDefaultInfinity: true,
+					noNaN: true,
+				}),
 				(seconds) => {
 					expect(parseDuration(formatDuration(seconds))).toBeLessThanOrEqual(seconds);
 				},

@@ -18,23 +18,48 @@ class InMemoryStore implements PlaylistEditStore {
 }
 
 function createTransportMock(): {
-	moveCalls: Array<{ playlistId: string; toIndex: number; trackId: string }>;
-	removeCalls: Array<{ playlistId: string; trackId: string }>;
+	moveCalls: Array<{
+		playlistId: string;
+		toIndex: number;
+		trackId: string;
+	}>;
+	removeCalls: Array<{
+		playlistId: string;
+		trackId: string;
+	}>;
 	transport: Transport;
 } {
-	const moveCalls: Array<{ playlistId: string; toIndex: number; trackId: string }> = [];
-	const removeCalls: Array<{ playlistId: string; trackId: string }> = [];
+	const moveCalls: Array<{
+		playlistId: string;
+		toIndex: number;
+		trackId: string;
+	}> = [];
+	const removeCalls: Array<{
+		playlistId: string;
+		trackId: string;
+	}> = [];
 	const transport = {
 		movePlaylistTrack: (playlistId: string, trackId: string, toIndex: number) => {
-			moveCalls.push({ playlistId, toIndex, trackId });
+			moveCalls.push({
+				playlistId,
+				toIndex,
+				trackId,
+			});
 			return Promise.resolve();
 		},
 		removePlaylistTrack: (playlistId: string, trackId: string) => {
-			removeCalls.push({ playlistId, trackId });
+			removeCalls.push({
+				playlistId,
+				trackId,
+			});
 			return Promise.resolve();
 		},
 	} as unknown as Transport;
-	return { moveCalls, removeCalls, transport };
+	return {
+		moveCalls,
+		removeCalls,
+		transport,
+	};
 }
 
 describe('PlaylistEditService', () => {
@@ -61,8 +86,16 @@ describe('PlaylistEditService', () => {
 		await service.flush(transport);
 
 		expect(moveCalls).toEqual([
-			{ playlistId: 'p1', toIndex: 2, trackId: 't1' },
-			{ playlistId: 'p1', toIndex: 0, trackId: 't2' },
+			{
+				playlistId: 'p1',
+				toIndex: 2,
+				trackId: 't1',
+			},
+			{
+				playlistId: 'p1',
+				toIndex: 0,
+				trackId: 't2',
+			},
 		]);
 	});
 
@@ -80,7 +113,12 @@ describe('PlaylistEditService', () => {
 
 		await service.flush(transport);
 
-		expect(removeCalls).toEqual([{ playlistId: 'p1', trackId: 't3' }]);
+		expect(removeCalls).toEqual([
+			{
+				playlistId: 'p1',
+				trackId: 't3',
+			},
+		]);
 	});
 
 	it('clears ops after a successful flush', async () => {
@@ -140,12 +178,25 @@ describe('PlaylistEditService', () => {
 			trackId: 't1',
 			type: 'move',
 		});
-		service.enqueue({ playlistId: 'p1', playlistName: 'Mix Tape', trackId: 't2', type: 'remove' });
+		service.enqueue({
+			playlistId: 'p1',
+			playlistName: 'Mix Tape',
+			trackId: 't2',
+			type: 'remove',
+		});
 		const errors = await service.flush(failingTransport);
 
 		expect(errors).toEqual([
-			{ error: 'playlist is read-only', playlistName: 'Mix Tape', type: 'move' },
-			{ error: 'permission denied', playlistName: 'Mix Tape', type: 'remove' },
+			{
+				error: 'playlist is read-only',
+				playlistName: 'Mix Tape',
+				type: 'move',
+			},
+			{
+				error: 'permission denied',
+				playlistName: 'Mix Tape',
+				type: 'remove',
+			},
 		]);
 	});
 
@@ -173,12 +224,24 @@ describe('PlaylistEditService', () => {
 			const { moveCalls, transport } = createTransportMock();
 
 			const result = await service.execute(
-				{ playlistId: 'p1', playlistName: 'Playlist 1', toIndex: 2, trackId: 't1', type: 'move' },
+				{
+					playlistId: 'p1',
+					playlistName: 'Playlist 1',
+					toIndex: 2,
+					trackId: 't1',
+					type: 'move',
+				},
 				transport,
 			);
 
 			expect(result).toBeNull();
-			expect(moveCalls).toEqual([{ playlistId: 'p1', toIndex: 2, trackId: 't1' }]);
+			expect(moveCalls).toEqual([
+				{
+					playlistId: 'p1',
+					toIndex: 2,
+					trackId: 't1',
+				},
+			]);
 		});
 
 		it('returns the error and does not enqueue for retry when live transport fails', async () => {
@@ -190,7 +253,12 @@ describe('PlaylistEditService', () => {
 			} as unknown as Transport;
 
 			const result = await service.execute(
-				{ playlistId: 'p1', playlistName: 'Mix Tape', trackId: 't1', type: 'remove' },
+				{
+					playlistId: 'p1',
+					playlistName: 'Mix Tape',
+					trackId: 't1',
+					type: 'remove',
+				},
 				failingTransport,
 			);
 
@@ -213,7 +281,12 @@ describe('PlaylistEditService', () => {
 			} as unknown as Transport;
 
 			const result = await service.execute(
-				{ playlistId: 'p1', playlistName: 'Mix Tape', trackId: 't1', type: 'remove' },
+				{
+					playlistId: 'p1',
+					playlistName: 'Mix Tape',
+					trackId: 't1',
+					type: 'remove',
+				},
 				failingTransport,
 			);
 
@@ -228,7 +301,13 @@ describe('PlaylistEditService', () => {
 			const { moveCalls, transport } = createTransportMock();
 
 			await service.execute(
-				{ playlistId: 'p1', playlistName: 'Playlist 1', toIndex: 0, trackId: 't1', type: 'move' },
+				{
+					playlistId: 'p1',
+					playlistName: 'Playlist 1',
+					toIndex: 0,
+					trackId: 't1',
+					type: 'move',
+				},
 				transport,
 			);
 			await service.flush(transport);
@@ -266,10 +345,23 @@ describe('PlaylistEditService', () => {
 		await service.flush(transport);
 
 		expect(moveCalls).toEqual([
-			{ playlistId: 'p1', toIndex: 3, trackId: 't1' },
-			{ playlistId: 'p1', toIndex: 0, trackId: 't3' },
+			{
+				playlistId: 'p1',
+				toIndex: 3,
+				trackId: 't1',
+			},
+			{
+				playlistId: 'p1',
+				toIndex: 0,
+				trackId: 't3',
+			},
 		]);
-		expect(removeCalls).toEqual([{ playlistId: 'p1', trackId: 't2' }]);
+		expect(removeCalls).toEqual([
+			{
+				playlistId: 'p1',
+				trackId: 't2',
+			},
+		]);
 	});
 
 	it('persists ops across service instances using the same store', async () => {
@@ -365,14 +457,25 @@ describe('PlaylistEditService', () => {
 				type: 'remove',
 			});
 
-			service.remapPlaylistIds([{ localId: 'local-playlist-1', serverId: 'server-abc' }]);
+			service.remapPlaylistIds([
+				{
+					localId: 'local-playlist-1',
+					serverId: 'server-abc',
+				},
+			]);
 
 			const { transport } = createTransportMock();
-			const addCalls: Array<{ playlistId: string; trackId: string }> = [];
+			const addCalls: Array<{
+				playlistId: string;
+				trackId: string;
+			}> = [];
 			const fullTransport = {
 				...transport,
 				addItemsToPlaylist: (playlistId: string, trackIds: Array<string>) => {
-					addCalls.push({ playlistId, trackId: trackIds[0] });
+					addCalls.push({
+						playlistId,
+						trackId: trackIds[0],
+					});
 					return Promise.resolve();
 				},
 			} as unknown as Transport;
@@ -387,13 +490,29 @@ describe('PlaylistEditService', () => {
 			const store = new InMemoryStore();
 			const service = new PlaylistEditService(store);
 
-			service.enqueue({ playlistId: 'unrelated', playlistName: 'X', trackId: 't1', type: 'add' });
-			service.remapPlaylistIds([{ localId: 'local-playlist-1', serverId: 'server-abc' }]);
+			service.enqueue({
+				playlistId: 'unrelated',
+				playlistName: 'X',
+				trackId: 't1',
+				type: 'add',
+			});
+			service.remapPlaylistIds([
+				{
+					localId: 'local-playlist-1',
+					serverId: 'server-abc',
+				},
+			]);
 
-			const addCalls: Array<{ playlistId: string; trackId: string }> = [];
+			const addCalls: Array<{
+				playlistId: string;
+				trackId: string;
+			}> = [];
 			const transport = {
 				addItemsToPlaylist: (playlistId: string, trackIds: Array<string>) => {
-					addCalls.push({ playlistId, trackId: trackIds[0] });
+					addCalls.push({
+						playlistId,
+						trackId: trackIds[0],
+					});
 					return Promise.resolve();
 				},
 			} as unknown as Transport;
@@ -413,15 +532,26 @@ describe('PlaylistEditService', () => {
 				trackId: 't1',
 				type: 'add',
 			});
-			service.remapPlaylistIds([{ localId: 'local-playlist-1', serverId: 'server-abc' }]);
+			service.remapPlaylistIds([
+				{
+					localId: 'local-playlist-1',
+					serverId: 'server-abc',
+				},
+			]);
 
 			await service.getPendingCount(); // drain the operation chain
 
 			const service2 = new PlaylistEditService(store);
-			const addCalls: Array<{ playlistId: string; trackId: string }> = [];
+			const addCalls: Array<{
+				playlistId: string;
+				trackId: string;
+			}> = [];
 			const transport = {
 				addItemsToPlaylist: (playlistId: string, trackIds: Array<string>) => {
-					addCalls.push({ playlistId, trackId: trackIds[0] });
+					addCalls.push({
+						playlistId,
+						trackId: trackIds[0],
+					});
 					return Promise.resolve();
 				},
 			} as unknown as Transport;
@@ -436,21 +566,49 @@ describe('PlaylistEditService', () => {
 			const store = new InMemoryStore();
 			const service = new PlaylistEditService(store);
 
-			service.enqueue({ playlistId: 'local-1', playlistName: 'Mix', trackId: 't1', type: 'add' });
-			service.enqueue({ playlistId: 'local-1', playlistName: 'Mix', trackId: 't2', type: 'add' });
-			service.enqueue({ playlistId: 'local-2', playlistName: 'Other', trackId: 't3', type: 'add' });
+			service.enqueue({
+				playlistId: 'local-1',
+				playlistName: 'Mix',
+				trackId: 't1',
+				type: 'add',
+			});
+			service.enqueue({
+				playlistId: 'local-1',
+				playlistName: 'Mix',
+				trackId: 't2',
+				type: 'add',
+			});
+			service.enqueue({
+				playlistId: 'local-2',
+				playlistName: 'Other',
+				trackId: 't3',
+				type: 'add',
+			});
 
-			const result = await service.collectAddedTrackIds(['local-1', 'local-2']);
+			const result = await service.collectAddedTrackIds([
+				'local-1',
+				'local-2',
+			]);
 
-			expect(result.get('local-1')).toEqual(['t1', 't2']);
-			expect(result.get('local-2')).toEqual(['t3']);
+			expect(result.get('local-1')).toEqual([
+				't1',
+				't2',
+			]);
+			expect(result.get('local-2')).toEqual([
+				't3',
+			]);
 		});
 
 		it('ignores move and remove ops', async () => {
 			const store = new InMemoryStore();
 			const service = new PlaylistEditService(store);
 
-			service.enqueue({ playlistId: 'local-1', playlistName: 'Mix', trackId: 't1', type: 'add' });
+			service.enqueue({
+				playlistId: 'local-1',
+				playlistName: 'Mix',
+				trackId: 't1',
+				type: 'add',
+			});
 			service.enqueue({
 				playlistId: 'local-1',
 				playlistName: 'Mix',
@@ -465,18 +623,29 @@ describe('PlaylistEditService', () => {
 				type: 'move',
 			});
 
-			const result = await service.collectAddedTrackIds(['local-1']);
+			const result = await service.collectAddedTrackIds([
+				'local-1',
+			]);
 
-			expect(result.get('local-1')).toEqual(['t1']);
+			expect(result.get('local-1')).toEqual([
+				't1',
+			]);
 		});
 
 		it('returns an empty map when no matching local ids have add ops', async () => {
 			const store = new InMemoryStore();
 			const service = new PlaylistEditService(store);
 
-			service.enqueue({ playlistId: 'other', playlistName: 'X', trackId: 't1', type: 'add' });
+			service.enqueue({
+				playlistId: 'other',
+				playlistName: 'X',
+				trackId: 't1',
+				type: 'add',
+			});
 
-			const result = await service.collectAddedTrackIds(['local-1']);
+			const result = await service.collectAddedTrackIds([
+				'local-1',
+			]);
 
 			expect(result.size).toBe(0);
 		});
@@ -485,10 +654,22 @@ describe('PlaylistEditService', () => {
 			const store = new InMemoryStore();
 			const service = new PlaylistEditService(store);
 
-			service.enqueue({ playlistId: 'local-1', playlistName: 'Mix', trackId: 't1', type: 'add' });
-			service.enqueue({ playlistId: 'local-2', playlistName: 'Other', trackId: 't2', type: 'add' });
+			service.enqueue({
+				playlistId: 'local-1',
+				playlistName: 'Mix',
+				trackId: 't1',
+				type: 'add',
+			});
+			service.enqueue({
+				playlistId: 'local-2',
+				playlistName: 'Other',
+				trackId: 't2',
+				type: 'add',
+			});
 
-			const result = await service.collectAddedTrackIds(['local-1']);
+			const result = await service.collectAddedTrackIds([
+				'local-1',
+			]);
 
 			expect(result.has('local-2')).toBe(false);
 		});
@@ -514,6 +695,10 @@ describe('PlaylistEditService', () => {
 		const { moveCalls, transport } = createTransportMock();
 		await service2.flush(transport);
 		expect(moveCalls).toHaveLength(1);
-		expect(moveCalls[0]).toEqual({ playlistId: 'p1', toIndex: 1, trackId: 't1' });
+		expect(moveCalls[0]).toEqual({
+			playlistId: 'p1',
+			toIndex: 1,
+			trackId: 't1',
+		});
 	});
 });

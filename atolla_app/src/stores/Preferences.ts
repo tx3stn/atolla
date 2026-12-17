@@ -5,15 +5,42 @@ import { type CardSize, CardSizes, type ConnectionMode, ConnectionModes } from '
 import { deriveDetailColumns, deriveGridColumns } from '../utils/GridColumns';
 
 export const GB = 1024 * 1024 * 1024;
-export const IMAGE_CACHE_SIZE_OPTIONS = [1 * GB, 2 * GB, 3 * GB, 5 * GB, 0];
+export const IMAGE_CACHE_SIZE_OPTIONS = [
+	1 * GB,
+	2 * GB,
+	3 * GB,
+	5 * GB,
+	0,
+];
 export const DEFAULT_IMAGE_CACHE_MAX_BYTES = 2 * GB;
-export const CARD_SIZE_OPTIONS: ReadonlyArray<CardSize> = [CardSizes.regular, CardSizes.small];
+export const CARD_SIZE_OPTIONS: ReadonlyArray<CardSize> = [
+	CardSizes.regular,
+	CardSizes.small,
+];
 export const DEFAULT_CARD_SIZE: CardSize = CardSizes.regular;
-export const TRACK_CACHE_LIMIT_OPTIONS = [10, 15, 20, 25, 30, 35];
+export const TRACK_CACHE_LIMIT_OPTIONS = [
+	10,
+	15,
+	20,
+	25,
+	30,
+	35,
+];
 export const DEFAULT_TRACK_CACHE_MAX_TRACKS = 20;
-export const ON_THIS_DAY_LOOKAHEAD_OPTIONS = [1, 3, 5, 7, 10, 14];
+export const ON_THIS_DAY_LOOKAHEAD_OPTIONS = [
+	1,
+	3,
+	5,
+	7,
+	10,
+	14,
+];
 export const DEFAULT_ON_THIS_DAY_LOOKAHEAD_DAYS = 1;
-export const UPCOMING_LIMIT_OPTIONS = [3, 5, 10];
+export const UPCOMING_LIMIT_OPTIONS = [
+	3,
+	5,
+	10,
+];
 export const DEFAULT_UPCOMING_LIMIT = 5;
 
 const PreferenceKeys = {
@@ -494,7 +521,9 @@ export class Preferences {
 	}
 
 	private notify(): void {
-		for (const listener of [...this.listeners]) {
+		for (const listener of [
+			...this.listeners,
+		]) {
 			listener();
 		}
 	}

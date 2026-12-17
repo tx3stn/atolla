@@ -42,7 +42,9 @@ export function makeStateVersion(): StateVersion {
 		bump: () => {
 			current += 1;
 
-			for (const waiter of [...waiting]) {
+			for (const waiter of [
+				...waiting,
+			]) {
 				if (current > waiter.since) {
 					waiting.delete(waiter);
 					clearTimeout(waiter.timer);

@@ -7,12 +7,21 @@ const GAP = 48;
 const IPHONE_17_SCREEN_WIDTH = 1206;
 const IPHONE_17_CORNER_RADIUS = 188;
 
-type Image = { data: Buffer; height: number; width: number };
+type Image = {
+	data: Buffer;
+	height: number;
+	width: number;
+};
 
 async function hasTransparentCorner(path: string): Promise<boolean> {
 	const corner = await sharp(path)
 		.ensureAlpha()
-		.extract({ height: 1, left: 0, top: 0, width: 1 })
+		.extract({
+			height: 1,
+			left: 0,
+			top: 0,
+			width: 1,
+		})
 		.raw()
 		.toBuffer();
 
@@ -23,7 +32,11 @@ async function withRoundedCorners(path: string): Promise<Image> {
 	const { height, width } = await sharp(path).metadata();
 
 	if (await hasTransparentCorner(path)) {
-		return { data: await sharp(path).png().toBuffer(), height, width };
+		return {
+			data: await sharp(path).png().toBuffer(),
+			height,
+			width,
+		};
 	}
 
 	const radius = Math.round(
@@ -34,11 +47,20 @@ async function withRoundedCorners(path: string): Promise<Image> {
 	);
 	const data = await sharp(path)
 		.ensureAlpha()
-		.composite([{ blend: 'dest-in', input: mask }])
+		.composite([
+			{
+				blend: 'dest-in',
+				input: mask,
+			},
+		])
 		.png()
 		.toBuffer();
 
-	return { data, height, width };
+	return {
+		data,
+		height,
+		width,
+	};
 }
 
 const [leftArg, rightArg] = process.argv.slice(2);
@@ -58,15 +80,28 @@ const height = Math.max(left.height, right.height);
 
 await sharp({
 	create: {
-		background: { alpha: 0, b: 0, g: 0, r: 0 },
+		background: {
+			alpha: 0,
+			b: 0,
+			g: 0,
+			r: 0,
+		},
 		channels: 4,
 		height,
 		width,
 	},
 })
 	.composite([
-		{ input: left.data, left: 0, top: 0 },
-		{ input: right.data, left: left.width + GAP, top: 0 },
+		{
+			input: left.data,
+			left: 0,
+			top: 0,
+		},
+		{
+			input: right.data,
+			left: left.width + GAP,
+			top: 0,
+		},
 	])
 	.png()
 	.toFile(OUT);

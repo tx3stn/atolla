@@ -19,8 +19,12 @@ class FakeWaveformFiles implements WaveformFiles {
 	}
 }
 
-function countNotifications(service: WaveformService): { count: number } {
-	const notified = { count: 0 };
+function countNotifications(service: WaveformService): {
+	count: number;
+} {
+	const notified = {
+		count: 0,
+	};
 	service.subscribe(() => {
 		notified.count += 1;
 	});

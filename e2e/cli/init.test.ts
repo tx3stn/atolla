@@ -13,11 +13,16 @@ describe('atolla init', () => {
 		dir = mkdtempSync(join(tmpdir(), 'atolla-cli-'));
 		// nested, so "the parent directory does not exist" is the default posture rather than a special case
 		configPath = join(dir, 'etc', 'player.json');
-		cli = new Cli({ config: configPath });
+		cli = new Cli({
+			config: configPath,
+		});
 	});
 
 	afterEach(() => {
-		rmSync(dir, { force: true, recursive: true });
+		rmSync(dir, {
+			force: true,
+			recursive: true,
+		});
 	});
 
 	it('creates the config when its parent directory does not exist', () => {
@@ -47,7 +52,9 @@ describe('atolla init', () => {
 	});
 
 	it('creates your own config under your home directory without --config, and finds it again', () => {
-		const own = new Cli({ home: dir });
+		const own = new Cli({
+			home: dir,
+		});
 		const ownConfig =
 			process.platform === 'darwin'
 				? join(dir, 'Library', 'Application Support', 'atolla', 'player.json')

@@ -14,7 +14,11 @@ import { IRenderedElementViewClass } from 'valdi_test/test/IRenderedElementViewC
 import { valdiIt } from 'valdi_test/test/JSXTestUtils';
 
 function mockTrack(id = 'track-1'): Track {
-	return { duration: 180, id, name: `Track ${id}` } as Track;
+	return {
+		duration: 180,
+		id,
+		name: `Track ${id}`,
+	} as Track;
 }
 
 function mockAlbum(): Album {
@@ -27,28 +31,56 @@ function mockAlbum(): Album {
 }
 
 function mockGenre(): Genre {
-	return { id: 'genre-1', name: 'Rock' } as Genre;
+	return {
+		id: 'genre-1',
+		name: 'Rock',
+	} as Genre;
 }
 
 function mockPlaylist(): Playlist {
-	return { id: 'playlist-1', name: 'Roadtrip' } as Playlist;
+	return {
+		id: 'playlist-1',
+		name: 'Roadtrip',
+	} as Playlist;
 }
 
 function mockTransport(overrides: Record<string, unknown> = {}): Transport {
 	return {
 		getArtistLogoUrl: () => Promise.resolve(null),
-		getTracksByAlbum: () => Promise.resolve([mockTrack()]),
-		getTracksByArtist: () => Promise.resolve([mockTrack()]),
+		getTracksByAlbum: () =>
+			Promise.resolve([
+				mockTrack(),
+			]),
+		getTracksByArtist: () =>
+			Promise.resolve([
+				mockTrack(),
+			]),
 		getTracksByGenre: () =>
-			Promise.resolve({ hasMore: false, items: [mockTrack()], totalCount: 1 }),
-		getTracksByPlaylist: () => Promise.resolve({ hasMore: false, items: [mockTrack()] }),
+			Promise.resolve({
+				hasMore: false,
+				items: [
+					mockTrack(),
+				],
+				totalCount: 1,
+			}),
+		getTracksByPlaylist: () =>
+			Promise.resolve({
+				hasMore: false,
+				items: [
+					mockTrack(),
+				],
+			}),
 		peekArtistLogoUrl: () => undefined,
 		...overrides,
 	} as unknown as Transport;
 }
 
-function mockToastService(): { show: jasmine.Spy } {
-	return { show: jasmine.createSpy('show') };
+function mockToastService(): {
+	show: jasmine.Spy;
+} {
+	return {
+		show: jasmine.createSpy('show'),
+	};
 }
 
 // drains the microtask queue so the fire-and-forget fetch chain settles
@@ -71,7 +103,10 @@ describe('CardContextMenu', () => {
 			const onDismiss = jasmine.createSpy('onDismiss');
 			const viewModel = {
 				animationsEnabled: false,
-				card: { album: mockAlbum(), kind: 'album' },
+				card: {
+					album: mockAlbum(),
+					kind: 'album',
+				},
 				onDismiss,
 				playbackStore: {
 					play,
@@ -95,13 +130,18 @@ describe('CardContextMenu', () => {
 				CardContextMenu,
 				{
 					animationsEnabled: false,
-					card: { album: mockAlbum(), kind: 'album' },
+					card: {
+						album: mockAlbum(),
+						kind: 'album',
+					},
 					onDismiss: jasmine.createSpy('onDismiss'),
 					playbackStore: {
 						play: jasmine.createSpy('play'),
 						setArtistLogoUrl,
 					} as unknown as PlaybackStore,
-					transport: mockTransport({ getArtistLogoUrl: () => Promise.resolve('logo.png') }),
+					transport: mockTransport({
+						getArtistLogoUrl: () => Promise.resolve('logo.png'),
+					}),
 				},
 				undefined,
 			);
@@ -118,14 +158,19 @@ describe('CardContextMenu', () => {
 			const onDismiss = jasmine.createSpy('onDismiss');
 			const viewModel = {
 				animationsEnabled: false,
-				card: { album: mockAlbum(), kind: 'album' },
+				card: {
+					album: mockAlbum(),
+					kind: 'album',
+				},
 				onDismiss,
 				playbackStore: {
 					play,
 					playTracks: jasmine.createSpy('playTracks'),
 					setArtistLogoUrl: jasmine.createSpy('setArtistLogoUrl'),
 				} as unknown as PlaybackStore,
-				transport: mockTransport({ getTracksByAlbum: () => Promise.reject(new Error('boom')) }),
+				transport: mockTransport({
+					getTracksByAlbum: () => Promise.reject(new Error('boom')),
+				}),
 			};
 			const component = driver.renderComponent(CardContextMenu, viewModel, undefined);
 
@@ -142,14 +187,19 @@ describe('CardContextMenu', () => {
 			const play = jasmine.createSpy('play');
 			const viewModel = {
 				animationsEnabled: false,
-				card: { album: mockAlbum(), kind: 'album' },
+				card: {
+					album: mockAlbum(),
+					kind: 'album',
+				},
 				onDismiss: jasmine.createSpy('onDismiss'),
 				playbackStore: {
 					play,
 					playTracks: jasmine.createSpy('playTracks'),
 					setArtistLogoUrl: jasmine.createSpy('setArtistLogoUrl'),
 				} as unknown as PlaybackStore,
-				transport: mockTransport({ getTracksByAlbum: () => Promise.resolve([]) }),
+				transport: mockTransport({
+					getTracksByAlbum: () => Promise.resolve([]),
+				}),
 			};
 			const component = driver.renderComponent(CardContextMenu, viewModel, undefined);
 
@@ -164,18 +214,29 @@ describe('CardContextMenu', () => {
 		valdiIt('plays the album tracks in a shuffled order', async (driver) => {
 			const play = jasmine.createSpy('play');
 			const album = mockAlbum();
-			const tracks = ['a', 'b', 'c', 'd', 'e'].map(mockTrack);
+			const tracks = [
+				'a',
+				'b',
+				'c',
+				'd',
+				'e',
+			].map(mockTrack);
 			const component = driver.renderComponent(
 				CardContextMenu,
 				{
 					animationsEnabled: false,
-					card: { album, kind: 'album' },
+					card: {
+						album,
+						kind: 'album',
+					},
 					onDismiss: jasmine.createSpy('onDismiss'),
 					playbackStore: {
 						play,
 						setArtistLogoUrl: jasmine.createSpy('setArtistLogoUrl'),
 					} as unknown as PlaybackStore,
-					transport: mockTransport({ getTracksByAlbum: () => Promise.resolve(tracks) }),
+					transport: mockTransport({
+						getTracksByAlbum: () => Promise.resolve(tracks),
+					}),
 				},
 				undefined,
 			);
@@ -185,24 +246,42 @@ describe('CardContextMenu', () => {
 
 			const played = play.calls.mostRecent().args[0] as Array<Track>;
 			expect(played.length).toBe(tracks.length);
-			expect(played.map((track) => track.id).sort()).toEqual(['a', 'b', 'c', 'd', 'e']);
+			expect(played.map((track) => track.id).sort()).toEqual([
+				'a',
+				'b',
+				'c',
+				'd',
+				'e',
+			]);
 			expect(play.calls.mostRecent().args[1]).toBe(album);
 		});
 
 		valdiIt('plays every artist track rather than just the first page', async (driver) => {
 			const playTracks = jasmine.createSpy('playTracks');
-			const tracks = ['a', 'b', 'c'].map(mockTrack);
+			const tracks = [
+				'a',
+				'b',
+				'c',
+			].map(mockTrack);
 			const component = driver.renderComponent(
 				CardContextMenu,
 				{
 					animationsEnabled: false,
-					card: { artist: { id: 'artist-1', name: 'Artist One' }, kind: 'artist' },
+					card: {
+						artist: {
+							id: 'artist-1',
+							name: 'Artist One',
+						},
+						kind: 'artist',
+					},
 					onDismiss: jasmine.createSpy('onDismiss'),
 					playbackStore: {
 						playTracks,
 						setArtistLogoUrl: jasmine.createSpy('setArtistLogoUrl'),
 					} as unknown as PlaybackStore,
-					transport: mockTransport({ getTracksByArtist: () => Promise.resolve(tracks) }),
+					transport: mockTransport({
+						getTracksByArtist: () => Promise.resolve(tracks),
+					}),
 				},
 				undefined,
 			);
@@ -211,7 +290,11 @@ describe('CardContextMenu', () => {
 			await flush();
 
 			const played = playTracks.calls.mostRecent().args[0] as Array<Track>;
-			expect(played.map((track) => track.id).sort()).toEqual(['a', 'b', 'c']);
+			expect(played.map((track) => track.id).sort()).toEqual([
+				'a',
+				'b',
+				'c',
+			]);
 		});
 
 		valdiIt('applies the resolved artist logo to the now playing surface', async (driver) => {
@@ -221,7 +304,11 @@ describe('CardContextMenu', () => {
 				{
 					animationsEnabled: false,
 					card: {
-						artist: { id: 'artist-1', logoUrl: 'logo.png', name: 'Artist One' },
+						artist: {
+							id: 'artist-1',
+							logoUrl: 'logo.png',
+							name: 'Artist One',
+						},
 						kind: 'artist',
 					},
 					onDismiss: jasmine.createSpy('onDismiss'),
@@ -247,13 +334,18 @@ describe('CardContextMenu', () => {
 				CardContextMenu,
 				{
 					animationsEnabled: false,
-					card: { album: mockAlbum(), kind: 'album' },
+					card: {
+						album: mockAlbum(),
+						kind: 'album',
+					},
 					onDismiss,
 					playbackStore: {
 						play,
 						setArtistLogoUrl: jasmine.createSpy('setArtistLogoUrl'),
 					} as unknown as PlaybackStore,
-					transport: mockTransport({ getTracksByAlbum: () => Promise.reject(new Error('boom')) }),
+					transport: mockTransport({
+						getTracksByAlbum: () => Promise.reject(new Error('boom')),
+					}),
 				},
 				undefined,
 			);
@@ -272,11 +364,18 @@ describe('CardContextMenu', () => {
 			const onDismiss = jasmine.createSpy('onDismiss');
 			const viewModel = {
 				animationsEnabled: false,
-				card: { album: mockAlbum(), kind: 'album' },
+				card: {
+					album: mockAlbum(),
+					kind: 'album',
+				},
 				onDismiss,
-				playbackStore: { addToQueue } as unknown as PlaybackStore,
+				playbackStore: {
+					addToQueue,
+				} as unknown as PlaybackStore,
 				toastService: mockToastService(),
-				transport: mockTransport({ getTracksByAlbum: () => Promise.reject(new Error('boom')) }),
+				transport: mockTransport({
+					getTracksByAlbum: () => Promise.reject(new Error('boom')),
+				}),
 			};
 			const component = driver.renderComponent(CardContextMenu, viewModel, undefined);
 
@@ -297,9 +396,14 @@ describe('CardContextMenu', () => {
 				CardContextMenu,
 				{
 					animationsEnabled: false,
-					card: { album: mockAlbum(), kind: 'album' },
+					card: {
+						album: mockAlbum(),
+						kind: 'album',
+					},
 					onDismiss: jasmine.createSpy('onDismiss'),
-					playbackStore: { playNext: jasmine.createSpy('playNext') } as unknown as PlaybackStore,
+					playbackStore: {
+						playNext: jasmine.createSpy('playNext'),
+					} as unknown as PlaybackStore,
 					toastService,
 					transport: mockTransport(),
 				},
@@ -321,7 +425,10 @@ describe('CardContextMenu', () => {
 				CardContextMenu,
 				{
 					animationsEnabled: false,
-					card: { album: mockAlbum(), kind: 'album' },
+					card: {
+						album: mockAlbum(),
+						kind: 'album',
+					},
 					onDismiss: jasmine.createSpy('onDismiss'),
 					playbackStore: {
 						addToQueue: jasmine.createSpy('addToQueue'),
@@ -347,7 +454,10 @@ describe('CardContextMenu', () => {
 				CardContextMenu,
 				{
 					animationsEnabled: false,
-					card: { album: mockAlbum(), kind: 'album' },
+					card: {
+						album: mockAlbum(),
+						kind: 'album',
+					},
 					onDismiss: jasmine.createSpy('onDismiss'),
 					playbackStore: {
 						addToUpNext: jasmine.createSpy('addToUpNext'),
@@ -385,24 +495,40 @@ describe('CardContextMenu', () => {
 				trackIndex: 0,
 				tracks: [] as Array<Track>,
 			} as unknown as PlaybackStore;
-			return { addToQueue, addToUpNext, playNext, playTracks, setQueueFiller, store };
+			return {
+				addToQueue,
+				addToUpNext,
+				playNext,
+				playTracks,
+				setQueueFiller,
+				store,
+			};
 		}
 
 		valdiIt(
 			'genre Play streams the first page and registers a loader when more remain',
 			async (driver) => {
 				const { playTracks, setQueueFiller, store } = mockPagedStore();
-				const page = [mockTrack('g1')];
+				const page = [
+					mockTrack('g1'),
+				];
 				const component = driver.renderComponent(
 					CardContextMenu,
 					{
 						animationsEnabled: false,
-						card: { genre: mockGenre(), kind: 'genre' },
+						card: {
+							genre: mockGenre(),
+							kind: 'genre',
+						},
 						onDismiss: jasmine.createSpy('onDismiss'),
 						playbackStore: store,
 						transport: mockTransport({
 							getTracksByGenre: () =>
-								Promise.resolve({ hasMore: true, items: page, totalCount: 99 }),
+								Promise.resolve({
+									hasMore: true,
+									items: page,
+									totalCount: 99,
+								}),
 						}),
 					},
 					undefined,
@@ -411,7 +537,9 @@ describe('CardContextMenu', () => {
 				(getInternal(component).handlePlay as () => void)();
 				await flush();
 
-				expect(playTracks).toHaveBeenCalledWith(page, 0, [null]);
+				expect(playTracks).toHaveBeenCalledWith(page, 0, [
+					null,
+				]);
 				expect(setQueueFiller.calls.mostRecent().args[0]).not.toBeNull();
 			},
 		);
@@ -420,12 +548,18 @@ describe('CardContextMenu', () => {
 			'playlist Play streams the first page and registers a loader for a large playlist',
 			async (driver) => {
 				const { playTracks, setQueueFiller, store } = mockPagedStore();
-				const page = [mockTrack('p1'), mockTrack('p2')];
+				const page = [
+					mockTrack('p1'),
+					mockTrack('p2'),
+				];
 				const component = driver.renderComponent(
 					CardContextMenu,
 					{
 						animationsEnabled: false,
-						card: { kind: 'playlist', playlist: mockPlaylist() },
+						card: {
+							kind: 'playlist',
+							playlist: mockPlaylist(),
+						},
 						onDismiss: jasmine.createSpy('onDismiss'),
 						playbackStore: store,
 						transport: mockTransport({
@@ -444,7 +578,10 @@ describe('CardContextMenu', () => {
 				(getInternal(component).handlePlay as () => void)();
 				await flush();
 
-				expect(playTracks).toHaveBeenCalledWith(page, 0, ['playlist-1', 'playlist-1']);
+				expect(playTracks).toHaveBeenCalledWith(page, 0, [
+					'playlist-1',
+					'playlist-1',
+				]);
 				expect(setQueueFiller.calls.mostRecent().args[0]).not.toBeNull();
 			},
 		);
@@ -453,12 +590,17 @@ describe('CardContextMenu', () => {
 			'paged Play does not register a loader when the first page is the last',
 			async (driver) => {
 				const { playTracks, setQueueFiller, store } = mockPagedStore();
-				const page = [mockTrack('p1')];
+				const page = [
+					mockTrack('p1'),
+				];
 				const component = driver.renderComponent(
 					CardContextMenu,
 					{
 						animationsEnabled: false,
-						card: { kind: 'playlist', playlist: mockPlaylist() },
+						card: {
+							kind: 'playlist',
+							playlist: mockPlaylist(),
+						},
 						onDismiss: jasmine.createSpy('onDismiss'),
 						playbackStore: store,
 						transport: mockTransport({
@@ -477,7 +619,9 @@ describe('CardContextMenu', () => {
 				(getInternal(component).handlePlay as () => void)();
 				await flush();
 
-				expect(playTracks).toHaveBeenCalledWith(page, 0, ['playlist-1']);
+				expect(playTracks).toHaveBeenCalledWith(page, 0, [
+					'playlist-1',
+				]);
 				expect(setQueueFiller).not.toHaveBeenCalled();
 			},
 		);
@@ -486,18 +630,30 @@ describe('CardContextMenu', () => {
 			'genre Shuffle asks the server to randomise rather than shuffling a page',
 			async (driver) => {
 				const { playTracks, setQueueFiller, store } = mockPagedStore();
-				const page = [mockTrack('g1'), mockTrack('g2')];
-				const getTracksByGenre = jasmine
-					.createSpy('getTracksByGenre')
-					.and.returnValue(Promise.resolve({ hasMore: true, items: page, totalCount: 99 }));
+				const page = [
+					mockTrack('g1'),
+					mockTrack('g2'),
+				];
+				const getTracksByGenre = jasmine.createSpy('getTracksByGenre').and.returnValue(
+					Promise.resolve({
+						hasMore: true,
+						items: page,
+						totalCount: 99,
+					}),
+				);
 				const component = driver.renderComponent(
 					CardContextMenu,
 					{
 						animationsEnabled: false,
-						card: { genre: mockGenre(), kind: 'genre' },
+						card: {
+							genre: mockGenre(),
+							kind: 'genre',
+						},
 						onDismiss: jasmine.createSpy('onDismiss'),
 						playbackStore: store,
-						transport: mockTransport({ getTracksByGenre }),
+						transport: mockTransport({
+							getTracksByGenre,
+						}),
 					},
 					undefined,
 				);
@@ -508,14 +664,19 @@ describe('CardContextMenu', () => {
 				expect(getTracksByGenre).toHaveBeenCalledWith('genre-1', 1, jasmine.any(Number), {
 					sort: 'random',
 				});
-				expect(playTracks).toHaveBeenCalledWith(page, 0, [null, null]);
+				expect(playTracks).toHaveBeenCalledWith(page, 0, [
+					null,
+					null,
+				]);
 				expect(setQueueFiller.calls.mostRecent().args[0]).not.toBeNull();
 			},
 		);
 
 		valdiIt('playlist Shuffle randomises server side and registers a loader', async (driver) => {
 			const { playTracks, setQueueFiller, store } = mockPagedStore();
-			const page = [mockTrack('p1')];
+			const page = [
+				mockTrack('p1'),
+			];
 			const getTracksByPlaylist = jasmine.createSpy('getTracksByPlaylist').and.returnValue(
 				Promise.resolve({
 					hasMore: true,
@@ -528,10 +689,15 @@ describe('CardContextMenu', () => {
 				CardContextMenu,
 				{
 					animationsEnabled: false,
-					card: { kind: 'playlist', playlist: mockPlaylist() },
+					card: {
+						kind: 'playlist',
+						playlist: mockPlaylist(),
+					},
 					onDismiss: jasmine.createSpy('onDismiss'),
 					playbackStore: store,
-					transport: mockTransport({ getTracksByPlaylist }),
+					transport: mockTransport({
+						getTracksByPlaylist,
+					}),
 				},
 				undefined,
 			);
@@ -542,7 +708,9 @@ describe('CardContextMenu', () => {
 			expect(getTracksByPlaylist).toHaveBeenCalledWith('playlist-1', 1, jasmine.any(Number), {
 				sort: 'random',
 			});
-			expect(playTracks).toHaveBeenCalledWith(page, 0, ['playlist-1']);
+			expect(playTracks).toHaveBeenCalledWith(page, 0, [
+				'playlist-1',
+			]);
 			expect(setQueueFiller.calls.mostRecent().args[0]).not.toBeNull();
 		});
 
@@ -550,17 +718,26 @@ describe('CardContextMenu', () => {
 			'paged Shuffle does not register a loader when the first page is the last',
 			async (driver) => {
 				const { playTracks, setQueueFiller, store } = mockPagedStore();
-				const page = [mockTrack('g1')];
+				const page = [
+					mockTrack('g1'),
+				];
 				const component = driver.renderComponent(
 					CardContextMenu,
 					{
 						animationsEnabled: false,
-						card: { genre: mockGenre(), kind: 'genre' },
+						card: {
+							genre: mockGenre(),
+							kind: 'genre',
+						},
 						onDismiss: jasmine.createSpy('onDismiss'),
 						playbackStore: store,
 						transport: mockTransport({
 							getTracksByGenre: () =>
-								Promise.resolve({ hasMore: false, items: page, totalCount: 1 }),
+								Promise.resolve({
+									hasMore: false,
+									items: page,
+									totalCount: 1,
+								}),
 						}),
 					},
 					undefined,
@@ -569,7 +746,9 @@ describe('CardContextMenu', () => {
 				(getInternal(component).handleShuffle as () => void)();
 				await flush();
 
-				expect(playTracks).toHaveBeenCalledWith(page, 0, [null]);
+				expect(playTracks).toHaveBeenCalledWith(page, 0, [
+					null,
+				]);
 				expect(setQueueFiller).not.toHaveBeenCalled();
 			},
 		);
@@ -578,19 +757,31 @@ describe('CardContextMenu', () => {
 			'genre Play Next queues a single bounded page after the current track',
 			async (driver) => {
 				const { playNext, store } = mockPagedStore();
-				const page = [mockTrack('g1'), mockTrack('g2')];
-				const getTracksByGenre = jasmine
-					.createSpy('getTracksByGenre')
-					.and.returnValue(Promise.resolve({ hasMore: true, items: page, totalCount: 99 }));
+				const page = [
+					mockTrack('g1'),
+					mockTrack('g2'),
+				];
+				const getTracksByGenre = jasmine.createSpy('getTracksByGenre').and.returnValue(
+					Promise.resolve({
+						hasMore: true,
+						items: page,
+						totalCount: 99,
+					}),
+				);
 				const component = driver.renderComponent(
 					CardContextMenu,
 					{
 						animationsEnabled: false,
-						card: { genre: mockGenre(), kind: 'genre' },
+						card: {
+							genre: mockGenre(),
+							kind: 'genre',
+						},
 						onDismiss: jasmine.createSpy('onDismiss'),
 						playbackStore: store,
 						toastService: mockToastService(),
-						transport: mockTransport({ getTracksByGenre }),
+						transport: mockTransport({
+							getTracksByGenre,
+						}),
 					},
 					undefined,
 				);
@@ -599,24 +790,37 @@ describe('CardContextMenu', () => {
 				await flush();
 
 				expect(getTracksByGenre).toHaveBeenCalledWith('genre-1', 1, jasmine.any(Number), undefined);
-				expect(playNext).toHaveBeenCalledWith(page, [null, null]);
+				expect(playNext).toHaveBeenCalledWith(page, [
+					null,
+					null,
+				]);
 			},
 		);
 
 		valdiIt('playlist Play Next queues a page with the playlist id', async (driver) => {
 			const { playNext, store } = mockPagedStore();
-			const page = [mockTrack('p1'), mockTrack('p2')];
+			const page = [
+				mockTrack('p1'),
+				mockTrack('p2'),
+			];
 			const component = driver.renderComponent(
 				CardContextMenu,
 				{
 					animationsEnabled: false,
-					card: { kind: 'playlist', playlist: mockPlaylist() },
+					card: {
+						kind: 'playlist',
+						playlist: mockPlaylist(),
+					},
 					onDismiss: jasmine.createSpy('onDismiss'),
 					playbackStore: store,
 					toastService: mockToastService(),
 					transport: mockTransport({
 						getTracksByPlaylist: () =>
-							Promise.resolve({ hasMore: false, items: page, playlistId: 'playlist-1' }),
+							Promise.resolve({
+								hasMore: false,
+								items: page,
+								playlistId: 'playlist-1',
+							}),
 					}),
 				},
 				undefined,
@@ -625,12 +829,17 @@ describe('CardContextMenu', () => {
 			(getInternal(component).handlePlayNext as () => void)();
 			await flush();
 
-			expect(playNext).toHaveBeenCalledWith(page, ['playlist-1', 'playlist-1']);
+			expect(playNext).toHaveBeenCalledWith(page, [
+				'playlist-1',
+				'playlist-1',
+			]);
 		});
 
 		valdiIt('playlist Add to Queue appends a single bounded page', async (driver) => {
 			const { addToQueue, store } = mockPagedStore();
-			const page = [mockTrack('p1')];
+			const page = [
+				mockTrack('p1'),
+			];
 			const getTracksByPlaylist = jasmine.createSpy('getTracksByPlaylist').and.returnValue(
 				Promise.resolve({
 					hasMore: true,
@@ -643,11 +852,16 @@ describe('CardContextMenu', () => {
 				CardContextMenu,
 				{
 					animationsEnabled: false,
-					card: { kind: 'playlist', playlist: mockPlaylist() },
+					card: {
+						kind: 'playlist',
+						playlist: mockPlaylist(),
+					},
 					onDismiss: jasmine.createSpy('onDismiss'),
 					playbackStore: store,
 					toastService: mockToastService(),
-					transport: mockTransport({ getTracksByPlaylist }),
+					transport: mockTransport({
+						getTracksByPlaylist,
+					}),
 				},
 				undefined,
 			);
@@ -661,12 +875,16 @@ describe('CardContextMenu', () => {
 				jasmine.any(Number),
 				undefined,
 			);
-			expect(addToQueue).toHaveBeenCalledWith(page, ['playlist-1']);
+			expect(addToQueue).toHaveBeenCalledWith(page, [
+				'playlist-1',
+			]);
 		});
 
 		valdiIt('playlist Add to Up Next inserts a single bounded page', async (driver) => {
 			const { addToUpNext, store } = mockPagedStore();
-			const page = [mockTrack('p1')];
+			const page = [
+				mockTrack('p1'),
+			];
 			const getTracksByPlaylist = jasmine.createSpy('getTracksByPlaylist').and.returnValue(
 				Promise.resolve({
 					hasMore: true,
@@ -679,11 +897,16 @@ describe('CardContextMenu', () => {
 				CardContextMenu,
 				{
 					animationsEnabled: false,
-					card: { kind: 'playlist', playlist: mockPlaylist() },
+					card: {
+						kind: 'playlist',
+						playlist: mockPlaylist(),
+					},
 					onDismiss: jasmine.createSpy('onDismiss'),
 					playbackStore: store,
 					toastService: mockToastService(),
-					transport: mockTransport({ getTracksByPlaylist }),
+					transport: mockTransport({
+						getTracksByPlaylist,
+					}),
 				},
 				undefined,
 			);
@@ -697,22 +920,35 @@ describe('CardContextMenu', () => {
 				jasmine.any(Number),
 				undefined,
 			);
-			expect(addToUpNext).toHaveBeenCalledWith(page, ['playlist-1']);
+			expect(addToUpNext).toHaveBeenCalledWith(page, [
+				'playlist-1',
+			]);
 		});
 
 		valdiIt('genre Add to Playlist hands over a paged track source', async (driver) => {
 			const onAddToPlaylist = jasmine.createSpy('onAddToPlaylist');
-			const page = [mockTrack('g1'), mockTrack('g2')];
+			const page = [
+				mockTrack('g1'),
+				mockTrack('g2'),
+			];
 			const component = driver.renderComponent(
 				CardContextMenu,
 				{
 					animationsEnabled: false,
-					card: { genre: mockGenre(), kind: 'genre' },
+					card: {
+						genre: mockGenre(),
+						kind: 'genre',
+					},
 					onAddToPlaylist,
 					onDismiss: jasmine.createSpy('onDismiss'),
 					playbackStore: {} as unknown as PlaybackStore,
 					transport: mockTransport({
-						getTracksByGenre: () => Promise.resolve({ hasMore: false, items: page, totalCount: 2 }),
+						getTracksByGenre: () =>
+							Promise.resolve({
+								hasMore: false,
+								items: page,
+								totalCount: 2,
+							}),
 					}),
 				},
 				undefined,
@@ -725,7 +961,9 @@ describe('CardContextMenu', () => {
 			const tracks = onAddToPlaylist.calls.mostRecent().args[0] as (
 				p: number,
 				s: number,
-			) => Promise<{ items: Array<Track> }>;
+			) => Promise<{
+				items: Array<Track>;
+			}>;
 			expect((await tracks(1, 200)).items).toEqual(page);
 		});
 	});
@@ -749,20 +987,32 @@ describe('CardContextMenu', () => {
 					animationsEnabled: false,
 					card,
 					onDismiss: jasmine.createSpy('onDismiss'),
-					playbackStore: { playTracks } as unknown as PlaybackStore,
-					toastService: { show: toastShow },
-					transport: mockTransport({ getInstantMix }),
+					playbackStore: {
+						playTracks,
+					} as unknown as PlaybackStore,
+					toastService: {
+						show: toastShow,
+					},
+					transport: mockTransport({
+						getInstantMix,
+					}),
 				},
 			};
 		}
 
 		valdiIt('plays the fetched mix as a fresh queue', async (driver) => {
-			const mix = [mockTrack('mix-1'), mockTrack('mix-2')];
+			const mix = [
+				mockTrack('mix-1'),
+				mockTrack('mix-2'),
+			];
 			const getInstantMix = jasmine
 				.createSpy('getInstantMix')
 				.and.returnValue(Promise.resolve(mix));
 			const { playTracks, toastShow, viewModel } = instantMixViewModel(
-				{ album: mockAlbum(), kind: 'album' },
+				{
+					album: mockAlbum(),
+					kind: 'album',
+				},
 				getInstantMix,
 			);
 			const component = driver.renderComponent(CardContextMenu, viewModel, undefined);
@@ -779,7 +1029,10 @@ describe('CardContextMenu', () => {
 				.createSpy('getInstantMix')
 				.and.returnValue(new Promise(() => {}));
 			const { viewModel } = instantMixViewModel(
-				{ album: mockAlbum(), kind: 'album' },
+				{
+					album: mockAlbum(),
+					kind: 'album',
+				},
 				getInstantMix,
 			);
 			const component = driver.renderComponent(CardContextMenu, viewModel, undefined);
@@ -790,23 +1043,64 @@ describe('CardContextMenu', () => {
 		});
 
 		valdiIt('seeds the mix from the card kind and entity id', async (driver) => {
-			const cards: Array<{ card: CardContextMenuCard; seed: { id: string; kind: string } }> = [
-				{ card: { album: mockAlbum(), kind: 'album' }, seed: { id: 'album-1', kind: 'album' } },
+			const cards: Array<{
+				card: CardContextMenuCard;
+				seed: {
+					id: string;
+					kind: string;
+				};
+			}> = [
 				{
-					card: { artist: { id: 'artist-1', name: 'Artist One' }, kind: 'artist' },
-					seed: { id: 'artist-1', kind: 'artist' },
+					card: {
+						album: mockAlbum(),
+						kind: 'album',
+					},
+					seed: {
+						id: 'album-1',
+						kind: 'album',
+					},
 				},
-				{ card: { genre: mockGenre(), kind: 'genre' }, seed: { id: 'genre-1', kind: 'genre' } },
 				{
-					card: { kind: 'playlist', playlist: mockPlaylist() },
-					seed: { id: 'playlist-1', kind: 'playlist' },
+					card: {
+						artist: {
+							id: 'artist-1',
+							name: 'Artist One',
+						},
+						kind: 'artist',
+					},
+					seed: {
+						id: 'artist-1',
+						kind: 'artist',
+					},
+				},
+				{
+					card: {
+						genre: mockGenre(),
+						kind: 'genre',
+					},
+					seed: {
+						id: 'genre-1',
+						kind: 'genre',
+					},
+				},
+				{
+					card: {
+						kind: 'playlist',
+						playlist: mockPlaylist(),
+					},
+					seed: {
+						id: 'playlist-1',
+						kind: 'playlist',
+					},
 				},
 			];
 
 			for (const { card, seed } of cards) {
-				const getInstantMix = jasmine
-					.createSpy('getInstantMix')
-					.and.returnValue(Promise.resolve([mockTrack()]));
+				const getInstantMix = jasmine.createSpy('getInstantMix').and.returnValue(
+					Promise.resolve([
+						mockTrack(),
+					]),
+				);
 				const { viewModel } = instantMixViewModel(card, getInstantMix);
 				const component = driver.renderComponent(CardContextMenu, viewModel, undefined);
 
@@ -820,7 +1114,10 @@ describe('CardContextMenu', () => {
 		valdiIt('toasts an error and plays nothing when the mix is empty', async (driver) => {
 			const getInstantMix = jasmine.createSpy('getInstantMix').and.returnValue(Promise.resolve([]));
 			const { playTracks, toastShow, viewModel } = instantMixViewModel(
-				{ genre: mockGenre(), kind: 'genre' },
+				{
+					genre: mockGenre(),
+					kind: 'genre',
+				},
 				getInstantMix,
 			);
 			const component = driver.renderComponent(CardContextMenu, viewModel, undefined);
@@ -840,7 +1137,10 @@ describe('CardContextMenu', () => {
 				.createSpy('getInstantMix')
 				.and.returnValue(Promise.reject(new Error('boom')));
 			const { playTracks, toastShow, viewModel } = instantMixViewModel(
-				{ album: mockAlbum(), kind: 'album' },
+				{
+					album: mockAlbum(),
+					kind: 'album',
+				},
 				getInstantMix,
 			);
 			const component = driver.renderComponent(CardContextMenu, viewModel, undefined);
@@ -860,7 +1160,10 @@ describe('CardContextMenu', () => {
 		function logoViewModel(transport: Transport) {
 			return {
 				animationsEnabled: false,
-				card: { album: mockAlbum(), kind: 'album' },
+				card: {
+					album: mockAlbum(),
+					kind: 'album',
+				},
 				onDismiss: jasmine.createSpy('onDismiss'),
 				playbackStore: {
 					setArtistLogoUrl: jasmine.createSpy('setArtistLogoUrl'),

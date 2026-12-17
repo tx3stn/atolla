@@ -156,12 +156,16 @@ export interface AppViewModel {
 export class App extends StatefulComponent<AppViewModel, AppState> {
 	private readonly createdAt = Date.now();
 	private readonly deviceUserScopeKey = this.resolveDeviceUserScopeKey();
-	private readonly featureFlags: FeatureFlags = this.viewModel.featureFlags ?? { multiRoom: true };
+	private readonly featureFlags: FeatureFlags = this.viewModel.featureFlags ?? {
+		multiRoom: true,
+	};
 	private authService = this.createAuthService();
 	// the window width is fixed for the process lifetime (the app is portrait-only and opts out of
 	// iPad multitasking), so grid sizing reads it once here rather than re-measuring per render
 	private preferences = new Preferences(
-		new PersistentStore('atolla/preferences', { deviceGlobal: true }),
+		new PersistentStore('atolla/preferences', {
+			deviceGlobal: true,
+		}),
 		Device.getWindowWidth(),
 	);
 	private barColors = new BarColorStore();
@@ -171,7 +175,9 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 		createClient: (baseUrl) =>
 			new PlayerClient(
 				baseUrl,
-				new TimedTransport(new HTTPClient(), { timedOut: PlayerErrors.PLAYER_TIMED_OUT }),
+				new TimedTransport(new HTTPClient(), {
+					timedOut: PlayerErrors.PLAYER_TIMED_OUT,
+				}),
 				this.speakerSigner,
 				controllerCrypto,
 			),
@@ -198,17 +204,25 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 		}),
 	});
 	private readonly upcoming = new UpcomingService(
-		new PersistentStore('atolla/integrations/lidarr/upcoming', { deviceGlobal: true }),
+		new PersistentStore('atolla/integrations/lidarr/upcoming', {
+			deviceGlobal: true,
+		}),
 	);
 	private readonly atollaStats = new AtollaStatsConnection({
 		createClient: (url, token) =>
 			new AtollaStatsClient(
-				new TimedTransport(new HTTPClient(), { timedOut: IntegrationErrors.TIMED_OUT }),
+				new TimedTransport(new HTTPClient(), {
+					timedOut: IntegrationErrors.TIMED_OUT,
+				}),
 				url,
 				token,
 			),
 		isLive: () => this.connectivity.isLive(),
-		showToast: (message) => this.toastService.show({ message, variant: ToastTypes.error }),
+		showToast: (message) =>
+			this.toastService.show({
+				message,
+				variant: ToastTypes.error,
+			}),
 		store: new PersistentStore('atolla/integrations/atolla-stats/auth', {
 			deviceGlobal: true,
 			enableEncryption: true,
@@ -217,7 +231,9 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 	private readonly lidarr = new LidarrConnection({
 		createClient: (url, apiKey) =>
 			new LidarrClient(
-				new TimedTransport(new HTTPClient(), { timedOut: IntegrationErrors.TIMED_OUT }),
+				new TimedTransport(new HTTPClient(), {
+					timedOut: IntegrationErrors.TIMED_OUT,
+				}),
 				url,
 				apiKey,
 			),
@@ -230,7 +246,9 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 	private readonly playbackReporting = new PlaybackReportingConnection({
 		createClient: () =>
 			new PlaybackReportingClient(
-				new TimedTransport(new HTTPClient(), { timedOut: IntegrationErrors.TIMED_OUT }),
+				new TimedTransport(new HTTPClient(), {
+					timedOut: IntegrationErrors.TIMED_OUT,
+				}),
 				this.sessionManager.getSession()?.serverUrl ?? '',
 				this.sessionManager.getAuthHeader(),
 				() => this.connectivity.isLive(),
@@ -245,20 +263,29 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 	private sessionModalSlot = new DetachedSlot();
 	private toastSlot = new DetachedSlot();
 	private readonly diagnosticsStore = new Lazy(
-		() => new PersistentStore('atolla/diagnostics', { deviceGlobal: true }),
+		() =>
+			new PersistentStore('atolla/diagnostics', {
+				deviceGlobal: true,
+			}),
 	);
 	private readonly playlistCreateService = new PlaylistCreateService(
-		new PersistentStore('atolla/playlist_creates', { deviceGlobal: true }),
+		new PersistentStore('atolla/playlist_creates', {
+			deviceGlobal: true,
+		}),
 	);
 	private readonly playlistEditService = new PlaylistEditService(
-		new PersistentStore('atolla/playlist_edits', { deviceGlobal: true }),
+		new PersistentStore('atolla/playlist_edits', {
+			deviceGlobal: true,
+		}),
 	);
 	private playbackStore = new PlaybackStore();
 	private readonly speakerOutput = new SpeakerOutput({
 		createClient: (baseUrl) =>
 			new PlayerClient(
 				baseUrl,
-				new TimedTransport(new HTTPClient(), { timedOut: PlayerErrors.PLAYER_TIMED_OUT }),
+				new TimedTransport(new HTTPClient(), {
+					timedOut: PlayerErrors.PLAYER_TIMED_OUT,
+				}),
 				this.speakerSigner,
 				controllerCrypto,
 			),
@@ -294,7 +321,9 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 		removeTrack: (trackId) => this.downloadWorkerClient.target.api.removeDownloadedTrack(trackId),
 		removeTracks: (trackIds) =>
 			this.downloadWorkerClient.target.api.removeDownloadedTracks(trackIds),
-		store: new PersistentStore('atolla/downloads', { deviceGlobal: true }),
+		store: new PersistentStore('atolla/downloads', {
+			deviceGlobal: true,
+		}),
 	});
 	private playbackOrchestrator: PlaybackOrchestrator = new PlaybackOrchestrator({
 		cacheAlbumArt: (id, imageUrl) => this.assetCache.cacheImageAsset(id, imageUrl, 'album_art'),
@@ -347,7 +376,9 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 			};
 		},
 	});
-	private downloadSyncService = new DownloadSyncService({ downloadService: this.downloadService });
+	private downloadSyncService = new DownloadSyncService({
+		downloadService: this.downloadService,
+	});
 	private assetCache = new AssetCache();
 	private sessionManager: SessionManager = new SessionManager({
 		applyState: (partial) => this.applyConnectionState(partial),
@@ -356,7 +387,11 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 		defaultDeviceName: defaultDeviceName(),
 		onSessionChanged: (session) => this.connectivity.handleSessionChanged(session),
 		preferences: this.preferences,
-		showToast: (message) => this.toastService.show({ message, variant: ToastTypes.error }),
+		showToast: (message) =>
+			this.toastService.show({
+				message,
+				variant: ToastTypes.error,
+			}),
 	});
 	private connectivity: Connectivity = new Connectivity({
 		applyState: (partial) => this.applyConnectionState(partial),
@@ -371,7 +406,11 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 		sessionManager: this.sessionManager,
 		setImageSourcesOffline: (offline) => configureImageSourcesOffline(offline),
 		setNativeAuthHeader: (header, serverUrl) => this.pushNativeAuthHeader(header, serverUrl),
-		showToast: (message) => this.toastService.show({ message, variant: ToastTypes.error }),
+		showToast: (message) =>
+			this.toastService.show({
+				message,
+				variant: ToastTypes.error,
+			}),
 	});
 	private userScope: UserScope = new UserScope({
 		assetCache: this.assetCache,
@@ -690,7 +729,9 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 			return;
 		}
 
-		this.setState({ isBootstrapped: true });
+		this.setState({
+			isBootstrapped: true,
+		});
 		this.logBootPhase('committed');
 		if (Device.isAndroid()) {
 			this.renderer.onLayoutComplete(() => reportAtollaFullyDrawn());
@@ -703,7 +744,9 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 
 	private createAuthService(): JellyfinAuthService {
 		const authStoreNamespace = `atolla/device-user/${this.deviceUserScopeKey}/jellyfin_auth`;
-		const sharedOptions = { client: new HTTPClient() };
+		const sharedOptions = {
+			client: new HTTPClient(),
+		};
 
 		try {
 			return new JellyfinAuthService({
@@ -753,12 +796,16 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 	};
 
 	private handleSessionExpired = (): void => {
-		this.setState({ isSessionExpiredOpen: true });
+		this.setState({
+			isSessionExpiredOpen: true,
+		});
 		this.openSessionExpiredModal();
 	};
 
 	private handleSessionExpiredDismiss = (): void => {
-		this.setState({ isSessionExpiredOpen: false });
+		this.setState({
+			isSessionExpiredOpen: false,
+		});
 		this.connectivity.cancelConnect();
 		closeSlot(this.sessionModalSlot);
 	};
@@ -768,7 +815,9 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 			if (!connected) {
 				return;
 			}
-			this.setState({ isSessionExpiredOpen: false });
+			this.setState({
+				isSessionExpiredOpen: false,
+			});
 			closeSlot(this.sessionModalSlot);
 		});
 	};
@@ -799,7 +848,17 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 			};
 			const handler = (raw: unknown): void => {
 				const error =
-					(raw as { error?: unknown })?.error ?? (raw as { message?: unknown })?.message ?? raw;
+					(
+						raw as {
+							error?: unknown;
+						}
+					)?.error ??
+					(
+						raw as {
+							message?: unknown;
+						}
+					)?.message ??
+					raw;
 				log.error('uncaught error', {
 					message: error instanceof Error ? error.message : String(error),
 					stack: error instanceof Error ? error.stack : undefined,
@@ -822,12 +881,21 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 				onunhandledrejection?: ((event: unknown) => void) | null;
 			};
 			const handler = (event: unknown): void => {
-				const reason = (event as { reason?: unknown })?.reason ?? event;
+				const reason =
+					(
+						event as {
+							reason?: unknown;
+						}
+					)?.reason ?? event;
 				log.error('swallowed async error', {
 					message: reason instanceof Error ? reason.message : String(reason),
 				});
 				try {
-					(event as { preventDefault?: () => void })?.preventDefault?.();
+					(
+						event as {
+							preventDefault?: () => void;
+						}
+					)?.preventDefault?.();
 				} catch {
 					// preventDefault not supported, logging already done
 				}
@@ -858,7 +926,10 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 	}
 
 	private logBootPhase(phase: string): void {
-		log.info('boot phase', { ms: Date.now() - this.createdAt, phase });
+		log.info('boot phase', {
+			ms: Date.now() - this.createdAt,
+			phase,
+		});
 	}
 
 	private markSessionStartAndDetectPriorCrash(): void {
@@ -915,7 +986,9 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 		if (this.isDestroyed()) {
 			return;
 		}
-		this.setState({ version: this.state.version + 1 });
+		this.setState({
+			version: this.state.version + 1,
+		});
 	}
 
 	private resolveCachedImage(category: string, identity: string): string | null {
@@ -955,7 +1028,9 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 				if (!this.isDestroyed() && !this.state.isBootstrapped) {
 					this.logBootPhase('fallback');
 					// the timeout already fired, so this must not wait on the download index too
-					void this.connectivity.bootstrap(null, { waitForDownloadIndex: false });
+					void this.connectivity.bootstrap(null, {
+						waitForDownloadIndex: false,
+					});
 				}
 			}
 			this.markSessionStartAndDetectPriorCrash();
@@ -1009,7 +1084,10 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 						return;
 					}
 					this.toastService.show(
-						{ message: syncToastText(result), variant: ToastTypes.success },
+						{
+							message: syncToastText(result),
+							variant: ToastTypes.success,
+						},
 						2500,
 					);
 				}),

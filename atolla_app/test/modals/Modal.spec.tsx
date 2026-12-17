@@ -82,6 +82,9 @@ describe('Modal', () => {
 		confirm?.getAttribute('onTap')?.(touchEvent);
 		cancel?.getAttribute('onTap')?.(touchEvent);
 
-		expect(calls).toEqual(['confirm', 'close']);
+		expect(calls).toEqual([
+			'confirm',
+			'close',
+		]);
 	});
 });

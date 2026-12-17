@@ -46,27 +46,53 @@ class FlakyWriteStore extends InMemoryStore {
 }
 
 function makeTrack(id: string, albumId = 'album-1'): Track {
-	return { albumId, duration: 180, id, name: `Track ${id}` };
+	return {
+		albumId,
+		duration: 180,
+		id,
+		name: `Track ${id}`,
+	};
 }
 
 function makeAlbum(id: string, overrides: Partial<Album> = {}): Album {
-	return { artistId: 'artist-1', artistName: 'Artist', id, name: `Album ${id}`, ...overrides };
+	return {
+		artistId: 'artist-1',
+		artistName: 'Artist',
+		id,
+		name: `Album ${id}`,
+		...overrides,
+	};
 }
 
 function makeArtist(id: string): Artist {
-	return { id, name: `Artist ${id}` };
+	return {
+		id,
+		name: `Artist ${id}`,
+	};
 }
 
 function makePlaylist(id: string): Playlist {
-	return { id, name: `Playlist ${id}` };
+	return {
+		id,
+		name: `Playlist ${id}`,
+	};
 }
 
 function makeGenre(id: string): Genre {
-	return { id, name: `Genre ${id}` };
+	return {
+		id,
+		name: `Genre ${id}`,
+	};
 }
 
-type CacheCall = { trackId: string; url: string };
-type ImageCall = { category: string; url: string };
+type CacheCall = {
+	trackId: string;
+	url: string;
+};
+type ImageCall = {
+	category: string;
+	url: string;
+};
 
 function createService(
 	options: Partial<DownloadServiceOptions> & {
@@ -87,11 +113,17 @@ function createService(
 
 	const service = new DownloadService({
 		cacheImage: (_id, url, category) => {
-			imageCalls.push({ category, url });
+			imageCalls.push({
+				category,
+				url,
+			});
 			return Promise.resolve();
 		},
 		cacheTrack: (trackId, url) => {
-			cacheCalls.push({ trackId, url });
+			cacheCalls.push({
+				trackId,
+				url,
+			});
 			return Promise.resolve();
 		},
 		getTrackPlaybackUrl: (trackId) => `file://${trackId}`,
@@ -102,7 +134,13 @@ function createService(
 		...options,
 	});
 
-	return { cacheCalls, imageCalls, removeCalls, service, store };
+	return {
+		cacheCalls,
+		imageCalls,
+		removeCalls,
+		service,
+		store,
+	};
 }
 
 // drain the microtask/promise queue so async effects settle
@@ -125,7 +163,12 @@ describe('DownloadService', () => {
 			service.downloadAlbum({
 				album,
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://stream/track-1', track }],
+				tracks: [
+					{
+						streamUrl: 'http://stream/track-1',
+						track,
+					},
+				],
 			});
 
 			await flush();
@@ -142,27 +185,50 @@ describe('DownloadService', () => {
 			service.downloadAlbum({
 				album,
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://stream/track-1', track }],
+				tracks: [
+					{
+						streamUrl: 'http://stream/track-1',
+						track,
+					},
+				],
 			});
 
 			await flush();
 
 			expect(cacheCalls).toHaveLength(1);
-			expect(cacheCalls[0]).toEqual({ trackId: 'track-1', url: 'http://stream/track-1' });
+			expect(cacheCalls[0]).toEqual({
+				trackId: 'track-1',
+				url: 'http://stream/track-1',
+			});
 		});
 
 		it('does not re-download already complete tracks', async () => {
 			const { service, cacheCalls } = createService();
 			const album = makeAlbum('album-1');
 			const track = makeTrack('track-1');
-			const trackEntry = { streamUrl: 'http://stream/track-1', track };
+			const trackEntry = {
+				streamUrl: 'http://stream/track-1',
+				track,
+			};
 
-			service.downloadAlbum({ album, artistLogoUrl: null, tracks: [trackEntry] });
+			service.downloadAlbum({
+				album,
+				artistLogoUrl: null,
+				tracks: [
+					trackEntry,
+				],
+			});
 			await flush();
 
 			const firstCount = cacheCalls.length;
 
-			service.downloadAlbum({ album, artistLogoUrl: null, tracks: [trackEntry] });
+			service.downloadAlbum({
+				album,
+				artistLogoUrl: null,
+				tracks: [
+					trackEntry,
+				],
+			});
 			await flush();
 
 			expect(cacheCalls.length).toBe(firstCount);
@@ -180,7 +246,12 @@ describe('DownloadService', () => {
 			service.downloadAlbum({
 				album: makeAlbum('album-1'),
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://stream/track-1', track: makeTrack('track-1') }],
+				tracks: [
+					{
+						streamUrl: 'http://stream/track-1',
+						track: makeTrack('track-1'),
+					},
+				],
 			});
 
 			await flush();
@@ -197,29 +268,54 @@ describe('DownloadService', () => {
 
 		it('caches artist logos and full + thumb album artwork for offline use', async () => {
 			const { imageCalls, service } = createService();
-			const album = { ...makeAlbum('album-1'), imageUrl: 'https://img/album-1.jpg' };
-			const trackA = { ...makeTrack('track-1'), albumImageUrl: 'https://img/album-1.jpg' };
-			const trackB = { ...makeTrack('track-2'), albumImageUrl: 'https://img/album-2.jpg' };
+			const album = {
+				...makeAlbum('album-1'),
+				imageUrl: 'https://img/album-1.jpg',
+			};
+			const trackA = {
+				...makeTrack('track-1'),
+				albumImageUrl: 'https://img/album-1.jpg',
+			};
+			const trackB = {
+				...makeTrack('track-2'),
+				albumImageUrl: 'https://img/album-2.jpg',
+			};
 
 			service.downloadAlbum({
 				album,
-				artist: { id: 'artist-1', imageUrl: 'https://img/artist-1.jpg', name: 'Artist' },
+				artist: {
+					id: 'artist-1',
+					imageUrl: 'https://img/artist-1.jpg',
+					name: 'Artist',
+				},
 				artistLogoUrl: 'https://img/logo-artist.jpg',
 				tracks: [
-					{ streamUrl: 'http://stream/track-1', track: trackA },
-					{ streamUrl: 'http://stream/track-2', track: trackB },
+					{
+						streamUrl: 'http://stream/track-1',
+						track: trackA,
+					},
+					{
+						streamUrl: 'http://stream/track-2',
+						track: trackB,
+					},
 				],
 			});
 
 			await flush();
 
 			// full album_art is required (the blurred backdrop is generated from it)
-			expect(imageCalls).toContainEqual({ category: 'album_art', url: 'https://img/album-1.jpg' });
+			expect(imageCalls).toContainEqual({
+				category: 'album_art',
+				url: 'https://img/album-1.jpg',
+			});
 			expect(imageCalls).toContainEqual({
 				category: 'album_art_thumb',
 				url: 'https://img/album-1.jpg',
 			});
-			expect(imageCalls).toContainEqual({ category: 'album_art', url: 'https://img/album-2.jpg' });
+			expect(imageCalls).toContainEqual({
+				category: 'album_art',
+				url: 'https://img/album-2.jpg',
+			});
 			expect(imageCalls).toContainEqual({
 				category: 'album_art_thumb',
 				url: 'https://img/album-2.jpg',
@@ -250,13 +346,21 @@ describe('DownloadService', () => {
 			const genreB = makeGenre('genre-2');
 			const album = {
 				...makeAlbum('album-1'),
-				genres: [genreA, genreB],
+				genres: [
+					genreA,
+					genreB,
+				],
 			};
 
 			service.downloadAlbum({
 				album,
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://stream/track-1', track: makeTrack('track-1') }],
+				tracks: [
+					{
+						streamUrl: 'http://stream/track-1',
+						track: makeTrack('track-1'),
+					},
+				],
 			});
 
 			await flush();
@@ -267,7 +371,10 @@ describe('DownloadService', () => {
 					.getAllGenres()
 					.map((entry) => entry.genre.id)
 					.sort(),
-			).toEqual(['genre-1', 'genre-2']);
+			).toEqual([
+				'genre-1',
+				'genre-2',
+			]);
 			expect(downloadedGenreTrackIds).toContain('track-1');
 		});
 	});
@@ -276,7 +383,10 @@ describe('DownloadService', () => {
 		it('marks all playlist tracks as downloaded', async () => {
 			const { service } = createService();
 			const playlist = makePlaylist('playlist-1');
-			const tracks = [makeTrack('track-1'), makeTrack('track-2')];
+			const tracks = [
+				makeTrack('track-1'),
+				makeTrack('track-2'),
+			];
 
 			service.downloadPlaylist({
 				playlist,
@@ -297,18 +407,34 @@ describe('DownloadService', () => {
 			const playlist = makePlaylist('playlist-1');
 			const track = {
 				...makeTrack('track-1'),
-				genres: [{ id: 'genre-1', imageUrl: 'https://img/genre-1.jpg', name: 'Noise Rock' }],
+				genres: [
+					{
+						id: 'genre-1',
+						imageUrl: 'https://img/genre-1.jpg',
+						name: 'Noise Rock',
+					},
+				],
 			};
 
 			service.downloadPlaylist({
 				playlist,
-				tracks: [{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track }],
+				tracks: [
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track,
+					},
+				],
 			});
 
 			await flush();
 
-			expect(service.getAllGenres().map((entry) => entry.genre.id)).toEqual(['genre-1']);
-			expect(service.getAllGenres()[0].trackIds).toEqual(['track-1']);
+			expect(service.getAllGenres().map((entry) => entry.genre.id)).toEqual([
+				'genre-1',
+			]);
+			expect(service.getAllGenres()[0].trackIds).toEqual([
+				'track-1',
+			]);
 			expect(imageCalls).toContainEqual({
 				category: 'genre_art',
 				url: 'https://img/genre-1.jpg',
@@ -317,12 +443,21 @@ describe('DownloadService', () => {
 
 		it('caches the playlist cover image', async () => {
 			const { imageCalls, service } = createService();
-			const playlist = { ...makePlaylist('playlist-1'), imageUrl: 'https://img/playlist-1.jpg' };
+			const playlist = {
+				...makePlaylist('playlist-1'),
+				imageUrl: 'https://img/playlist-1.jpg',
+			};
 			const track = makeTrack('track-1');
 
 			service.downloadPlaylist({
 				playlist,
-				tracks: [{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track }],
+				tracks: [
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track,
+					},
+				],
 			});
 
 			await flush();
@@ -341,12 +476,23 @@ describe('DownloadService', () => {
 			const { imageCalls, service } = createService();
 			const playlist = makePlaylist('playlist-1');
 			const track = makeTrack('track-1');
-			const artist = { ...makeArtist('artist-1'), imageUrl: 'https://img/artist-1.jpg' };
+			const artist = {
+				...makeArtist('artist-1'),
+				imageUrl: 'https://img/artist-1.jpg',
+			};
 
 			service.downloadPlaylist({
-				artists: [artist],
+				artists: [
+					artist,
+				],
 				playlist,
-				tracks: [{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track }],
+				tracks: [
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track,
+					},
+				],
 			});
 
 			await flush();
@@ -362,43 +508,93 @@ describe('DownloadService', () => {
 			const playlist = makePlaylist('playlist-1');
 			const rockTrack = {
 				...makeTrack('track-1'),
-				genres: [{ id: 'genre-rock', name: 'Rock' }],
+				genres: [
+					{
+						id: 'genre-rock',
+						name: 'Rock',
+					},
+				],
 			};
 			const jazzTrack = {
 				...makeTrack('track-2'),
-				genres: [{ id: 'genre-jazz', name: 'Jazz' }],
+				genres: [
+					{
+						id: 'genre-jazz',
+						name: 'Jazz',
+					},
+				],
 			};
 			// resolvedGenres is the union of every track's genres across the playlist
 			const resolvedGenres = [
-				{ id: 'genre-rock', imageUrl: 'https://img/rock.jpg', name: 'Rock' },
-				{ id: 'genre-jazz', imageUrl: 'https://img/jazz.jpg', name: 'Jazz' },
+				{
+					id: 'genre-rock',
+					imageUrl: 'https://img/rock.jpg',
+					name: 'Rock',
+				},
+				{
+					id: 'genre-jazz',
+					imageUrl: 'https://img/jazz.jpg',
+					name: 'Jazz',
+				},
 			];
 
 			service.downloadPlaylist({
 				playlist,
 				resolvedGenres,
 				tracks: [
-					{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track: rockTrack },
-					{ artistLogoUrl: null, streamUrl: 'http://s/track-2', track: jazzTrack },
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track: rockTrack,
+					},
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-2',
+						track: jazzTrack,
+					},
 				],
 			});
 
 			await flush();
 
-			expect(service.getGenre('genre-rock')?.trackIds).toEqual(['track-1']);
-			expect(service.getGenre('genre-jazz')?.trackIds).toEqual(['track-2']);
+			expect(service.getGenre('genre-rock')?.trackIds).toEqual([
+				'track-1',
+			]);
+			expect(service.getGenre('genre-jazz')?.trackIds).toEqual([
+				'track-2',
+			]);
 		});
 
 		it('caches genre art and stores genre imageUrls when resolvedGenres are provided', async () => {
 			const { imageCalls, service } = createService();
 			const playlist = makePlaylist('playlist-1');
-			const track = { ...makeTrack('track-1'), genres: [{ id: 'genre-1', name: 'Rock' }] };
-			const resolvedGenre = { id: 'genre-1', imageUrl: 'https://img/genre-1.jpg', name: 'Rock' };
+			const track = {
+				...makeTrack('track-1'),
+				genres: [
+					{
+						id: 'genre-1',
+						name: 'Rock',
+					},
+				],
+			};
+			const resolvedGenre = {
+				id: 'genre-1',
+				imageUrl: 'https://img/genre-1.jpg',
+				name: 'Rock',
+			};
 
 			service.downloadPlaylist({
 				playlist,
-				resolvedGenres: [resolvedGenre],
-				tracks: [{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track }],
+				resolvedGenres: [
+					resolvedGenre,
+				],
+				tracks: [
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track,
+					},
+				],
 			});
 
 			await flush();
@@ -415,16 +611,27 @@ describe('DownloadService', () => {
 		it('records the album metadata its tracks belong to', async () => {
 			const { service } = createService();
 			const album = makeAlbum('album-1', {
-				genres: [{ id: 'genre-1', name: 'Noise Rock' }],
+				genres: [
+					{
+						id: 'genre-1',
+						name: 'Noise Rock',
+					},
+				],
 				imageUrl: 'https://img/album-1.jpg',
 				releaseDate: '2021-03-04',
 			});
 
 			service.downloadPlaylist({
-				albums: [album],
+				albums: [
+					album,
+				],
 				playlist: makePlaylist('playlist-1'),
 				tracks: [
-					{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track: makeTrack('track-1') },
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
 				],
 			});
 
@@ -437,16 +644,27 @@ describe('DownloadService', () => {
 			const { imageCalls, service } = createService();
 
 			service.downloadPlaylist({
-				albums: [makeAlbum('album-1', { imageUrl: 'https://img/album-1.jpg' })],
+				albums: [
+					makeAlbum('album-1', {
+						imageUrl: 'https://img/album-1.jpg',
+					}),
+				],
 				playlist: makePlaylist('playlist-1'),
 				tracks: [
-					{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track: makeTrack('track-1') },
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
 				],
 			});
 
 			await flush();
 
-			expect(imageCalls).toContainEqual({ category: 'album_art', url: 'https://img/album-1.jpg' });
+			expect(imageCalls).toContainEqual({
+				category: 'album_art',
+				url: 'https://img/album-1.jpg',
+			});
 			expect(imageCalls).toContainEqual({
 				category: 'album_art_thumb',
 				url: 'https://img/album-1.jpg',
@@ -455,19 +673,36 @@ describe('DownloadService', () => {
 
 		it('persists album metadata so it survives a reload', async () => {
 			const store = new InMemoryStore();
-			const album = makeAlbum('album-1', { genres: [{ id: 'genre-1', name: 'Noise Rock' }] });
+			const album = makeAlbum('album-1', {
+				genres: [
+					{
+						id: 'genre-1',
+						name: 'Noise Rock',
+					},
+				],
+			});
 
-			const first = createService({ store }).service;
+			const first = createService({
+				store,
+			}).service;
 			first.downloadPlaylist({
-				albums: [album],
+				albums: [
+					album,
+				],
 				playlist: makePlaylist('playlist-1'),
 				tracks: [
-					{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track: makeTrack('track-1') },
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
 				],
 			});
 			await flush();
 
-			const reloaded = createService({ store }).service;
+			const reloaded = createService({
+				store,
+			}).service;
 			reloaded.onAppReady();
 			await flush();
 
@@ -478,10 +713,16 @@ describe('DownloadService', () => {
 			const { service } = createService();
 
 			service.downloadPlaylist({
-				albums: [makeAlbum('album-1')],
+				albums: [
+					makeAlbum('album-1'),
+				],
 				playlist: makePlaylist('playlist-1'),
 				tracks: [
-					{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track: makeTrack('track-1') },
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
 				],
 			});
 			await flush();
@@ -496,7 +737,11 @@ describe('DownloadService', () => {
 			const { service } = createService();
 
 			service.downloadPlaylist({
-				albums: [makeAlbum('album-1'), makeAlbum('album-2'), makeAlbum('album-3')],
+				albums: [
+					makeAlbum('album-1'),
+					makeAlbum('album-2'),
+					makeAlbum('album-3'),
+				],
 				playlist: makePlaylist('playlist-1'),
 				tracks: [
 					{
@@ -531,17 +776,29 @@ describe('DownloadService', () => {
 			const album = makeAlbum('album-1');
 
 			service.downloadPlaylist({
-				albums: [album],
+				albums: [
+					album,
+				],
 				playlist: makePlaylist('playlist-1'),
 				tracks: [
-					{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track: makeTrack('track-1') },
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
 				],
 			});
 			service.downloadPlaylist({
-				albums: [album],
+				albums: [
+					album,
+				],
 				playlist: makePlaylist('playlist-2'),
 				tracks: [
-					{ artistLogoUrl: null, streamUrl: 'http://s/track-2', track: makeTrack('track-2') },
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-2',
+						track: makeTrack('track-2'),
+					},
 				],
 			});
 			await flush();
@@ -559,12 +816,20 @@ describe('DownloadService', () => {
 			const track = makeTrack('track-1');
 			service.downloadPlaylist({
 				playlist: makePlaylist('other-playlist'),
-				tracks: [{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track }],
+				tracks: [
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track,
+					},
+				],
 			});
 			await flush();
 
 			const playlist = makePlaylist('synced-playlist');
-			service.registerSyncedPlaylist(playlist, ['track-1']);
+			service.registerSyncedPlaylist(playlist, [
+				'track-1',
+			]);
 			await flush();
 
 			expect(service.getPlaylistDownloadState('synced-playlist')).toBe('downloaded');
@@ -575,12 +840,23 @@ describe('DownloadService', () => {
 			const track = makeTrack('track-1');
 			service.downloadPlaylist({
 				playlist: makePlaylist('other-playlist'),
-				tracks: [{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track }],
+				tracks: [
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track,
+					},
+				],
 			});
 			await flush();
 
-			const playlist = { ...makePlaylist('synced-playlist'), imageUrl: 'https://img/synced.jpg' };
-			service.registerSyncedPlaylist(playlist, ['track-1']);
+			const playlist = {
+				...makePlaylist('synced-playlist'),
+				imageUrl: 'https://img/synced.jpg',
+			};
+			service.registerSyncedPlaylist(playlist, [
+				'track-1',
+			]);
 			await flush();
 
 			const playlistImageCalls = imageCalls.filter((c) => c.url === 'https://img/synced.jpg');
@@ -594,12 +870,20 @@ describe('DownloadService', () => {
 			const track = makeTrack('track-1');
 			service.downloadPlaylist({
 				playlist: makePlaylist('other-playlist'),
-				tracks: [{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track }],
+				tracks: [
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track,
+					},
+				],
 			});
 			await flush();
 			const countBefore = imageCalls.length;
 
-			service.registerSyncedPlaylist(makePlaylist('synced-playlist'), ['track-1']);
+			service.registerSyncedPlaylist(makePlaylist('synced-playlist'), [
+				'track-1',
+			]);
 			await flush();
 
 			expect(imageCalls.length).toBe(countBefore);
@@ -608,7 +892,9 @@ describe('DownloadService', () => {
 		it('shows as not_downloaded when none of the track ids are in the cache', async () => {
 			const { service } = createService();
 			const playlist = makePlaylist('synced-playlist');
-			service.registerSyncedPlaylist(playlist, ['unknown-track']);
+			service.registerSyncedPlaylist(playlist, [
+				'unknown-track',
+			]);
 			await flush();
 
 			// trackIds are filtered to known-complete; an empty trackIds list reports
@@ -619,7 +905,9 @@ describe('DownloadService', () => {
 		it('ignores empty string track ids', async () => {
 			const { service } = createService();
 			const playlist = makePlaylist('synced-playlist');
-			service.registerSyncedPlaylist(playlist, ['']);
+			service.registerSyncedPlaylist(playlist, [
+				'',
+			]);
 			await flush();
 
 			// empty string filtered out, playlist registered with no tracks
@@ -645,7 +933,11 @@ describe('DownloadService', () => {
 			service.downloadPlaylist({
 				playlist,
 				tracks: [
-					{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track: makeTrack('track-1') },
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
 				],
 			});
 			await flush();
@@ -654,14 +946,24 @@ describe('DownloadService', () => {
 			service.addTracksToPlaylist({
 				playlist,
 				tracks: [
-					{ artistLogoUrl: null, streamUrl: 'http://s/track-2', track: makeTrack('track-2') },
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-2',
+						track: makeTrack('track-2'),
+					},
 				],
 			});
 			await flush();
 
-			expect(service.getPlaylist('playlist-1')?.trackIds).toEqual(['track-1', 'track-2']);
+			expect(service.getPlaylist('playlist-1')?.trackIds).toEqual([
+				'track-1',
+				'track-2',
+			]);
 			expect(cacheCalls.slice(countBefore)).toEqual([
-				{ trackId: 'track-2', url: 'http://s/track-2' },
+				{
+					trackId: 'track-2',
+					url: 'http://s/track-2',
+				},
 			]);
 			expect(service.isTrackDownloaded('track-2')).toBe(true);
 		});
@@ -672,7 +974,11 @@ describe('DownloadService', () => {
 			service.downloadPlaylist({
 				playlist,
 				tracks: [
-					{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track: makeTrack('track-1') },
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
 				],
 			});
 			await flush();
@@ -681,13 +987,19 @@ describe('DownloadService', () => {
 			service.addTracksToPlaylist({
 				playlist,
 				tracks: [
-					{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track: makeTrack('track-1') },
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
 				],
 			});
 			await flush();
 
 			expect(cacheCalls.length).toBe(countBefore);
-			expect(service.getPlaylist('playlist-1')?.trackIds).toEqual(['track-1']);
+			expect(service.getPlaylist('playlist-1')?.trackIds).toEqual([
+				'track-1',
+			]);
 		});
 
 		it('is a no-op when the playlist is not downloaded', async () => {
@@ -696,7 +1008,11 @@ describe('DownloadService', () => {
 			service.addTracksToPlaylist({
 				playlist: makePlaylist('ghost'),
 				tracks: [
-					{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track: makeTrack('track-1') },
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
 				],
 			});
 			await flush();
@@ -706,12 +1022,18 @@ describe('DownloadService', () => {
 		});
 
 		it('surfaces new tracks in the downloading count', async () => {
-			const { service } = createService({ cacheTrack: () => new Promise<void>(() => {}) });
+			const { service } = createService({
+				cacheTrack: () => new Promise<void>(() => {}),
+			});
 			const playlist = makePlaylist('playlist-1');
 			service.downloadPlaylist({
 				playlist,
 				tracks: [
-					{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track: makeTrack('track-1') },
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
 				],
 			});
 			await flush();
@@ -720,7 +1042,11 @@ describe('DownloadService', () => {
 			service.addTracksToPlaylist({
 				playlist,
 				tracks: [
-					{ artistLogoUrl: null, streamUrl: 'http://s/track-2', track: makeTrack('track-2') },
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-2',
+						track: makeTrack('track-2'),
+					},
 				],
 			});
 			await flush();
@@ -734,15 +1060,27 @@ describe('DownloadService', () => {
 			service.downloadPlaylist({
 				playlist,
 				tracks: [
-					{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track: makeTrack('track-1') },
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
 				],
 			});
 			await flush();
 
 			service.addTracksToPlaylist({
-				playlist: { id: 'playlist-1', imageUrl: 'https://img/new.jpg', name: 'Renamed' },
+				playlist: {
+					id: 'playlist-1',
+					imageUrl: 'https://img/new.jpg',
+					name: 'Renamed',
+				},
 				tracks: [
-					{ artistLogoUrl: null, streamUrl: 'http://s/track-2', track: makeTrack('track-2') },
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-2',
+						track: makeTrack('track-2'),
+					},
 				],
 			});
 			await flush();
@@ -756,7 +1094,10 @@ describe('DownloadService', () => {
 		it('marks all genre tracks as downloaded', async () => {
 			const { service } = createService();
 			const genre = makeGenre('genre-1');
-			const tracks = [makeTrack('track-1'), makeTrack('track-2')];
+			const tracks = [
+				makeTrack('track-1'),
+				makeTrack('track-2'),
+			];
 
 			service.downloadGenre({
 				genre,
@@ -775,45 +1116,94 @@ describe('DownloadService', () => {
 		it('indexes each track only under the downloaded genre and its own genres', async () => {
 			const { service } = createService();
 			const genre = makeGenre('genre-1');
-			const rockTrack = { ...makeTrack('track-1'), genres: [{ id: 'genre-rock', name: 'Rock' }] };
-			const jazzTrack = { ...makeTrack('track-2'), genres: [{ id: 'genre-jazz', name: 'Jazz' }] };
+			const rockTrack = {
+				...makeTrack('track-1'),
+				genres: [
+					{
+						id: 'genre-rock',
+						name: 'Rock',
+					},
+				],
+			};
+			const jazzTrack = {
+				...makeTrack('track-2'),
+				genres: [
+					{
+						id: 'genre-jazz',
+						name: 'Jazz',
+					},
+				],
+			};
 			const resolvedGenres = [
-				{ id: 'genre-rock', imageUrl: 'https://img/rock.jpg', name: 'Rock' },
-				{ id: 'genre-jazz', imageUrl: 'https://img/jazz.jpg', name: 'Jazz' },
+				{
+					id: 'genre-rock',
+					imageUrl: 'https://img/rock.jpg',
+					name: 'Rock',
+				},
+				{
+					id: 'genre-jazz',
+					imageUrl: 'https://img/jazz.jpg',
+					name: 'Jazz',
+				},
 			];
 
 			service.downloadGenre({
 				genre,
 				resolvedGenres,
 				tracks: [
-					{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track: rockTrack },
-					{ artistLogoUrl: null, streamUrl: 'http://s/track-2', track: jazzTrack },
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track: rockTrack,
+					},
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-2',
+						track: jazzTrack,
+					},
 				],
 			});
 
 			await flush();
 
 			// both tracks belong to the downloaded genre
-			expect(service.getGenre('genre-1')?.trackIds).toEqual(['track-1', 'track-2']);
+			expect(service.getGenre('genre-1')?.trackIds).toEqual([
+				'track-1',
+				'track-2',
+			]);
 			// but each track's own sub-genre only contains that track
-			expect(service.getGenre('genre-rock')?.trackIds).toEqual(['track-1']);
-			expect(service.getGenre('genre-jazz')?.trackIds).toEqual(['track-2']);
+			expect(service.getGenre('genre-rock')?.trackIds).toEqual([
+				'track-1',
+			]);
+			expect(service.getGenre('genre-jazz')?.trackIds).toEqual([
+				'track-2',
+			]);
 		});
 
 		it('caches the genre image only as genre art, never as album art', async () => {
 			const { imageCalls, service } = createService();
-			const genre = { ...makeGenre('genre-1'), imageUrl: 'https://img/genre-1.jpg' };
+			const genre = {
+				...makeGenre('genre-1'),
+				imageUrl: 'https://img/genre-1.jpg',
+			};
 
 			service.downloadGenre({
 				genre,
 				tracks: [
-					{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track: makeTrack('track-1') },
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
 				],
 			});
 
 			await flush();
 
-			expect(imageCalls).toContainEqual({ category: 'genre_art', url: 'https://img/genre-1.jpg' });
+			expect(imageCalls).toContainEqual({
+				category: 'genre_art',
+				url: 'https://img/genre-1.jpg',
+			});
 			expect(
 				imageCalls.some(
 					(c) => c.url === 'https://img/genre-1.jpg' && c.category.startsWith('album_art'),
@@ -830,7 +1220,17 @@ describe('DownloadService', () => {
 			const track = makeTrack('track-1');
 
 			service.downloadArtistAlbums({
-				albumEntries: [{ album, tracks: [{ streamUrl: 'http://s/track-1', track }] }],
+				albumEntries: [
+					{
+						album,
+						tracks: [
+							{
+								streamUrl: 'http://s/track-1',
+								track,
+							},
+						],
+					},
+				],
 				artist,
 				artistLogoUrl: null,
 			});
@@ -847,10 +1247,17 @@ describe('DownloadService', () => {
 		): Promise<ReturnType<typeof createService>> {
 			const created = createService();
 			created.service.downloadAlbum({
-				album: makeAlbum('album-1', { imageUrl: overrides.imageUrl ?? 'http://art/v1?tag=a1' }),
+				album: makeAlbum('album-1', {
+					imageUrl: overrides.imageUrl ?? 'http://art/v1?tag=a1',
+				}),
 				artist: makeArtist('artist-1'),
 				artistLogoUrl: overrides.artistLogoUrl ?? null,
-				tracks: [{ streamUrl: 'http://s/track-1', track: makeTrack('track-1') }],
+				tracks: [
+					{
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
+				],
 			});
 			await flush();
 			created.imageCalls.length = 0;
@@ -858,10 +1265,18 @@ describe('DownloadService', () => {
 		}
 
 		it('stores a logo the artist gained after download so offline reads it', async () => {
-			const { service, imageCalls } = await downloadedAlbum({ artistLogoUrl: null });
+			const { service, imageCalls } = await downloadedAlbum({
+				artistLogoUrl: null,
+			});
 
 			service.refreshArtwork({
-				artists: [{ id: 'artist-1', logoUrl: 'http://logo/v1?tag=l1', name: 'Artist artist-1' }],
+				artists: [
+					{
+						id: 'artist-1',
+						logoUrl: 'http://logo/v1?tag=l1',
+						name: 'Artist artist-1',
+					},
+				],
 			});
 			await flush();
 
@@ -875,10 +1290,16 @@ describe('DownloadService', () => {
 		});
 
 		it('stores replaced album art and keeps the download complete', async () => {
-			const { service, imageCalls } = await downloadedAlbum({ imageUrl: 'http://art/v1?tag=a1' });
+			const { service, imageCalls } = await downloadedAlbum({
+				imageUrl: 'http://art/v1?tag=a1',
+			});
 
 			service.refreshArtwork({
-				albums: [makeAlbum('album-1', { imageUrl: 'http://art/v2?tag=a2' })],
+				albums: [
+					makeAlbum('album-1', {
+						imageUrl: 'http://art/v2?tag=a2',
+					}),
+				],
 			});
 			await flush();
 
@@ -890,10 +1311,16 @@ describe('DownloadService', () => {
 		});
 
 		it('ignores a url whose tag is unchanged', async () => {
-			const { service, imageCalls } = await downloadedAlbum({ imageUrl: 'http://art/v1?tag=a1' });
+			const { service, imageCalls } = await downloadedAlbum({
+				imageUrl: 'http://art/v1?tag=a1',
+			});
 
 			service.refreshArtwork({
-				albums: [makeAlbum('album-1', { imageUrl: 'http://other-host/art?tag=a1' })],
+				albums: [
+					makeAlbum('album-1', {
+						imageUrl: 'http://other-host/art?tag=a1',
+					}),
+				],
 			});
 			await flush();
 
@@ -905,8 +1332,18 @@ describe('DownloadService', () => {
 			const { service, imageCalls } = await downloadedAlbum();
 
 			service.refreshArtwork({
-				albums: [makeAlbum('album-999', { imageUrl: 'http://art/other?tag=z' })],
-				artists: [{ id: 'artist-999', logoUrl: 'http://logo/other?tag=z', name: 'Other' }],
+				albums: [
+					makeAlbum('album-999', {
+						imageUrl: 'http://art/other?tag=z',
+					}),
+				],
+				artists: [
+					{
+						id: 'artist-999',
+						logoUrl: 'http://logo/other?tag=z',
+						name: 'Other',
+					},
+				],
 			});
 			await flush();
 
@@ -916,8 +1353,14 @@ describe('DownloadService', () => {
 	});
 
 	describe('refreshTracks', () => {
-		const rock: Genre = { id: 'genre-rock', name: 'Rock' };
-		const jazz: Genre = { id: 'genre-jazz', name: 'Jazz' };
+		const rock: Genre = {
+			id: 'genre-rock',
+			name: 'Rock',
+		};
+		const jazz: Genre = {
+			id: 'genre-jazz',
+			name: 'Jazz',
+		};
 
 		async function downloadedAlbumTracks(
 			tracks: Array<Track>,
@@ -926,7 +1369,10 @@ describe('DownloadService', () => {
 			created.service.downloadAlbum({
 				album: makeAlbum('album-1'),
 				artistLogoUrl: 'http://logo/artist-1?tag=l1',
-				tracks: tracks.map((track) => ({ streamUrl: `http://s/${track.id}`, track })),
+				tracks: tracks.map((track) => ({
+					streamUrl: `http://s/${track.id}`,
+					track,
+				})),
 			});
 			await flush();
 			return created;
@@ -948,7 +1394,13 @@ describe('DownloadService', () => {
 			};
 			service.downloadPlaylist({
 				playlist: makePlaylist('playlist-1'),
-				tracks: [{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track: stored }],
+				tracks: [
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track: stored,
+					},
+				],
 			});
 			await flush();
 
@@ -985,16 +1437,26 @@ describe('DownloadService', () => {
 		});
 
 		it('leaves a track the server did not return untouched', async () => {
-			const { service } = await downloadedAlbumTracks([makeTrack('track-1'), makeTrack('track-2')]);
+			const { service } = await downloadedAlbumTracks([
+				makeTrack('track-1'),
+				makeTrack('track-2'),
+			]);
 			const before = service.getTrack('track-2')?.track;
 
-			await service.refreshTracks([{ ...makeTrack('track-1'), name: 'New name' }]);
+			await service.refreshTracks([
+				{
+					...makeTrack('track-1'),
+					name: 'New name',
+				},
+			]);
 
 			expect(service.getTrack('track-2')?.track).toEqual(before);
 		});
 
 		it('saves and notifies nothing when nothing changed', async () => {
-			const { service, store } = await downloadedAlbumTracks([makeTrack('track-1')]);
+			const { service, store } = await downloadedAlbumTracks([
+				makeTrack('track-1'),
+			]);
 			await settle();
 			const writesBefore = store.totalWrites;
 			let notifications = 0;
@@ -1002,14 +1464,18 @@ describe('DownloadService', () => {
 				notifications += 1;
 			});
 
-			await service.refreshTracks([makeTrack('track-1')]);
+			await service.refreshTracks([
+				makeTrack('track-1'),
+			]);
 
 			expect(store.totalWrites).toBe(writesBefore);
 			expect(notifications).toBe(0);
 		});
 
 		it('saves and notifies once when a track changed', async () => {
-			const { service, store } = await downloadedAlbumTracks([makeTrack('track-1')]);
+			const { service, store } = await downloadedAlbumTracks([
+				makeTrack('track-1'),
+			]);
 			await settle();
 			const writesBefore = store.writeCounts.get('dl_tracks') ?? 0;
 			let notifications = 0;
@@ -1017,7 +1483,12 @@ describe('DownloadService', () => {
 				notifications += 1;
 			});
 
-			await service.refreshTracks([{ ...makeTrack('track-1'), name: 'New name' }]);
+			await service.refreshTracks([
+				{
+					...makeTrack('track-1'),
+					name: 'New name',
+				},
+			]);
 
 			expect(store.writeCounts.get('dl_tracks')).toBe(writesBefore + 1);
 			expect(notifications).toBe(1);
@@ -1025,26 +1496,64 @@ describe('DownloadService', () => {
 
 		it('drops the track from a genre it lost and deletes the genre once empty', async () => {
 			const { service } = await downloadedAlbumTracks([
-				{ ...makeTrack('track-1'), genres: [rock, jazz] },
-				{ ...makeTrack('track-2'), genres: [rock] },
+				{
+					...makeTrack('track-1'),
+					genres: [
+						rock,
+						jazz,
+					],
+				},
+				{
+					...makeTrack('track-2'),
+					genres: [
+						rock,
+					],
+				},
 			]);
 
-			await service.refreshTracks([{ ...makeTrack('track-1'), genres: [rock] }]);
+			await service.refreshTracks([
+				{
+					...makeTrack('track-1'),
+					genres: [
+						rock,
+					],
+				},
+			]);
 
-			expect(service.getTrack('track-1')?.track.genres).toEqual([rock]);
+			expect(service.getTrack('track-1')?.track.genres).toEqual([
+				rock,
+			]);
 			expect(service.getGenre('genre-jazz')).toBeUndefined();
-			expect(service.getGenre('genre-rock')?.trackIds).toEqual(['track-1', 'track-2']);
+			expect(service.getGenre('genre-rock')?.trackIds).toEqual([
+				'track-1',
+				'track-2',
+			]);
 		});
 
 		it('adds the track to a new genre with the logo it already has', async () => {
 			const { service } = await downloadedAlbumTracks([
-				{ ...makeTrack('track-1'), genres: [rock] },
+				{
+					...makeTrack('track-1'),
+					genres: [
+						rock,
+					],
+				},
 			]);
 
-			await service.refreshTracks([{ ...makeTrack('track-1'), genres: [rock, jazz] }]);
+			await service.refreshTracks([
+				{
+					...makeTrack('track-1'),
+					genres: [
+						rock,
+						jazz,
+					],
+				},
+			]);
 
 			expect(service.getGenre('genre-jazz')?.genre).toEqual(jazz);
-			expect(service.getGenre('genre-jazz')?.trackIds).toEqual(['track-1']);
+			expect(service.getGenre('genre-jazz')?.trackIds).toEqual([
+				'track-1',
+			]);
 			expect(service.getGenre('genre-jazz')?.trackArtistLogoUrls).toEqual({
 				'track-1': 'http://logo/artist-1?tag=l1',
 			});
@@ -1058,16 +1567,31 @@ describe('DownloadService', () => {
 					{
 						artistLogoUrl: null,
 						streamUrl: 'http://s/track-1',
-						track: { ...makeTrack('track-1'), genres: [makeGenre('genre-1'), rock] },
+						track: {
+							...makeTrack('track-1'),
+							genres: [
+								makeGenre('genre-1'),
+								rock,
+							],
+						},
 					},
 				],
 			});
 			await flush();
 
-			await service.refreshTracks([{ ...makeTrack('track-1'), genres: [] }]);
+			await service.refreshTracks([
+				{
+					...makeTrack('track-1'),
+					genres: [],
+				},
+			]);
 
-			expect(service.getTrack('track-1')?.genreIds).toEqual(['genre-1']);
-			expect(service.getGenre('genre-1')?.trackIds).toEqual(['track-1']);
+			expect(service.getTrack('track-1')?.genreIds).toEqual([
+				'genre-1',
+			]);
+			expect(service.getGenre('genre-1')?.trackIds).toEqual([
+				'track-1',
+			]);
 			expect(service.getGenre('genre-rock')).toBeUndefined();
 		});
 	});
@@ -1078,10 +1602,16 @@ describe('DownloadService', () => {
 
 			// downloadPlaylist registers the playlist's artists with an empty albumIds list
 			service.downloadPlaylist({
-				artists: [makeArtist('artist-1')],
+				artists: [
+					makeArtist('artist-1'),
+				],
 				playlist: makePlaylist('playlist-1'),
 				tracks: [
-					{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track: makeTrack('track-1') },
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
 				],
 			});
 
@@ -1104,7 +1634,12 @@ describe('DownloadService', () => {
 			service.downloadAlbum({
 				album,
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://s/track-1', track }],
+				tracks: [
+					{
+						streamUrl: 'http://s/track-1',
+						track,
+					},
+				],
 			});
 
 			await flush();
@@ -1126,7 +1661,13 @@ describe('DownloadService', () => {
 
 			service.downloadPlaylist({
 				playlist,
-				tracks: [{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track }],
+				tracks: [
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track,
+					},
+				],
 			});
 			await flush();
 
@@ -1135,7 +1676,12 @@ describe('DownloadService', () => {
 			service.downloadAlbum({
 				album,
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://s/track-1', track }],
+				tracks: [
+					{
+						streamUrl: 'http://s/track-1',
+						track,
+					},
+				],
 			});
 			await flush();
 
@@ -1154,11 +1700,22 @@ describe('DownloadService', () => {
 			service.downloadAlbum({
 				album,
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://s/track-1', track }],
+				tracks: [
+					{
+						streamUrl: 'http://s/track-1',
+						track,
+					},
+				],
 			});
 			service.downloadGenre({
 				genre,
-				tracks: [{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track }],
+				tracks: [
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track,
+					},
+				],
 			});
 
 			await flush();
@@ -1180,11 +1737,22 @@ describe('DownloadService', () => {
 			service.downloadAlbum({
 				album,
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://s/track-1', track }],
+				tracks: [
+					{
+						streamUrl: 'http://s/track-1',
+						track,
+					},
+				],
 			});
 			service.downloadPlaylist({
 				playlist,
-				tracks: [{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track }],
+				tracks: [
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track,
+					},
+				],
 			});
 
 			await flush();
@@ -1202,14 +1770,21 @@ describe('DownloadService', () => {
 			const { removeCalls, service } = createService();
 			const album = {
 				...makeAlbum('album-1'),
-				genres: [makeGenre('genre-1')],
+				genres: [
+					makeGenre('genre-1'),
+				],
 			};
 			const track = makeTrack('track-1');
 
 			service.downloadAlbum({
 				album,
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://s/track-1', track }],
+				tracks: [
+					{
+						streamUrl: 'http://s/track-1',
+						track,
+					},
+				],
 			});
 
 			await flush();
@@ -1220,7 +1795,9 @@ describe('DownloadService', () => {
 			expect(service.isTrackDownloaded('track-1')).toBe(false);
 			expect(service.getAlbumDownloadState('album-1')).toBe('not_downloaded');
 			expect(service.getAllGenres()).toEqual([]);
-			expect(removeCalls).toEqual(['track-1']);
+			expect(removeCalls).toEqual([
+				'track-1',
+			]);
 		});
 
 		it('removes a genre track when its last reference is removed', async () => {
@@ -1230,7 +1807,13 @@ describe('DownloadService', () => {
 
 			service.downloadGenre({
 				genre,
-				tracks: [{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track }],
+				tracks: [
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track,
+					},
+				],
 			});
 
 			await flush();
@@ -1240,7 +1823,9 @@ describe('DownloadService', () => {
 
 			expect(service.isTrackDownloaded('track-1')).toBe(false);
 			expect(service.getGenreDownloadState('genre-1')).toBe('not_downloaded');
-			expect(removeCalls).toEqual(['track-1']);
+			expect(removeCalls).toEqual([
+				'track-1',
+			]);
 		});
 
 		it('removes an artist and all its albums and tracks', async () => {
@@ -1250,7 +1835,17 @@ describe('DownloadService', () => {
 			const track = makeTrack('track-1');
 
 			service.downloadArtistAlbums({
-				albumEntries: [{ album, tracks: [{ streamUrl: 'http://s/t1', track }] }],
+				albumEntries: [
+					{
+						album,
+						tracks: [
+							{
+								streamUrl: 'http://s/t1',
+								track,
+							},
+						],
+					},
+				],
 				artist,
 				artistLogoUrl: null,
 			});
@@ -1275,11 +1870,22 @@ describe('DownloadService', () => {
 			service.downloadAlbum({
 				album,
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://s/track-1', track: trackA }],
+				tracks: [
+					{
+						streamUrl: 'http://s/track-1',
+						track: trackA,
+					},
+				],
 			});
 			service.downloadPlaylist({
 				playlist,
-				tracks: [{ artistLogoUrl: null, streamUrl: 'http://s/track-2', track: trackB }],
+				tracks: [
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-2',
+						track: trackB,
+					},
+				],
 			});
 
 			await flush();
@@ -1292,7 +1898,10 @@ describe('DownloadService', () => {
 			expect(service.getPlaylistDownloadState('playlist-1')).toBe('not_downloaded');
 			expect(service.isTrackDownloaded('track-1')).toBe(false);
 			expect(service.isTrackDownloaded('track-2')).toBe(false);
-			expect(removeCalls.sort()).toEqual(['track-1', 'track-2']);
+			expect(removeCalls.sort()).toEqual([
+				'track-1',
+				'track-2',
+			]);
 		});
 	});
 
@@ -1302,7 +1911,12 @@ describe('DownloadService', () => {
 			service.downloadAlbum({
 				album: makeAlbum('album-1'),
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://s/t1', track: makeTrack('track-1') }],
+				tracks: [
+					{
+						streamUrl: 'http://s/t1',
+						track: makeTrack('track-1'),
+					},
+				],
 			});
 			await flush();
 
@@ -1332,11 +1946,22 @@ describe('DownloadService', () => {
 			service.downloadAlbum({
 				album: makeAlbum('album-1'),
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://s/t1', track }],
+				tracks: [
+					{
+						streamUrl: 'http://s/t1',
+						track,
+					},
+				],
 			});
 			service.downloadPlaylist({
 				playlist: makePlaylist('playlist-1'),
-				tracks: [{ artistLogoUrl: null, streamUrl: 'http://s/t1', track }],
+				tracks: [
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/t1',
+						track,
+					},
+				],
 			});
 			await flush();
 
@@ -1363,11 +1988,18 @@ describe('DownloadService', () => {
 
 		it('notifies subscribers of the removal even when persisting it fails', async () => {
 			const store = new FlakyWriteStore();
-			const { service } = createService({ store });
+			const { service } = createService({
+				store,
+			});
 			service.downloadAlbum({
 				album: makeAlbum('album-1'),
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://s/t1', track: makeTrack('track-1') }],
+				tracks: [
+					{
+						streamUrl: 'http://s/t1',
+						track: makeTrack('track-1'),
+					},
+				],
 			});
 			await flush();
 
@@ -1400,7 +2032,12 @@ describe('DownloadService', () => {
 			s1.downloadAlbum({
 				album: makeAlbum('album-1'),
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://s/track-1', track: makeTrack('track-1') }],
+				tracks: [
+					{
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
+				],
 			});
 
 			await flush();
@@ -1410,7 +2047,10 @@ describe('DownloadService', () => {
 			// second service instance: simulates app restart, succeeds
 			const s2 = new DownloadService({
 				cacheTrack: (trackId, url) => {
-					cacheCalls.push({ trackId, url });
+					cacheCalls.push({
+						trackId,
+						url,
+					});
 					return Promise.resolve();
 				},
 				getTrackPlaybackUrl: (id) => `file://${id}`,
@@ -1441,7 +2081,9 @@ describe('DownloadService', () => {
 				'dl_tracks',
 				JSON.stringify({
 					'track-1': {
-						albumIds: ['album-1'],
+						albumIds: [
+							'album-1',
+						],
 						complete: false,
 						genreIds: [],
 						playlistIds: [],
@@ -1451,7 +2093,9 @@ describe('DownloadService', () => {
 				}),
 			);
 
-			const { service, cacheCalls } = createService({ store });
+			const { service, cacheCalls } = createService({
+				store,
+			});
 			service.onAppReady();
 			await flush();
 
@@ -1464,7 +2108,10 @@ describe('DownloadService', () => {
 			const cacheCalls: Array<CacheCall> = [];
 			const { service } = createService({
 				cacheTrack: (trackId, url) => {
-					cacheCalls.push({ trackId, url });
+					cacheCalls.push({
+						trackId,
+						url,
+					});
 					return trackId === 'track-2' ? Promise.reject(new Error('boom')) : Promise.resolve();
 				},
 			});
@@ -1473,8 +2120,14 @@ describe('DownloadService', () => {
 				album: makeAlbum('album-1'),
 				artistLogoUrl: null,
 				tracks: [
-					{ streamUrl: 'http://s/track-1', track: makeTrack('track-1') },
-					{ streamUrl: 'http://s/track-2', track: makeTrack('track-2') },
+					{
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
+					{
+						streamUrl: 'http://s/track-2',
+						track: makeTrack('track-2'),
+					},
 				],
 			});
 
@@ -1494,7 +2147,12 @@ describe('DownloadService', () => {
 			service.downloadAlbum({
 				album: makeAlbum('album-1'),
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://s/track-1', track: makeTrack('track-1') }],
+				tracks: [
+					{
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
+				],
 			});
 
 			for (let i = 0; i < 10; i += 1) await flush();
@@ -1515,13 +2173,24 @@ describe('DownloadService', () => {
 				albumEntries: [
 					{
 						album: makeAlbum('album-1'),
-						tracks: [{ streamUrl: 'u', track: makeTrack('a1-t1', 'album-1') }],
+						tracks: [
+							{
+								streamUrl: 'u',
+								track: makeTrack('a1-t1', 'album-1'),
+							},
+						],
 					},
 					{
 						album: makeAlbum('album-2'),
 						tracks: [
-							{ streamUrl: 'u', track: makeTrack('a2-t1', 'album-2') },
-							{ streamUrl: 'u', track: makeTrack('a2-t2', 'album-2') },
+							{
+								streamUrl: 'u',
+								track: makeTrack('a2-t1', 'album-2'),
+							},
+							{
+								streamUrl: 'u',
+								track: makeTrack('a2-t2', 'album-2'),
+							},
 						],
 					},
 				],
@@ -1544,16 +2213,30 @@ describe('DownloadService', () => {
 					failing && trackId === 'track-2' ? Promise.reject(new Error('boom')) : Promise.resolve(),
 			});
 			const tracks = [
-				{ streamUrl: 'http://s/track-1', track: makeTrack('track-1') },
-				{ streamUrl: 'http://s/track-2', track: makeTrack('track-2') },
+				{
+					streamUrl: 'http://s/track-1',
+					track: makeTrack('track-1'),
+				},
+				{
+					streamUrl: 'http://s/track-2',
+					track: makeTrack('track-2'),
+				},
 			];
 
-			service.downloadAlbum({ album: makeAlbum('album-1'), artistLogoUrl: null, tracks });
+			service.downloadAlbum({
+				album: makeAlbum('album-1'),
+				artistLogoUrl: null,
+				tracks,
+			});
 			for (let i = 0; i < 6; i += 1) await flush();
 			expect(service.getAlbumDownloadState('album-1')).toBe('partial');
 
 			failing = false;
-			service.downloadAlbum({ album: makeAlbum('album-1'), artistLogoUrl: null, tracks });
+			service.downloadAlbum({
+				album: makeAlbum('album-1'),
+				artistLogoUrl: null,
+				tracks,
+			});
 			for (let i = 0; i < 6; i += 1) await flush();
 
 			expect(service.getAlbumDownloadState('album-1')).toBe('downloaded');
@@ -1590,19 +2273,29 @@ describe('DownloadService', () => {
 			});
 
 			const album = makeAlbum('album-1');
-			const tracks = Array.from({ length: 5 }, (_, i) => makeTrack(`track-${i + 1}`));
+			const tracks = Array.from(
+				{
+					length: 5,
+				},
+				(_, i) => makeTrack(`track-${i + 1}`),
+			);
 
 			service.downloadAlbum({
 				album,
 				artistLogoUrl: null,
-				tracks: tracks.map((t) => ({ streamUrl: `http://s/${t.id}`, track: t })),
+				tracks: tracks.map((t) => ({
+					streamUrl: `http://s/${t.id}`,
+					track: t,
+				})),
 			});
 
 			await flush();
 
 			expect(maxActiveCacheCount).toBeLessThanOrEqual(3);
 
-			for (const resolve of [...resolvers]) {
+			for (const resolve of [
+				...resolvers,
+			]) {
 				resolve();
 				await flush();
 			}
@@ -1611,12 +2304,22 @@ describe('DownloadService', () => {
 
 	describe('download gating', () => {
 		it('starts no track or image work while downloads are not allowed', async () => {
-			const { cacheCalls, imageCalls, service } = createService({ canDownload: () => false });
+			const { cacheCalls, imageCalls, service } = createService({
+				canDownload: () => false,
+			});
 
 			service.downloadAlbum({
-				album: { ...makeAlbum('album-1'), imageUrl: 'https://img/album-1.jpg' },
+				album: {
+					...makeAlbum('album-1'),
+					imageUrl: 'https://img/album-1.jpg',
+				},
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://s/track-1', track: makeTrack('track-1') }],
+				tracks: [
+					{
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
+				],
 			});
 			service.onAppReady();
 			for (let i = 0; i < 4; i += 1) await flush();
@@ -1628,12 +2331,19 @@ describe('DownloadService', () => {
 
 		it('resumes parked tracks once downloads are allowed again', async () => {
 			let allowed = false;
-			const { cacheCalls, service } = createService({ canDownload: () => allowed });
+			const { cacheCalls, service } = createService({
+				canDownload: () => allowed,
+			});
 
 			service.downloadAlbum({
 				album: makeAlbum('album-1'),
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://s/track-1', track: makeTrack('track-1') }],
+				tracks: [
+					{
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
+				],
 			});
 			for (let i = 0; i < 4; i += 1) await flush();
 			expect(cacheCalls).toHaveLength(0);
@@ -1647,12 +2357,22 @@ describe('DownloadService', () => {
 
 		it('resumes parked images once downloads are allowed again', async () => {
 			let allowed = false;
-			const { imageCalls, service } = createService({ canDownload: () => allowed });
+			const { imageCalls, service } = createService({
+				canDownload: () => allowed,
+			});
 
 			service.downloadAlbum({
-				album: { ...makeAlbum('album-1'), imageUrl: 'https://img/album-1.jpg' },
+				album: {
+					...makeAlbum('album-1'),
+					imageUrl: 'https://img/album-1.jpg',
+				},
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://s/track-1', track: makeTrack('track-1') }],
+				tracks: [
+					{
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
+				],
 			});
 			for (let i = 0; i < 4; i += 1) await flush();
 			expect(imageCalls).toHaveLength(0);
@@ -1661,7 +2381,10 @@ describe('DownloadService', () => {
 			service.onAppReady();
 			for (let i = 0; i < 4; i += 1) await flush();
 
-			expect(imageCalls).toContainEqual({ category: 'album_art', url: 'https://img/album-1.jpg' });
+			expect(imageCalls).toContainEqual({
+				category: 'album_art',
+				url: 'https://img/album-1.jpg',
+			});
 		});
 
 		it('lets running downloads finish but starts nothing new once downloads stop being allowed', async () => {
@@ -1669,23 +2392,37 @@ describe('DownloadService', () => {
 			const resolvers: Array<() => void> = [];
 			const { cacheCalls, service } = createService({
 				cacheTrack: (trackId, url) => {
-					cacheCalls.push({ trackId, url });
+					cacheCalls.push({
+						trackId,
+						url,
+					});
 					return new Promise<void>((resolve) => resolvers.push(resolve));
 				},
 				canDownload: () => allowed,
 			});
-			const tracks = Array.from({ length: 4 }, (_, i) => makeTrack(`track-${i + 1}`));
+			const tracks = Array.from(
+				{
+					length: 4,
+				},
+				(_, i) => makeTrack(`track-${i + 1}`),
+			);
 
 			service.downloadAlbum({
 				album: makeAlbum('album-1'),
 				artistLogoUrl: null,
-				tracks: tracks.map((t) => ({ streamUrl: `http://s/${t.id}`, track: t })),
+				tracks: tracks.map((t) => ({
+					streamUrl: `http://s/${t.id}`,
+					track: t,
+				})),
 			});
 			await flush();
 			expect(cacheCalls).toHaveLength(3);
 
 			allowed = false;
-			for (const resolve of [...resolvers]) resolve();
+			for (const resolve of [
+				...resolvers,
+			])
+				resolve();
 			for (let i = 0; i < 4; i += 1) await flush();
 
 			expect(cacheCalls).toHaveLength(3);
@@ -1699,7 +2436,10 @@ describe('DownloadService', () => {
 			const cacheCalls: Array<CacheCall> = [];
 			const { service } = createService({
 				cacheTrack: (trackId, url) => {
-					cacheCalls.push({ trackId, url });
+					cacheCalls.push({
+						trackId,
+						url,
+					});
 					if (cacheCalls.length > 1) return Promise.reject(new Error('boom'));
 					return new Promise<void>((_, reject) => {
 						failFirstAttempt = () => reject(new Error('offline'));
@@ -1711,7 +2451,12 @@ describe('DownloadService', () => {
 			service.downloadAlbum({
 				album: makeAlbum('album-1'),
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://s/track-1', track: makeTrack('track-1') }],
+				tracks: [
+					{
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
+				],
 			});
 			await flush();
 			allowed = false;
@@ -1765,7 +2510,12 @@ describe('DownloadService', () => {
 			service.downloadAlbum({
 				album: makeAlbum('album-1'),
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://s/track-1', track: makeTrack('track-1') }],
+				tracks: [
+					{
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
+				],
 			});
 			await flush(); // download op reaches persistAll and suspends on the gate
 			expect(trackPersists).toBe(1);
@@ -1792,7 +2542,12 @@ describe('DownloadService', () => {
 			service.downloadAlbum({
 				album: makeAlbum('album-1'),
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://s/track-1', track: makeTrack('track-1') }],
+				tracks: [
+					{
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
+				],
 			});
 
 			await flush();
@@ -1813,7 +2568,12 @@ describe('DownloadService', () => {
 			service.downloadAlbum({
 				album: makeAlbum('album-1'),
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://s/track-1', track: makeTrack('track-1') }],
+				tracks: [
+					{
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
+				],
 			});
 
 			await flush();
@@ -1824,10 +2584,16 @@ describe('DownloadService', () => {
 
 	describe('image-gated completion', () => {
 		function albumWithArt() {
-			return { ...makeAlbum('album-1'), imageUrl: 'https://img/album-1.jpg' };
+			return {
+				...makeAlbum('album-1'),
+				imageUrl: 'https://img/album-1.jpg',
+			};
 		}
 		function trackWithArt() {
-			return { ...makeTrack('track-1'), albumImageUrl: 'https://img/album-1.jpg' };
+			return {
+				...makeTrack('track-1'),
+				albumImageUrl: 'https://img/album-1.jpg',
+			};
 		}
 
 		it('completes the item on audio alone, caching images in the background', async () => {
@@ -1845,7 +2611,12 @@ describe('DownloadService', () => {
 			service.downloadAlbum({
 				album: albumWithArt(),
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://s/track-1', track: trackWithArt() }],
+				tracks: [
+					{
+						streamUrl: 'http://s/track-1',
+						track: trackWithArt(),
+					},
+				],
 			});
 
 			await flush();
@@ -1870,7 +2641,12 @@ describe('DownloadService', () => {
 			service.downloadAlbum({
 				album: albumWithArt(),
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://s/track-1', track: trackWithArt() }],
+				tracks: [
+					{
+						streamUrl: 'http://s/track-1',
+						track: trackWithArt(),
+					},
+				],
 			});
 			await flush();
 
@@ -1881,7 +2657,13 @@ describe('DownloadService', () => {
 			// the already-cached album artwork
 			service.downloadPlaylist({
 				playlist: makePlaylist('playlist-1'),
-				tracks: [{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track: trackWithArt() }],
+				tracks: [
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track: trackWithArt(),
+					},
+				],
 			});
 			await flush();
 
@@ -1893,7 +2675,10 @@ describe('DownloadService', () => {
 		it('retries a failing image up to the cap, then completes best-effort', async () => {
 			const { imageCalls, service } = createService({
 				cacheImage: (_id, url, category) => {
-					imageCalls.push({ category, url });
+					imageCalls.push({
+						category,
+						url,
+					});
 					return Promise.reject(new Error('boom'));
 				},
 			});
@@ -1901,7 +2686,12 @@ describe('DownloadService', () => {
 			service.downloadAlbum({
 				album: albumWithArt(),
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://s/track-1', track: trackWithArt() }],
+				tracks: [
+					{
+						streamUrl: 'http://s/track-1',
+						track: trackWithArt(),
+					},
+				],
 			});
 
 			// allow retries (no backoff) to play out across several macrotasks
@@ -1925,11 +2715,15 @@ describe('DownloadService', () => {
 				'dl_tracks',
 				JSON.stringify({
 					'track-1': {
-						albumIds: ['album-1'],
+						albumIds: [
+							'album-1',
+						],
 						complete: true,
 						genreIds: [],
 						playlistIds: [],
-						requiredImageKeys: [imageKey],
+						requiredImageKeys: [
+							imageKey,
+						],
 						streamUrl: 'http://s/track-1',
 						track: makeTrack('track-1'),
 					},
@@ -1938,7 +2732,13 @@ describe('DownloadService', () => {
 			await store.storeString(
 				'dl_albums',
 				JSON.stringify({
-					'album-1': { album: makeAlbum('album-1'), artistLogoUrl: null, trackIds: ['track-1'] },
+					'album-1': {
+						album: makeAlbum('album-1'),
+						artistLogoUrl: null,
+						trackIds: [
+							'track-1',
+						],
+					},
 				}),
 			);
 			await store.storeString(
@@ -1957,7 +2757,10 @@ describe('DownloadService', () => {
 			const imageCalls: Array<ImageCall> = [];
 			const service = new DownloadService({
 				cacheImage: (_id, url, category) => {
-					imageCalls.push({ category, url });
+					imageCalls.push({
+						category,
+						url,
+					});
 					return Promise.resolve();
 				},
 				cacheTrack: () => Promise.resolve(),
@@ -1971,18 +2774,28 @@ describe('DownloadService', () => {
 			service.onAppReady();
 			for (let i = 0; i < 4; i += 1) await flush();
 
-			expect(imageCalls).toContainEqual({ category: 'album_art', url: 'https://img/album-1.jpg' });
+			expect(imageCalls).toContainEqual({
+				category: 'album_art',
+				url: 'https://img/album-1.jpg',
+			});
 			expect(service.getAlbumDownloadState('album-1')).toBe('downloaded');
 		});
 
 		it('prunes tracked images when the owning item is removed', async () => {
 			const store = new InMemoryStore();
-			const { service } = createService({ store });
+			const { service } = createService({
+				store,
+			});
 
 			service.downloadAlbum({
 				album: albumWithArt(),
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://s/track-1', track: trackWithArt() }],
+				tracks: [
+					{
+						streamUrl: 'http://s/track-1',
+						track: trackWithArt(),
+					},
+				],
 			});
 			await flush();
 
@@ -2000,13 +2813,24 @@ describe('DownloadService', () => {
 	describe('completion write coalescing', () => {
 		it('collapses a burst of track completions into few track writes', async () => {
 			const store = new InMemoryStore();
-			const { service } = createService({ store });
-			const tracks = Array.from({ length: 20 }, (_, i) => ({
-				streamUrl: `http://s/track-${i}`,
-				track: makeTrack(`track-${i}`),
-			}));
+			const { service } = createService({
+				store,
+			});
+			const tracks = Array.from(
+				{
+					length: 20,
+				},
+				(_, i) => ({
+					streamUrl: `http://s/track-${i}`,
+					track: makeTrack(`track-${i}`),
+				}),
+			);
 
-			service.downloadAlbum({ album: makeAlbum('album-1'), artistLogoUrl: null, tracks });
+			service.downloadAlbum({
+				album: makeAlbum('album-1'),
+				artistLogoUrl: null,
+				tracks,
+			});
 			await settle();
 
 			expect(service.getAlbumDownloadState('album-1')).toBe('downloaded');
@@ -2016,13 +2840,24 @@ describe('DownloadService', () => {
 
 		it('keeps total writes linear rather than 6-per-completion', async () => {
 			const store = new InMemoryStore();
-			const { service } = createService({ store });
-			const tracks = Array.from({ length: 20 }, (_, i) => ({
-				streamUrl: `http://s/track-${i}`,
-				track: makeTrack(`track-${i}`),
-			}));
+			const { service } = createService({
+				store,
+			});
+			const tracks = Array.from(
+				{
+					length: 20,
+				},
+				(_, i) => ({
+					streamUrl: `http://s/track-${i}`,
+					track: makeTrack(`track-${i}`),
+				}),
+			);
 
-			service.downloadAlbum({ album: makeAlbum('album-1'), artistLogoUrl: null, tracks });
+			service.downloadAlbum({
+				album: makeAlbum('album-1'),
+				artistLogoUrl: null,
+				tracks,
+			});
 			await settle();
 
 			// 6 keys for the enqueue-path persistAll + one coalesced completion flush, not 6×20
@@ -2031,13 +2866,27 @@ describe('DownloadService', () => {
 
 		it('coalesces image completions on their own key, independent of tracks', async () => {
 			const store = new InMemoryStore();
-			const { service } = createService({ store });
-			const tracks = Array.from({ length: 10 }, (_, i) => ({
-				streamUrl: `http://s/track-${i}`,
-				track: { ...makeTrack(`track-${i}`), albumImageUrl: `https://img/track-${i}.jpg` },
-			}));
+			const { service } = createService({
+				store,
+			});
+			const tracks = Array.from(
+				{
+					length: 10,
+				},
+				(_, i) => ({
+					streamUrl: `http://s/track-${i}`,
+					track: {
+						...makeTrack(`track-${i}`),
+						albumImageUrl: `https://img/track-${i}.jpg`,
+					},
+				}),
+			);
 
-			service.downloadAlbum({ album: makeAlbum('album-1'), artistLogoUrl: null, tracks });
+			service.downloadAlbum({
+				album: makeAlbum('album-1'),
+				artistLogoUrl: null,
+				tracks,
+			});
 			await settle();
 
 			expect(store.writeCounts.get('dl_images') ?? 0).toBeLessThanOrEqual(3);
@@ -2045,13 +2894,24 @@ describe('DownloadService', () => {
 
 		it('still persists the final completed state', async () => {
 			const store = new InMemoryStore();
-			const { service } = createService({ store });
-			const tracks = Array.from({ length: 20 }, (_, i) => ({
-				streamUrl: `http://s/track-${i}`,
-				track: makeTrack(`track-${i}`),
-			}));
+			const { service } = createService({
+				store,
+			});
+			const tracks = Array.from(
+				{
+					length: 20,
+				},
+				(_, i) => ({
+					streamUrl: `http://s/track-${i}`,
+					track: makeTrack(`track-${i}`),
+				}),
+			);
 
-			service.downloadAlbum({ album: makeAlbum('album-1'), artistLogoUrl: null, tracks });
+			service.downloadAlbum({
+				album: makeAlbum('album-1'),
+				artistLogoUrl: null,
+				tracks,
+			});
 			await settle();
 
 			const persisted = JSON.parse(await store.fetchString('dl_tracks'));
@@ -2111,7 +2971,12 @@ describe('DownloadService', () => {
 			service.downloadAlbum({
 				album: makeAlbum('album-1'),
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://s/track-1', track: makeTrack('track-1') }],
+				tracks: [
+					{
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
+				],
 			});
 			await flush();
 
@@ -2146,7 +3011,11 @@ describe('DownloadService', () => {
 			service.downloadPlaylist({
 				playlist: makePlaylist('playlist-1'),
 				tracks: [
-					{ artistLogoUrl: null, streamUrl: 'http://s/track-1', track: makeTrack('track-1') },
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
 				],
 			});
 			await settle();
@@ -2166,14 +3035,23 @@ describe('DownloadService', () => {
 			service.downloadAlbum({
 				album: makeAlbum('album-1'),
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://s/track-1', track: makeTrack('track-1') }],
+				tracks: [
+					{
+						streamUrl: 'http://s/track-1',
+						track: makeTrack('track-1'),
+					},
+				],
 			});
 
 			service.beginDownloadRequest('genre', 'genre-1');
 			service.downloadGenre({
 				genre: makeGenre('genre-1'),
 				tracks: [
-					{ artistLogoUrl: null, streamUrl: 'http://s/track-2', track: makeTrack('track-2') },
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-2',
+						track: makeTrack('track-2'),
+					},
 				],
 			});
 
@@ -2182,7 +3060,12 @@ describe('DownloadService', () => {
 				albumEntries: [
 					{
 						album: makeAlbum('album-2'),
-						tracks: [{ streamUrl: 'http://s/track-3', track: makeTrack('track-3', 'album-2') }],
+						tracks: [
+							{
+								streamUrl: 'http://s/track-3',
+								track: makeTrack('track-3', 'album-2'),
+							},
+						],
 					},
 				],
 				artist: makeArtist('artist-1'),
@@ -2224,20 +3107,40 @@ describe('DownloadService', () => {
 
 		it('does not strand the request when persisting the download fails', async () => {
 			const store = new FlakyWriteStore();
-			const { service } = createService({ store });
+			const { service } = createService({
+				store,
+			});
 			const album = makeAlbum('album-1');
-			const tracks = [{ streamUrl: 'http://s/track-1', track: makeTrack('track-1') }];
-			service.downloadAlbum({ album, artistLogoUrl: null, tracks });
+			const tracks = [
+				{
+					streamUrl: 'http://s/track-1',
+					track: makeTrack('track-1'),
+				},
+			];
+			service.downloadAlbum({
+				album,
+				artistLogoUrl: null,
+				tracks,
+			});
 			await settle();
 
 			service.beginDownloadRequest('album', 'album-1');
 			store.failWrites = true;
-			service.downloadAlbum({ album, artistLogoUrl: null, tracks });
+			service.downloadAlbum({
+				album,
+				artistLogoUrl: null,
+				tracks,
+			});
 			// a follow-up download keeps the rejected operation chain handled
 			service.downloadAlbum({
 				album: makeAlbum('album-2'),
 				artistLogoUrl: null,
-				tracks: [{ streamUrl: 'http://s/track-2', track: makeTrack('track-2', 'album-2') }],
+				tracks: [
+					{
+						streamUrl: 'http://s/track-2',
+						track: makeTrack('track-2', 'album-2'),
+					},
+				],
 			});
 			await settle();
 
@@ -2252,8 +3155,24 @@ describe('DownloadService', () => {
 	describe('hydration', () => {
 		it('publishes no collection until every one of them has loaded', async () => {
 			const values = new Map<string, string>([
-				['dl_albums', JSON.stringify({ 'album-1': { album: makeAlbum('album-1'), trackIds: [] } })],
-				['dl_artists', JSON.stringify({ 'artist-1': { albumIds: [], artist: makeArtist('1') } })],
+				[
+					'dl_albums',
+					JSON.stringify({
+						'album-1': {
+							album: makeAlbum('album-1'),
+							trackIds: [],
+						},
+					}),
+				],
+				[
+					'dl_artists',
+					JSON.stringify({
+						'artist-1': {
+							albumIds: [],
+							artist: makeArtist('1'),
+						},
+					}),
+				],
 			]);
 			let releaseArtists: () => void = () => {};
 			const artistsGate = new Promise<void>((resolve) => {
@@ -2270,7 +3189,9 @@ describe('DownloadService', () => {
 				storeString: () => Promise.resolve(),
 			};
 
-			const { service } = createService({ store: store as InMemoryStore });
+			const { service } = createService({
+				store: store as InMemoryStore,
+			});
 			const loaded = service.ensureLoaded();
 			await flush();
 

@@ -6,10 +6,33 @@ import { InstrumentedComponentJSX, valdiIt } from 'valdi_test/test/JSXTestUtils'
 import { attachRenderStats } from '../util/renderStats';
 
 const searchResults = {
-	albums: [{ artistId: 'artist-1', artistName: 'Converge', id: 'album-1', name: 'Jane Doe' }],
-	artists: [{ id: 'artist-1', name: 'Converge' }],
-	playlists: [{ id: 'playlist-1', name: 'Heavy' }],
-	tracks: [{ duration: 123, id: 'track-1', name: 'Concubine' }],
+	albums: [
+		{
+			artistId: 'artist-1',
+			artistName: 'Converge',
+			id: 'album-1',
+			name: 'Jane Doe',
+		},
+	],
+	artists: [
+		{
+			id: 'artist-1',
+			name: 'Converge',
+		},
+	],
+	playlists: [
+		{
+			id: 'playlist-1',
+			name: 'Heavy',
+		},
+	],
+	tracks: [
+		{
+			duration: 123,
+			id: 'track-1',
+			name: 'Concubine',
+		},
+	],
 };
 
 function flushAsyncWork(): Promise<void> {
@@ -18,14 +41,21 @@ function flushAsyncWork(): Promise<void> {
 
 function makeViewModel() {
 	return {
-		navigationController: { push: () => {} },
+		navigationController: {
+			push: () => {},
+		},
 		playbackStore: new PlaybackStore(),
-		preferences: new Preferences({ fetchString: async () => '', storeString: async () => {} }),
+		preferences: new Preferences({
+			fetchString: async () => '',
+			storeString: async () => {},
+		}),
 		searchStore: {
 			addRecentSearch: () => Promise.resolve([]),
 			getRecentSearches: () => Promise.resolve([]),
 		},
-		transport: { search: () => Promise.resolve(searchResults) },
+		transport: {
+			search: () => Promise.resolve(searchResults),
+		},
 	};
 }
 
@@ -45,7 +75,9 @@ describe('SearchView render identity', () => {
 		expect(component.state.status).toBe('success');
 
 		const stats = attachRenderStats(component);
-		component.setState({ query: 'jane d' });
+		component.setState({
+			query: 'jane d',
+		});
 		await flushAsyncWork();
 
 		expect(stats.visits('CardGrid')).toBe(3);

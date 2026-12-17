@@ -20,7 +20,13 @@ import type {
 
 const ticksPerSecond = 10_000_000;
 
-const losslessCodecs = new Set(['flac', 'alac', 'wav', 'aiff', 'pcm']);
+const losslessCodecs = new Set([
+	'flac',
+	'alac',
+	'wav',
+	'aiff',
+	'pcm',
+]);
 
 export function formatAudioQuality(mediaSources?: Array<JellyfinMediaSource>): string | undefined {
 	const source = mediaSources?.[0];
@@ -80,7 +86,10 @@ export function resolvePrimaryArtist(
 	}
 
 	if (item.AlbumArtist && item.AlbumArtist.length > 0) {
-		return { Id: '', Name: item.AlbumArtist };
+		return {
+			Id: '',
+			Name: item.AlbumArtist,
+		};
 	}
 
 	return null;
@@ -100,7 +109,10 @@ export function resolveAlbumArtist(
 	}
 
 	if (item.AlbumArtist && item.AlbumArtist.length > 0) {
-		return { Id: '', Name: item.AlbumArtist };
+		return {
+			Id: '',
+			Name: item.AlbumArtist,
+		};
 	}
 
 	return null;
@@ -171,7 +183,9 @@ function mapGenreReferences(
 		return undefined;
 	}
 
-	return [...byId.values()].sort(compareBySortKey);
+	return [
+		...byId.values(),
+	].sort(compareBySortKey);
 }
 
 function mapMusicBrainzIds(
@@ -243,10 +257,15 @@ export function mapJellyfinLyricsToLyrics(dto: JellyfinLyricDto): Lyrics | null 
 		lines: lines.map((line) => {
 			const text = (line.Text ?? '').trim();
 			if (!synced || line.Start == null) {
-				return { text };
+				return {
+					text,
+				};
 			}
 
-			return { startSeconds: Math.max(0, line.Start / ticksPerSecond), text };
+			return {
+				startSeconds: Math.max(0, line.Start / ticksPerSecond),
+				text,
+			};
 		}),
 		synced,
 	};

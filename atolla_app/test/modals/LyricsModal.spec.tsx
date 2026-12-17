@@ -17,7 +17,14 @@ const track: Track = {
 	name: 'The Track',
 };
 
-const lyrics: Lyrics = { lines: [{ text: 'a line' }], synced: false };
+const lyrics: Lyrics = {
+	lines: [
+		{
+			text: 'a line',
+		},
+	],
+	synced: false,
+};
 
 function lyricsService(overrides: Partial<LyricsService> = {}): LyricsService {
 	return {
@@ -37,7 +44,11 @@ describe('LyricsModal', () => {
 	valdiIt('shows the track it is displaying lyrics for', async (driver) => {
 		const component = driver.renderComponent(
 			LyricsModal,
-			{ lyricsService: lyricsService(), onDismiss: () => {}, track },
+			{
+				lyricsService: lyricsService(),
+				onDismiss: () => {},
+				track,
+			},
 			undefined,
 		);
 
@@ -57,7 +68,10 @@ describe('LyricsModal', () => {
 			{
 				lyricsService: lyricsService(),
 				onDismiss: () => {},
-				track: { ...track, albumId: 'album-1' },
+				track: {
+					...track,
+					albumId: 'album-1',
+				},
 			},
 			undefined,
 		);
@@ -85,7 +99,11 @@ describe('LyricsModal', () => {
 		});
 		const component = driver.renderComponent(
 			LyricsModal,
-			{ lyricsService: service, onDismiss: () => {}, track },
+			{
+				lyricsService: service,
+				onDismiss: () => {},
+				track,
+			},
 			undefined,
 		);
 
@@ -101,7 +119,11 @@ describe('LyricsModal', () => {
 	valdiIt('renders lyrics once the load settles', async (driver) => {
 		const component = driver.renderComponent(
 			LyricsModal,
-			{ lyricsService: lyricsService(), onDismiss: () => {}, track },
+			{
+				lyricsService: lyricsService(),
+				onDismiss: () => {},
+				track,
+			},
 			undefined,
 		);
 
@@ -116,10 +138,16 @@ describe('LyricsModal', () => {
 	});
 
 	valdiIt('surfaces a failed load rather than reporting no lyrics', async (driver) => {
-		const service = lyricsService({ load: () => Promise.reject(new Error('boom')) });
+		const service = lyricsService({
+			load: () => Promise.reject(new Error('boom')),
+		});
 		const component = driver.renderComponent(
 			LyricsModal,
-			{ lyricsService: service, onDismiss: () => {}, track },
+			{
+				lyricsService: service,
+				onDismiss: () => {},
+				track,
+			},
 			undefined,
 		);
 
@@ -139,10 +167,16 @@ describe('LyricsModal', () => {
 	});
 
 	valdiIt('reports a track the server has no lyrics for', async (driver) => {
-		const service = lyricsService({ load: () => Promise.resolve(null) });
+		const service = lyricsService({
+			load: () => Promise.resolve(null),
+		});
 		const component = driver.renderComponent(
 			LyricsModal,
-			{ lyricsService: service, onDismiss: () => {}, track },
+			{
+				lyricsService: service,
+				onDismiss: () => {},
+				track,
+			},
 			undefined,
 		);
 

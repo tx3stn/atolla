@@ -10,10 +10,26 @@ const album: Album = {
 	name: 'Test Album',
 };
 
-const track1: Track = { duration: 180, id: 'track-1', name: 'Track One' };
-const track2: Track = { duration: 240, id: 'track-2', name: 'Track Two' };
-const track3: Track = { duration: 300, id: 'track-3', name: 'Track Three' };
-const tracks = [track1, track2, track3];
+const track1: Track = {
+	duration: 180,
+	id: 'track-1',
+	name: 'Track One',
+};
+const track2: Track = {
+	duration: 240,
+	id: 'track-2',
+	name: 'Track Two',
+};
+const track3: Track = {
+	duration: 300,
+	id: 'track-3',
+	name: 'Track Three',
+};
+const tracks = [
+	track1,
+	track2,
+	track3,
+];
 
 class InMemoryQueueStore {
 	values = new Map<string, string>();
@@ -44,7 +60,10 @@ async function attach<T extends StringStore>(
 	queue: T,
 	progress: InMemoryQueueStore = new InMemoryQueueStore(),
 ): Promise<InMemoryQueueStore> {
-	await store.setPersistence({ progress, queue });
+	await store.setPersistence({
+		progress,
+		queue,
+	});
 	return progress;
 }
 
@@ -55,7 +74,11 @@ function seedRestore(
 	trackIndex: number,
 	progressSeconds: number,
 	trackId: string,
-	queueTracks: Array<Track> = [track1, track2, track3],
+	queueTracks: Array<Track> = [
+		track1,
+		track2,
+		track3,
+	],
 ): void {
 	queue.values.set(
 		'queue',
@@ -67,7 +90,14 @@ function seedRestore(
 			tracks: queueTracks,
 		}),
 	);
-	progress.values.set('progress', JSON.stringify({ epoch: 'e1', progressSeconds, trackId }));
+	progress.values.set(
+		'progress',
+		JSON.stringify({
+			epoch: 'e1',
+			progressSeconds,
+			trackId,
+		}),
+	);
 }
 
 function checkpointIn(progress: InMemoryQueueStore): {
@@ -79,12 +109,18 @@ function checkpointIn(progress: InMemoryQueueStore): {
 	return raw == null ? null : JSON.parse(raw);
 }
 
-function queueIn(queue: InMemoryQueueStore): { epoch?: string; trackIndex: number } | null {
+function queueIn(queue: InMemoryQueueStore): {
+	epoch?: string;
+	trackIndex: number;
+} | null {
 	const raw = queue.values.get('queue');
 	return raw == null ? null : JSON.parse(raw);
 }
 
-function createFiller(): { disposed: number; dispose: () => void } {
+function createFiller(): {
+	disposed: number;
+	dispose: () => void;
+} {
 	const filler = {
 		dispose(): void {
 			filler.disposed += 1;
@@ -175,7 +211,11 @@ describe('PlaybackStore', () => {
 		it('sanitizes invalid track fields before storing queue', () => {
 			const store = new PlaybackStore();
 			const unsafeTracks = [
-				{ duration: Number.NaN, id: 'track-unsafe', name: '' } as unknown as Track,
+				{
+					duration: Number.NaN,
+					id: 'track-unsafe',
+					name: '',
+				} as unknown as Track,
 			];
 
 			store.play(unsafeTracks, album);
@@ -202,8 +242,15 @@ describe('PlaybackStore', () => {
 		it('replaces a previously longer queue entirely', () => {
 			const store = new PlaybackStore();
 			store.play(tracks, album);
-			store.play([track1], album);
-			expect(store.tracks).toEqual([track1]);
+			store.play(
+				[
+					track1,
+				],
+				album,
+			);
+			expect(store.tracks).toEqual([
+				track1,
+			]);
 		});
 
 		it('notifies listeners', () => {
@@ -269,10 +316,15 @@ describe('PlaybackStore', () => {
 		it('disposes the filler before notifying subscribers', () => {
 			const store = new PlaybackStore();
 			const events: Array<string> = [];
-			store.setQueueFiller({ dispose: () => events.push('dispose') });
+			store.setQueueFiller({
+				dispose: () => events.push('dispose'),
+			});
 			store.subscribe(() => events.push('notify'));
 			store.play(tracks, album);
-			expect(events).toEqual(['dispose', 'notify']);
+			expect(events).toEqual([
+				'dispose',
+				'notify',
+			]);
 		});
 
 		it('keeps the filler alive across non-replacing queue changes', () => {
@@ -281,8 +333,12 @@ describe('PlaybackStore', () => {
 			const filler = createFiller();
 			store.setQueueFiller(filler);
 
-			store.addToQueue([track1]);
-			store.playNext([track2]);
+			store.addToQueue([
+				track1,
+			]);
+			store.playNext([
+				track2,
+			]);
 			store.next();
 			store.jumpToIndex(0);
 			store.shuffle();
@@ -563,7 +619,16 @@ describe('PlaybackStore', () => {
 
 		it('resolves duplicate ids to the occurrence nearest the current track', () => {
 			const store = new PlaybackStore();
-			store.play([track1, track2, track1, track3], album, 3);
+			store.play(
+				[
+					track1,
+					track2,
+					track1,
+					track3,
+				],
+				album,
+				3,
+			);
 			store.jumpToTrackId('track-1');
 			expect(store.trackIndex).toBe(2);
 		});
@@ -610,7 +675,16 @@ describe('PlaybackStore', () => {
 
 		it('resolves duplicate ids to the occurrence nearest the current track', () => {
 			const store = new PlaybackStore();
-			store.play([track1, track2, track1, track3], album, 3);
+			store.play(
+				[
+					track1,
+					track2,
+					track1,
+					track3,
+				],
+				album,
+				3,
+			);
 			store.reconcileToNativeTrack('track-1', 10, PlayheadMoves.jumped);
 			expect(store.trackIndex).toBe(2);
 		});
@@ -670,11 +744,16 @@ describe('PlaybackStore', () => {
 	// tracks unboundedly; persistQueue used to stringify the whole array on every 5s progress step
 	describe('persisted queue window', () => {
 		function makeTracks(count: number): Array<Track> {
-			return Array.from({ length: count }, (_, i) => ({
-				duration: 180,
-				id: `track-${i}`,
-				name: `Track ${i}`,
-			}));
+			return Array.from(
+				{
+					length: count,
+				},
+				(_, i) => ({
+					duration: 180,
+					id: `track-${i}`,
+					name: `Track ${i}`,
+				}),
+			);
 		}
 
 		function readPayload(queueStore: InMemoryQueueStore) {
@@ -798,7 +877,10 @@ describe('PlaybackStore', () => {
 
 			const store = new PlaybackStore();
 			await store.setPersistence({
-				currentNativeTrack: () => ({ positionSeconds: 4, trackId: 'track-2' }),
+				currentNativeTrack: () => ({
+					positionSeconds: 4,
+					trackId: 'track-2',
+				}),
 				isPlaying: () => true,
 				progress: progressStore,
 				queue: queueStore,
@@ -1069,9 +1151,16 @@ describe('PlaybackStore', () => {
 				name: 'Queued Track',
 			};
 
-			store.play([openingTrack], album);
+			store.play(
+				[
+					openingTrack,
+				],
+				album,
+			);
 			store.setArtistLogoUrl('https://example.com/artist-one-logo.png');
-			store.playNext([queuedTrack]);
+			store.playNext([
+				queuedTrack,
+			]);
 
 			store.updateProgress(openingTrack.duration);
 
@@ -1095,7 +1184,10 @@ describe('PlaybackStore', () => {
 
 			store.removeFromQueueAt(2);
 
-			expect(store.tracks).toEqual([track1, track2]);
+			expect(store.tracks).toEqual([
+				track1,
+				track2,
+			]);
 			expect(store.trackIndex).toBe(0);
 		});
 
@@ -1111,7 +1203,13 @@ describe('PlaybackStore', () => {
 
 		it('stops playback when removing the last remaining track', () => {
 			const store = new PlaybackStore();
-			store.play([track1], album, 0);
+			store.play(
+				[
+					track1,
+				],
+				album,
+				0,
+			);
 
 			store.removeFromQueueAt(0);
 
@@ -1139,7 +1237,11 @@ describe('PlaybackStore', () => {
 
 			store.moveQueueTrack(2, 1);
 
-			expect(store.tracks).toEqual([track1, track3, track2]);
+			expect(store.tracks).toEqual([
+				track1,
+				track3,
+				track2,
+			]);
 		});
 
 		it('moves current track index with the track when current track is moved', () => {
@@ -1208,9 +1310,21 @@ describe('PlaybackStore', () => {
 
 			store.play(tracks, album, 0);
 			record();
-			store.playNext([{ duration: 100, id: 'track-4', name: 'Track Four' }]);
+			store.playNext([
+				{
+					duration: 100,
+					id: 'track-4',
+					name: 'Track Four',
+				},
+			]);
 			record();
-			store.addToQueue([{ duration: 120, id: 'track-5', name: 'Track Five' }]);
+			store.addToQueue([
+				{
+					duration: 120,
+					id: 'track-5',
+					name: 'Track Five',
+				},
+			]);
 			record();
 			store.moveQueueTrack(2, 1);
 			record();
@@ -1251,7 +1365,9 @@ describe('PlaybackStore', () => {
 				store.moveQueueTrack(2, 1);
 			});
 
-			expect(observed).toEqual([before + 1]);
+			expect(observed).toEqual([
+				before + 1,
+			]);
 			expect(store.queueRevision).toBe(before + 1);
 		});
 	});
@@ -1315,16 +1431,48 @@ describe('PlaybackStore', () => {
 		});
 
 		it('records every move the user makes as jumped', () => {
-			const moves: Array<[string, (store: PlaybackStore) => void]> = [
-				['play', (store) => store.play(tracks, album, 1)],
-				['playTracks', (store) => store.playTracks(tracks, 1)],
-				['next', (store) => store.next()],
-				['previous', (store) => store.previous()],
-				['jumpToIndex', (store) => store.jumpToIndex(2)],
-				['jumpToTrackId', (store) => store.jumpToTrackId(track3.id)],
-				['seekTo', (store) => store.seekTo(42)],
-				['removeFromQueueAt the current track', (store) => store.removeFromQueueAt(1)],
-				['stop', (store) => store.stop()],
+			const moves: Array<
+				[
+					string,
+					(store: PlaybackStore) => void,
+				]
+			> = [
+				[
+					'play',
+					(store) => store.play(tracks, album, 1),
+				],
+				[
+					'playTracks',
+					(store) => store.playTracks(tracks, 1),
+				],
+				[
+					'next',
+					(store) => store.next(),
+				],
+				[
+					'previous',
+					(store) => store.previous(),
+				],
+				[
+					'jumpToIndex',
+					(store) => store.jumpToIndex(2),
+				],
+				[
+					'jumpToTrackId',
+					(store) => store.jumpToTrackId(track3.id),
+				],
+				[
+					'seekTo',
+					(store) => store.seekTo(42),
+				],
+				[
+					'removeFromQueueAt the current track',
+					(store) => store.removeFromQueueAt(1),
+				],
+				[
+					'stop',
+					(store) => store.stop(),
+				],
 			];
 
 			for (const [name, move] of moves) {
@@ -1336,7 +1484,13 @@ describe('PlaybackStore', () => {
 
 				move(store);
 
-				expect({ move: store.playheadMove, name }).toEqual({ move: PlayheadMoves.jumped, name });
+				expect({
+					move: store.playheadMove,
+					name,
+				}).toEqual({
+					move: PlayheadMoves.jumped,
+					name,
+				});
 				expect(store.playheadRevision).toBe(before + 1);
 			}
 		});
@@ -1359,7 +1513,13 @@ describe('PlaybackStore', () => {
 			const before = store.playheadRevision;
 
 			store.updateProgress(10);
-			store.addToQueue([{ duration: 120, id: 'track-5', name: 'Track Five' }]);
+			store.addToQueue([
+				{
+					duration: 120,
+					id: 'track-5',
+					name: 'Track Five',
+				},
+			]);
 			store.moveQueueTrack(2, 1);
 			store.removeFromQueueAt(2);
 			store.setPlaying(false);
@@ -1459,8 +1619,12 @@ describe('PlaybackStore', () => {
 		it('replaces a previously longer queue entirely', () => {
 			const store = new PlaybackStore();
 			store.playTracks(tracks);
-			store.playTracks([track1]);
-			expect(store.tracks).toEqual([track1]);
+			store.playTracks([
+				track1,
+			]);
+			expect(store.tracks).toEqual([
+				track1,
+			]);
 		});
 
 		it('starts from a given index', () => {
@@ -1504,16 +1668,31 @@ describe('PlaybackStore', () => {
 		it('appends tracks to the end of the queue', () => {
 			const store = new PlaybackStore();
 			store.play(tracks, album);
-			const extra: Track = { duration: 120, id: 'track-4', name: 'Track Four' };
-			store.addToQueue([extra]);
-			expect(store.tracks).toEqual([...tracks, extra]);
+			const extra: Track = {
+				duration: 120,
+				id: 'track-4',
+				name: 'Track Four',
+			};
+			store.addToQueue([
+				extra,
+			]);
+			expect(store.tracks).toEqual([
+				...tracks,
+				extra,
+			]);
 		});
 
 		it('does not change the current track index', () => {
 			const store = new PlaybackStore();
 			store.play(tracks, album, 1);
-			const extra: Track = { duration: 120, id: 'track-4', name: 'Track Four' };
-			store.addToQueue([extra]);
+			const extra: Track = {
+				duration: 120,
+				id: 'track-4',
+				name: 'Track Four',
+			};
+			store.addToQueue([
+				extra,
+			]);
 			expect(store.trackIndex).toBe(1);
 			expect(store.track).toBe(track2);
 		});
@@ -1522,15 +1701,29 @@ describe('PlaybackStore', () => {
 			const store = new PlaybackStore();
 			store.play(tracks, album);
 			store.playPause();
-			store.addToQueue([track1]);
+			store.addToQueue([
+				track1,
+			]);
 			expect(store.isPlaying).toBe(false);
 		});
 
 		it('can append multiple tracks at once', () => {
 			const store = new PlaybackStore();
-			store.play([track1], album);
-			store.addToQueue([track2, track3]);
-			expect(store.tracks).toEqual([track1, track2, track3]);
+			store.play(
+				[
+					track1,
+				],
+				album,
+			);
+			store.addToQueue([
+				track2,
+				track3,
+			]);
+			expect(store.tracks).toEqual([
+				track1,
+				track2,
+				track3,
+			]);
 		});
 
 		it('notifies listeners', () => {
@@ -1538,7 +1731,9 @@ describe('PlaybackStore', () => {
 			store.play(tracks, album);
 			let calls = 0;
 			store.subscribe(() => calls++);
-			store.addToQueue([track1]);
+			store.addToQueue([
+				track1,
+			]);
 			expect(calls).toBe(1);
 		});
 	});
@@ -1558,20 +1753,29 @@ describe('PlaybackStore', () => {
 
 		it('returns the current track artist id when its logo is missing', () => {
 			const store = new PlaybackStore();
-			store.addToQueue([artistTrack]);
+			store.addToQueue([
+				artistTrack,
+			]);
 			expect(store.unresolvedArtistLogoArtistId).toBe('artist-7');
 		});
 
 		it('is null once the current track already has a logo', () => {
 			const store = new PlaybackStore();
-			store.addToQueue([artistTrack]);
+			store.addToQueue([
+				artistTrack,
+			]);
 			store.setArtistLogoUrl('https://example.com/logo.png');
 			expect(store.unresolvedArtistLogoArtistId).toBeNull();
 		});
 
 		it('falls back to the album artist id when the track has none', () => {
 			const store = new PlaybackStore();
-			store.play([track1], album);
+			store.play(
+				[
+					track1,
+				],
+				album,
+			);
 			expect(store.unresolvedArtistLogoArtistId).toBe(album.artistId);
 		});
 
@@ -1583,9 +1787,16 @@ describe('PlaybackStore', () => {
 				id: 'opening',
 				name: 'Opening',
 			};
-			store.play([opening], album);
+			store.play(
+				[
+					opening,
+				],
+				album,
+			);
 			store.setArtistLogoUrl('https://example.com/artist-one.png');
-			store.addToQueue([artistTrack]);
+			store.addToQueue([
+				artistTrack,
+			]);
 
 			expect(store.unresolvedArtistLogoArtistId).toBeNull();
 
@@ -1600,34 +1811,79 @@ describe('PlaybackStore', () => {
 		it('inserts tracks immediately after the current track', () => {
 			const store = new PlaybackStore();
 			store.play(tracks, album, 0);
-			const extra: Track = { duration: 120, id: 'track-4', name: 'Track Four' };
-			store.playNext([extra]);
-			expect(store.tracks).toEqual([track1, extra, track2, track3]);
+			const extra: Track = {
+				duration: 120,
+				id: 'track-4',
+				name: 'Track Four',
+			};
+			store.playNext([
+				extra,
+			]);
+			expect(store.tracks).toEqual([
+				track1,
+				extra,
+				track2,
+				track3,
+			]);
 		});
 
 		it('does not change the current track index', () => {
 			const store = new PlaybackStore();
 			store.play(tracks, album, 1);
-			store.playNext([track1]);
+			store.playNext([
+				track1,
+			]);
 			expect(store.trackIndex).toBe(1);
 			expect(store.track).toBe(track2);
 		});
 
 		it('inserts multiple tracks in order after current', () => {
 			const store = new PlaybackStore();
-			const extra1: Track = { duration: 120, id: 'track-4', name: 'Track Four' };
-			const extra2: Track = { duration: 120, id: 'track-5', name: 'Track Five' };
-			store.play([track1, track3], album, 0);
-			store.playNext([extra1, extra2]);
-			expect(store.tracks).toEqual([track1, extra1, extra2, track3]);
+			const extra1: Track = {
+				duration: 120,
+				id: 'track-4',
+				name: 'Track Four',
+			};
+			const extra2: Track = {
+				duration: 120,
+				id: 'track-5',
+				name: 'Track Five',
+			};
+			store.play(
+				[
+					track1,
+					track3,
+				],
+				album,
+				0,
+			);
+			store.playNext([
+				extra1,
+				extra2,
+			]);
+			expect(store.tracks).toEqual([
+				track1,
+				extra1,
+				extra2,
+				track3,
+			]);
 		});
 
 		it('inserts at end when on the last track', () => {
 			const store = new PlaybackStore();
 			store.play(tracks, album, 2);
-			const extra: Track = { duration: 120, id: 'track-4', name: 'Track Four' };
-			store.playNext([extra]);
-			expect(store.tracks).toEqual([...tracks, extra]);
+			const extra: Track = {
+				duration: 120,
+				id: 'track-4',
+				name: 'Track Four',
+			};
+			store.playNext([
+				extra,
+			]);
+			expect(store.tracks).toEqual([
+				...tracks,
+				extra,
+			]);
 		});
 
 		it('notifies listeners', () => {
@@ -1635,14 +1891,20 @@ describe('PlaybackStore', () => {
 			store.play(tracks, album);
 			let calls = 0;
 			store.subscribe(() => calls++);
-			store.playNext([track1]);
+			store.playNext([
+				track1,
+			]);
 			expect(calls).toBe(1);
 		});
 
 		it('starts playback when the queue is empty', () => {
 			const store = new PlaybackStore();
-			store.playNext([track1]);
-			expect(store.tracks).toEqual([track1]);
+			store.playNext([
+				track1,
+			]);
+			expect(store.tracks).toEqual([
+				track1,
+			]);
 			expect(store.trackIndex).toBe(0);
 			expect(store.track).toBe(track1);
 			expect(store.isPlaying).toBe(true);
@@ -1650,8 +1912,14 @@ describe('PlaybackStore', () => {
 
 		it('plays the first track when the queue is empty and several are added', () => {
 			const store = new PlaybackStore();
-			store.playNext([track1, track2]);
-			expect(store.tracks).toEqual([track1, track2]);
+			store.playNext([
+				track1,
+				track2,
+			]);
+			expect(store.tracks).toEqual([
+				track1,
+				track2,
+			]);
 			expect(store.track).toBe(track1);
 			expect(store.isPlaying).toBe(true);
 		});
@@ -1660,72 +1928,167 @@ describe('PlaybackStore', () => {
 			const store = new PlaybackStore();
 			store.play(tracks, album);
 			store.playPause();
-			store.playNext([track1]);
+			store.playNext([
+				track1,
+			]);
 			expect(store.isPlaying).toBe(false);
 		});
 
 		it('inserts ahead of tracks already queued up next', () => {
 			const store = new PlaybackStore();
-			const queued1: Track = { duration: 120, id: 'track-4', name: 'Track Four' };
-			const queued2: Track = { duration: 130, id: 'track-5', name: 'Track Five' };
-			const jumper: Track = { duration: 140, id: 'track-6', name: 'Track Six' };
+			const queued1: Track = {
+				duration: 120,
+				id: 'track-4',
+				name: 'Track Four',
+			};
+			const queued2: Track = {
+				duration: 130,
+				id: 'track-5',
+				name: 'Track Five',
+			};
+			const jumper: Track = {
+				duration: 140,
+				id: 'track-6',
+				name: 'Track Six',
+			};
 			store.play(tracks, album, 0);
-			store.addToUpNext([queued1]);
-			store.addToUpNext([queued2]);
-			store.playNext([jumper]);
-			expect(store.tracks).toEqual([track1, jumper, queued1, queued2, track2, track3]);
+			store.addToUpNext([
+				queued1,
+			]);
+			store.addToUpNext([
+				queued2,
+			]);
+			store.playNext([
+				jumper,
+			]);
+			expect(store.tracks).toEqual([
+				track1,
+				jumper,
+				queued1,
+				queued2,
+				track2,
+				track3,
+			]);
 		});
 
 		it('joins the up next block so a later addition lands behind it', () => {
 			const store = new PlaybackStore();
-			const jumper: Track = { duration: 120, id: 'track-4', name: 'Track Four' };
-			const queued: Track = { duration: 130, id: 'track-5', name: 'Track Five' };
+			const jumper: Track = {
+				duration: 120,
+				id: 'track-4',
+				name: 'Track Four',
+			};
+			const queued: Track = {
+				duration: 130,
+				id: 'track-5',
+				name: 'Track Five',
+			};
 			store.play(tracks, album, 0);
-			store.playNext([jumper]);
-			store.addToUpNext([queued]);
-			expect(store.tracks).toEqual([track1, jumper, queued, track2, track3]);
+			store.playNext([
+				jumper,
+			]);
+			store.addToUpNext([
+				queued,
+			]);
+			expect(store.tracks).toEqual([
+				track1,
+				jumper,
+				queued,
+				track2,
+				track3,
+			]);
 		});
 	});
 
 	describe('addToUpNext()', () => {
-		const extra1: Track = { duration: 120, id: 'track-4', name: 'Track Four' };
-		const extra2: Track = { duration: 130, id: 'track-5', name: 'Track Five' };
-		const extra3: Track = { duration: 140, id: 'track-6', name: 'Track Six' };
+		const extra1: Track = {
+			duration: 120,
+			id: 'track-4',
+			name: 'Track Four',
+		};
+		const extra2: Track = {
+			duration: 130,
+			id: 'track-5',
+			name: 'Track Five',
+		};
+		const extra3: Track = {
+			duration: 140,
+			id: 'track-6',
+			name: 'Track Six',
+		};
 
 		it('inserts immediately after the current track when nothing is queued up next', () => {
 			const store = new PlaybackStore();
 			store.play(tracks, album, 0);
-			store.addToUpNext([extra1]);
-			expect(store.tracks).toEqual([track1, extra1, track2, track3]);
+			store.addToUpNext([
+				extra1,
+			]);
+			expect(store.tracks).toEqual([
+				track1,
+				extra1,
+				track2,
+				track3,
+			]);
 		});
 
 		it('appends behind tracks already queued up next', () => {
 			const store = new PlaybackStore();
 			store.play(tracks, album, 0);
-			store.addToUpNext([extra1]);
-			store.addToUpNext([extra2]);
-			expect(store.tracks).toEqual([track1, extra1, extra2, track2, track3]);
+			store.addToUpNext([
+				extra1,
+			]);
+			store.addToUpNext([
+				extra2,
+			]);
+			expect(store.tracks).toEqual([
+				track1,
+				extra1,
+				extra2,
+				track2,
+				track3,
+			]);
 		});
 
 		it('inserts multiple tracks in order', () => {
 			const store = new PlaybackStore();
-			store.play([track1, track3], album, 0);
-			store.addToUpNext([extra1, extra2]);
-			expect(store.tracks).toEqual([track1, extra1, extra2, track3]);
+			store.play(
+				[
+					track1,
+					track3,
+				],
+				album,
+				0,
+			);
+			store.addToUpNext([
+				extra1,
+				extra2,
+			]);
+			expect(store.tracks).toEqual([
+				track1,
+				extra1,
+				extra2,
+				track3,
+			]);
 		});
 
 		it('does not change the current track index', () => {
 			const store = new PlaybackStore();
 			store.play(tracks, album, 1);
-			store.addToUpNext([extra1]);
+			store.addToUpNext([
+				extra1,
+			]);
 			expect(store.trackIndex).toBe(1);
 			expect(store.track).toBe(track2);
 		});
 
 		it('starts playback when the queue is empty', () => {
 			const store = new PlaybackStore();
-			store.addToUpNext([extra1]);
-			expect(store.tracks).toEqual([extra1]);
+			store.addToUpNext([
+				extra1,
+			]);
+			expect(store.tracks).toEqual([
+				extra1,
+			]);
 			expect(store.track).toBe(extra1);
 			expect(store.isPlaying).toBe(true);
 		});
@@ -1735,59 +2098,110 @@ describe('PlaybackStore', () => {
 			store.play(tracks, album);
 			let calls = 0;
 			store.subscribe(() => calls++);
-			store.addToUpNext([extra1]);
+			store.addToUpNext([
+				extra1,
+			]);
 			expect(calls).toBe(1);
 		});
 
 		it('starts a fresh block once the previous one has played out', () => {
 			const store = new PlaybackStore();
 			store.play(tracks, album, 0);
-			store.addToUpNext([extra1]);
+			store.addToUpNext([
+				extra1,
+			]);
 
 			store.updateProgress(track1.duration);
 			store.updateProgress(extra1.duration);
 			expect(store.track).toBe(track2);
 
-			store.addToUpNext([extra2]);
-			expect(store.tracks).toEqual([track1, extra1, track2, extra2, track3]);
+			store.addToUpNext([
+				extra2,
+			]);
+			expect(store.tracks).toEqual([
+				track1,
+				extra1,
+				track2,
+				extra2,
+				track3,
+			]);
 		});
 
 		it('keeps the block when stepping back to an earlier track', () => {
 			const store = new PlaybackStore();
 			store.play(tracks, album, 1);
-			store.addToUpNext([extra1]);
-			expect(store.tracks).toEqual([track1, track2, extra1, track3]);
+			store.addToUpNext([
+				extra1,
+			]);
+			expect(store.tracks).toEqual([
+				track1,
+				track2,
+				extra1,
+				track3,
+			]);
 
 			store.previous();
-			store.addToUpNext([extra2]);
+			store.addToUpNext([
+				extra2,
+			]);
 
 			expect(store.track).toBe(track1);
-			expect(store.tracks).toEqual([track1, track2, extra1, extra2, track3]);
+			expect(store.tracks).toEqual([
+				track1,
+				track2,
+				extra1,
+				extra2,
+				track3,
+			]);
 		});
 
 		it('clears the block when a queue loop wraps back to the start', () => {
 			const store = new PlaybackStore();
-			store.play([track1, track2], album, 0);
+			store.play(
+				[
+					track1,
+					track2,
+				],
+				album,
+				0,
+			);
 			store.loopMode = 'queue';
-			store.addToUpNext([extra1]);
-			expect(store.tracks).toEqual([track1, extra1, track2]);
+			store.addToUpNext([
+				extra1,
+			]);
+			expect(store.tracks).toEqual([
+				track1,
+				extra1,
+				track2,
+			]);
 
 			store.updateProgress(track1.duration);
 			store.updateProgress(extra1.duration);
 			store.updateProgress(track2.duration);
 			expect(store.trackIndex).toBe(0);
 
-			store.addToUpNext([extra2]);
-			expect(store.tracks).toEqual([track1, extra2, extra1, track2]);
+			store.addToUpNext([
+				extra2,
+			]);
+			expect(store.tracks).toEqual([
+				track1,
+				extra2,
+				extra1,
+				track2,
+			]);
 		});
 
 		it('clears the block when the queue tail is shuffled', () => {
 			const store = new PlaybackStore();
 			store.play(tracks, album, 0);
-			store.addToUpNext([extra1]);
+			store.addToUpNext([
+				extra1,
+			]);
 			store.shuffle();
 
-			store.addToUpNext([extra2]);
+			store.addToUpNext([
+				extra2,
+			]);
 
 			expect(store.tracks[store.trackIndex + 1]).toBe(extra2);
 		});
@@ -1795,65 +2209,167 @@ describe('PlaybackStore', () => {
 		it('keeps the rest of the block after one of its tracks is removed', () => {
 			const store = new PlaybackStore();
 			store.play(tracks, album, 0);
-			store.addToUpNext([extra1]);
-			store.addToUpNext([extra2]);
+			store.addToUpNext([
+				extra1,
+			]);
+			store.addToUpNext([
+				extra2,
+			]);
 			store.removeFromQueueAt(1);
-			expect(store.tracks).toEqual([track1, extra2, track2, track3]);
+			expect(store.tracks).toEqual([
+				track1,
+				extra2,
+				track2,
+				track3,
+			]);
 
-			store.addToUpNext([extra3]);
-			expect(store.tracks).toEqual([track1, extra2, extra3, track2, track3]);
+			store.addToUpNext([
+				extra3,
+			]);
+			expect(store.tracks).toEqual([
+				track1,
+				extra2,
+				extra3,
+				track2,
+				track3,
+			]);
 		});
 	});
 
 	describe('up next and queue reordering', () => {
-		const extra1: Track = { duration: 120, id: 'track-4', name: 'Track Four' };
-		const extra2: Track = { duration: 130, id: 'track-5', name: 'Track Five' };
-		const extra3: Track = { duration: 140, id: 'track-6', name: 'Track Six' };
+		const extra1: Track = {
+			duration: 120,
+			id: 'track-4',
+			name: 'Track Four',
+		};
+		const extra2: Track = {
+			duration: 130,
+			id: 'track-5',
+			name: 'Track Five',
+		};
+		const extra3: Track = {
+			duration: 140,
+			id: 'track-6',
+			name: 'Track Six',
+		};
 
 		it('adds a queue track dragged into the block to it', () => {
 			const store = new PlaybackStore();
 			store.play(tracks, album, 0);
-			store.addToUpNext([extra1]);
-			expect(store.tracks).toEqual([track1, extra1, track2, track3]);
+			store.addToUpNext([
+				extra1,
+			]);
+			expect(store.tracks).toEqual([
+				track1,
+				extra1,
+				track2,
+				track3,
+			]);
 
 			store.moveQueueTrack(3, 1);
-			expect(store.tracks).toEqual([track1, track3, extra1, track2]);
+			expect(store.tracks).toEqual([
+				track1,
+				track3,
+				extra1,
+				track2,
+			]);
 
-			store.addToUpNext([extra2]);
-			expect(store.tracks).toEqual([track1, track3, extra1, extra2, track2]);
+			store.addToUpNext([
+				extra2,
+			]);
+			expect(store.tracks).toEqual([
+				track1,
+				track3,
+				extra1,
+				extra2,
+				track2,
+			]);
 		});
 
 		it('drops a block track from it when dragged below the block', () => {
 			const store = new PlaybackStore();
 			store.play(tracks, album, 0);
-			store.addToUpNext([extra1]);
-			store.addToUpNext([extra2]);
-			expect(store.tracks).toEqual([track1, extra1, extra2, track2, track3]);
+			store.addToUpNext([
+				extra1,
+			]);
+			store.addToUpNext([
+				extra2,
+			]);
+			expect(store.tracks).toEqual([
+				track1,
+				extra1,
+				extra2,
+				track2,
+				track3,
+			]);
 
 			store.moveQueueTrack(2, 4);
-			expect(store.tracks).toEqual([track1, extra1, track2, track3, extra2]);
+			expect(store.tracks).toEqual([
+				track1,
+				extra1,
+				track2,
+				track3,
+				extra2,
+			]);
 
-			store.addToUpNext([extra3]);
-			expect(store.tracks).toEqual([track1, extra1, extra3, track2, track3, extra2]);
+			store.addToUpNext([
+				extra3,
+			]);
+			expect(store.tracks).toEqual([
+				track1,
+				extra1,
+				extra3,
+				track2,
+				track3,
+				extra2,
+			]);
 		});
 
 		it('leaves a track dropped immediately below the block outside it', () => {
 			const store = new PlaybackStore();
 			store.play(tracks, album, 0);
-			store.addToUpNext([extra1]);
-			expect(store.tracks).toEqual([track1, extra1, track2, track3]);
+			store.addToUpNext([
+				extra1,
+			]);
+			expect(store.tracks).toEqual([
+				track1,
+				extra1,
+				track2,
+				track3,
+			]);
 
 			store.moveQueueTrack(3, 2);
-			expect(store.tracks).toEqual([track1, extra1, track3, track2]);
+			expect(store.tracks).toEqual([
+				track1,
+				extra1,
+				track3,
+				track2,
+			]);
 
-			store.addToUpNext([extra2]);
-			expect(store.tracks).toEqual([track1, extra1, extra2, track3, track2]);
+			store.addToUpNext([
+				extra2,
+			]);
+			expect(store.tracks).toEqual([
+				track1,
+				extra1,
+				extra2,
+				track3,
+				track2,
+			]);
 		});
 	});
 
 	describe('playlist ids', () => {
-		const extra1: Track = { duration: 120, id: 'track-4', name: 'Track Four' };
-		const extra2: Track = { duration: 130, id: 'track-5', name: 'Track Five' };
+		const extra1: Track = {
+			duration: 120,
+			id: 'track-4',
+			name: 'Track Four',
+		};
+		const extra2: Track = {
+			duration: 130,
+			id: 'track-5',
+			name: 'Track Five',
+		};
 
 		function playlistIds(store: PlaybackStore): Array<string | null> {
 			return store.tracks.map((_, index) => store.playlistIdAt(index));
@@ -1861,66 +2377,176 @@ describe('PlaybackStore', () => {
 
 		it('records the playlist each track was played from', () => {
 			const store = new PlaybackStore();
-			store.playTracks(tracks, 0, ['playlist-1', null, 'playlist-2']);
-			expect(playlistIds(store)).toEqual(['playlist-1', null, 'playlist-2']);
+			store.playTracks(tracks, 0, [
+				'playlist-1',
+				null,
+				'playlist-2',
+			]);
+			expect(playlistIds(store)).toEqual([
+				'playlist-1',
+				null,
+				'playlist-2',
+			]);
 		});
 
 		it('gives tracks queued without a playlist none', () => {
 			const store = new PlaybackStore();
 			store.play(tracks, album, 0);
-			store.addToQueue([extra1]);
-			store.playNext([extra2]);
-			expect(playlistIds(store)).toEqual([null, null, null, null, null]);
+			store.addToQueue([
+				extra1,
+			]);
+			store.playNext([
+				extra2,
+			]);
+			expect(playlistIds(store)).toEqual([
+				null,
+				null,
+				null,
+				null,
+				null,
+			]);
 		});
 
 		it('appends the playlist ids of tracks added to the queue', () => {
 			const store = new PlaybackStore();
 			store.play(tracks, album, 0);
-			store.addToQueue([extra1, extra2], ['playlist-1', 'playlist-1']);
-			expect(playlistIds(store)).toEqual([null, null, null, 'playlist-1', 'playlist-1']);
+			store.addToQueue(
+				[
+					extra1,
+					extra2,
+				],
+				[
+					'playlist-1',
+					'playlist-1',
+				],
+			);
+			expect(playlistIds(store)).toEqual([
+				null,
+				null,
+				null,
+				'playlist-1',
+				'playlist-1',
+			]);
 		});
 
 		it('inserts the playlist ids of tracks added to up next', () => {
 			const store = new PlaybackStore();
 			store.play(tracks, album, 0);
-			store.addToUpNext([extra1], ['playlist-1']);
-			store.addToUpNext([extra2], ['playlist-2']);
-			expect(store.tracks).toEqual([track1, extra1, extra2, track2, track3]);
-			expect(playlistIds(store)).toEqual([null, 'playlist-1', 'playlist-2', null, null]);
+			store.addToUpNext(
+				[
+					extra1,
+				],
+				[
+					'playlist-1',
+				],
+			);
+			store.addToUpNext(
+				[
+					extra2,
+				],
+				[
+					'playlist-2',
+				],
+			);
+			expect(store.tracks).toEqual([
+				track1,
+				extra1,
+				extra2,
+				track2,
+				track3,
+			]);
+			expect(playlistIds(store)).toEqual([
+				null,
+				'playlist-1',
+				'playlist-2',
+				null,
+				null,
+			]);
 		});
 
 		it('inserts the playlist ids of tracks played next', () => {
 			const store = new PlaybackStore();
 			store.play(tracks, album, 0);
-			store.playNext([extra1], ['playlist-1']);
-			expect(store.tracks).toEqual([track1, extra1, track2, track3]);
-			expect(playlistIds(store)).toEqual([null, 'playlist-1', null, null]);
+			store.playNext(
+				[
+					extra1,
+				],
+				[
+					'playlist-1',
+				],
+			);
+			expect(store.tracks).toEqual([
+				track1,
+				extra1,
+				track2,
+				track3,
+			]);
+			expect(playlistIds(store)).toEqual([
+				null,
+				'playlist-1',
+				null,
+				null,
+			]);
 		});
 
 		it('keeps the playlist ids when up next starts an empty queue', () => {
 			const store = new PlaybackStore();
-			store.addToUpNext([extra1], ['playlist-1']);
-			expect(playlistIds(store)).toEqual(['playlist-1']);
+			store.addToUpNext(
+				[
+					extra1,
+				],
+				[
+					'playlist-1',
+				],
+			);
+			expect(playlistIds(store)).toEqual([
+				'playlist-1',
+			]);
 		});
 
 		it('moves a playlist id with its track', () => {
 			const store = new PlaybackStore();
-			store.playTracks(tracks, 0, ['playlist-1', null, null]);
+			store.playTracks(tracks, 0, [
+				'playlist-1',
+				null,
+				null,
+			]);
 			store.moveQueueTrack(0, 2);
-			expect(store.tracks).toEqual([track2, track3, track1]);
-			expect(playlistIds(store)).toEqual([null, null, 'playlist-1']);
+			expect(store.tracks).toEqual([
+				track2,
+				track3,
+				track1,
+			]);
+			expect(playlistIds(store)).toEqual([
+				null,
+				null,
+				'playlist-1',
+			]);
 		});
 
 		it('drops the playlist id of a removed track', () => {
 			const store = new PlaybackStore();
-			store.playTracks(tracks, 0, [null, 'playlist-1', 'playlist-2']);
+			store.playTracks(tracks, 0, [
+				null,
+				'playlist-1',
+				'playlist-2',
+			]);
 			store.removeFromQueueAt(1);
-			expect(playlistIds(store)).toEqual([null, 'playlist-2']);
+			expect(playlistIds(store)).toEqual([
+				null,
+				'playlist-2',
+			]);
 		});
 
 		it('shuffles each playlist id with its track', () => {
 			const store = new PlaybackStore();
-			const queued = [track1, track2, track3, extra1, extra2];
+			const queued = [
+				track1,
+				track2,
+				track3,
+				extra1,
+				extra2,
+			];
 			const playedFrom: Record<string, string> = {};
 			for (const track of queued) {
 				playedFrom[track.id] = `playlist-${track.id}`;
@@ -1938,22 +2564,38 @@ describe('PlaybackStore', () => {
 
 		it('clears the playlist ids when playback stops', () => {
 			const store = new PlaybackStore();
-			store.playTracks(tracks, 0, ['playlist-1', 'playlist-1', 'playlist-1']);
+			store.playTracks(tracks, 0, [
+				'playlist-1',
+				'playlist-1',
+				'playlist-1',
+			]);
 			store.stop();
-			store.addToQueue([extra1]);
-			expect(playlistIds(store)).toEqual([null]);
+			store.addToQueue([
+				extra1,
+			]);
+			expect(playlistIds(store)).toEqual([
+				null,
+			]);
 		});
 
 		it('restores the playlist ids saved with the queue', async () => {
 			const queueStore = new InMemoryQueueStore();
 			const first = new PlaybackStore();
 			await attach(first, queueStore);
-			first.playTracks(tracks, 1, ['playlist-1', null, 'playlist-2']);
+			first.playTracks(tracks, 1, [
+				'playlist-1',
+				null,
+				'playlist-2',
+			]);
 
 			const restored = new PlaybackStore();
 			await attach(restored, queueStore);
 
-			expect(playlistIds(restored)).toEqual(['playlist-1', null, 'playlist-2']);
+			expect(playlistIds(restored)).toEqual([
+				'playlist-1',
+				null,
+				'playlist-2',
+			]);
 		});
 
 		it('restores a queue saved without playlist ids with none', async () => {
@@ -1964,18 +2606,27 @@ describe('PlaybackStore', () => {
 			const store = new PlaybackStore();
 			await attach(store, queueStore, progressStore);
 
-			expect(playlistIds(store)).toEqual([null, null, null]);
+			expect(playlistIds(store)).toEqual([
+				null,
+				null,
+				null,
+			]);
 		});
 
 		it('saves the playlist ids for the part of the queue it keeps', async () => {
 			const queueStore = new InMemoryQueueStore();
 			const store = new PlaybackStore();
 			await attach(store, queueStore);
-			const queued = Array.from({ length: 250 }, (_, index) => ({
-				duration: 180,
-				id: `track-${index}`,
-				name: `Track ${index}`,
-			}));
+			const queued = Array.from(
+				{
+					length: 250,
+				},
+				(_, index) => ({
+					duration: 180,
+					id: `track-${index}`,
+					name: `Track ${index}`,
+				}),
+			);
 			store.playTracks(
 				queued,
 				200,
@@ -1992,21 +2643,39 @@ describe('PlaybackStore', () => {
 
 	describe('shuffleArray()', () => {
 		it('returns a new array with the same elements', () => {
-			const arr = [1, 2, 3, 4, 5];
+			const arr = [
+				1,
+				2,
+				3,
+				4,
+				5,
+			];
 			const result = shuffleArray(arr);
 			expect(result).toHaveLength(arr.length);
 			expect(result).toEqual(expect.arrayContaining(arr));
 		});
 
 		it('does not mutate the original array', () => {
-			const arr = [1, 2, 3, 4, 5];
-			const copy = [...arr];
+			const arr = [
+				1,
+				2,
+				3,
+				4,
+				5,
+			];
+			const copy = [
+				...arr,
+			];
 			shuffleArray(arr);
 			expect(arr).toEqual(copy);
 		});
 
 		it('returns a new array reference', () => {
-			const arr = [1, 2, 3];
+			const arr = [
+				1,
+				2,
+				3,
+			];
 			expect(shuffleArray(arr)).not.toBe(arr);
 		});
 	});
@@ -2018,7 +2687,13 @@ describe('PlaybackStore', () => {
 			store.shuffle();
 			expect(store.tracks[0]).toBe(track1);
 			expect(store.tracks).toHaveLength(3);
-			expect(store.tracks).toEqual(expect.arrayContaining([track1, track2, track3]));
+			expect(store.tracks).toEqual(
+				expect.arrayContaining([
+					track1,
+					track2,
+					track3,
+				]),
+			);
 		});
 
 		it('keeps the current track at the current index', () => {
@@ -2065,7 +2740,13 @@ describe('PlaybackStore', () => {
 			const store = new PlaybackStore();
 
 			const progressStore = await attach(store, queueStore);
-			store.playTracks([track1, track2], 1);
+			store.playTracks(
+				[
+					track1,
+					track2,
+				],
+				1,
+			);
 
 			const raw = queueStore.values.get('queue');
 			expect(raw).toBeDefined();
@@ -2076,7 +2757,10 @@ describe('PlaybackStore', () => {
 				tracks: Array<Track>;
 			};
 			expect(payload.trackIndex).toBe(1);
-			expect(payload.tracks).toEqual([track1, track2]);
+			expect(payload.tracks).toEqual([
+				track1,
+				track2,
+			]);
 			expect(checkpointIn(progressStore)?.progressSeconds).toBe(0);
 		});
 
@@ -2087,21 +2771,34 @@ describe('PlaybackStore', () => {
 				'queue',
 				JSON.stringify({
 					album,
-					artistLogoUrls: ['logo-1', null],
+					artistLogoUrls: [
+						'logo-1',
+						null,
+					],
 					epoch: 'e1',
 					trackIndex: 1,
-					tracks: [track1, track2],
+					tracks: [
+						track1,
+						track2,
+					],
 				}),
 			);
 			progressStore.values.set(
 				'progress',
-				JSON.stringify({ epoch: 'e1', progressSeconds: 33, trackId: 'track-2' }),
+				JSON.stringify({
+					epoch: 'e1',
+					progressSeconds: 33,
+					trackId: 'track-2',
+				}),
 			);
 
 			const store = new PlaybackStore();
 			await attach(store, queueStore, progressStore);
 
-			expect(store.tracks).toEqual([track1, track2]);
+			expect(store.tracks).toEqual([
+				track1,
+				track2,
+			]);
 			expect(store.trackIndex).toBe(1);
 			expect(store.track).toEqual(track2);
 			expect(store.artistLogoUrl).toBeNull();
@@ -2112,7 +2809,9 @@ describe('PlaybackStore', () => {
 		it('clamps restored progress to the active track duration', async () => {
 			const queueStore = new InMemoryQueueStore();
 			const progressStore = new InMemoryQueueStore();
-			seedRestore(queueStore, progressStore, 0, 999, 'track-1', [track1]);
+			seedRestore(queueStore, progressStore, 0, 999, 'track-1', [
+				track1,
+			]);
 
 			const store = new PlaybackStore();
 			await attach(store, queueStore, progressStore);
@@ -2126,9 +2825,15 @@ describe('PlaybackStore', () => {
 				'queue',
 				JSON.stringify({
 					album,
-					artistLogoUrls: ['logo-1', null],
+					artistLogoUrls: [
+						'logo-1',
+						null,
+					],
 					trackIndex: 1,
-					tracks: [track1, track2],
+					tracks: [
+						track1,
+						track2,
+					],
 				}),
 			);
 
@@ -2140,30 +2845,56 @@ describe('PlaybackStore', () => {
 		});
 
 		it('restores the up next block from cache', async () => {
-			const extra1: Track = { duration: 120, id: 'track-4', name: 'Track Four' };
-			const extra2: Track = { duration: 130, id: 'track-5', name: 'Track Five' };
+			const extra1: Track = {
+				duration: 120,
+				id: 'track-4',
+				name: 'Track Four',
+			};
+			const extra2: Track = {
+				duration: 130,
+				id: 'track-5',
+				name: 'Track Five',
+			};
 			const queueStore = new InMemoryQueueStore();
 
 			const store = new PlaybackStore();
 			await attach(store, queueStore);
 			store.play(tracks, album, 0);
-			store.addToUpNext([extra1]);
+			store.addToUpNext([
+				extra1,
+			]);
 
 			const restored = new PlaybackStore();
 			await attach(restored, queueStore);
-			restored.addToUpNext([extra2]);
+			restored.addToUpNext([
+				extra2,
+			]);
 
-			expect(restored.tracks).toEqual([track1, extra1, extra2, track2, track3]);
+			expect(restored.tracks).toEqual([
+				track1,
+				extra1,
+				extra2,
+				track2,
+				track3,
+			]);
 		});
 
 		it('restores a legacy queue payload as having no up next block', async () => {
-			const extra: Track = { duration: 120, id: 'track-4', name: 'Track Four' };
+			const extra: Track = {
+				duration: 120,
+				id: 'track-4',
+				name: 'Track Four',
+			};
 			const queueStore = new InMemoryQueueStore();
 			queueStore.values.set(
 				'queue',
 				JSON.stringify({
 					album,
-					artistLogoUrls: [null, null, null],
+					artistLogoUrls: [
+						null,
+						null,
+						null,
+					],
 					epoch: 'e1',
 					trackIndex: 0,
 					tracks,
@@ -2172,9 +2903,16 @@ describe('PlaybackStore', () => {
 
 			const store = new PlaybackStore();
 			await attach(store, queueStore);
-			store.addToUpNext([extra]);
+			store.addToUpNext([
+				extra,
+			]);
 
-			expect(store.tracks).toEqual([track1, extra, track2, track3]);
+			expect(store.tracks).toEqual([
+				track1,
+				extra,
+				track2,
+				track3,
+			]);
 		});
 
 		it('checkpoints progress every five seconds while playing', async () => {
@@ -2182,7 +2920,9 @@ describe('PlaybackStore', () => {
 			const store = new PlaybackStore();
 
 			const progressStore = await attach(store, queueStore);
-			store.playTracks([track1]);
+			store.playTracks([
+				track1,
+			]);
 			const queueWrites = queueStore.writeCount;
 			const progressWrites = progressStore.writeCount;
 
@@ -2209,7 +2949,9 @@ describe('PlaybackStore', () => {
 			const store = new PlaybackStore();
 
 			const progressStore = await attach(store, queueStore);
-			store.playTracks([track1]);
+			store.playTracks([
+				track1,
+			]);
 			const writesAfterPlay = queueStore.writeCount;
 
 			// the queue payload is debounced, but the checkpoint lands straight away so a kill inside
@@ -2225,7 +2967,13 @@ describe('PlaybackStore', () => {
 
 		it('ignores invalid cached payloads', async () => {
 			const queueStore = new InMemoryQueueStore();
-			queueStore.values.set('queue', JSON.stringify({ trackIndex: 0, tracks: 'invalid' }));
+			queueStore.values.set(
+				'queue',
+				JSON.stringify({
+					trackIndex: 0,
+					tracks: 'invalid',
+				}),
+			);
 
 			const store = new PlaybackStore();
 			await attach(store, queueStore);
@@ -2254,24 +3002,41 @@ describe('PlaybackStore', () => {
 			});
 
 			// user plays before the restore finishes
-			store.play([track1, track2], album, 0);
+			store.play(
+				[
+					track1,
+					track2,
+				],
+				album,
+				0,
+			);
 			expect(store.track).toBe(track1);
 			expect(store.isPlaying).toBe(true);
 
 			// resolve the restore with different data
 			resolveRead(
 				JSON.stringify({
-					album: { ...album, id: 'old-album' },
-					artistLogoUrls: [null],
+					album: {
+						...album,
+						id: 'old-album',
+					},
+					artistLogoUrls: [
+						null,
+					],
 					progressSeconds: 99,
 					trackIndex: 0,
-					tracks: [track3],
+					tracks: [
+						track3,
+					],
 				}),
 			);
 			await restorePromise;
 
 			// user-initiated state must be preserved
-			expect(store.tracks).toEqual([track1, track2]);
+			expect(store.tracks).toEqual([
+				track1,
+				track2,
+			]);
 			expect(store.track).toBe(track1);
 			expect(store.isPlaying).toBe(true);
 			expect(store.progressSeconds).toBe(0);
@@ -2303,10 +3068,14 @@ describe('PlaybackStore', () => {
 			resolveRead(
 				JSON.stringify({
 					album,
-					artistLogoUrls: [null],
+					artistLogoUrls: [
+						null,
+					],
 					progressSeconds: 10,
 					trackIndex: 0,
-					tracks: [track1],
+					tracks: [
+						track1,
+					],
 				}),
 			);
 			await restorePromise;
@@ -2339,10 +3108,14 @@ describe('PlaybackStore', () => {
 			resolveRead(
 				JSON.stringify({
 					album,
-					artistLogoUrls: [null],
+					artistLogoUrls: [
+						null,
+					],
 					progressSeconds: 10,
 					trackIndex: 0,
-					tracks: [track1],
+					tracks: [
+						track1,
+					],
 				}),
 			);
 			await restorePromise;
@@ -2369,7 +3142,11 @@ describe('PlaybackStore', () => {
 			const progressStore = new InMemoryQueueStore();
 			progressStore.values.set(
 				'progress',
-				JSON.stringify({ epoch: 'e1', progressSeconds: 42, trackId: 'track-2' }),
+				JSON.stringify({
+					epoch: 'e1',
+					progressSeconds: 42,
+					trackId: 'track-2',
+				}),
 			);
 			const restorePromise = store.setPersistence({
 				progress: progressStore,
@@ -2379,15 +3156,24 @@ describe('PlaybackStore', () => {
 			resolveRead(
 				JSON.stringify({
 					album,
-					artistLogoUrls: [null, null],
+					artistLogoUrls: [
+						null,
+						null,
+					],
 					epoch: 'e1',
 					trackIndex: 1,
-					tracks: [track1, track2],
+					tracks: [
+						track1,
+						track2,
+					],
 				}),
 			);
 			await restorePromise;
 
-			expect(store.tracks).toEqual([track1, track2]);
+			expect(store.tracks).toEqual([
+				track1,
+				track2,
+			]);
 			expect(store.track).toEqual(track2);
 			expect(store.progressSeconds).toBe(42);
 		});
@@ -2399,10 +3185,14 @@ describe('PlaybackStore', () => {
 				'queue',
 				JSON.stringify({
 					album,
-					artistLogoUrls: [null],
+					artistLogoUrls: [
+						null,
+					],
 					progressSeconds: 10,
 					trackIndex: 0,
-					tracks: [track1],
+					tracks: [
+						track1,
+					],
 				}),
 			);
 
@@ -2415,23 +3205,34 @@ describe('PlaybackStore', () => {
 		});
 
 		it('stop() writes queue_active=false before full queue write', async () => {
-			const writes: Array<{ key: string; value: string }> = [];
+			const writes: Array<{
+				key: string;
+				value: string;
+			}> = [];
 			const trackingStore = {
 				fetchString: (_key: string): Promise<string> => Promise.reject(new Error('missing')),
 				storeString: (key: string, value: string): Promise<void> => {
-					writes.push({ key, value });
+					writes.push({
+						key,
+						value,
+					});
 					return Promise.resolve();
 				},
 			};
 
 			const store = new PlaybackStore();
 			await attach(store, trackingStore);
-			store.playTracks([track1]);
+			store.playTracks([
+				track1,
+			]);
 			writes.length = 0;
 
 			store.stop();
 
-			expect(writes[0]).toEqual({ key: 'queue_active', value: 'false' });
+			expect(writes[0]).toEqual({
+				key: 'queue_active',
+				value: 'false',
+			});
 			expect(writes[1]?.key).toBe('queue');
 		});
 
@@ -2442,7 +3243,10 @@ describe('PlaybackStore', () => {
 
 			const store = new PlaybackStore();
 			await store.setPersistence({
-				currentNativeTrack: () => ({ positionSeconds: 12, trackId: 'track-3' }),
+				currentNativeTrack: () => ({
+					positionSeconds: 12,
+					trackId: 'track-3',
+				}),
 				isPlaying: () => true,
 				progress: progressStore,
 				queue: queueStore,
@@ -2460,7 +3264,10 @@ describe('PlaybackStore', () => {
 
 			const store = new PlaybackStore();
 			await store.setPersistence({
-				currentNativeTrack: () => ({ positionSeconds: 12, trackId: 'track-3' }),
+				currentNativeTrack: () => ({
+					positionSeconds: 12,
+					trackId: 'track-3',
+				}),
 				isPlaying: () => true,
 				progress: progressStore,
 				queue: queueStore,
@@ -2478,7 +3285,10 @@ describe('PlaybackStore', () => {
 
 			const store = new PlaybackStore();
 			await store.setPersistence({
-				currentNativeTrack: () => ({ positionSeconds: 12, trackId: 'track-1' }),
+				currentNativeTrack: () => ({
+					positionSeconds: 12,
+					trackId: 'track-1',
+				}),
 				isPlaying: () => true,
 				progress: progressStore,
 				queue: queueStore,
@@ -2506,7 +3316,10 @@ describe('PlaybackStore', () => {
 
 			const store = new PlaybackStore();
 			await store.setPersistence({
-				currentNativeTrack: () => ({ positionSeconds: 5, trackId: 'not-in-queue' }),
+				currentNativeTrack: () => ({
+					positionSeconds: 5,
+					trackId: 'not-in-queue',
+				}),
 				isPlaying: () => true,
 				progress: progressStore,
 				queue: queueStore,
@@ -2522,7 +3335,9 @@ describe('PlaybackStore', () => {
 			const queueStore = new InMemoryQueueStore();
 			const store = new PlaybackStore();
 			await attach(store, queueStore);
-			store.playTracks([track1]);
+			store.playTracks([
+				track1,
+			]);
 			const before = queueStore.values.get('queue');
 
 			store.updateProgress(6);
@@ -2535,7 +3350,10 @@ describe('PlaybackStore', () => {
 			const store = new PlaybackStore();
 			const progressStore = await attach(store, queueStore);
 
-			store.playTracks([track1, track2]);
+			store.playTracks([
+				track1,
+				track2,
+			]);
 
 			expect(queueIn(queueStore)?.epoch).toBeDefined();
 			expect(checkpointIn(progressStore)?.epoch).toBe(queueIn(queueStore)?.epoch as string);
@@ -2546,7 +3364,10 @@ describe('PlaybackStore', () => {
 			const store = new PlaybackStore();
 			await attach(store, queueStore);
 
-			store.playTracks([track1, track2]);
+			store.playTracks([
+				track1,
+				track2,
+			]);
 			const first = queueIn(queueStore)?.epoch;
 			store.next();
 
@@ -2557,7 +3378,9 @@ describe('PlaybackStore', () => {
 			const queueStore = new InMemoryQueueStore();
 			const store = new PlaybackStore();
 			const progressStore = await attach(store, queueStore);
-			store.playTracks([track1]);
+			store.playTracks([
+				track1,
+			]);
 			store.playPause();
 			const writes = progressStore.writeCount;
 
@@ -2570,7 +3393,9 @@ describe('PlaybackStore', () => {
 			const queueStore = new InMemoryQueueStore();
 			const store = new PlaybackStore();
 			const progressStore = await attach(store, queueStore);
-			store.playTracks([track1]);
+			store.playTracks([
+				track1,
+			]);
 			store.loopMode = 'track';
 			store.updateProgress(track1.duration);
 			const writes = progressStore.writeCount;
@@ -2584,7 +3409,9 @@ describe('PlaybackStore', () => {
 			const queueStore = new InMemoryQueueStore();
 			const store = new PlaybackStore();
 			const progressStore = await attach(store, queueStore);
-			store.playTracks([track1]);
+			store.playTracks([
+				track1,
+			]);
 
 			store.stop();
 
@@ -2596,7 +3423,11 @@ describe('PlaybackStore', () => {
 		async function restoreWith(
 			checkpoint: unknown,
 			trackIndex = 1,
-			queueTracks: Array<Track> = [track1, track2, track3],
+			queueTracks: Array<Track> = [
+				track1,
+				track2,
+				track3,
+			],
 		): Promise<PlaybackStore> {
 			const queueStore = new InMemoryQueueStore();
 			const progressStore = new InMemoryQueueStore();
@@ -2623,47 +3454,79 @@ describe('PlaybackStore', () => {
 		}
 
 		it('applies a checkpoint whose epoch and track both match', async () => {
-			const store = await restoreWith({ epoch: 'e1', progressSeconds: 88, trackId: 'track-2' });
+			const store = await restoreWith({
+				epoch: 'e1',
+				progressSeconds: 88,
+				trackId: 'track-2',
+			});
 			expect(store.progressSeconds).toBe(88);
 		});
 
 		it('rejects a checkpoint from an earlier epoch', async () => {
-			const store = await restoreWith({ epoch: 'e0', progressSeconds: 88, trackId: 'track-2' });
+			const store = await restoreWith({
+				epoch: 'e0',
+				progressSeconds: 88,
+				trackId: 'track-2',
+			});
 			expect(store.progressSeconds).toBe(0);
 		});
 
 		it('rejects a checkpoint written for a different track', async () => {
-			const store = await restoreWith({ epoch: 'e1', progressSeconds: 88, trackId: 'track-1' });
+			const store = await restoreWith({
+				epoch: 'e1',
+				progressSeconds: 88,
+				trackId: 'track-1',
+			});
 			expect(store.progressSeconds).toBe(0);
 		});
 
 		it('rejects a checkpoint with an empty track id', async () => {
-			const store = await restoreWith({ epoch: 'e1', progressSeconds: 88, trackId: '' });
+			const store = await restoreWith({
+				epoch: 'e1',
+				progressSeconds: 88,
+				trackId: '',
+			});
 			expect(store.progressSeconds).toBe(0);
 		});
 
 		it('restores the queue when no checkpoint has ever been written', async () => {
 			const store = await restoreWith(undefined);
-			expect(store.tracks).toEqual([track1, track2, track3]);
+			expect(store.tracks).toEqual([
+				track1,
+				track2,
+				track3,
+			]);
 			expect(store.trackIndex).toBe(1);
 			expect(store.progressSeconds).toBe(0);
 		});
 
 		it('ignores a malformed checkpoint without losing the queue', async () => {
 			const store = await restoreWith('not json');
-			expect(store.tracks).toEqual([track1, track2, track3]);
+			expect(store.tracks).toEqual([
+				track1,
+				track2,
+				track3,
+			]);
 			expect(store.progressSeconds).toBe(0);
 		});
 
 		// the queue can hold the same track more than once, so a matching track id is not evidence
 		// that the checkpoint describes the track now current
 		it('rejects a checkpoint left behind by a jump to a duplicate of the same track', async () => {
-			const store = await restoreWith({ epoch: 'e0', progressSeconds: 90, trackId: 'track-1' }, 2, [
-				track1,
-				track2,
-				track1,
-				track3,
-			]);
+			const store = await restoreWith(
+				{
+					epoch: 'e0',
+					progressSeconds: 90,
+					trackId: 'track-1',
+				},
+				2,
+				[
+					track1,
+					track2,
+					track1,
+					track3,
+				],
+			);
 
 			expect(store.trackIndex).toBe(2);
 			expect(store.track).toEqual(track1);
@@ -2692,7 +3555,9 @@ describe('PlaybackStore', () => {
 			const progressStore = new InMemoryQueueStore();
 			const store = new PlaybackStore();
 			await attach(store, queueStore, progressStore);
-			store.playTracks([track1]);
+			store.playTracks([
+				track1,
+			]);
 			store.updateProgress(60);
 			store.seekTo(12);
 

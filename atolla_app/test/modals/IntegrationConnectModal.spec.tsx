@@ -24,7 +24,9 @@ class ModalHost extends Component<IntegrationConnectModalViewModel> {
 
 describe('IntegrationConnectModal', () => {
 	valdiIt('starts with the saved address', async (driver) => {
-		const component = render(driver, { url: 'http://lidarr.local:8686' });
+		const component = render(driver, {
+			url: 'http://lidarr.local:8686',
+		});
 
 		expect(input(component, 'integration-url-input')?.getAttribute('value')).toBe(
 			'http://lidarr.local:8686',
@@ -32,7 +34,9 @@ describe('IntegrationConnectModal', () => {
 	});
 
 	valdiIt('keeps authenticate disabled until the api key is typed', async (driver) => {
-		const component = render(driver, { url: 'http://lidarr.local:8686' });
+		const component = render(driver, {
+			url: 'http://lidarr.local:8686',
+		});
 
 		expect(authenticateButton(component)?.getAttribute('onTap')).toBe(undefined);
 	});
@@ -55,10 +59,16 @@ describe('IntegrationConnectModal', () => {
 	});
 
 	valdiIt('hands the address and api key to onConnect', async (driver) => {
-		const attempts: Array<{ apiKey: string; url: string }> = [];
+		const attempts: Array<{
+			apiKey: string;
+			url: string;
+		}> = [];
 		const component = render(driver, {
 			onConnect: (url: string, apiKey: string) => {
-				attempts.push({ apiKey, url });
+				attempts.push({
+					apiKey,
+					url,
+				});
 				return Promise.resolve();
 			},
 		});
@@ -67,7 +77,12 @@ describe('IntegrationConnectModal', () => {
 		type(component, 'integration-api-key-input', 'key-1');
 		tapAuthenticate(component);
 
-		expect(attempts).toEqual([{ apiKey: 'key-1', url: 'http://lidarr.local:8686' }]);
+		expect(attempts).toEqual([
+			{
+				apiKey: 'key-1',
+				url: 'http://lidarr.local:8686',
+			},
+		]);
 	});
 
 	valdiIt('closes once connected', async (driver) => {
@@ -150,13 +165,17 @@ describe('IntegrationConnectModal', () => {
 	});
 
 	valdiIt('warns that the api key is sent unencrypted over http', async (driver) => {
-		const component = render(driver, { url: 'http://lidarr.local:8686' });
+		const component = render(driver, {
+			url: 'http://lidarr.local:8686',
+		});
 
 		expect(labelValues(component)).toContain(Strings.integrationHttpWarning());
 	});
 
 	valdiIt('does not warn over https', async (driver) => {
-		const component = render(driver, { url: 'https://lidarr.example.com' });
+		const component = render(driver, {
+			url: 'https://lidarr.example.com',
+		});
 
 		expect(labelValues(component)).not.toContain(Strings.integrationHttpWarning());
 	});

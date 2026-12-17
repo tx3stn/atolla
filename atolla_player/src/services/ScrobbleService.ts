@@ -125,7 +125,10 @@ export class ScrobbleService {
 				continue;
 			}
 
-			log.debug('scrobble delivered', { playedAtMs: entry.playedAtMs, trackId: entry.trackId });
+			log.debug('scrobble delivered', {
+				playedAtMs: entry.playedAtMs,
+				trackId: entry.trackId,
+			});
 			this.ack(entry);
 		}
 	}

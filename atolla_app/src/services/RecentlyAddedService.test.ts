@@ -52,8 +52,16 @@ describe('RecentlyAddedService', () => {
 		it('returns an empty list for invalid payloads', async () => {
 			const invalidPayloads = [
 				'not-json',
-				JSON.stringify({ albums: [{ id: 'bad' }] }),
-				JSON.stringify({ invalid: true }),
+				JSON.stringify({
+					albums: [
+						{
+							id: 'bad',
+						},
+					],
+				}),
+				JSON.stringify({
+					invalid: true,
+				}),
 			];
 
 			for (const raw of invalidPayloads) {
@@ -89,10 +97,23 @@ describe('RecentlyAddedService', () => {
 			const store = new FakeStore();
 			const service = new RecentlyAddedService(store);
 			const withGenres: Array<Album> = [
-				{ ...sampleAlbums[0], genres: [{ id: 'genre-1', name: 'Post-Hardcore' }] },
+				{
+					...sampleAlbums[0],
+					genres: [
+						{
+							id: 'genre-1',
+							name: 'Post-Hardcore',
+						},
+					],
+				},
 			];
 
-			await service.refresh({ getRecentlyAddedAlbums: () => Promise.resolve(withGenres) }, 6);
+			await service.refresh(
+				{
+					getRecentlyAddedAlbums: () => Promise.resolve(withGenres),
+				},
+				6,
+			);
 
 			expect(await service.loadCached()).toEqual(withGenres);
 		});
@@ -102,7 +123,9 @@ describe('RecentlyAddedService', () => {
 
 			await expect(
 				service.refresh(
-					{ getRecentlyAddedAlbums: () => Promise.reject(new Error('network failure')) },
+					{
+						getRecentlyAddedAlbums: () => Promise.reject(new Error('network failure')),
+					},
 					6,
 				),
 			).rejects.toThrow('network failure');

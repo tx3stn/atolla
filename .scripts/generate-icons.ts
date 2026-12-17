@@ -70,12 +70,36 @@ const outputs: Array<IconOutput> = [
 		platform: 'android',
 		size: 512,
 	},
-	{ path: resolve(process.cwd(), 'generated/icons/web/icon-32.png'), platform: 'web', size: 32 },
-	{ path: resolve(process.cwd(), 'generated/icons/web/icon-64.png'), platform: 'web', size: 64 },
-	{ path: resolve(process.cwd(), 'generated/icons/web/icon-128.png'), platform: 'web', size: 128 },
-	{ path: resolve(process.cwd(), 'generated/icons/web/icon-192.png'), platform: 'web', size: 192 },
-	{ path: resolve(process.cwd(), 'generated/icons/web/icon-256.png'), platform: 'web', size: 256 },
-	{ path: resolve(process.cwd(), 'generated/icons/web/icon-512.png'), platform: 'web', size: 512 },
+	{
+		path: resolve(process.cwd(), 'generated/icons/web/icon-32.png'),
+		platform: 'web',
+		size: 32,
+	},
+	{
+		path: resolve(process.cwd(), 'generated/icons/web/icon-64.png'),
+		platform: 'web',
+		size: 64,
+	},
+	{
+		path: resolve(process.cwd(), 'generated/icons/web/icon-128.png'),
+		platform: 'web',
+		size: 128,
+	},
+	{
+		path: resolve(process.cwd(), 'generated/icons/web/icon-192.png'),
+		platform: 'web',
+		size: 192,
+	},
+	{
+		path: resolve(process.cwd(), 'generated/icons/web/icon-256.png'),
+		platform: 'web',
+		size: 256,
+	},
+	{
+		path: resolve(process.cwd(), 'generated/icons/web/icon-512.png'),
+		platform: 'web',
+		size: 512,
+	},
 	{
 		path: resolve(process.cwd(), 'atolla_app/native/android/res/mipmap-mdpi/ic_launcher.png'),
 		platform: 'android',
@@ -224,7 +248,11 @@ const devOutputs: Array<IconOutput> = [
 ];
 
 const args = process.argv.slice(2);
-const knownFlags = new Set(['--android', '--ios', '--dev']);
+const knownFlags = new Set([
+	'--android',
+	'--ios',
+	'--dev',
+]);
 
 for (const arg of args) {
 	if (arg.startsWith('--') && !knownFlags.has(arg)) {
@@ -255,14 +283,18 @@ const selectedOutputs = outputs.filter((output) => selectedPlatforms.has(output.
 
 async function generateIcons(targets: Array<IconOutput>): Promise<void> {
 	const masterSize = Math.max(...targets.map((target) => target.size)) * 2;
-	const sources = [...new Set(targets.map((target) => target.src ?? sourceSvgPath))];
+	const sources = [
+		...new Set(targets.map((target) => target.src ?? sourceSvgPath)),
+	];
 
 	for (const source of sources) {
 		const master = await renderMaster(source, masterSize);
 
 		for (const output of targets.filter((target) => (target.src ?? sourceSvgPath) === source)) {
 			console.log(`generating: ${output.path}`);
-			await mkdir(dirname(output.path), { recursive: true });
+			await mkdir(dirname(output.path), {
+				recursive: true,
+			});
 
 			const isAndroidOutput = output.platform === 'android';
 			const isIosOutput = output.path.includes('/AppIcon.appiconset/');
@@ -277,17 +309,29 @@ async function generateIcons(targets: Array<IconOutput>): Promise<void> {
 
 			const rendered = sharp(master)
 				.resize(contentSize, contentSize, {
-					background: { alpha: 0, b: 0, g: 0, r: 0 },
+					background: {
+						alpha: 0,
+						b: 0,
+						g: 0,
+						r: 0,
+					},
 					fit: fitMode,
 				})
 				.extend({
-					background: { alpha: 0, b: 0, g: 0, r: 0 },
+					background: {
+						alpha: 0,
+						b: 0,
+						g: 0,
+						r: 0,
+					},
 					bottom: padding,
 					left: padding,
 					right: padding,
 					top: padding,
 				})
-				.png({ compressionLevel: 9 });
+				.png({
+					compressionLevel: 9,
+				});
 
 			if (!output.monochrome) {
 				await rendered.toFile(output.path);
@@ -299,11 +343,17 @@ async function generateIcons(targets: Array<IconOutput>): Promise<void> {
 				.ensureAlpha()
 				.extractChannel('alpha')
 				.raw()
-				.toBuffer({ resolveWithObject: true });
+				.toBuffer({
+					resolveWithObject: true,
+				});
 
 			await sharp({
 				create: {
-					background: { b: 255, g: 255, r: 255 },
+					background: {
+						b: 255,
+						g: 255,
+						r: 255,
+					},
 					channels: 3,
 					height: alphaChannel.info.height,
 					width: alphaChannel.info.width,
@@ -316,7 +366,9 @@ async function generateIcons(targets: Array<IconOutput>): Promise<void> {
 						width: alphaChannel.info.width,
 					},
 				})
-				.png({ compressionLevel: 9 })
+				.png({
+					compressionLevel: 9,
+				})
 				.toFile(output.path);
 		}
 	}
@@ -328,8 +380,13 @@ async function renderMaster(source: string, size: number): Promise<Buffer> {
 		throw new Error(`Could not read the intrinsic width of ${source}`);
 	}
 
-	return sharp(source, { density: Math.ceil((size / width) * 72), limitInputPixels: false })
-		.trim({ threshold: 0 })
+	return sharp(source, {
+		density: Math.ceil((size / width) * 72),
+		limitInputPixels: false,
+	})
+		.trim({
+			threshold: 0,
+		})
 		.png()
 		.toBuffer();
 }
@@ -361,10 +418,14 @@ async function _validateIcons(targets: Array<IconOutput>): Promise<void> {
 }
 
 async function main(): Promise<void> {
-	const tasks = [...selectedOutputs];
+	const tasks = [
+		...selectedOutputs,
+	];
 	if (generateDev) tasks.push(...devOutputs);
 
-	const labels: Array<string> = [...selectedPlatforms].sort();
+	const labels: Array<string> = [
+		...selectedPlatforms,
+	].sort();
 	if (generateDev) labels.push('dev');
 	console.log(`Generating icons (${labels.join(', ')})...`);
 	await generateIcons(tasks);
@@ -376,7 +437,9 @@ async function main(): Promise<void> {
 		if (!svg.includes(inAppSizeAttributes)) {
 			throw new Error(`${sourceSvgPath} no longer declares ${inAppSizeAttributes}`);
 		}
-		await mkdir(dirname(iosLiquidGlassSvg), { recursive: true });
+		await mkdir(dirname(iosLiquidGlassSvg), {
+			recursive: true,
+		});
 		writeFileSync(iosLiquidGlassSvg, svg.replace(inAppSizeAttributes, liquidGlassSizeAttributes));
 	}
 

@@ -27,7 +27,10 @@ export class SpeakerSigner {
 			return false;
 		}
 
-		this.clocks.set(baseUrl, { boot, offsetMs: timeMs - this.now() });
+		this.clocks.set(baseUrl, {
+			boot,
+			offsetMs: timeMs - this.now(),
+		});
 
 		return true;
 	}

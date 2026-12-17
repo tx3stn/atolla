@@ -74,7 +74,11 @@ function parseArgs(argv: Array<string>): Args {
 	const accessToken = values.get('token');
 	const serverId = values.get('server-id');
 	const userId = values.get('user');
-	const reused = [accessToken, serverId, userId].filter((value) => value !== undefined);
+	const reused = [
+		accessToken,
+		serverId,
+		userId,
+	].filter((value) => value !== undefined);
 	if (reused.length > 0 && reused.length < 3) {
 		usage();
 	}
@@ -86,7 +90,11 @@ function parseArgs(argv: Array<string>): Args {
 		session:
 			accessToken === undefined || serverId === undefined || userId === undefined
 				? undefined
-				: { accessToken, serverId, userId },
+				: {
+						accessToken,
+						serverId,
+						userId,
+					},
 		track: values.get('track'),
 		trackDuration: Number(values.get('track-duration') ?? '180'),
 		trackName: values.get('track-name') ?? 'manual test',
@@ -114,18 +122,28 @@ function deviceId(hello: Hello): string {
 }
 
 async function quickConnect(server: string, hello: Hello): Promise<Session> {
-	const headers = { Authorization: mediaBrowserHeader(hello) };
+	const headers = {
+		Authorization: mediaBrowserHeader(hello),
+	};
 
 	const enabled = await json<boolean>(
-		await fetch(`${server}/QuickConnect/Enabled`, { headers }),
+		await fetch(`${server}/QuickConnect/Enabled`, {
+			headers,
+		}),
 		'asking whether QuickConnect is enabled',
 	);
 	if (!enabled) {
 		throw new Error('QuickConnect is turned off on this server, so there is no code to approve');
 	}
 
-	const initiated = await json<{ Code: string; Secret: string }>(
-		await fetch(`${server}/QuickConnect/Initiate`, { headers, method: 'POST' }),
+	const initiated = await json<{
+		Code: string;
+		Secret: string;
+	}>(
+		await fetch(`${server}/QuickConnect/Initiate`, {
+			headers,
+			method: 'POST',
+		}),
 		'starting QuickConnect',
 	);
 
@@ -134,7 +152,9 @@ async function quickConnect(server: string, hello: Hello): Promise<Session> {
 
 	const deadline = Date.now() + QUICK_CONNECT_TIMEOUT_MS;
 	while (Date.now() < deadline) {
-		const state = await json<{ Authenticated?: boolean }>(
+		const state = await json<{
+			Authenticated?: boolean;
+		}>(
 			await fetch(`${server}/QuickConnect/Connect?secret=${encodeURIComponent(initiated.Secret)}`, {
 				headers,
 			}),
@@ -145,11 +165,18 @@ async function quickConnect(server: string, hello: Hello): Promise<Session> {
 			const authenticated = await json<{
 				AccessToken: string;
 				ServerId: string;
-				User: { Id: string };
+				User: {
+					Id: string;
+				};
 			}>(
 				await fetch(`${server}/Users/AuthenticateWithQuickConnect`, {
-					body: JSON.stringify({ Secret: initiated.Secret }),
-					headers: { ...headers, 'Content-Type': 'application/json' },
+					body: JSON.stringify({
+						Secret: initiated.Secret,
+					}),
+					headers: {
+						...headers,
+						'Content-Type': 'application/json',
+					},
 					method: 'POST',
 				}),
 				'exchanging the approved secret for a token',
@@ -171,7 +198,10 @@ async function quickConnect(server: string, hello: Hello): Promise<Session> {
 async function command(args: Args, token: string, body: unknown): Promise<void> {
 	const response = await fetch(`${args.player}/command`, {
 		body: JSON.stringify(body),
-		headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+		headers: {
+			Authorization: `Bearer ${token}`,
+			'Content-Type': 'application/json',
+		},
 		method: 'POST',
 	});
 
@@ -195,14 +225,18 @@ async function main(): Promise<void> {
 		);
 	}
 
-	const paired = await json<{ token: string }>(
+	const paired = await json<{
+		token: string;
+	}>(
 		await fetch(`${args.player}/pair`, {
 			body: JSON.stringify({
 				code: args.code,
 				controllerId: 'manual-test',
 				controllerName: 'manual test',
 			}),
-			headers: { 'Content-Type': 'application/json' },
+			headers: {
+				'Content-Type': 'application/json',
+			},
 			method: 'POST',
 		}),
 		'pairing with the daemon',
@@ -218,7 +252,10 @@ async function main(): Promise<void> {
 			serverId: session.serverId,
 			userId: session.userId,
 		}),
-		headers: { Authorization: `Bearer ${paired.token}`, 'Content-Type': 'application/json' },
+		headers: {
+			Authorization: `Bearer ${paired.token}`,
+			'Content-Type': 'application/json',
+		},
 		method: 'PUT',
 	});
 
@@ -227,9 +264,15 @@ async function main(): Promise<void> {
 		process.exit(1);
 	}
 
-	const provisioned = await json<{ sourceHealth?: { mediaServerUsers?: Array<string> } }>(
+	const provisioned = await json<{
+		sourceHealth?: {
+			mediaServerUsers?: Array<string>;
+		};
+	}>(
 		await fetch(`${args.player}/state`, {
-			headers: { Authorization: `Bearer ${paired.token}` },
+			headers: {
+				Authorization: `Bearer ${paired.token}`,
+			},
 		}),
 		'reading the daemon state',
 	);
@@ -243,16 +286,31 @@ async function main(): Promise<void> {
 	await command(args, paired.token, {
 		command: 'setQueue',
 		trackIndex: 0,
-		tracks: [{ duration: args.trackDuration, id: args.track, name: args.trackName }],
+		tracks: [
+			{
+				duration: args.trackDuration,
+				id: args.track,
+				name: args.trackName,
+			},
+		],
 		userId: session.userId,
 	});
-	await command(args, paired.token, { command: 'play' });
+	await command(args, paired.token, {
+		command: 'play',
+	});
 
 	const deadline = Date.now() + PLAY_WATCH_MS;
 	while (Date.now() < deadline) {
-		const state = await json<{ playback: { isPlaying: boolean; positionMs: number } }>(
+		const state = await json<{
+			playback: {
+				isPlaying: boolean;
+				positionMs: number;
+			};
+		}>(
 			await fetch(`${args.player}/state`, {
-				headers: { Authorization: `Bearer ${paired.token}` },
+				headers: {
+					Authorization: `Bearer ${paired.token}`,
+				},
 			}),
 			'reading the daemon state',
 		);

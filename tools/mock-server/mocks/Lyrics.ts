@@ -5,8 +5,40 @@ const SECOND = 10_000_000;
 // track-1 runs 79s, so the timings are packed tight. the gap between verses is wider than the gap
 // between lines within one, so phase 4's active-line boundaries are not all the same width
 const syncedLineSeconds = [
-	3, 5, 7, 9, 12, 14, 16, 18, 21, 23, 25, 27, 30, 32, 34, 36, 39, 41, 43, 45, 48, 50, 52, 54, 57,
-	59, 61, 63, 66, 68, 70, 72, 75, 77,
+	3,
+	5,
+	7,
+	9,
+	12,
+	14,
+	16,
+	18,
+	21,
+	23,
+	25,
+	27,
+	30,
+	32,
+	34,
+	36,
+	39,
+	41,
+	43,
+	45,
+	48,
+	50,
+	52,
+	54,
+	57,
+	59,
+	61,
+	63,
+	66,
+	68,
+	70,
+	72,
+	75,
+	77,
 ];
 
 const unsyncedLineCount = 34;
@@ -45,14 +77,25 @@ export const mockJellyfinLyrics: Record<string, JellyfinLyricDto> = {
 			Start: second * SECOND,
 			Text: syncedLineText(index, second),
 		})),
-		Metadata: { IsSynced: true },
+		Metadata: {
+			IsSynced: true,
+		},
 	},
 	'track-81': {
-		Lyrics: Array.from({ length: unsyncedLineCount }, (_, index) => ({
-			Text: unsyncedLineText(index),
-		})),
-		Metadata: { IsSynced: false },
+		Lyrics: Array.from(
+			{
+				length: unsyncedLineCount,
+			},
+			(_, index) => ({
+				Text: unsyncedLineText(index),
+			}),
+		),
+		Metadata: {
+			IsSynced: false,
+		},
 	},
 };
 
-export const mockTracksWithMissingLyrics = new Set(['track-82']);
+export const mockTracksWithMissingLyrics = new Set([
+	'track-82',
+]);

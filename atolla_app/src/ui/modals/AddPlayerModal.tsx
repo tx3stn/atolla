@@ -42,11 +42,17 @@ export class AddPlayerModal extends StatefulComponent<
 	};
 
 	handleAddressChange = (value: unknown): void => {
-		this.setState({ address: normalizeInputValue(value), error: null });
+		this.setState({
+			address: normalizeInputValue(value),
+			error: null,
+		});
 	};
 
 	handleCodeChange = (value: unknown): void => {
-		this.setState({ code: normalizeInputValue(value), error: null });
+		this.setState({
+			code: normalizeInputValue(value),
+			error: null,
+		});
 	};
 
 	handleConnect = (): void => {
@@ -55,13 +61,19 @@ export class AddPlayerModal extends StatefulComponent<
 			return;
 		}
 
-		this.setState({ busy: true, error: null });
+		this.setState({
+			busy: true,
+			error: null,
+		});
 		this.viewModel.onPair(player, code).then(
 			() => {
 				this.viewModel.onCancel();
 			},
 			(error: unknown) => {
-				this.setState({ busy: false, error: refusalOf(error) });
+				this.setState({
+					busy: false,
+					error: refusalOf(error),
+				});
 			},
 		);
 	};
@@ -72,13 +84,22 @@ export class AddPlayerModal extends StatefulComponent<
 			return;
 		}
 
-		this.setState({ busy: true, error: null });
+		this.setState({
+			busy: true,
+			error: null,
+		});
 		this.viewModel.onProbe(address).then(
 			(player) => {
-				this.setState({ busy: false, player });
+				this.setState({
+					busy: false,
+					player,
+				});
 			},
 			(error: unknown) => {
-				this.setState({ busy: false, error: refusalOf(error) });
+				this.setState({
+					busy: false,
+					error: refusalOf(error),
+				});
 			},
 		);
 	};
@@ -196,7 +217,12 @@ interface Refusal {
 }
 
 function refusalOf(error: unknown): Refusal | null {
-	return isErrorConst(error) ? { code: error.err, detail: error.detail } : null;
+	return isErrorConst(error)
+		? {
+				code: error.err,
+				detail: error.detail,
+			}
+		: null;
 }
 
 function errorMessage(refusal: Refusal | null): string {

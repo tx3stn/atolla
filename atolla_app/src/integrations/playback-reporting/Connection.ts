@@ -52,12 +52,19 @@ export class PlaybackReportingConnection {
 
 		let results: Array<PlayReportResult>;
 		try {
-			results = await this.deps
-				.createClient()
-				.reportPlays([{ date: startedAtIso, itemId: trackId, playDurationSeconds }]);
+			results = await this.deps.createClient().reportPlays([
+				{
+					date: startedAtIso,
+					itemId: trackId,
+					playDurationSeconds,
+				},
+			]);
 		} catch (error) {
 			if (error === IntegrationErrors.PLUGIN_MISSING) {
-				log.warn('play not reported, plugin missing', { startedAtIso, trackId });
+				log.warn('play not reported, plugin missing', {
+					startedAtIso,
+					trackId,
+				});
 				return;
 			}
 			throw error;
@@ -80,7 +87,9 @@ export class PlaybackReportingConnection {
 	}
 
 	private notify(): void {
-		for (const listener of [...this.listeners]) {
+		for (const listener of [
+			...this.listeners,
+		]) {
 			listener();
 		}
 	}

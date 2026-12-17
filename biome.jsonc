@@ -10,8 +10,7 @@
 				"useSortedKeys": "on"
 			}
 		},
-		"enabled": true,
-		"includes": ["**"]
+		"enabled": true
 	},
 	"files": {
 		"ignoreUnknown": true,
@@ -32,6 +31,7 @@
 	},
 	"formatter": {
 		"enabled": true,
+		"expand": "always",
 		"lineWidth": 100,
 		"useEditorconfig": true
 	},
@@ -81,7 +81,9 @@
 	"overrides": [
 		{
 			// every command satisfies a Promise<number> interface, so most have nothing to await
-			"includes": ["atolla_headless/src/**"],
+			"includes": [
+				"atolla_headless/src/**"
+			],
 			"linter": {
 				"rules": {
 					"suspicious": {
@@ -91,7 +93,10 @@
 			}
 		},
 		{
-			"includes": ["**/*.spec.ts", "**/*.spec.tsx"],
+			"includes": [
+				"**/*.spec.ts",
+				"**/*.spec.tsx"
+			],
 			"linter": {
 				"rules": {
 					"suspicious": {
@@ -101,7 +106,9 @@
 			}
 		},
 		{
-			"includes": ["**/*.svg"],
+			"includes": [
+				"**/*.svg"
+			],
 			"linter": {
 				"rules": {
 					"a11y": {

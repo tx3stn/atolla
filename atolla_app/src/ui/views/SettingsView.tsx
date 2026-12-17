@@ -394,7 +394,9 @@ export class SettingsView extends StatefulComponent<SettingsViewModel, SettingsV
 	}
 
 	private bump = (): void => {
-		this.setState({ revision: this.state.revision + 1 });
+		this.setState({
+			revision: this.state.revision + 1,
+		});
 	};
 
 	private handleAnimationsToggle = (enabled: boolean): void => {
@@ -432,7 +434,9 @@ export class SettingsView extends StatefulComponent<SettingsViewModel, SettingsV
 		if (selection.albumArt) {
 			void this.viewModel.paletteService.clearAll();
 			try {
-				clearAtollaNativeCacheCategories(['album_art_palette']);
+				clearAtollaNativeCacheCategories([
+					'album_art_palette',
+				]);
 			} catch {
 				// native clear unavailable on non-Android targets
 			}
@@ -641,7 +645,9 @@ export class SettingsView extends StatefulComponent<SettingsViewModel, SettingsV
 			if (this.isDestroyed() || count === this.state.lyricsCachedCount) {
 				return;
 			}
-			this.setState({ lyricsCachedCount: count });
+			this.setState({
+				lyricsCachedCount: count,
+			});
 		});
 	}
 
@@ -655,7 +661,9 @@ export class SettingsView extends StatefulComponent<SettingsViewModel, SettingsV
 		if (count === this.state.trackCacheCachedCount) {
 			return;
 		}
-		this.setState({ trackCacheCachedCount: count });
+		this.setState({
+			trackCacheCachedCount: count,
+		});
 	}
 
 	private refreshWaveformCount(): void {
@@ -663,7 +671,9 @@ export class SettingsView extends StatefulComponent<SettingsViewModel, SettingsV
 			if (this.isDestroyed() || count === this.state.waveformCount) {
 				return;
 			}
-			this.setState({ waveformCount: count });
+			this.setState({
+				waveformCount: count,
+			});
 		});
 	}
 
@@ -729,7 +739,10 @@ function normalizeInputValue(value: unknown): string {
 
 	if (value && typeof value === 'object') {
 		const candidate = value as {
-			nativeEvent?: { text?: unknown; value?: unknown };
+			nativeEvent?: {
+				text?: unknown;
+				value?: unknown;
+			};
 			query?: unknown;
 			text?: unknown;
 			value?: unknown;

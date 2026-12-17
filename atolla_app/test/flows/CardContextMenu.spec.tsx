@@ -52,11 +52,25 @@ function mockAlbum(): Album {
 function mockTransport(): Transport {
 	return {
 		addItemsToPlaylist: () => Promise.resolve(),
-		createPlaylist: (name: string) => Promise.resolve({ id: 'playlist-new', name } as Playlist),
+		createPlaylist: (name: string) =>
+			Promise.resolve({
+				id: 'playlist-new',
+				name,
+			} as Playlist),
 		getArtistLogoUrl: () => Promise.resolve(null),
-		getPlaylists: () => Promise.resolve({ hasMore: false, items: [] }),
+		getPlaylists: () =>
+			Promise.resolve({
+				hasMore: false,
+				items: [],
+			}),
 		getTracksByAlbum: () =>
-			Promise.resolve([{ duration: 1, id: 'track-1', name: 'Track One' } as Track]),
+			Promise.resolve([
+				{
+					duration: 1,
+					id: 'track-1',
+					name: 'Track One',
+				} as Track,
+			]),
 		peekArtistLogoUrl: () => undefined,
 	} as unknown as Transport;
 }
@@ -64,7 +78,10 @@ function mockTransport(): Transport {
 function openMenu(slot: DetachedSlot): void {
 	openCardContextMenu(slot, {
 		animationsEnabled: false,
-		card: { album: mockAlbum(), kind: 'album' },
+		card: {
+			album: mockAlbum(),
+			kind: 'album',
+		},
 		gridColumns: 2,
 		isPinned: false,
 		onDismiss: () => {},
@@ -72,15 +89,29 @@ function openMenu(slot: DetachedSlot): void {
 		onUnpin: () => {},
 		playbackStore: {} as unknown as PlaybackStore,
 		playlistFlow: new CancelableController(() => false),
-		toastService: { show: () => {} } as never,
+		toastService: {
+			show: () => {},
+		} as never,
 		transport: mockTransport(),
 	});
 }
 
-function renderHost(driver: IComponentTestDriver): { component: unknown; slot: DetachedSlot } {
+function renderHost(driver: IComponentTestDriver): {
+	component: unknown;
+	slot: DetachedSlot;
+} {
 	const slot = new DetachedSlot();
-	const component = driver.renderComponent(SlotHost, { slot }, undefined);
-	return { component, slot };
+	const component = driver.renderComponent(
+		SlotHost,
+		{
+			slot,
+		},
+		undefined,
+	);
+	return {
+		component,
+		slot,
+	};
 }
 
 describe('openCardContextMenu', () => {

@@ -29,9 +29,15 @@ describe('formatDayAndMonth', () => {
 	});
 
 	it('uses st, nd and rd in english after a 1, 2 or 3', () => {
-		const days = ['01', '02', '03', '21', '22', '23', '31'].map((day) =>
-			formatDayAndMonth(`2026-12-${day}T00:00:00Z`, 'en'),
-		);
+		const days = [
+			'01',
+			'02',
+			'03',
+			'21',
+			'22',
+			'23',
+			'31',
+		].map((day) => formatDayAndMonth(`2026-12-${day}T00:00:00Z`, 'en'));
 
 		expect(days).toEqual([
 			'dateDayMonth 1st monthDecember',
@@ -45,9 +51,11 @@ describe('formatDayAndMonth', () => {
 	});
 
 	it('uses th in english for the eleventh to the thirteenth', () => {
-		const days = ['11', '12', '13'].map((day) =>
-			formatDayAndMonth(`2026-12-${day}T00:00:00Z`, 'en'),
-		);
+		const days = [
+			'11',
+			'12',
+			'13',
+		].map((day) => formatDayAndMonth(`2026-12-${day}T00:00:00Z`, 'en'));
 
 		expect(days).toEqual([
 			'dateDayMonth 11th monthDecember',
@@ -150,7 +158,15 @@ describe('compareDatesDescending properties', () => {
 			fc.property(isoDate, isoDate, (left, right) => {
 				fc.pre(Date.parse(left) !== Date.parse(right));
 				const [earlier, later] =
-					Date.parse(left) < Date.parse(right) ? [left, right] : [right, left];
+					Date.parse(left) < Date.parse(right)
+						? [
+								left,
+								right,
+							]
+						: [
+								right,
+								left,
+							];
 
 				expect(compareDatesDescending(later, earlier)).toBeLessThan(0);
 			}),

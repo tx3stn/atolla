@@ -26,13 +26,26 @@ describe('GenrePills', () => {
 		const tapped: Array<Genre> = [];
 		const component = driver.renderComponent(
 			GenrePills,
-			makeViewModel([{ id: 'rock', name: 'Rock' }], (genre) => tapped.push(genre)),
+			makeViewModel(
+				[
+					{
+						id: 'rock',
+						name: 'Rock',
+					},
+				],
+				(genre) => tapped.push(genre),
+			),
 			undefined,
 		);
 
 		pillView(component, 'rock')?.getAttribute('onTap')?.(touchEvent);
 
-		expect(tapped).toEqual([{ id: 'rock', name: 'Rock' }]);
+		expect(tapped).toEqual([
+			{
+				id: 'rock',
+				name: 'Rock',
+			},
+		]);
 	});
 
 	// normalizeGenres allocates fresh Genre objects per call, so a refetch replaces every object
@@ -44,15 +57,38 @@ describe('GenrePills', () => {
 		};
 		const instrumented = InstrumentedComponentJSX.create(
 			GenrePills,
-			makeViewModel([{ id: 'rock', name: 'Rock' }], onGenreTap),
+			makeViewModel(
+				[
+					{
+						id: 'rock',
+						name: 'Rock',
+					},
+				],
+				onGenreTap,
+			),
 			undefined,
 		);
 		const component = instrumented.getComponent();
 
-		instrumented.setViewModel(makeViewModel([{ id: 'rock', name: 'Rock & Roll' }], onGenreTap));
+		instrumented.setViewModel(
+			makeViewModel(
+				[
+					{
+						id: 'rock',
+						name: 'Rock & Roll',
+					},
+				],
+				onGenreTap,
+			),
+		);
 		pillView(component, 'rock')?.getAttribute('onTap')?.(touchEvent);
 
-		expect(tapped).toEqual([{ id: 'rock', name: 'Rock & Roll' }]);
+		expect(tapped).toEqual([
+			{
+				id: 'rock',
+				name: 'Rock & Roll',
+			},
+		]);
 	});
 
 	valdiIt('does nothing when the tapped genre is no longer in the collection', async () => {
@@ -62,14 +98,32 @@ describe('GenrePills', () => {
 		};
 		const instrumented = InstrumentedComponentJSX.create(
 			GenrePills,
-			makeViewModel([{ id: 'rock', name: 'Rock' }], onGenreTap),
+			makeViewModel(
+				[
+					{
+						id: 'rock',
+						name: 'Rock',
+					},
+				],
+				onGenreTap,
+			),
 			undefined,
 		);
 		const component = instrumented.getComponent();
 		const handler = pillView(component, 'rock')?.getAttribute('onTap');
 		expect(handler).toBeDefined();
 
-		instrumented.setViewModel(makeViewModel([{ id: 'jazz', name: 'Jazz' }], onGenreTap));
+		instrumented.setViewModel(
+			makeViewModel(
+				[
+					{
+						id: 'jazz',
+						name: 'Jazz',
+					},
+				],
+				onGenreTap,
+			),
+		);
 		handler?.(touchEvent);
 
 		expect(tapped).toEqual([]);
@@ -78,14 +132,26 @@ describe('GenrePills', () => {
 	valdiIt('reuses the same handler for a genre across renders', async () => {
 		const instrumented = InstrumentedComponentJSX.create(
 			GenrePills,
-			makeViewModel([{ id: 'rock', name: 'Rock' }]),
+			makeViewModel([
+				{
+					id: 'rock',
+					name: 'Rock',
+				},
+			]),
 			undefined,
 		);
 		const component = instrumented.getComponent();
 		const first = pillView(component, 'rock')?.getAttribute('onTap');
 		expect(first).toBeDefined();
 
-		instrumented.setViewModel(makeViewModel([{ id: 'rock', name: 'Rock' }]));
+		instrumented.setViewModel(
+			makeViewModel([
+				{
+					id: 'rock',
+					name: 'Rock',
+				},
+			]),
+		);
 
 		expect(pillView(component, 'rock')?.getAttribute('onTap')).toBe(first);
 	});

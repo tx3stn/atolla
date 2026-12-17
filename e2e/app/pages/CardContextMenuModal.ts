@@ -32,18 +32,25 @@ export class CardContextMenu extends BasePage {
 
 	async tapArtist(): Promise<void> {
 		const el = this.elementByID(this.artistLogo);
-		await el.waitForDisplayed({ timeoutMsg: 'Artist logo not visible in context menu' });
+		await el.waitForDisplayed({
+			timeoutMsg: 'Artist logo not visible in context menu',
+		});
 		await el.click();
 	}
 
 	async tapBackdrop(): Promise<void> {
 		const backdrop = this.elementByID(this.backdrop);
-		await backdrop.waitForDisplayed({ timeoutMsg: 'Card context backdrop not visible' });
+		await backdrop.waitForDisplayed({
+			timeoutMsg: 'Card context backdrop not visible',
+		});
 		if (this.isIOS()) {
 			await backdrop.click();
 			return;
 		}
-		const rect = { ...(await backdrop.getLocation()), ...(await backdrop.getSize()) };
+		const rect = {
+			...(await backdrop.getLocation()),
+			...(await backdrop.getSize()),
+		};
 		await this.driver.performActions([
 			{
 				actions: [
@@ -53,12 +60,23 @@ export class CardContextMenu extends BasePage {
 						x: Math.floor(rect.x + rect.width / 2),
 						y: Math.floor(rect.y + 10),
 					},
-					{ button: 0, type: 'pointerDown' },
-					{ duration: 50, type: 'pause' },
-					{ button: 0, type: 'pointerUp' },
+					{
+						button: 0,
+						type: 'pointerDown',
+					},
+					{
+						duration: 50,
+						type: 'pause',
+					},
+					{
+						button: 0,
+						type: 'pointerUp',
+					},
 				],
 				id: 'tap-backdrop',
-				parameters: { pointerType: 'touch' },
+				parameters: {
+					pointerType: 'touch',
+				},
 				type: 'pointer',
 			},
 		]);
@@ -67,42 +85,54 @@ export class CardContextMenu extends BasePage {
 
 	async tapPlay(): Promise<void> {
 		const el = this.elementByID(this.play);
-		await el.waitForDisplayed({ timeoutMsg: 'Play button not visible' });
+		await el.waitForDisplayed({
+			timeoutMsg: 'Play button not visible',
+		});
 		await el.click();
 		await this.dismissPermissionDialogIfPresent();
 	}
 
 	async tapPlayNext(): Promise<void> {
 		const el = this.elementByID(this.playNext);
-		await el.waitForDisplayed({ timeoutMsg: 'Play next button not visible' });
+		await el.waitForDisplayed({
+			timeoutMsg: 'Play next button not visible',
+		});
 		await el.click();
 		await this.dismissPermissionDialogIfPresent();
 	}
 
 	async tapAddToQueue(): Promise<void> {
 		const el = this.elementByID(this.addToQueue);
-		await el.waitForDisplayed({ timeoutMsg: 'Add to queue button not visible' });
+		await el.waitForDisplayed({
+			timeoutMsg: 'Add to queue button not visible',
+		});
 		await el.click();
 		await this.dismissPermissionDialogIfPresent();
 	}
 
 	async tapAddToUpNext(): Promise<void> {
 		const el = this.elementByID(this.addToUpNext);
-		await el.waitForDisplayed({ timeoutMsg: 'Add to up next button not visible' });
+		await el.waitForDisplayed({
+			timeoutMsg: 'Add to up next button not visible',
+		});
 		await el.click();
 		await this.dismissPermissionDialogIfPresent();
 	}
 
 	async tapShuffle(): Promise<void> {
 		const el = this.elementByID(this.shuffle);
-		await el.waitForDisplayed({ timeoutMsg: 'Shuffle button not visible' });
+		await el.waitForDisplayed({
+			timeoutMsg: 'Shuffle button not visible',
+		});
 		await el.click();
 		await this.dismissPermissionDialogIfPresent();
 	}
 
 	async tapPin(): Promise<void> {
 		const el = this.elementByID(this.pin);
-		await el.waitForDisplayed({ timeoutMsg: 'Pin/unpin button not visible' });
+		await el.waitForDisplayed({
+			timeoutMsg: 'Pin/unpin button not visible',
+		});
 		await el.click();
 	}
 }

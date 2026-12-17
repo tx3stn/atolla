@@ -22,7 +22,10 @@ export function configureImageSourcesOffline(offline: boolean): void {
 }
 
 export function buildImageSource({ category, id, url }: ImageSourceRef): string {
-	const params = [`c=${encodeURIComponent(category)}`, `id=${encodeURIComponent(id)}`];
+	const params = [
+		`c=${encodeURIComponent(category)}`,
+		`id=${encodeURIComponent(id)}`,
+	];
 
 	if (url && !imageSourcesOffline) {
 		const normalized = stripApiKeyFromUrl(normalizeImageUrlForCategory(url, category));
@@ -66,19 +69,54 @@ interface ImageSizing {
 }
 
 const categorySizing: Record<ImageCategory, ImageSizing | null> = {
-	album_art: { maxHeight: 1280, maxWidth: 1280, quality: 90 },
-	album_art_blurred: { maxHeight: 1280, maxWidth: 1280, quality: 90 },
-	album_art_thumb: { maxHeight: 512, maxWidth: 512, quality: 85 },
-	artist_image: { maxHeight: 768, maxWidth: 768, quality: 85 },
-	artist_image_thumb: { maxHeight: 512, maxWidth: 512, quality: 85 },
+	album_art: {
+		maxHeight: 1280,
+		maxWidth: 1280,
+		quality: 90,
+	},
+	album_art_blurred: {
+		maxHeight: 1280,
+		maxWidth: 1280,
+		quality: 90,
+	},
+	album_art_thumb: {
+		maxHeight: 512,
+		maxWidth: 512,
+		quality: 85,
+	},
+	artist_image: {
+		maxHeight: 768,
+		maxWidth: 768,
+		quality: 85,
+	},
+	artist_image_thumb: {
+		maxHeight: 512,
+		maxWidth: 512,
+		quality: 85,
+	},
 	artist_logo: null,
-	genre_art: { maxHeight: 512, maxWidth: 512, quality: 85 },
-	playlist_image: { maxHeight: 768, maxWidth: 768, quality: 85 },
-	playlist_image_thumb: { maxHeight: 512, maxWidth: 512, quality: 85 },
+	genre_art: {
+		maxHeight: 512,
+		maxWidth: 512,
+		quality: 85,
+	},
+	playlist_image: {
+		maxHeight: 768,
+		maxWidth: 768,
+		quality: 85,
+	},
+	playlist_image_thumb: {
+		maxHeight: 512,
+		maxWidth: 512,
+		quality: 85,
+	},
 };
 
 export function configureAlbumArtMaxDimension(maxDimension: number): void {
-	for (const category of ['album_art', 'album_art_blurred'] as const) {
+	for (const category of [
+		'album_art',
+		'album_art_blurred',
+	] as const) {
 		const sizing = categorySizing[category];
 		if (sizing) {
 			sizing.maxHeight = maxDimension;

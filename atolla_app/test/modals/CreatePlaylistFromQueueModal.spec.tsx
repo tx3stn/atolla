@@ -99,7 +99,10 @@ describe('CreatePlaylistFromQueueModal', () => {
 			tap(component, 'create-playlist-from-queue-create-btn');
 
 			expect(receivedName).toBe('Road Trip');
-			expect(receivedOptions).toEqual({ includePlayed: true, includeUpNext: true });
+			expect(receivedOptions).toEqual({
+				includePlayed: true,
+				includeUpNext: true,
+			});
 		},
 	);
 
@@ -117,7 +120,10 @@ describe('CreatePlaylistFromQueueModal', () => {
 		tap(component, 'create-playlist-from-queue-include-played');
 		tap(component, 'create-playlist-from-queue-create-btn');
 
-		expect(receivedOptions).toEqual({ includePlayed: false, includeUpNext: true });
+		expect(receivedOptions).toEqual({
+			includePlayed: false,
+			includeUpNext: true,
+		});
 	});
 
 	valdiIt('calls onCancel when cancel is tapped', async (driver) => {

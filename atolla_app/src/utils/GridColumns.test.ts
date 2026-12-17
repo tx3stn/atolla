@@ -5,7 +5,16 @@ import { deriveDetailColumns, deriveGridColumns } from './GridColumns';
 // the counts the app rendered when the setting was a literal column count — every supported phone
 // width has to keep producing them or changing the setting's shape becomes a visible regression
 describe('deriveGridColumns on phone widths', () => {
-	const phoneWidths = [360, 375, 390, 393, 402, 411, 430, 440];
+	const phoneWidths = [
+		360,
+		375,
+		390,
+		393,
+		402,
+		411,
+		430,
+		440,
+	];
 
 	for (const width of phoneWidths) {
 		it(`gives 3 regular columns at ${width}pt`, () => {
@@ -51,13 +60,27 @@ describe('deriveGridColumns on tablet widths', () => {
 // detail rows carry an artwork tile and three lines of text, so they need far more width than a
 // browse card — a phone fits one, a tablet fits two
 describe('deriveDetailColumns', () => {
-	for (const width of [320, 360, 375, 393, 402, 411, 430, 440]) {
+	for (const width of [
+		320,
+		360,
+		375,
+		393,
+		402,
+		411,
+		430,
+		440,
+	]) {
 		it(`stays a single column at ${width}pt`, () => {
 			expect(deriveDetailColumns(width)).toBe(1);
 		});
 	}
 
-	for (const width of [744, 800, 834, 1024]) {
+	for (const width of [
+		744,
+		800,
+		834,
+		1024,
+	]) {
 		it(`gives two columns at ${width}pt`, () => {
 			expect(deriveDetailColumns(width)).toBe(2);
 		});

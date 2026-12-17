@@ -37,7 +37,10 @@ export function logoLines(terminal: Terminal): Array<string> {
 		paint(terminal, row, sample(TENTACLE_STOPS, (i + 0.5) / TENTACLES.length)),
 	);
 
-	return [...bell, ...tentacles];
+	return [
+		...bell,
+		...tentacles,
+	];
 }
 
 function paint(terminal: Terminal, row: string, hex: string): string {

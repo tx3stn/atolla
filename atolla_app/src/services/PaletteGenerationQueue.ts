@@ -27,11 +27,20 @@ export class PaletteGenerationQueue {
 
 	prioritize(id: string | null | undefined, imageUrl: string | null | undefined): void {
 		if (!imageUrl || this.paletteService.hasPalette(imageUrl)) return;
-		const request = { id: id || imageUrl, url: imageUrl };
+		const request = {
+			id: id || imageUrl,
+			url: imageUrl,
+		};
 		if (this.queueSet.has(imageUrl)) {
-			this.queue = [request, ...this.queue.filter((entry) => entry.url !== imageUrl)];
+			this.queue = [
+				request,
+				...this.queue.filter((entry) => entry.url !== imageUrl),
+			];
 		} else if (!this.activeUrls.has(imageUrl)) {
-			this.queue = [request, ...this.queue];
+			this.queue = [
+				request,
+				...this.queue,
+			];
 			this.queueSet.add(imageUrl);
 		}
 		this.processNext();
@@ -40,7 +49,10 @@ export class PaletteGenerationQueue {
 	enqueue(id: string | null | undefined, imageUrl: string | null | undefined): void {
 		if (!imageUrl || this.paletteService.hasPalette(imageUrl)) return;
 		if (!this.queueSet.has(imageUrl) && !this.activeUrls.has(imageUrl)) {
-			this.queue.push({ id: id || imageUrl, url: imageUrl });
+			this.queue.push({
+				id: id || imageUrl,
+				url: imageUrl,
+			});
 			this.queueSet.add(imageUrl);
 		}
 		this.processNext();
@@ -54,7 +66,10 @@ export class PaletteGenerationQueue {
 				!this.queueSet.has(album.imageUrl) &&
 				!this.activeUrls.has(album.imageUrl)
 			) {
-				this.queue.push({ id: album.id, url: album.imageUrl });
+				this.queue.push({
+					id: album.id,
+					url: album.imageUrl,
+				});
 				this.queueSet.add(album.imageUrl);
 			}
 		}
@@ -73,7 +88,10 @@ export class PaletteGenerationQueue {
 				!seen.has(url)
 			) {
 				seen.add(url);
-				this.queue.push({ id: track.albumId ?? url, url });
+				this.queue.push({
+					id: track.albumId ?? url,
+					url,
+				});
 				this.queueSet.add(url);
 			}
 		}

@@ -47,7 +47,12 @@ export class TrackPlaybackNativePrefetchQueue {
 			}
 
 			seen.add(track.id);
-			return [{ track, trackId: track.id }];
+			return [
+				{
+					track,
+					trackId: track.id,
+				},
+			];
 		});
 
 		this.inProgress = false;
@@ -60,7 +65,13 @@ export class TrackPlaybackNativePrefetchQueue {
 		}
 
 		const existing = this.queue.filter((entry) => entry.trackId !== track.id);
-		this.queue = [{ track, trackId: track.id }, ...existing];
+		this.queue = [
+			{
+				track,
+				trackId: track.id,
+			},
+			...existing,
+		];
 		this.processNext(this.generation);
 	}
 

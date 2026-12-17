@@ -23,7 +23,13 @@ const CONTROLLER: PairedController = {
 
 function counting(start = 0): RandomBytes {
 	let next = start;
-	return (count) => Uint8Array.from({ length: count }, () => next++ & 0xff);
+	return (count) =>
+		Uint8Array.from(
+			{
+				length: count,
+			},
+			() => next++ & 0xff,
+		);
 }
 
 describe('openPairing', () => {
@@ -38,7 +44,10 @@ describe('openPairing', () => {
 		const code = await openPairing(store, counting());
 
 		const stored = JSON.parse(await store.fetchString(PAIRING_KEY));
-		expect(stored).toEqual({ code, createdAt: expect.any(Number) });
+		expect(stored).toEqual({
+			code,
+			createdAt: expect.any(Number),
+		});
 		expect(stored.createdAt).toBeGreaterThanOrEqual(before);
 		expect(stored.createdAt).toBeLessThanOrEqual(Date.now());
 	});
@@ -55,11 +64,18 @@ describe('openPairing', () => {
 
 	it('leaves the paired controllers alone', async () => {
 		const store = new InMemoryKeyValueStore();
-		await store.storeString(CONTROLLERS_KEY, JSON.stringify([CONTROLLER]));
+		await store.storeString(
+			CONTROLLERS_KEY,
+			JSON.stringify([
+				CONTROLLER,
+			]),
+		);
 
 		await openPairing(store, counting());
 
-		expect(await readControllers(store)).toEqual([CONTROLLER]);
+		expect(await readControllers(store)).toEqual([
+			CONTROLLER,
+		]);
 	});
 
 	it('rejects when the code cannot be stored', async () => {
@@ -75,9 +91,16 @@ describe('openPairing', () => {
 describe('readControllers', () => {
 	it('reads controllers from their own key', async () => {
 		const store = new InMemoryKeyValueStore();
-		await store.storeString(CONTROLLERS_KEY, JSON.stringify([CONTROLLER]));
+		await store.storeString(
+			CONTROLLERS_KEY,
+			JSON.stringify([
+				CONTROLLER,
+			]),
+		);
 
-		expect(await readControllers(store)).toEqual([CONTROLLER]);
+		expect(await readControllers(store)).toEqual([
+			CONTROLLER,
+		]);
 	});
 
 	it('reads none before any controller has paired', async () => {
@@ -105,7 +128,12 @@ describe('resetPairing', () => {
 
 	it('empties the stored controllers file', async () => {
 		const store = new InMemoryKeyValueStore();
-		await store.storeString(CONTROLLERS_KEY, JSON.stringify([CONTROLLER]));
+		await store.storeString(
+			CONTROLLERS_KEY,
+			JSON.stringify([
+				CONTROLLER,
+			]),
+		);
 
 		await resetPairing(store, counting());
 
@@ -136,23 +164,40 @@ describe('addController', () => {
 
 		await addController(store, TABLET);
 
-		expect(await storedControllers(store)).toEqual([{ ...TABLET, pairedAt: expect.any(Number) }]);
+		expect(await storedControllers(store)).toEqual([
+			{
+				...TABLET,
+				pairedAt: expect.any(Number),
+			},
+		]);
 	});
 
 	it('replaces the record a controller already had, so its old token dies', async () => {
 		const store = new InMemoryKeyValueStore();
 
 		await addController(store, TABLET);
-		await addController(store, { ...TABLET, token: REPAIRED_TOKEN });
+		await addController(store, {
+			...TABLET,
+			token: REPAIRED_TOKEN,
+		});
 
 		expect(await storedControllers(store)).toEqual([
-			{ ...TABLET, pairedAt: expect.any(Number), token: REPAIRED_TOKEN },
+			{
+				...TABLET,
+				pairedAt: expect.any(Number),
+				token: REPAIRED_TOKEN,
+			},
 		]);
 	});
 
 	it('leaves the other controllers alone when one re-pairs', async () => {
 		const store = new InMemoryKeyValueStore();
-		await store.storeString(CONTROLLERS_KEY, JSON.stringify([CONTROLLER]));
+		await store.storeString(
+			CONTROLLERS_KEY,
+			JSON.stringify([
+				CONTROLLER,
+			]),
+		);
 
 		await addController(store, TABLET);
 
@@ -164,11 +209,16 @@ describe('addController', () => {
 
 	it('drops the oldest controller once the cap is reached', async () => {
 		const store = new InMemoryKeyValueStore();
-		const held = Array.from({ length: MAX_CONTROLLERS }, (_, index) => ({
-			...CONTROLLER,
-			controllerId: `c${index}`,
-			pairedAt: index + 1,
-		}));
+		const held = Array.from(
+			{
+				length: MAX_CONTROLLERS,
+			},
+			(_, index) => ({
+				...CONTROLLER,
+				controllerId: `c${index}`,
+				pairedAt: index + 1,
+			}),
+		);
 		await store.storeString(CONTROLLERS_KEY, JSON.stringify(held));
 
 		await addController(store, TABLET);
@@ -181,21 +231,36 @@ describe('addController', () => {
 });
 
 describe('forgetController', () => {
-	const OTHER: PairedController = { ...CONTROLLER, controllerId: 'c2', controllerName: 'Tablet' };
+	const OTHER: PairedController = {
+		...CONTROLLER,
+		controllerId: 'c2',
+		controllerName: 'Tablet',
+	};
 
 	it('removes only the controller with that id, and returns it', async () => {
 		const store = new InMemoryKeyValueStore();
-		await store.storeString(CONTROLLERS_KEY, JSON.stringify([CONTROLLER, OTHER]));
+		await store.storeString(
+			CONTROLLERS_KEY,
+			JSON.stringify([
+				CONTROLLER,
+				OTHER,
+			]),
+		);
 
 		const forgotten = await forgetController(store, CONTROLLER.controllerId);
 
 		expect(forgotten).toEqual(CONTROLLER);
-		expect(JSON.parse(await store.fetchString(CONTROLLERS_KEY))).toEqual([OTHER]);
+		expect(JSON.parse(await store.fetchString(CONTROLLERS_KEY))).toEqual([
+			OTHER,
+		]);
 	});
 
 	it('returns nothing and leaves the file alone for an id nobody paired under', async () => {
 		const store = new InMemoryKeyValueStore();
-		const stored = JSON.stringify([CONTROLLER, OTHER]);
+		const stored = JSON.stringify([
+			CONTROLLER,
+			OTHER,
+		]);
 		await store.storeString(CONTROLLERS_KEY, stored);
 
 		expect(await forgetController(store, 'nobody')).toBeUndefined();

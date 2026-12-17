@@ -25,16 +25,30 @@ describe('createPagedGridController', () => {
 		};
 
 		const controller = createPagedGridController<TestItem>({
-			fetchPage: async () => ({ hasMore: true, items: [{ id: 'one' }] }),
+			fetchPage: async () => ({
+				hasMore: true,
+				items: [
+					{
+						id: 'one',
+					},
+				],
+			}),
 			isDestroyed: () => false,
 			setState: (patch) => {
-				state = { ...state, ...patch };
+				state = {
+					...state,
+					...patch,
+				};
 			},
 		});
 
 		await controller.loadNextPage();
 
-		expect(state.items).toEqual([{ id: 'one' }]);
+		expect(state.items).toEqual([
+			{
+				id: 'one',
+			},
+		]);
 		expect(state.page).toBe(1);
 		expect(state.hasMore).toBe(true);
 		expect(state.nextPageFailed).toBe(false);
@@ -55,13 +69,30 @@ describe('createPagedGridController', () => {
 			fetchPage: () => {
 				request += 1;
 				if (request === 1) {
-					return Promise.resolve({ hasMore: true, items: [{ id: 'one' }] });
+					return Promise.resolve({
+						hasMore: true,
+						items: [
+							{
+								id: 'one',
+							},
+						],
+					});
 				}
-				return Promise.resolve({ hasMore: false, items: [{ id: 'two' }] });
+				return Promise.resolve({
+					hasMore: false,
+					items: [
+						{
+							id: 'two',
+						},
+					],
+				});
 			},
 			isDestroyed: () => false,
 			setState: (patch) => {
-				state = { ...state, ...patch };
+				state = {
+					...state,
+					...patch,
+				};
 				if (typeof patch.isLoadingNextPage === 'boolean') {
 					loadingFlags.push(patch.isLoadingNextPage);
 				}
@@ -71,7 +102,14 @@ describe('createPagedGridController', () => {
 		await controller.loadNextPage();
 		await controller.loadNextPage();
 
-		expect(state.items).toEqual([{ id: 'one' }, { id: 'two' }]);
+		expect(state.items).toEqual([
+			{
+				id: 'one',
+			},
+			{
+				id: 'two',
+			},
+		]);
 		expect(state.page).toBe(2);
 		expect(state.hasMore).toBe(false);
 		expect(loadingFlags).toContain(true);
@@ -82,7 +120,11 @@ describe('createPagedGridController', () => {
 		let state: TestState = {
 			hasMore: true,
 			isLoadingNextPage: false,
-			items: [{ id: 'existing' }],
+			items: [
+				{
+					id: 'existing',
+				},
+			],
 			nextPageFailed: false,
 			page: 1,
 		};
@@ -91,7 +133,10 @@ describe('createPagedGridController', () => {
 			fetchPage: () => Promise.reject(new Error('failure')),
 			isDestroyed: () => false,
 			setState: (patch) => {
-				state = { ...state, ...patch };
+				state = {
+					...state,
+					...patch,
+				};
 			},
 		});
 
@@ -99,7 +144,11 @@ describe('createPagedGridController', () => {
 
 		expect(state.nextPageFailed).toBe(true);
 		expect(state.isLoadingNextPage).toBe(false);
-		expect(state.items).toEqual([{ id: 'existing' }]);
+		expect(state.items).toEqual([
+			{
+				id: 'existing',
+			},
+		]);
 	});
 
 	it('does not load when already loading', async () => {
@@ -116,15 +165,28 @@ describe('createPagedGridController', () => {
 			fetchPage: async () => {
 				calls += 1;
 				await Promise.resolve();
-				return { hasMore: false, items: [{ id: 'one' }] };
+				return {
+					hasMore: false,
+					items: [
+						{
+							id: 'one',
+						},
+					],
+				};
 			},
 			isDestroyed: () => false,
 			setState: (patch) => {
-				state = { ...state, ...patch };
+				state = {
+					...state,
+					...patch,
+				};
 			},
 		});
 
-		await Promise.all([controller.loadNextPage(), controller.loadNextPage()]);
+		await Promise.all([
+			controller.loadNextPage(),
+			controller.loadNextPage(),
+		]);
 
 		expect(calls).toBe(1);
 	});
@@ -142,21 +204,40 @@ describe('createPagedGridController', () => {
 		const controller = createPagedGridController<TestItem>({
 			fetchPage: (page) => {
 				request += 1;
-				return Promise.resolve({ hasMore: request < 2, items: [{ id: `${page}` }] });
+				return Promise.resolve({
+					hasMore: request < 2,
+					items: [
+						{
+							id: `${page}`,
+						},
+					],
+				});
 			},
 			isDestroyed: () => false,
 			setState: (patch) => {
-				state = { ...state, ...patch };
+				state = {
+					...state,
+					...patch,
+				};
 			},
 		});
 
 		await controller.loadNextPage();
 		controller.reset();
-		state = { ...state, hasMore: true, items: [], page: 0 };
+		state = {
+			...state,
+			hasMore: true,
+			items: [],
+			page: 0,
+		};
 		await controller.loadNextPage();
 
 		expect(state.page).toBe(1);
-		expect(state.items).toEqual([{ id: '1' }]);
+		expect(state.items).toEqual([
+			{
+				id: '1',
+			},
+		]);
 	});
 
 	it('cancels the in-flight page fetch on reset', () => {
@@ -218,7 +299,14 @@ describe('createPagedGridController', () => {
 
 		const load = controller.loadNextPage();
 		controller.reset();
-		resolvePage({ hasMore: true, items: [{ id: 'stale' }] });
+		resolvePage({
+			hasMore: true,
+			items: [
+				{
+					id: 'stale',
+				},
+			],
+		});
 		await load;
 
 		expect(patches.some((patch) => patch.items !== undefined)).toBe(false);

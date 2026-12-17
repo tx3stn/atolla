@@ -37,7 +37,10 @@ async function init(argv: Array<string>): Promise<Array<PlayerConfig>> {
 
 describe('CmdInit', () => {
 	it('writes the data and cache directories of the install it was given', async () => {
-		const [written] = await init(['--name', 'Kitchen']);
+		const [written] = await init([
+			'--name',
+			'Kitchen',
+		]);
 
 		expect(written.dataDir).toBe(PATHS.dataDir);
 		expect(written.mediaCacheDir).toBe(PATHS.mediaCacheDir);
@@ -45,7 +48,13 @@ describe('CmdInit', () => {
 	});
 
 	it('refuses to write a config without a name', async () => {
-		for (const argv of [[], ['--name', '']]) {
+		for (const argv of [
+			[],
+			[
+				'--name',
+				'',
+			],
+		]) {
 			try {
 				await init(argv);
 			} catch (error) {

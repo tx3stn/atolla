@@ -101,7 +101,16 @@ describe('NativeAudioPlaybackEventSync', () => {
 
 	it('pauses playback store on pause action only when playing', () => {
 		const store = new PlaybackStore();
-		store.playTracks([{ duration: 100, id: 'track-1', name: 'First' }], 0);
+		store.playTracks(
+			[
+				{
+					duration: 100,
+					id: 'track-1',
+					name: 'First',
+				},
+			],
+			0,
+		);
 
 		applyNativeAudioPlaybackEventAction(store, 'pause');
 		expect(store.isPlaying).toBe(false);
@@ -112,23 +121,39 @@ describe('NativeAudioPlaybackEventSync', () => {
 
 	describe('playheadMoveFor', () => {
 		it('treats natural ends as the track finishing by itself', () => {
-			expect(playheadMoveFor(['completed:a', 'pause-requested', 'completed:b'])).toBe(
-				PlayheadMoves.finished,
-			);
+			expect(
+				playheadMoveFor([
+					'completed:a',
+					'pause-requested',
+					'completed:b',
+				]),
+			).toBe(PlayheadMoves.finished);
 		});
 
 		it('treats a completion without a track id as finishing by itself', () => {
-			expect(playheadMoveFor(['completed'])).toBe(PlayheadMoves.finished);
+			expect(
+				playheadMoveFor([
+					'completed',
+				]),
+			).toBe(PlayheadMoves.finished);
 		});
 
 		it('treats a skip as a jump, even alongside a natural end', () => {
-			expect(playheadMoveFor(['completed:a', 'jumped:b'])).toBe(PlayheadMoves.jumped);
+			expect(
+				playheadMoveFor([
+					'completed:a',
+					'jumped:b',
+				]),
+			).toBe(PlayheadMoves.jumped);
 		});
 
 		it('treats a failed track as a jump', () => {
-			expect(playheadMoveFor(['completed:a', 'error:network:b:timed out'])).toBe(
-				PlayheadMoves.jumped,
-			);
+			expect(
+				playheadMoveFor([
+					'completed:a',
+					'error:network:b:timed out',
+				]),
+			).toBe(PlayheadMoves.jumped);
 		});
 
 		it('treats no events as a jump', () => {
@@ -137,29 +162,55 @@ describe('NativeAudioPlaybackEventSync', () => {
 	});
 
 	describe('parseNativePendingScrobbles', () => {
-		const details = { durationSeconds: 184, serverId: 'server-1', trackId: 'a', trackName: 'A' };
+		const details = {
+			durationSeconds: 184,
+			serverId: 'server-1',
+			trackId: 'a',
+			trackName: 'A',
+		};
 		const line = `{"playedAtMs":1000,"playedMs":184000,"details":${JSON.stringify(details)}}`;
 
 		it('reads each play with its details and the line it came from', () => {
 			expect(parseNativePendingScrobbles(`${line}\n`)).toEqual([
-				{ details, line, playedAtMs: 1000, playedMs: 184000, trackId: 'a' },
+				{
+					details,
+					line,
+					playedAtMs: 1000,
+					playedMs: 184000,
+					trackId: 'a',
+				},
 			]);
 		});
 
 		it('reads a play queued before details were recorded', () => {
 			expect(parseNativePendingScrobbles('a\t1000\t184000\n')).toEqual([
-				{ line: 'a\t1000\t184000', playedAtMs: 1000, playedMs: 184000, trackId: 'a' },
+				{
+					line: 'a\t1000\t184000',
+					playedAtMs: 1000,
+					playedMs: 184000,
+					trackId: 'a',
+				},
 			]);
 		});
 
 		it('treats a play queued before the played time was recorded as 0', () => {
 			expect(parseNativePendingScrobbles('a\t1000\n')).toEqual([
-				{ line: 'a\t1000', playedAtMs: 1000, playedMs: 0, trackId: 'a' },
+				{
+					line: 'a\t1000',
+					playedAtMs: 1000,
+					playedMs: 0,
+					trackId: 'a',
+				},
 			]);
 		});
 
 		it('keeps the plays around a line it cannot read', () => {
-			const raw = [line, '{"playedAtMs":', 'not-a-play', 'b\t2000\t1000'].join('\n');
+			const raw = [
+				line,
+				'{"playedAtMs":',
+				'not-a-play',
+				'b\t2000\t1000',
+			].join('\n');
 
 			expect(parseNativePendingScrobbles(raw).map((play) => play.line)).toEqual([
 				line,

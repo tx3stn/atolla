@@ -94,7 +94,9 @@ export class HomeContextMenu extends Component<HomeContextMenuViewModel> {
 	};
 
 	handleShuffle = (): void => {
-		this.collectFirstPages({ sort: 'random' }).then(({ playlistIds, tracks }) => {
+		this.collectFirstPages({
+			sort: 'random',
+		}).then(({ playlistIds, tracks }) => {
 			if (tracks.length === 0) {
 				return;
 			}
@@ -170,14 +172,18 @@ export class HomeContextMenu extends Component<HomeContextMenuViewModel> {
 		</ModalBase>;
 	}
 
-	private collectFirstPages(
-		options?: EntityTrackOptions,
-	): Promise<{ playlistIds: Array<string | null>; tracks: Array<Track> }> {
+	private collectFirstPages(options?: EntityTrackOptions): Promise<{
+		playlistIds: Array<string | null>;
+		tracks: Array<Track>;
+	}> {
 		return Promise.all(
 			this.sources(options).map((source) =>
 				Promise.resolve(source(1, TRACK_PAGE_SIZE)).then(
 					(page) => page,
-					(): TrackPage => ({ hasMore: false, items: [] }),
+					(): TrackPage => ({
+						hasMore: false,
+						items: [],
+					}),
 				),
 			),
 		).then((pages) => ({

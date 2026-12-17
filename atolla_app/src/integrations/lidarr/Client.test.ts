@@ -17,14 +17,20 @@ function answering(statusCode: number, body: string) {
 	};
 	const transport: HttpTransport = {
 		get: (url, headers) => {
-			calls.push({ headers, url });
+			calls.push({
+				headers,
+				url,
+			});
 			return Promise.resolve(response);
 		},
 		post: () => Promise.reject(new Error('unused')),
 		put: () => Promise.reject(new Error('unused')),
 	};
 
-	return { calls, transport };
+	return {
+		calls,
+		transport,
+	};
 }
 
 function failing(error: unknown): HttpTransport {
@@ -44,7 +50,10 @@ describe('LidarrClient', () => {
 
 			expect(calls).toEqual([
 				{
-					headers: { Accept: 'application/json', 'X-Api-Key': 'key-1' },
+					headers: {
+						Accept: 'application/json',
+						'X-Api-Key': 'key-1',
+					},
 					url: 'http://lidarr.local:8686/api/v1/system/status',
 				},
 			]);
@@ -114,7 +123,10 @@ describe('LidarrClient', () => {
 
 			expect(calls).toEqual([
 				{
-					headers: { Accept: 'application/json', 'X-Api-Key': 'key-1' },
+					headers: {
+						Accept: 'application/json',
+						'X-Api-Key': 'key-1',
+					},
 					url: 'http://lidarr.local:8686/api/v1/calendar?start=2026-11-19T00%3A00%3A00.000Z&end=2027-02-17T00%3A00%3A00.000Z&includeArtist=true',
 				},
 			]);
@@ -129,7 +141,12 @@ describe('LidarrClient', () => {
 				'key-1',
 			).calendar('2026-11-19T00:00:00.000Z', '2027-02-17T00:00:00.000Z');
 
-			expect(albums).toEqual([{ id: 7, title: 'Upcoming' }]);
+			expect(albums).toEqual([
+				{
+					id: 7,
+					title: 'Upcoming',
+				},
+			]);
 		});
 	});
 });

@@ -8,25 +8,33 @@ export class FooterPage extends BasePage {
 
 	async tapHome(): Promise<void> {
 		const el = this.elementByID(this.home);
-		await el.waitForDisplayed({ timeoutMsg: 'Timed out waiting for footer home button' });
+		await el.waitForDisplayed({
+			timeoutMsg: 'Timed out waiting for footer home button',
+		});
 		await el.click();
 	}
 
 	async tapLibrary(): Promise<void> {
 		const el = this.elementByID(this.library);
-		await el.waitForDisplayed({ timeoutMsg: 'Timed out waiting for footer library button' });
+		await el.waitForDisplayed({
+			timeoutMsg: 'Timed out waiting for footer library button',
+		});
 		await el.click();
 	}
 
 	async tapSearch(): Promise<void> {
 		const el = this.elementByID(this.search);
-		await el.waitForDisplayed({ timeoutMsg: 'Timed out waiting for footer search button' });
+		await el.waitForDisplayed({
+			timeoutMsg: 'Timed out waiting for footer search button',
+		});
 		await el.click();
 	}
 
 	async tapSettings(): Promise<void> {
 		const el = this.elementByID(this.settings);
-		await el.waitForDisplayed({ timeoutMsg: 'Timed out waiting for footer settings button' });
+		await el.waitForDisplayed({
+			timeoutMsg: 'Timed out waiting for footer settings button',
+		});
 		await el.click();
 	}
 
@@ -44,7 +52,9 @@ export class FooterPage extends BasePage {
 			async () => {
 				return await this.isVisible();
 			},
-			{ timeoutMsg: 'footer did not appear to load' },
+			{
+				timeoutMsg: 'footer did not appear to load',
+			},
 		);
 	}
 }

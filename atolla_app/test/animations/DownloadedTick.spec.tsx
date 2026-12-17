@@ -18,7 +18,9 @@ function findAnimation(component: Parameters<typeof componentGetElements>[0]) {
 
 describe('DownloadedTick', () => {
 	valdiIt('renders default accessibility label', async (driver) => {
-		const viewModel = { onComplete: () => {} };
+		const viewModel = {
+			onComplete: () => {},
+		};
 		const component = driver.renderComponent(DownloadedTick, viewModel, undefined);
 		const views = elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View);
 		const root = views.find(
@@ -43,7 +45,9 @@ describe('DownloadedTick', () => {
 	});
 
 	valdiIt('advances once without looping', async (driver) => {
-		const viewModel = { onComplete: () => {} };
+		const viewModel = {
+			onComplete: () => {},
+		};
 		const component = driver.renderComponent(DownloadedTick, viewModel, undefined);
 		const animation = findAnimation(component);
 
@@ -60,7 +64,10 @@ describe('DownloadedTick', () => {
 		};
 		const component = driver.renderComponent(DownloadedTick, viewModel, undefined);
 
-		findAnimation(component).getAttribute('onProgress')?.({ duration, time: duration });
+		findAnimation(component).getAttribute('onProgress')?.({
+			duration,
+			time: duration,
+		});
 
 		expect(completions).toBe(1);
 	});
@@ -74,7 +81,10 @@ describe('DownloadedTick', () => {
 		};
 		const component = driver.renderComponent(DownloadedTick, viewModel, undefined);
 
-		findAnimation(component).getAttribute('onProgress')?.({ duration, time: 0.4 });
+		findAnimation(component).getAttribute('onProgress')?.({
+			duration,
+			time: 0.4,
+		});
 
 		expect(completions).toBe(0);
 	});
@@ -89,8 +99,14 @@ describe('DownloadedTick', () => {
 		const component = driver.renderComponent(DownloadedTick, viewModel, undefined);
 		const animation = findAnimation(component);
 
-		animation.getAttribute('onProgress')?.({ duration, time: duration });
-		animation.getAttribute('onProgress')?.({ duration, time: duration });
+		animation.getAttribute('onProgress')?.({
+			duration,
+			time: duration,
+		});
+		animation.getAttribute('onProgress')?.({
+			duration,
+			time: duration,
+		});
 
 		expect(completions).toBe(1);
 	});
@@ -104,7 +120,10 @@ describe('DownloadedTick', () => {
 		};
 		const component = driver.renderComponent(DownloadedTick, viewModel, undefined);
 
-		findAnimation(component).getAttribute('onProgress')?.({ duration: 0, time: 0 });
+		findAnimation(component).getAttribute('onProgress')?.({
+			duration: 0,
+			time: 0,
+		});
 
 		expect(completions).toBe(0);
 	});

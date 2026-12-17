@@ -94,7 +94,9 @@ function mockPlaybackStore(duration: number): PlaybackStore {
 		skipForward: () => {},
 		stop: () => {},
 		subscribe: () => () => {},
-		track: { duration },
+		track: {
+			duration,
+		},
 	} as unknown as PlaybackStore;
 }
 
@@ -123,10 +125,18 @@ function buildViewModel(
 	} as unknown as Album;
 
 	const palette: Palette = {
-		accent: { hex: entry.palette.accent },
-		muted_on_surface: { hex: entry.palette.muted_on_surface },
-		on_surface: { hex: entry.palette.on_surface },
-		surface: { hex: entry.palette.surface },
+		accent: {
+			hex: entry.palette.accent,
+		},
+		muted_on_surface: {
+			hex: entry.palette.muted_on_surface,
+		},
+		on_surface: {
+			hex: entry.palette.on_surface,
+		},
+		surface: {
+			hex: entry.palette.surface,
+		},
 	};
 
 	return {
@@ -146,8 +156,12 @@ function buildViewModel(
 		toastService: new ToastService(),
 		track,
 		trackIndex: 0,
-		tracks: [track],
-		transport: { getArtistLogoUrl: () => Promise.resolve(null) } as unknown as Transport,
+		tracks: [
+			track,
+		],
+		transport: {
+			getArtistLogoUrl: () => Promise.resolve(null),
+		} as unknown as Transport,
 		waveformMaskUrl: undefined,
 	};
 }
@@ -176,7 +190,13 @@ async function renderSurface(
 			// drive the surface open. with animationsEnabled=false the open animation applies its
 			// end-state synchronously and settleExpanded() runs on the promise chain's microtasks, so a
 			// few microtask turns are enough to settle before we re-layout the expanded geometry.
-			(capturedSurface as unknown as { openSurface: () => void } | undefined)?.openSurface();
+			(
+				capturedSurface as unknown as
+					| {
+							openSurface: () => void;
+					  }
+					| undefined
+			)?.openSurface();
 			for (let i = 0; i < 5; i++) {
 				await Promise.resolve();
 			}
@@ -219,7 +239,10 @@ const standalone = getStandaloneRuntime();
 const programArguments = standalone.arguments.slice();
 programArguments.shift();
 
-const parser = new ArgumentsParser('nowplaying_shot', ['_', ...programArguments]);
+const parser = new ArgumentsParser('nowplaying_shot', [
+	'_',
+	...programArguments,
+]);
 const manifestArg = parser.addString('--manifest', 'Path to the render manifest JSON', true);
 parser.parse();
 
@@ -229,7 +252,9 @@ if (!manifestPath) {
 }
 
 const manifest = JSON.parse(
-	fs.readFileSync(manifestPath, { encoding: 'utf8' }) as string,
+	fs.readFileSync(manifestPath, {
+		encoding: 'utf8',
+	}) as string,
 ) as Array<ManifestEntry>;
 
 const keepAlive = beginKeepAlive();

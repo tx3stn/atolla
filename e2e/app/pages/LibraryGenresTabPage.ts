@@ -6,7 +6,9 @@ export class LibraryGenresTabPage extends BasePage {
 
 	gridExistsWithin(timeout: number): Promise<boolean> {
 		return this.elementByID(this.grid)
-			.waitForExist({ timeout })
+			.waitForExist({
+				timeout,
+			})
 			.then(
 				() => true,
 				() => false,

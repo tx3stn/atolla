@@ -17,7 +17,10 @@ function credential(userId: string, overrides: Partial<MediaServer> = {}): Media
 function fixture() {
 	const version = makeStateVersion();
 
-	return { credentials: makeMediaServerCredentials(version), version };
+	return {
+		credentials: makeMediaServerCredentials(version),
+		version,
+	};
 }
 
 describe('makeMediaServerCredentials', () => {
@@ -42,7 +45,10 @@ describe('makeMediaServerCredentials', () => {
 		credentials.push(credential('u1'));
 		credentials.push(credential('u2'));
 
-		expect(credentials.userIds()).toEqual(['u1', 'u2']);
+		expect(credentials.userIds()).toEqual([
+			'u1',
+			'u2',
+		]);
 		expect(credentials.get('u2')?.accessToken).toBe('token-u2');
 	});
 
@@ -50,9 +56,15 @@ describe('makeMediaServerCredentials', () => {
 		const { credentials } = fixture();
 
 		credentials.push(credential('u1'));
-		credentials.push(credential('u1', { accessToken: 'minted-again' })); // mobsf-ignore: js_hardcoded_secret
+		credentials.push(
+			credential('u1', {
+				accessToken: 'minted-again',
+			}),
+		); // mobsf-ignore: js_hardcoded_secret
 
-		expect(credentials.userIds()).toEqual(['u1']);
+		expect(credentials.userIds()).toEqual([
+			'u1',
+		]);
 		expect(credentials.get('u1')?.accessToken).toBe('minted-again');
 	});
 
@@ -61,8 +73,16 @@ describe('makeMediaServerCredentials', () => {
 
 		credentials.push(credential('u1'));
 
-		expect(credentials.push(credential('u2', { serverId: 'other' }))).toBe(PushOutcomes.idMismatch);
-		expect(credentials.userIds()).toEqual(['u1']);
+		expect(
+			credentials.push(
+				credential('u2', {
+					serverId: 'other',
+				}),
+			),
+		).toBe(PushOutcomes.idMismatch);
+		expect(credentials.userIds()).toEqual([
+			'u1',
+		]);
 	});
 
 	// Two controllers reach one server by different names, which is the case keying on the server
@@ -71,7 +91,9 @@ describe('makeMediaServerCredentials', () => {
 		const { credentials } = fixture();
 
 		credentials.push(credential('u1'));
-		const byAddress = credential('u2', { baseUrl: 'http://192.168.1.50:8096' });
+		const byAddress = credential('u2', {
+			baseUrl: 'http://192.168.1.50:8096',
+		});
 
 		expect(credentials.push(byAddress)).toBe(PushOutcomes.stored);
 		expect(credentials.get('u1')?.baseUrl).toBe('http://jellyfin.local:8096');
@@ -97,7 +119,9 @@ describe('makeMediaServerCredentials', () => {
 
 		credentials.drop('u1');
 
-		expect(credentials.userIds()).toEqual(['u2']);
+		expect(credentials.userIds()).toEqual([
+			'u2',
+		]);
 		expect(credentials.get('u1')).toBeNull();
 		expect(version.current).toBeGreaterThan(before);
 	});
@@ -119,7 +143,11 @@ describe('makeMediaServerCredentials', () => {
 		credentials.push(credential('u1'));
 		const before = version.current;
 
-		credentials.push(credential('u2', { serverId: 'other' }));
+		credentials.push(
+			credential('u2', {
+				serverId: 'other',
+			}),
+		);
 
 		expect(version.current).toBe(before);
 	});
@@ -145,7 +173,11 @@ describe('makeMediaServerCredentials', () => {
 		credentials.subscribe(() => {
 			changes++;
 		});
-		credentials.push(credential('u2', { serverId: 'other' }));
+		credentials.push(
+			credential('u2', {
+				serverId: 'other',
+			}),
+		);
 		credentials.drop('u3');
 
 		expect(changes).toBe(0);

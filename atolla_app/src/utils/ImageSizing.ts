@@ -2,7 +2,11 @@
 // server resizes and caches per requested size, so a continuous value would spread installs across
 // their own set of derived images. the smallest is what every phone already asks for, so no phone
 // fetches more than it does today
-const ALBUM_ART_MAX_DIMENSIONS = [1280, 1600, 2048];
+const ALBUM_ART_MAX_DIMENSIONS = [
+	1280,
+	1600,
+	2048,
+];
 
 const SMALLEST_ALBUM_ART_MAX_DIMENSION = ALBUM_ART_MAX_DIMENSIONS[0];
 const LARGEST_ALBUM_ART_MAX_DIMENSION =

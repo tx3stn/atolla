@@ -19,7 +19,12 @@ async function listed(audioDevices: AudioDevices): Promise<Array<string>> {
 
 describe('CmdOutputs', () => {
 	it('lists what the machine offers under the two values that always work', async () => {
-		expect(await listed(() => ['Built-in Output', 'USB Audio DAC'])).toEqual([
+		expect(
+			await listed(() => [
+				'Built-in Output',
+				'USB Audio DAC',
+			]),
+		).toEqual([
 			'default',
 			'none',
 			'Built-in Output',
@@ -28,6 +33,9 @@ describe('CmdOutputs', () => {
 	});
 
 	it('still offers both values on hardware with no output at all', async () => {
-		expect(await listed(() => [])).toEqual(['default', 'none']);
+		expect(await listed(() => [])).toEqual([
+			'default',
+			'none',
+		]);
 	});
 });

@@ -92,7 +92,12 @@ function shouldSkip(): boolean {
 		return true;
 	}
 
-	const maxInstances = (browser.options as { maxInstances?: number }).maxInstances ?? 1;
+	const maxInstances =
+		(
+			browser.options as {
+				maxInstances?: number;
+			}
+		).maxInstances ?? 1;
 	return maxInstances > 1;
 }
 
@@ -100,9 +105,10 @@ function shouldSkip(): boolean {
 // the currently playing track, the exact condition the bug regressed on (the modal used the
 // playing track's artist/album instead of the selected one). returns the selected track's
 // artist and title so the caller can assert where the modal links navigate
-async function openModalOnDifferentArtistRow(
-	playingArtist: string,
-): Promise<{ artist: string; trackTitle: string }> {
+async function openModalOnDifferentArtistRow(playingArtist: string): Promise<{
+	artist: string;
+	trackTitle: string;
+}> {
 	const nowPlaying = new NowPlayingBar(browser);
 	const menu = new TrackContextMenu(browser);
 
@@ -112,7 +118,10 @@ async function openModalOnDifferentArtistRow(
 
 		const artist = await menu.getArtistName();
 		if (artist && artist !== playingArtist) {
-			return { artist, trackTitle: await menu.getTrackTitle() };
+			return {
+				artist,
+				trackTitle: await menu.getTrackTitle(),
+			};
 		}
 
 		await menu.tapBackdrop();

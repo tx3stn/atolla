@@ -17,10 +17,18 @@ const ALBUM: Album = {
 };
 
 function track(id: string, name = `track ${id}`): Track {
-	return { duration: 180, id, name };
+	return {
+		duration: 180,
+		id,
+		name,
+	};
 }
 
-const TRACKS = [track('t1'), track('t2'), track('t3')];
+const TRACKS = [
+	track('t1'),
+	track('t2'),
+	track('t3'),
+];
 
 const STREAM_KEY = '3e9d1f7a5c0b8246e1d3f5a7c9b0e2d4f6a8c1e3b5d7f9a0c2e4b6d8f1a3c5e7';
 
@@ -40,7 +48,9 @@ function fixture(): CommandDeps & {
 		playback,
 		queueOwner: makeQueueOwner(new InMemoryKeyValueStore()),
 		restored: Promise.resolve(),
-		stream: { join: (target) => joined.push(target) },
+		stream: {
+			join: (target) => joined.push(target),
+		},
 		version,
 	};
 }
@@ -48,38 +58,56 @@ function fixture(): CommandDeps & {
 async function send(deps: CommandDeps, command: Record<string, unknown>) {
 	const answer = await handleCommand(deps, JSON.stringify(command));
 
-	return { body: answer.body === '' ? undefined : JSON.parse(answer.body), status: answer.status };
+	return {
+		body: answer.body === '' ? undefined : JSON.parse(answer.body),
+		status: answer.status,
+	};
 }
 
 async function queued(deps: CommandDeps): Promise<void> {
-	await send(deps, { album: ALBUM, command: 'setQueue', trackIndex: 0, tracks: TRACKS });
+	await send(deps, {
+		album: ALBUM,
+		command: 'setQueue',
+		trackIndex: 0,
+		tracks: TRACKS,
+	});
 }
 
 describe('handleCommand', () => {
 	it('accepts a command and answers with the version reflecting it', async () => {
 		const deps = fixture();
 
-		const answer = await send(deps, { command: 'play' });
+		const answer = await send(deps, {
+			command: 'play',
+		});
 
 		expect(answer.status).toBe(202);
-		expect(answer.body).toEqual({ version: deps.version.current });
+		expect(answer.body).toEqual({
+			version: deps.version.current,
+		});
 	});
 
 	it('advances the version when the command changed something', async () => {
 		const deps = fixture();
 		const before = deps.version.current;
 
-		await send(deps, { command: 'play' });
+		await send(deps, {
+			command: 'play',
+		});
 
 		expect(deps.version.current).toBeGreaterThan(before);
 	});
 
 	it('leaves the version alone when the command changed nothing', async () => {
 		const deps = fixture();
-		await send(deps, { command: 'pause' });
+		await send(deps, {
+			command: 'pause',
+		});
 		const settled = deps.version.current;
 
-		await send(deps, { command: 'pause' });
+		await send(deps, {
+			command: 'pause',
+		});
 
 		expect(deps.version.current).toBe(settled);
 	});
@@ -87,19 +115,32 @@ describe('handleCommand', () => {
 	it('starts and stops playback', async () => {
 		const deps = fixture();
 
-		await send(deps, { command: 'play' });
+		await send(deps, {
+			command: 'play',
+		});
 		expect(deps.playback.isPlaying).toBe(true);
 
-		await send(deps, { command: 'pause' });
+		await send(deps, {
+			command: 'pause',
+		});
 		expect(deps.playback.isPlaying).toBe(false);
 	});
 
 	it('replaces the queue, with the album it came from', async () => {
 		const deps = fixture();
 
-		await send(deps, { album: ALBUM, command: 'setQueue', trackIndex: 1, tracks: TRACKS });
+		await send(deps, {
+			album: ALBUM,
+			command: 'setQueue',
+			trackIndex: 1,
+			tracks: TRACKS,
+		});
 
-		expect(deps.playback.tracks.map((t) => t.id)).toEqual(['t1', 't2', 't3']);
+		expect(deps.playback.tracks.map((t) => t.id)).toEqual([
+			't1',
+			't2',
+			't3',
+		]);
 		expect(deps.playback.trackIndex).toBe(1);
 		expect(deps.playback.album).toEqual(ALBUM);
 	});
@@ -107,7 +148,10 @@ describe('handleCommand', () => {
 	it('replaces the queue with no album when none was sent', async () => {
 		const deps = fixture();
 
-		await send(deps, { command: 'setQueue', tracks: TRACKS });
+		await send(deps, {
+			command: 'setQueue',
+			tracks: TRACKS,
+		});
 
 		expect(deps.playback.tracks).toHaveLength(3);
 		expect(deps.playback.album).toBeNull();
@@ -117,10 +161,20 @@ describe('handleCommand', () => {
 		const deps = fixture();
 		await queued(deps);
 
-		await send(deps, { command: 'addToQueue', tracks: [track('t9')] });
+		await send(deps, {
+			command: 'addToQueue',
+			tracks: [
+				track('t9'),
+			],
+		});
 		expect(deps.playback.tracks[deps.playback.tracks.length - 1]?.id).toBe('t9');
 
-		await send(deps, { command: 'playNext', tracks: [track('t4')] });
+		await send(deps, {
+			command: 'playNext',
+			tracks: [
+				track('t4'),
+			],
+		});
 		expect(deps.playback.tracks[1]?.id).toBe('t4');
 	});
 
@@ -128,10 +182,14 @@ describe('handleCommand', () => {
 		const deps = fixture();
 		await queued(deps);
 
-		await send(deps, { command: 'next' });
+		await send(deps, {
+			command: 'next',
+		});
 		expect(deps.playback.trackIndex).toBe(1);
 
-		await send(deps, { command: 'previous' });
+		await send(deps, {
+			command: 'previous',
+		});
 		expect(deps.playback.trackIndex).toBe(0);
 	});
 
@@ -139,7 +197,10 @@ describe('handleCommand', () => {
 		const deps = fixture();
 		await queued(deps);
 
-		await send(deps, { command: 'jumpToIndex', trackIndex: 2 });
+		await send(deps, {
+			command: 'jumpToIndex',
+			trackIndex: 2,
+		});
 
 		expect(deps.playback.trackIndex).toBe(2);
 	});
@@ -148,18 +209,34 @@ describe('handleCommand', () => {
 		const deps = fixture();
 		await queued(deps);
 
-		await send(deps, { command: 'removeAt', trackIndex: 1 });
-		expect(deps.playback.tracks.map((t) => t.id)).toEqual(['t1', 't3']);
+		await send(deps, {
+			command: 'removeAt',
+			trackIndex: 1,
+		});
+		expect(deps.playback.tracks.map((t) => t.id)).toEqual([
+			't1',
+			't3',
+		]);
 
-		await send(deps, { command: 'move', fromIndex: 0, toIndex: 1 });
-		expect(deps.playback.tracks.map((t) => t.id)).toEqual(['t3', 't1']);
+		await send(deps, {
+			command: 'move',
+			fromIndex: 0,
+			toIndex: 1,
+		});
+		expect(deps.playback.tracks.map((t) => t.id)).toEqual([
+			't3',
+			't1',
+		]);
 	});
 
 	it('seeks to a position given in milliseconds', async () => {
 		const deps = fixture();
 		await queued(deps);
 
-		await send(deps, { command: 'seek', positionMs: 91234 });
+		await send(deps, {
+			command: 'seek',
+			positionMs: 91234,
+		});
 
 		expect(deps.playback.progressSeconds).toBeCloseTo(91.234, 3);
 	});
@@ -167,7 +244,10 @@ describe('handleCommand', () => {
 	it('sets the loop mode it was given rather than cycling', async () => {
 		const deps = fixture();
 
-		await send(deps, { command: 'setLoopMode', loopMode: 'track' });
+		await send(deps, {
+			command: 'setLoopMode',
+			loopMode: 'track',
+		});
 
 		expect(deps.playback.loopMode).toBe(LoopModes.track);
 	});
@@ -175,18 +255,39 @@ describe('handleCommand', () => {
 	it('joins the source it names with the key the source admits it by, or leaves it when it names none', async () => {
 		const deps = fixture();
 
-		await send(deps, { command: 'joinSource', host: '192.168.1.42', key: STREAM_KEY, port: 45891 });
-		await send(deps, { command: 'joinSource' });
+		await send(deps, {
+			command: 'joinSource',
+			host: '192.168.1.42',
+			key: STREAM_KEY,
+			port: 45891,
+		});
+		await send(deps, {
+			command: 'joinSource',
+		});
 
-		expect(deps.joined).toEqual([{ host: '192.168.1.42', key: STREAM_KEY, port: 45891 }, null]);
+		expect(deps.joined).toEqual([
+			{
+				host: '192.168.1.42',
+				key: STREAM_KEY,
+				port: 45891,
+			},
+			null,
+		]);
 	});
 
 	it('pauses its own queue when it joins a source', async () => {
 		const deps = fixture();
 		await queued(deps);
-		await send(deps, { command: 'play' });
+		await send(deps, {
+			command: 'play',
+		});
 
-		await send(deps, { command: 'joinSource', host: '192.168.1.42', key: STREAM_KEY, port: 45891 });
+		await send(deps, {
+			command: 'joinSource',
+			host: '192.168.1.42',
+			key: STREAM_KEY,
+			port: 45891,
+		});
 
 		expect(deps.playback.isPlaying).toBe(false);
 	});
@@ -210,7 +311,14 @@ describe('handleCommand', () => {
 	it('keeps following its source when it refuses a queue', async () => {
 		const deps = fixture();
 
-		await send(deps, { command: 'setQueue', tracks: [{ id: 't1' }] });
+		await send(deps, {
+			command: 'setQueue',
+			tracks: [
+				{
+					id: 't1',
+				},
+			],
+		});
 
 		expect(deps.joined).toEqual([]);
 	});
@@ -219,9 +327,16 @@ describe('handleCommand', () => {
 		const deps = fixture();
 		await queued(deps);
 
-		await send(deps, { command: 'removeAt', trackId: 't2', trackIndex: 1 });
+		await send(deps, {
+			command: 'removeAt',
+			trackId: 't2',
+			trackIndex: 1,
+		});
 
-		expect(deps.playback.tracks.map((t) => t.id)).toEqual(['t1', 't3']);
+		expect(deps.playback.tracks.map((t) => t.id)).toEqual([
+			't1',
+			't3',
+		]);
 	});
 
 	it('drops a queue command whose track has moved under it', async () => {
@@ -229,9 +344,17 @@ describe('handleCommand', () => {
 		await queued(deps);
 		const settled = deps.version.current;
 
-		const answer = await send(deps, { command: 'removeAt', trackId: 't2', trackIndex: 0 });
+		const answer = await send(deps, {
+			command: 'removeAt',
+			trackId: 't2',
+			trackIndex: 0,
+		});
 
-		expect(deps.playback.tracks.map((t) => t.id)).toEqual(['t1', 't2', 't3']);
+		expect(deps.playback.tracks.map((t) => t.id)).toEqual([
+			't1',
+			't2',
+			't3',
+		]);
 		expect(answer.status).toBe(202);
 		expect(deps.version.current).toBe(settled);
 	});
@@ -239,7 +362,14 @@ describe('handleCommand', () => {
 	it('refuses a track array the server could not check', async () => {
 		const deps = fixture();
 
-		const answer = await send(deps, { command: 'setQueue', tracks: [{ id: 't1' }] });
+		const answer = await send(deps, {
+			command: 'setQueue',
+			tracks: [
+				{
+					id: 't1',
+				},
+			],
+		});
 
 		expect(answer.status).toBe(400);
 		expect(deps.playback.tracks).toEqual([]);
@@ -248,7 +378,13 @@ describe('handleCommand', () => {
 	it('refuses a setQueue carrying no tracks at all', async () => {
 		const deps = fixture();
 
-		expect((await send(deps, { command: 'setQueue' })).status).toBe(400);
+		expect(
+			(
+				await send(deps, {
+					command: 'setQueue',
+				})
+			).status,
+		).toBe(400);
 	});
 
 	it('waits for the restore before acting, so it cannot be overwritten by it', async () => {
@@ -267,7 +403,9 @@ describe('handleCommand', () => {
 				playback,
 				queueOwner: makeQueueOwner(new InMemoryKeyValueStore()),
 				restored,
-				stream: { join: () => {} },
+				stream: {
+					join: () => {},
+				},
 				version,
 			},
 			'{"command":"play"}',
@@ -285,7 +423,11 @@ describe('handleCommand', () => {
 		it('claims the queue for the account that replaced it', async () => {
 			const deps = fixture();
 
-			await send(deps, { command: 'setQueue', tracks: TRACKS, userId: 'u1' });
+			await send(deps, {
+				command: 'setQueue',
+				tracks: TRACKS,
+				userId: 'u1',
+			});
 
 			expect(deps.queueOwner.get()).toBe('u1');
 		});
@@ -298,7 +440,11 @@ describe('handleCommand', () => {
 
 			deps.playback.subscribe(() => ownerWhenAnnounced.push(deps.queueOwner.get()));
 
-			await send(deps, { command: 'setQueue', tracks: TRACKS, userId: 'u1' });
+			await send(deps, {
+				command: 'setQueue',
+				tracks: TRACKS,
+				userId: 'u1',
+			});
 
 			expect(ownerWhenAnnounced).not.toContain(null);
 		});
@@ -306,7 +452,10 @@ describe('handleCommand', () => {
 		it('leaves the queue unowned when a replacement names no account', async () => {
 			const deps = fixture();
 
-			await send(deps, { command: 'setQueue', tracks: TRACKS });
+			await send(deps, {
+				command: 'setQueue',
+				tracks: TRACKS,
+			});
 
 			expect(deps.queueOwner.get()).toBeNull();
 		});
@@ -315,8 +464,16 @@ describe('handleCommand', () => {
 		it('takes the queue over from whoever owned it before', async () => {
 			const deps = fixture();
 
-			await send(deps, { command: 'setQueue', tracks: TRACKS, userId: 'u1' });
-			await send(deps, { command: 'setQueue', tracks: TRACKS, userId: 'u2' });
+			await send(deps, {
+				command: 'setQueue',
+				tracks: TRACKS,
+				userId: 'u1',
+			});
+			await send(deps, {
+				command: 'setQueue',
+				tracks: TRACKS,
+				userId: 'u2',
+			});
 
 			expect(deps.queueOwner.get()).toBe('u2');
 		});
@@ -324,8 +481,16 @@ describe('handleCommand', () => {
 		it('drops the owner when a replacement empties the queue', async () => {
 			const deps = fixture();
 
-			await send(deps, { command: 'setQueue', tracks: TRACKS, userId: 'u1' });
-			await send(deps, { command: 'setQueue', tracks: [], userId: 'u1' });
+			await send(deps, {
+				command: 'setQueue',
+				tracks: TRACKS,
+				userId: 'u1',
+			});
+			await send(deps, {
+				command: 'setQueue',
+				tracks: [],
+				userId: 'u1',
+			});
 
 			expect(deps.queueOwner.get()).toBeNull();
 		});
@@ -333,8 +498,17 @@ describe('handleCommand', () => {
 		it('claims an unowned queue for the account that added to it', async () => {
 			const deps = fixture();
 
-			await send(deps, { command: 'setQueue', tracks: TRACKS });
-			await send(deps, { command: 'addToQueue', tracks: [track('t4')], userId: 'u1' });
+			await send(deps, {
+				command: 'setQueue',
+				tracks: TRACKS,
+			});
+			await send(deps, {
+				command: 'addToQueue',
+				tracks: [
+					track('t4'),
+				],
+				userId: 'u1',
+			});
 
 			expect(deps.queueOwner.get()).toBe('u1');
 		});
@@ -343,8 +517,18 @@ describe('handleCommand', () => {
 		it('does not take somebody else’s queue over by adding to it', async () => {
 			const deps = fixture();
 
-			await send(deps, { command: 'setQueue', tracks: TRACKS, userId: 'u1' });
-			await send(deps, { command: 'addToQueue', tracks: [track('t4')], userId: 'u2' });
+			await send(deps, {
+				command: 'setQueue',
+				tracks: TRACKS,
+				userId: 'u1',
+			});
+			await send(deps, {
+				command: 'addToQueue',
+				tracks: [
+					track('t4'),
+				],
+				userId: 'u2',
+			});
 
 			expect(deps.queueOwner.get()).toBe('u1');
 		});
@@ -352,8 +536,17 @@ describe('handleCommand', () => {
 		it('claims an unowned queue for the account that played next on it', async () => {
 			const deps = fixture();
 
-			await send(deps, { command: 'setQueue', tracks: TRACKS });
-			await send(deps, { command: 'playNext', tracks: [track('t4')], userId: 'u1' });
+			await send(deps, {
+				command: 'setQueue',
+				tracks: TRACKS,
+			});
+			await send(deps, {
+				command: 'playNext',
+				tracks: [
+					track('t4'),
+				],
+				userId: 'u1',
+			});
 
 			expect(deps.queueOwner.get()).toBe('u1');
 		});
@@ -361,8 +554,18 @@ describe('handleCommand', () => {
 		it('does not take a queue over by playing next on it', async () => {
 			const deps = fixture();
 
-			await send(deps, { command: 'setQueue', tracks: TRACKS, userId: 'u1' });
-			await send(deps, { command: 'playNext', tracks: [track('t4')], userId: 'u2' });
+			await send(deps, {
+				command: 'setQueue',
+				tracks: TRACKS,
+				userId: 'u1',
+			});
+			await send(deps, {
+				command: 'playNext',
+				tracks: [
+					track('t4'),
+				],
+				userId: 'u2',
+			});
 
 			expect(deps.queueOwner.get()).toBe('u1');
 		});
@@ -370,7 +573,11 @@ describe('handleCommand', () => {
 		it('claims nothing when the tracks were refused', async () => {
 			const deps = fixture();
 
-			await send(deps, { command: 'setQueue', tracks: 'not tracks', userId: 'u1' });
+			await send(deps, {
+				command: 'setQueue',
+				tracks: 'not tracks',
+				userId: 'u1',
+			});
 
 			expect(deps.queueOwner.get()).toBeNull();
 		});
@@ -401,7 +608,9 @@ describe('handleCommand', () => {
 		it('is assigned by leaving a source', async () => {
 			const deps = fixture();
 
-			await send(deps, { command: 'joinSource' });
+			await send(deps, {
+				command: 'joinSource',
+			});
 
 			expect(deps.assignment.assigned()).toBe(true);
 		});
@@ -409,9 +618,17 @@ describe('handleCommand', () => {
 		it('is not assigned by a command that only steers what it already holds', async () => {
 			const deps = fixture();
 
-			await send(deps, { command: 'play' });
-			await send(deps, { command: 'seek', positionMs: 1000 });
-			await send(deps, { command: 'setLoopMode', loopMode: 'track' });
+			await send(deps, {
+				command: 'play',
+			});
+			await send(deps, {
+				command: 'seek',
+				positionMs: 1000,
+			});
+			await send(deps, {
+				command: 'setLoopMode',
+				loopMode: 'track',
+			});
 
 			expect(deps.assignment.assigned()).toBe(false);
 		});
@@ -419,7 +636,10 @@ describe('handleCommand', () => {
 		it('is not assigned by a queue it refused', async () => {
 			const deps = fixture();
 
-			await send(deps, { command: 'setQueue', tracks: 'not tracks' });
+			await send(deps, {
+				command: 'setQueue',
+				tracks: 'not tracks',
+			});
 
 			expect(deps.assignment.assigned()).toBe(false);
 		});

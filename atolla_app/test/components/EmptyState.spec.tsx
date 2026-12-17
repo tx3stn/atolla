@@ -11,7 +11,12 @@ describe('EmptyState', () => {
 		async (driver) => {
 			const component = driver.renderComponent(
 				EmptyState,
-				{ hasMore: false, isOfflineMode: true, itemCount: 0, message: 'nothing downloaded' },
+				{
+					hasMore: false,
+					isOfflineMode: true,
+					itemCount: 0,
+					message: 'nothing downloaded',
+				},
 				undefined,
 			);
 
@@ -27,7 +32,12 @@ describe('EmptyState', () => {
 	valdiIt('hides the message when online', async (driver) => {
 		const component = driver.renderComponent(
 			EmptyState,
-			{ hasMore: false, isOfflineMode: false, itemCount: 0, message: 'nothing downloaded' },
+			{
+				hasMore: false,
+				isOfflineMode: false,
+				itemCount: 0,
+				message: 'nothing downloaded',
+			},
 			undefined,
 		);
 
@@ -42,7 +52,12 @@ describe('EmptyState', () => {
 	valdiIt('hides the message when there are items', async (driver) => {
 		const component = driver.renderComponent(
 			EmptyState,
-			{ hasMore: false, isOfflineMode: true, itemCount: 3, message: 'nothing downloaded' },
+			{
+				hasMore: false,
+				isOfflineMode: true,
+				itemCount: 3,
+				message: 'nothing downloaded',
+			},
 			undefined,
 		);
 
@@ -57,7 +72,12 @@ describe('EmptyState', () => {
 	valdiIt('hides the message while there are more pages to load', async (driver) => {
 		const component = driver.renderComponent(
 			EmptyState,
-			{ hasMore: true, isOfflineMode: true, itemCount: 0, message: 'nothing downloaded' },
+			{
+				hasMore: true,
+				isOfflineMode: true,
+				itemCount: 0,
+				message: 'nothing downloaded',
+			},
 			undefined,
 		);
 

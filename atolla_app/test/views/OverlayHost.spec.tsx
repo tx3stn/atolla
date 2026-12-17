@@ -24,7 +24,12 @@ const album = {
 	releaseDate: '2024-01-01',
 };
 
-const track = { artistName: 'The Artist', duration: 240, id: 'track-1', name: 'The Track' };
+const track = {
+	artistName: 'The Artist',
+	duration: 240,
+	id: 'track-1',
+	name: 'The Track',
+};
 
 function playbackStore(overrides: Record<string, unknown> = {}): PlaybackStore {
 	return {
@@ -54,14 +59,21 @@ function subscribablePlaybackStore(overrides: Record<string, unknown> = {}): {
 		...overrides,
 	});
 	const notify = (): void => {
-		for (const listener of [...listeners]) {
+		for (const listener of [
+			...listeners,
+		]) {
 			listener();
 		}
 	};
-	return { notify, store };
+	return {
+		notify,
+		store,
+	};
 }
 
-function setServices(store: PlaybackStore): { notifyPalette: PaletteListener } {
+function setServices(store: PlaybackStore): {
+	notifyPalette: PaletteListener;
+} {
 	const stub = {} as unknown;
 	let paletteListener: PaletteListener = () => {};
 	appServices.set({
@@ -69,7 +81,9 @@ function setServices(store: PlaybackStore): { notifyPalette: PaletteListener } {
 		connectionMode: 'online',
 		downloadingCount: 0,
 		downloadService: stub as AppServicesBag['downloadService'],
-		featureFlags: { multiRoom: false },
+		featureFlags: {
+			multiRoom: false,
+		},
 		lyricsService: {
 			get: () => undefined,
 			load: () => Promise.resolve(null),
@@ -103,7 +117,9 @@ function setServices(store: PlaybackStore): { notifyPalette: PaletteListener } {
 		transport: stub as AppServicesBag['transport'],
 		viewCache: makeTestViewCache(),
 	});
-	return { notifyPalette: (imageUrl?: string) => paletteListener(imageUrl) };
+	return {
+		notifyPalette: (imageUrl?: string) => paletteListener(imageUrl),
+	};
 }
 
 function labelValues(component: Parameters<typeof componentGetElements>[0]): Array<string> {
@@ -148,7 +164,16 @@ describe('OverlayHost', () => {
 	});
 
 	it('renders the now-playing track from the shared stores', () => {
-		setServices(playbackStore({ album, track, trackIndex: 0, tracks: [track] }));
+		setServices(
+			playbackStore({
+				album,
+				track,
+				trackIndex: 0,
+				tracks: [
+					track,
+				],
+			}),
+		);
 		instrumented = InstrumentedComponentJSX.create(OverlayHostHarness, {}, undefined);
 		expect(labelValues(instrumented.getComponent())).toContain('The Track');
 	});
@@ -162,8 +187,16 @@ describe('OverlayHost', () => {
 	// the surface renders its queue list from the tracks OverlayHost drills in, so a reorder that
 	// leaves track, index and length identical must still reach it
 	describe('queue changes', () => {
-		const second = { ...track, id: 'track-2', name: 'Second Track' };
-		const third = { ...track, id: 'track-3', name: 'Third Track' };
+		const second = {
+			...track,
+			id: 'track-2',
+			name: 'Second Track',
+		};
+		const third = {
+			...track,
+			id: 'track-3',
+			name: 'Third Track',
+		};
 
 		// the first notification always renders (the collapse signature starts empty), so seed it
 		// before attaching stats and assert on what the second one does
@@ -177,19 +210,31 @@ describe('OverlayHost', () => {
 				queueRevision: 0,
 				track,
 				trackIndex: 0,
-				tracks: [track, second, third],
+				tracks: [
+					track,
+					second,
+					third,
+				],
 			});
 			setServices(store);
 			instrumented = InstrumentedComponentJSX.create(OverlayHostHarness, {}, undefined);
 			notify();
-			return { notify, stats: attachRenderStats(instrumented.getComponent()), store };
+			return {
+				notify,
+				stats: attachRenderStats(instrumented.getComponent()),
+				store,
+			};
 		}
 
 		it('re-renders when the queue is reordered', () => {
 			const { store, notify, stats } = mountWithSeededSignature();
 
 			// a reorder of the upcoming tail leaves track, index and length identical
-			store.tracks = [track, third, second];
+			store.tracks = [
+				track,
+				third,
+				second,
+			];
 			store.queueRevision += 1;
 			notify();
 
@@ -211,7 +256,16 @@ describe('OverlayHost', () => {
 	// zero visits means OverlayHost never re-rendered at all
 	describe('palette notifications', () => {
 		it('ignores a palette for artwork it is not displaying', () => {
-			const services = setServices(playbackStore({ album, track, trackIndex: 0, tracks: [track] }));
+			const services = setServices(
+				playbackStore({
+					album,
+					track,
+					trackIndex: 0,
+					tracks: [
+						track,
+					],
+				}),
+			);
 			instrumented = InstrumentedComponentJSX.create(OverlayHostHarness, {}, undefined);
 			const stats = attachRenderStats(instrumented.getComponent());
 
@@ -221,7 +275,16 @@ describe('OverlayHost', () => {
 		});
 
 		it('re-renders for the palette of the artwork it is displaying', () => {
-			const services = setServices(playbackStore({ album, track, trackIndex: 0, tracks: [track] }));
+			const services = setServices(
+				playbackStore({
+					album,
+					track,
+					trackIndex: 0,
+					tracks: [
+						track,
+					],
+				}),
+			);
 			instrumented = InstrumentedComponentJSX.create(OverlayHostHarness, {}, undefined);
 			const stats = attachRenderStats(instrumented.getComponent());
 
@@ -232,7 +295,16 @@ describe('OverlayHost', () => {
 
 		// warm-up and clear carry no url because they change many at once
 		it('re-renders for a bulk palette change', () => {
-			const services = setServices(playbackStore({ album, track, trackIndex: 0, tracks: [track] }));
+			const services = setServices(
+				playbackStore({
+					album,
+					track,
+					trackIndex: 0,
+					tracks: [
+						track,
+					],
+				}),
+			);
 			instrumented = InstrumentedComponentJSX.create(OverlayHostHarness, {}, undefined);
 			const stats = attachRenderStats(instrumented.getComponent());
 

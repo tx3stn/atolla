@@ -57,7 +57,9 @@ describe('AddPlayerModal address step', () => {
 		type(component, '192.168.1.42:45889');
 		tapContinue(component);
 
-		expect(addresses).toEqual(['192.168.1.42:45889']);
+		expect(addresses).toEqual([
+			'192.168.1.42:45889',
+		]);
 	});
 
 	valdiIt('asks for the code under the name the player reported', async (driver) => {
@@ -108,7 +110,9 @@ describe('AddPlayerModal address step', () => {
 
 describe('AddPlayerModal', () => {
 	valdiIt('asks for the code straight away for a player it is given', async (driver) => {
-		const component = render(driver, { player: KITCHEN });
+		const component = render(driver, {
+			player: KITCHEN,
+		});
 
 		expect(labelValues(component)).toContain(Strings.playersAddPairWith(KITCHEN.name));
 		expect(codeInput(component)).toBeDefined();
@@ -139,10 +143,16 @@ describe('AddPlayerModal', () => {
 	});
 
 	valdiIt('hands the code and the resolved player to onPair', async (driver) => {
-		const attempts: Array<{ code: string; player: ProbedPlayer }> = [];
+		const attempts: Array<{
+			code: string;
+			player: ProbedPlayer;
+		}> = [];
 		const component = await atCodeStep(driver, {
 			onPair: (player: ProbedPlayer, code: string) => {
-				attempts.push({ code, player });
+				attempts.push({
+					code,
+					player,
+				});
 				return Promise.resolve();
 			},
 		});
@@ -150,7 +160,12 @@ describe('AddPlayerModal', () => {
 		type(component, '87654321');
 		tapConnect(component);
 
-		expect(attempts).toEqual([{ code: '87654321', player: KITCHEN }]);
+		expect(attempts).toEqual([
+			{
+				code: '87654321',
+				player: KITCHEN,
+			},
+		]);
 	});
 
 	valdiIt('closes once pairing succeeds', async (driver) => {
@@ -281,7 +296,9 @@ function labelValues(component: RenderedComponent): Array<unknown> {
 }
 
 async function probeRejecting(driver: IComponentTestDriver, error: unknown) {
-	const component = render(driver, { onProbe: () => Promise.reject(error) });
+	const component = render(driver, {
+		onProbe: () => Promise.reject(error),
+	});
 
 	type(component, '192.168.1.42:45889');
 	tapContinue(component);

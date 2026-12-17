@@ -28,16 +28,29 @@ function createTransportMock(options: { failCreate?: boolean } = {}): {
 	createPlaylist: (
 		name: string,
 		trackId?: string,
-	) => Promise<{ id: string; imageUrl?: string; name: string }>;
-	createdPlaylists: Array<{ name: string; trackId?: string }>;
+	) => Promise<{
+		id: string;
+		imageUrl?: string;
+		name: string;
+	}>;
+	createdPlaylists: Array<{
+		name: string;
+		trackId?: string;
+	}>;
 } {
-	const createdPlaylists: Array<{ name: string; trackId?: string }> = [];
+	const createdPlaylists: Array<{
+		name: string;
+		trackId?: string;
+	}> = [];
 	let idCounter = 1;
 	return {
 		createdPlaylists,
 		createPlaylist: (name: string, trackId?: string) => {
 			if (options.failCreate) return Promise.reject(new Error('server error'));
-			createdPlaylists.push({ name, trackId });
+			createdPlaylists.push({
+				name,
+				trackId,
+			});
 			return Promise.resolve({
 				id: `playlist-${idCounter++}`,
 				imageUrl: `https://img/playlist-${idCounter - 1}.jpg`,
@@ -81,7 +94,11 @@ describe('PlaylistCreateService.enqueue', () => {
 describe('PlaylistCreateService.load', () => {
 	it('loads pending creates from storage on first call', async () => {
 		const stored = JSON.stringify([
-			{ localId: 'local-playlist-1', name: 'Stored Playlist', trackId: 'track-99' },
+			{
+				localId: 'local-playlist-1',
+				name: 'Stored Playlist',
+				trackId: 'track-99',
+			},
 		]);
 		const service = new PlaylistCreateService(createStoreMock(stored));
 		await service.load();
@@ -94,7 +111,11 @@ describe('PlaylistCreateService.load', () => {
 
 	it('merges storage ops with in-memory ops added before load', async () => {
 		const stored = JSON.stringify([
-			{ localId: 'local-playlist-old', name: 'Old Playlist', trackId: 'track-1' },
+			{
+				localId: 'local-playlist-old',
+				name: 'Old Playlist',
+				trackId: 'track-1',
+			},
 		]);
 		const service = new PlaylistCreateService(createStoreMock(stored));
 		service.enqueue('New Playlist', 'track-2');
@@ -108,7 +129,13 @@ describe('PlaylistCreateService.load', () => {
 		const service = new PlaylistCreateService(createStoreMock());
 		const playlist = service.enqueue('My Playlist', 'track-1');
 		const store = createStoreMock(
-			JSON.stringify([{ localId: playlist.id, name: 'My Playlist', trackId: 'track-1' }]),
+			JSON.stringify([
+				{
+					localId: playlist.id,
+					name: 'My Playlist',
+					trackId: 'track-1',
+				},
+			]),
 		);
 		const service2 = new PlaylistCreateService(store);
 		service2.enqueue('My Playlist', 'track-1'); // same as stored, different localId
@@ -120,7 +147,11 @@ describe('PlaylistCreateService.load', () => {
 	it('does not write to storage when nothing was queued before load', async () => {
 		const store = createStoreMock(
 			JSON.stringify([
-				{ localId: 'local-playlist-1', name: 'Stored Playlist', trackId: 'track-99' },
+				{
+					localId: 'local-playlist-1',
+					name: 'Stored Playlist',
+					trackId: 'track-99',
+				},
 			]),
 		);
 		let writes = 0;
@@ -139,15 +170,26 @@ describe('PlaylistCreateService.load', () => {
 
 	it('saves ops queued before load together with the stored ones', async () => {
 		const store = createStoreMock(
-			JSON.stringify([{ localId: 'local-playlist-old', name: 'Old Playlist', trackId: 'track-1' }]),
+			JSON.stringify([
+				{
+					localId: 'local-playlist-old',
+					name: 'Old Playlist',
+					trackId: 'track-1',
+				},
+			]),
 		);
 		const service = new PlaylistCreateService(store);
 		service.enqueue('New Playlist', 'track-2');
 
 		await service.load();
 
-		const saved = JSON.parse(store.stored.pending_playlist_creates) as Array<{ name: string }>;
-		expect(saved.map((op) => op.name)).toEqual(['New Playlist', 'Old Playlist']);
+		const saved = JSON.parse(store.stored.pending_playlist_creates) as Array<{
+			name: string;
+		}>;
+		expect(saved.map((op) => op.name)).toEqual([
+			'New Playlist',
+			'Old Playlist',
+		]);
 	});
 });
 
@@ -182,7 +224,9 @@ describe('PlaylistCreateService.flush', () => {
 		const service = new PlaylistCreateService(createStoreMock());
 		service.enqueue('Bad Playlist', 'track-1');
 
-		const transport = createTransportMock({ failCreate: true });
+		const transport = createTransportMock({
+			failCreate: true,
+		});
 		const { errors, idMappings } = await service.flush(transport as never);
 
 		expect(errors).toHaveLength(1);

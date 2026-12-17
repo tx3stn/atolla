@@ -46,16 +46,22 @@ export class SettingsPage extends BasePage {
 
 	private async tapAndConfirm(buttonId: string, confirmId: string, label: string): Promise<void> {
 		const button = this.elementByID(buttonId);
-		await button.waitForExist({ timeoutMsg: `Timed out waiting for ${label} button` });
+		await button.waitForExist({
+			timeoutMsg: `Timed out waiting for ${label} button`,
+		});
 		const confirm = this.elementByID(confirmId);
 
 		for (let attempt = 0; attempt < 3; attempt += 1) {
 			await this.scrollIntoTappableArea(button);
 			await button.click();
-			const confirmShown = await confirm.waitForDisplayed({ timeout: 2_000 }).then(
-				() => true,
-				() => false,
-			);
+			const confirmShown = await confirm
+				.waitForDisplayed({
+					timeout: 2_000,
+				})
+				.then(
+					() => true,
+					() => false,
+				);
 			if (confirmShown) {
 				await confirm.click();
 				return;

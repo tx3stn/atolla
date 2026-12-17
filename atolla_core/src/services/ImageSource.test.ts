@@ -16,7 +16,10 @@ function params(source: string): URLSearchParams {
 
 describe('buildImageSource', () => {
 	it('addresses by id alone when no url is available', () => {
-		const source = buildImageSource({ category: 'artist_logo', id: 'artist-1' });
+		const source = buildImageSource({
+			category: 'artist_logo',
+			id: 'artist-1',
+		});
 		expect(source).toBe(`${atollaCacheScheme}://${atollaCacheHost}?c=artist_logo&id=artist-1`);
 	});
 
@@ -37,7 +40,10 @@ describe('buildImageSource', () => {
 			id: 'artist-1',
 			url: 'https://media.example.com/Items/artist-1/Images/Logo?tag=xyz',
 		});
-		const withoutUrl = buildImageSource({ category: 'artist_logo', id: 'artist-1' });
+		const withoutUrl = buildImageSource({
+			category: 'artist_logo',
+			id: 'artist-1',
+		});
 
 		expect(params(withUrl).get('id')).toBe(params(withoutUrl).get('id'));
 		expect(params(withUrl).get('c')).toBe(params(withoutUrl).get('c'));
@@ -45,7 +51,11 @@ describe('buildImageSource', () => {
 
 	it('addresses a non-Jellyfin image by its url', () => {
 		const url = 'https://cdn.example.com/cover.jpg';
-		const source = buildImageSource({ category: 'album_art', id: url, url });
+		const source = buildImageSource({
+			category: 'album_art',
+			id: url,
+			url,
+		});
 
 		expect(params(source).get('id')).toBe(url);
 		expect(params(source).get('t')).toBeNull();
@@ -195,7 +205,11 @@ describe('without a URL global, as on device', () => {
 	const url = globalThis.URL;
 
 	beforeEach(() => {
-		(globalThis as { URL?: typeof URL }).URL = undefined;
+		(
+			globalThis as {
+				URL?: typeof URL;
+			}
+		).URL = undefined;
 	});
 
 	afterEach(() => {

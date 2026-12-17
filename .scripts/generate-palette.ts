@@ -15,25 +15,64 @@ const CELL = 96;
 const GAP = 8;
 const COLS = 6;
 
-const SILHOUETTE: [number, number, number] = [102, 204, 255];
-const GUIDE: [number, number, number] = [90, 90, 110];
-const BG = { alpha: 1, b: 24, g: 20, r: 20 };
+const SILHOUETTE: [
+	number,
+	number,
+	number,
+] = [
+	102,
+	204,
+	255,
+];
+const GUIDE: [
+	number,
+	number,
+	number,
+] = [
+	90,
+	90,
+	110,
+];
+const BG = {
+	alpha: 1,
+	b: 24,
+	g: 20,
+	r: 20,
+};
 
-function parseViewBox(svg: string): [number, number, number, number] | undefined {
+function parseViewBox(svg: string):
+	| [
+			number,
+			number,
+			number,
+			number,
+	  ]
+	| undefined {
 	const match = svg.match(/viewBox="([\d.\-\s]+)"/);
 	if (!match) return undefined;
 	const parts = match[1].trim().split(/\s+/).map(Number);
 	if (parts.length !== 4 || parts.some(Number.isNaN)) return undefined;
-	return [parts[0], parts[1], parts[2], parts[3]];
+	return [
+		parts[0],
+		parts[1],
+		parts[2],
+		parts[3],
+	];
 }
 
 // draws a centre crosshair and cell frame so alignment is easy to judge
 async function tile(name: string, w: number, h: number): Promise<Buffer> {
-	const { data, info } = await sharp(resolve(RES, `${name}.svg`), { density: DENSITY })
-		.resize(w, h, { fit: 'fill' })
+	const { data, info } = await sharp(resolve(RES, `${name}.svg`), {
+		density: DENSITY,
+	})
+		.resize(w, h, {
+			fit: 'fill',
+		})
 		.ensureAlpha()
 		.raw()
-		.toBuffer({ resolveWithObject: true });
+		.toBuffer({
+			resolveWithObject: true,
+		});
 	const ch = info.channels;
 	const cx = Math.floor(info.width / 2);
 	const cy = Math.floor(info.height / 2);
@@ -57,7 +96,13 @@ async function tile(name: string, w: number, h: number): Promise<Buffer> {
 			data[i * ch + 3] = 255;
 		}
 	}
-	return sharp(data, { raw: { channels: ch, height: info.height, width: info.width } })
+	return sharp(data, {
+		raw: {
+			channels: ch,
+			height: info.height,
+			width: info.width,
+		},
+	})
 		.png()
 		.toBuffer();
 }
@@ -111,8 +156,17 @@ if (wideCol !== 0) row += 1;
 const width = GAP + COLS * (CELL + GAP);
 const height = GAP + row * (CELL + GAP);
 
-mkdirSync(dirname(OUT), { recursive: true });
-await sharp({ create: { background: BG, channels: 4, height, width } })
+mkdirSync(dirname(OUT), {
+	recursive: true,
+});
+await sharp({
+	create: {
+		background: BG,
+		channels: 4,
+		height,
+		width,
+	},
+})
 	.composite(composites)
 	.png()
 	.toFile(OUT);

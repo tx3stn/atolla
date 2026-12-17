@@ -5,11 +5,20 @@ import { PlaybackStore } from '../stores/Playback';
 import { SHUFFLE_PAGE_SIZE, ShuffleQueueLoader } from './ShuffleQueueLoader';
 
 function createTrack(id: string): Track {
-	return { duration: 180, id, name: `Track ${id}` };
+	return {
+		duration: 180,
+		id,
+		name: `Track ${id}`,
+	};
 }
 
 function createTracks(count: number, prefix = 't'): Array<Track> {
-	return Array.from({ length: count }, (_, i) => createTrack(`${prefix}${i + 1}`));
+	return Array.from(
+		{
+			length: count,
+		},
+		(_, i) => createTrack(`${prefix}${i + 1}`),
+	);
 }
 
 async function waitFor(predicate: () => boolean, timeoutMs = 250): Promise<void> {
@@ -39,7 +48,10 @@ function createMockStore(initialTracks: Array<Track>, initialIndex = 0): MockSto
 	const store: MockStore = {
 		addedTracks,
 		addToQueue(tracks) {
-			store.tracks = [...store.tracks, ...tracks];
+			store.tracks = [
+				...store.tracks,
+				...tracks,
+			];
 			addedTracks.push(...tracks);
 			for (const l of listeners) l();
 		},
@@ -53,7 +65,9 @@ function createMockStore(initialTracks: Array<Track>, initialIndex = 0): MockSto
 			return () => listeners.delete(listener);
 		},
 		trackIndex: initialIndex,
-		tracks: [...initialTracks],
+		tracks: [
+			...initialTracks,
+		],
 	};
 
 	return store;
@@ -70,7 +84,10 @@ describe('ShuffleQueueLoader', () => {
 			store,
 			() => {
 				fetchCallCount++;
-				return Promise.resolve({ hasMore: false, items: nextPageTracks });
+				return Promise.resolve({
+					hasMore: false,
+					items: nextPageTracks,
+				});
 			},
 			SHUFFLE_PAGE_SIZE,
 		);
@@ -92,7 +109,10 @@ describe('ShuffleQueueLoader', () => {
 			store,
 			() => {
 				fetchCallCount++;
-				return Promise.resolve({ hasMore: false, items: [] });
+				return Promise.resolve({
+					hasMore: false,
+					items: [],
+				});
 			},
 			SHUFFLE_PAGE_SIZE,
 		);
@@ -112,7 +132,10 @@ describe('ShuffleQueueLoader', () => {
 			store,
 			() => {
 				fetchCallCount++;
-				return Promise.resolve({ hasMore: true, items: [] });
+				return Promise.resolve({
+					hasMore: true,
+					items: [],
+				});
 			},
 			SHUFFLE_PAGE_SIZE,
 		);
@@ -133,7 +156,10 @@ describe('ShuffleQueueLoader', () => {
 			store,
 			() => {
 				fetchCallCount++;
-				return Promise.resolve({ hasMore: false, items: nextPageTracks });
+				return Promise.resolve({
+					hasMore: false,
+					items: nextPageTracks,
+				});
 			},
 			SHUFFLE_PAGE_SIZE,
 		);
@@ -155,7 +181,10 @@ describe('ShuffleQueueLoader', () => {
 			store,
 			() => {
 				fetchCallCount++;
-				return Promise.resolve({ hasMore: false, items: [] });
+				return Promise.resolve({
+					hasMore: false,
+					items: [],
+				});
 			},
 			SHUFFLE_PAGE_SIZE,
 		);
@@ -178,7 +207,11 @@ describe('ShuffleQueueLoader', () => {
 			() => {
 				fetchCallCount++;
 				return new Promise((resolve) => {
-					resolveFetch = () => resolve({ hasMore: false, items: [] });
+					resolveFetch = () =>
+						resolve({
+							hasMore: false,
+							items: [],
+						});
 				});
 			},
 			SHUFFLE_PAGE_SIZE,
@@ -199,13 +232,22 @@ describe('ShuffleQueueLoader', () => {
 	it('passes the correct page number and page size to fetchPage', async () => {
 		const initialTracks = createTracks(5);
 		const store = createMockStore(initialTracks, 0);
-		const calls: Array<{ page: number; pageSize: number }> = [];
+		const calls: Array<{
+			page: number;
+			pageSize: number;
+		}> = [];
 
 		const loader = new ShuffleQueueLoader(
 			store,
 			(page, pageSize) => {
-				calls.push({ page, pageSize });
-				return Promise.resolve({ hasMore: false, items: [] });
+				calls.push({
+					page,
+					pageSize,
+				});
+				return Promise.resolve({
+					hasMore: false,
+					items: [],
+				});
 			},
 			SHUFFLE_PAGE_SIZE,
 		);
@@ -213,7 +255,10 @@ describe('ShuffleQueueLoader', () => {
 		loader.start(2, true);
 		await waitFor(() => calls.length === 1);
 
-		expect(calls[0]).toEqual({ page: 2, pageSize: SHUFFLE_PAGE_SIZE });
+		expect(calls[0]).toEqual({
+			page: 2,
+			pageSize: SHUFFLE_PAGE_SIZE,
+		});
 		loader.dispose();
 	});
 
@@ -228,7 +273,10 @@ describe('ShuffleQueueLoader', () => {
 			(page) => {
 				callCount++;
 				pages.push(page);
-				return Promise.resolve({ hasMore: callCount < 2, items: createTracks(3, `p${page}-`) });
+				return Promise.resolve({
+					hasMore: callCount < 2,
+					items: createTracks(3, `p${page}-`),
+				});
 			},
 			SHUFFLE_PAGE_SIZE,
 		);
@@ -236,7 +284,10 @@ describe('ShuffleQueueLoader', () => {
 		loader.start(2, true);
 		await waitFor(() => pages.length === 2);
 
-		expect(pages).toEqual([2, 3]);
+		expect(pages).toEqual([
+			2,
+			3,
+		]);
 		loader.dispose();
 	});
 
@@ -249,7 +300,10 @@ describe('ShuffleQueueLoader', () => {
 			store,
 			() => {
 				fetchCallCount++;
-				return Promise.resolve({ hasMore: false, items: createTracks(3, 'p-') });
+				return Promise.resolve({
+					hasMore: false,
+					items: createTracks(3, 'p-'),
+				});
 			},
 			SHUFFLE_PAGE_SIZE,
 		);
@@ -274,7 +328,11 @@ describe('ShuffleQueueLoader', () => {
 			store,
 			() =>
 				new Promise((resolve) => {
-					resolveFetch = () => resolve({ hasMore: false, items: createTracks(3, 'stale-') });
+					resolveFetch = () =>
+						resolve({
+							hasMore: false,
+							items: createTracks(3, 'stale-'),
+						});
 				}),
 			SHUFFLE_PAGE_SIZE,
 		);
@@ -295,7 +353,11 @@ describe('ShuffleQueueLoader', () => {
 
 		const loader = new ShuffleQueueLoader(
 			store,
-			() => Promise.resolve({ hasMore: false, items: [] }),
+			() =>
+				Promise.resolve({
+					hasMore: false,
+					items: [],
+				}),
 			SHUFFLE_PAGE_SIZE,
 		);
 
@@ -315,7 +377,10 @@ describe('ShuffleQueueLoader', () => {
 			store,
 			() => {
 				fetchCallCount++;
-				return Promise.resolve({ hasMore: true, items: createTracks(50, 'p2-') });
+				return Promise.resolve({
+					hasMore: true,
+					items: createTracks(50, 'p2-'),
+				});
 			},
 			SHUFFLE_PAGE_SIZE,
 		);
@@ -338,7 +403,11 @@ describe('ShuffleQueueLoader', () => {
 
 		const loader = new ShuffleQueueLoader(
 			store,
-			() => Promise.resolve({ hasMore: true, items: [] }),
+			() =>
+				Promise.resolve({
+					hasMore: true,
+					items: [],
+				}),
 			SHUFFLE_PAGE_SIZE,
 		);
 
@@ -362,7 +431,11 @@ describe('ShuffleQueueLoader', () => {
 
 		const loader = new ShuffleQueueLoader(
 			store,
-			() => Promise.resolve({ hasMore: false, items: overlappingPage }),
+			() =>
+				Promise.resolve({
+					hasMore: false,
+					items: overlappingPage,
+				}),
 			SHUFFLE_PAGE_SIZE,
 		);
 
@@ -371,7 +444,10 @@ describe('ShuffleQueueLoader', () => {
 
 		const ids = store.tracks.map((track) => track.id);
 		expect(new Set(ids).size).toBe(ids.length);
-		expect(store.addedTracks.map((track) => track.id)).toEqual(['t12', 't13']); // only the fresh ones
+		expect(store.addedTracks.map((track) => track.id)).toEqual([
+			't12',
+			't13',
+		]); // only the fresh ones
 		loader.dispose();
 	});
 
@@ -386,8 +462,17 @@ describe('ShuffleQueueLoader', () => {
 			() => {
 				call += 1;
 				// first page is entirely already-queued tracks; second is fresh
-				const items = call === 1 ? [createTrack('t1'), createTrack('t2')] : freshPage;
-				return Promise.resolve({ hasMore: true, items });
+				const items =
+					call === 1
+						? [
+								createTrack('t1'),
+								createTrack('t2'),
+							]
+						: freshPage;
+				return Promise.resolve({
+					hasMore: true,
+					items,
+				});
 			},
 			SHUFFLE_PAGE_SIZE,
 		);
@@ -404,7 +489,14 @@ describe('ShuffleQueueLoader', () => {
 		const store = createMockStore(createTracks(5), 0); // t1..t5
 		const loader = new ShuffleQueueLoader(
 			store,
-			() => Promise.resolve({ hasMore: false, items: [createTrack('t1'), createTrack('x1')] }),
+			() =>
+				Promise.resolve({
+					hasMore: false,
+					items: [
+						createTrack('t1'),
+						createTrack('x1'),
+					],
+				}),
 			SHUFFLE_PAGE_SIZE,
 		);
 
@@ -442,7 +534,10 @@ describe('ShuffleQueueLoader with the real PlaybackStore', () => {
 		let fetchCount = 0;
 		const fetchPage = (page: number) => {
 			fetchCount += 1;
-			return Promise.resolve({ hasMore: true, items: createTracks(50, `p${page}-`) });
+			return Promise.resolve({
+				hasMore: true,
+				items: createTracks(50, `p${page}-`),
+			});
 		};
 
 		const loader = new ShuffleQueueLoader(store, fetchPage, SHUFFLE_PAGE_SIZE);
@@ -470,13 +565,26 @@ describe('ShuffleQueueLoader with the real PlaybackStore', () => {
 
 	it('queues each page with the playlist it came from', async () => {
 		const store = new PlaybackStore();
-		store.playTracks([createTrack('first')]);
+		store.playTracks([
+			createTrack('first'),
+		]);
 
 		const fetchPage = (page: number) =>
 			Promise.resolve(
 				page === 2
-					? { hasMore: true, items: [createTrack('from-playlist')], playlistId: 'playlist-1' }
-					: { hasMore: false, items: [createTrack('from-album')] },
+					? {
+							hasMore: true,
+							items: [
+								createTrack('from-playlist'),
+							],
+							playlistId: 'playlist-1',
+						}
+					: {
+							hasMore: false,
+							items: [
+								createTrack('from-album'),
+							],
+						},
 			);
 
 		const loader = new ShuffleQueueLoader(store, fetchPage, SHUFFLE_PAGE_SIZE);

@@ -29,23 +29,31 @@ export class SearchPage extends BasePage {
 
 	async enterSearchQuery(query: string): Promise<void> {
 		const input = this.elementByID(this.input);
-		await input.waitForDisplayed({ timeoutMsg: 'Timed out waiting for search input' });
+		await input.waitForDisplayed({
+			timeoutMsg: 'Timed out waiting for search input',
+		});
 		await input.click();
 		if (this.isAndroid()) {
 			// mobile: type fires onChange/TextWatcher, unlike setValue which uses setText and bypasses the listener
 			await input.clearValue();
-			await this.driver.execute('mobile: type', { text: query });
+			await this.driver.execute('mobile: type', {
+				text: query,
+			});
 		} else {
 			await input.setValue(query);
 		}
 		const submit = this.elementByID(this.searchSubmit);
-		await submit.waitForDisplayed({ timeoutMsg: 'Timed out waiting for search submit' });
+		await submit.waitForDisplayed({
+			timeoutMsg: 'Timed out waiting for search submit',
+		});
 		await submit.click();
 	}
 
 	async tapClearQuery(): Promise<void> {
 		const clear = this.elementByID(this.clearButton);
-		await clear.waitForDisplayed({ timeoutMsg: 'Timed out waiting for search clear' });
+		await clear.waitForDisplayed({
+			timeoutMsg: 'Timed out waiting for search clear',
+		});
 		await clear.click();
 	}
 
@@ -61,7 +69,9 @@ export class SearchPage extends BasePage {
 
 	async tapRetry(): Promise<void> {
 		const el = this.elementByID(this.retryButton);
-		await el.waitForDisplayed({ timeoutMsg: 'Timed out waiting for retry button' });
+		await el.waitForDisplayed({
+			timeoutMsg: 'Timed out waiting for retry button',
+		});
 		await el.click();
 	}
 

@@ -32,7 +32,10 @@ export function syncToastText(
 // each captures only the methods the coordinator touches
 interface PlaylistCreateLike {
 	flush(transport: Transport): Promise<{
-		errors: Array<{ error: string; name: string }>;
+		errors: Array<{
+			error: string;
+			name: string;
+		}>;
 		idMappings: Array<{
 			imageUrl?: string;
 			initialTrackId: string;
@@ -51,7 +54,12 @@ interface PlaylistEditLike {
 	): Promise<Map<string, ReadonlyArray<string>>>;
 	flush(transport: Transport): Promise<Array<PlaylistEditError>>;
 	getPendingCount(): Promise<number>;
-	remapPlaylistIds(mapping: ReadonlyArray<{ localId: string; serverId: string }>): void;
+	remapPlaylistIds(
+		mapping: ReadonlyArray<{
+			localId: string;
+			serverId: string;
+		}>,
+	): void;
 }
 
 interface DownloadLike {
@@ -111,12 +119,23 @@ export class ReconnectSyncCoordinator {
 		let playlistEditErrors: Array<PlaylistEditError> = [];
 
 		const emit = (status: SyncStatus): void => {
-			onProgress({ completed, failed, status, total });
+			onProgress({
+				completed,
+				failed,
+				status,
+				total,
+			});
 		};
 
 		if (total === 0) {
 			// nothing to sync: leave the UI untouched (no banner)
-			return { completed, failed, playlistEditErrors, status: 'done', total };
+			return {
+				completed,
+				failed,
+				playlistEditErrors,
+				status: 'done',
+				total,
+			};
 		}
 
 		emit('syncing');
@@ -129,12 +148,29 @@ export class ReconnectSyncCoordinator {
 				const localIds = idMappings.map(({ localId }) => localId);
 				const addedByLocalId = await playlistEditService.collectAddedTrackIds(localIds);
 				playlistEditService.remapPlaylistIds(
-					idMappings.map(({ localId, serverId }) => ({ localId, serverId })),
+					idMappings.map(({ localId, serverId }) => ({
+						localId,
+						serverId,
+					})),
 				);
 				for (const { imageUrl, initialTrackId, localId, name, serverId } of idMappings) {
 					const added = addedByLocalId.get(localId) ?? [];
-					const allTrackIds = initialTrackId ? [initialTrackId, ...added] : [...added];
-					downloadService.registerSyncedPlaylist({ id: serverId, imageUrl, name }, allTrackIds);
+					const allTrackIds = initialTrackId
+						? [
+								initialTrackId,
+								...added,
+							]
+						: [
+								...added,
+							];
+					downloadService.registerSyncedPlaylist(
+						{
+							id: serverId,
+							imageUrl,
+							name,
+						},
+						allTrackIds,
+					);
 				}
 			}
 		} catch {
@@ -164,8 +200,19 @@ export class ReconnectSyncCoordinator {
 		}
 
 		const status: SyncStatus = failed > 0 ? 'partial' : 'done';
-		const result: SyncResult = { completed, failed, playlistEditErrors, status, total };
-		onProgress({ completed, failed, status, total });
+		const result: SyncResult = {
+			completed,
+			failed,
+			playlistEditErrors,
+			status,
+			total,
+		};
+		onProgress({
+			completed,
+			failed,
+			status,
+			total,
+		});
 		return result;
 	}
 

@@ -136,9 +136,19 @@ export class LiveTransport implements Transport {
 	}
 
 	async createPlaylist(name: string, trackId?: string): Promise<Playlist> {
-		const body: Record<string, unknown> = { MediaType: 'Audio', Name: name };
-		if (trackId) body.Ids = [trackId];
-		const result = await this.requestJson<{ Id: string }>('POST', '/Playlists', { body });
+		const body: Record<string, unknown> = {
+			MediaType: 'Audio',
+			Name: name,
+		};
+		if (trackId)
+			body.Ids = [
+				trackId,
+			];
+		const result = await this.requestJson<{
+			Id: string;
+		}>('POST', '/Playlists', {
+			body,
+		});
 		// Fetch the full item to get ImageTags (Jellyfin generates the collage image
 		// synchronously when the first track is provided). This gives us the correct
 		// tagged imageUrl so the playlist cover can be cached for offline use.
@@ -146,13 +156,22 @@ export class LiveTransport implements Transport {
 		if (item) {
 			return mapJellyfinPlaylistToPlaylist(item, this.imageResolvers);
 		}
-		return { id: result.Id, name };
+		return {
+			id: result.Id,
+			name,
+		};
 	}
 
 	getAlbumReleaseDates(
 		page: number,
 		pageSize: number,
-	): CancelablePromise<{ hasMore: boolean; items: Array<{ id: string; releaseDate?: string }> }> {
+	): CancelablePromise<{
+		hasMore: boolean;
+		items: Array<{
+			id: string;
+			releaseDate?: string;
+		}>;
+	}> {
 		return cancelable(async (canceler) => {
 			const startIndex = Math.max(0, page - 1) * pageSize;
 			const list = await tracked(
@@ -175,7 +194,10 @@ export class LiveTransport implements Transport {
 
 			return {
 				hasMore: startIndex + list.Items.length < list.TotalRecordCount,
-				items: list.Items.map((item) => ({ id: item.Id, releaseDate: item.PremiereDate })),
+				items: list.Items.map((item) => ({
+					id: item.Id,
+					releaseDate: item.PremiereDate,
+				})),
 			};
 		});
 	}
@@ -231,7 +253,9 @@ export class LiveTransport implements Transport {
 	getAlbums(
 		page: number,
 		pageSize: number,
-		options?: { startsWith?: string },
+		options?: {
+			startsWith?: string;
+		},
 	): CancelablePromise<AlbumsPageResult> {
 		return cancelable(async (canceler) => {
 			const startIndex = Math.max(0, page - 1) * pageSize;
@@ -296,8 +320,13 @@ export class LiveTransport implements Transport {
 	getArtists(
 		page: number,
 		pageSize: number,
-		options?: { startsWith?: string },
-	): CancelablePromise<{ hasMore: boolean; items: Array<Artist> }> {
+		options?: {
+			startsWith?: string;
+		},
+	): CancelablePromise<{
+		hasMore: boolean;
+		items: Array<Artist>;
+	}> {
 		return cancelable(async (canceler) => {
 			const startIndex = Math.max(0, page - 1) * pageSize;
 			const list = await tracked(
@@ -382,7 +411,10 @@ export class LiveTransport implements Transport {
 	getGenres(
 		page: number,
 		pageSize: number,
-	): CancelablePromise<{ hasMore: boolean; items: Array<Genre> }> {
+	): CancelablePromise<{
+		hasMore: boolean;
+		items: Array<Genre>;
+	}> {
 		return cancelable(async (canceler) => {
 			const startIndex = Math.max(0, page - 1) * pageSize;
 			const list = await tracked(
@@ -459,8 +491,13 @@ export class LiveTransport implements Transport {
 	getPlaylists(
 		page: number,
 		pageSize: number,
-		options?: { startsWith?: string },
-	): CancelablePromise<{ hasMore: boolean; items: Array<Playlist> }> {
+		options?: {
+			startsWith?: string;
+		},
+	): CancelablePromise<{
+		hasMore: boolean;
+		items: Array<Playlist>;
+	}> {
 		return cancelable(async (canceler) => {
 			const startIndex = Math.max(0, page - 1) * pageSize;
 			const list = await tracked(
@@ -550,7 +587,10 @@ export class LiveTransport implements Transport {
 	getShuffledLibraryTracks(
 		page: number,
 		pageSize: number,
-	): CancelablePromise<{ hasMore: boolean; items: Array<Track> }> {
+	): CancelablePromise<{
+		hasMore: boolean;
+		items: Array<Track>;
+	}> {
 		return cancelable(async (canceler) => {
 			const startIndex = Math.max(0, page - 1) * pageSize;
 			const list = await tracked(
@@ -629,8 +669,14 @@ export class LiveTransport implements Transport {
 		genreId: string,
 		page: number,
 		pageSize: number,
-		options?: { sort?: TrackPageSort },
-	): CancelablePromise<{ hasMore: boolean; items: Array<Track>; totalCount: number }> {
+		options?: {
+			sort?: TrackPageSort;
+		},
+	): CancelablePromise<{
+		hasMore: boolean;
+		items: Array<Track>;
+		totalCount: number;
+	}> {
 		return cancelable(async (canceler) => {
 			const startIndex = Math.max(0, page - 1) * pageSize;
 			const list = await tracked(
@@ -687,7 +733,9 @@ export class LiveTransport implements Transport {
 		playlistId: string,
 		page: number,
 		pageSize: number,
-		options?: { sort?: TrackPageSort },
+		options?: {
+			sort?: TrackPageSort;
+		},
 	): CancelablePromise<{
 		hasMore: boolean;
 		items: Array<Track>;
@@ -736,7 +784,10 @@ export class LiveTransport implements Transport {
 		year: number,
 		page: number,
 		pageSize: number,
-	): CancelablePromise<{ hasMore: boolean; items: Array<Track> }> {
+	): CancelablePromise<{
+		hasMore: boolean;
+		items: Array<Track>;
+	}> {
 		return cancelable(async (canceler) => {
 			const startIndex = Math.max(0, page - 1) * pageSize;
 			const list = await tracked(
@@ -766,7 +817,10 @@ export class LiveTransport implements Transport {
 				throw TransportErrors.LIVE_INVALID_RESPONSE;
 			}
 
-			return { id: user.Id, name: user.Name ?? '' };
+			return {
+				id: user.Id,
+				name: user.Name ?? '',
+			};
 		});
 	}
 
@@ -866,12 +920,19 @@ export class LiveTransport implements Transport {
 				}
 			}
 
-			return { albums, artists, playlists, tracks };
+			return {
+				albums,
+				artists,
+				playlists,
+				tracks,
+			};
 		});
 	}
 
 	private buildItemImageUrl(itemId: string, imageType: 'Logo' | 'Primary', tag?: string): string {
-		const query: Record<string, string | undefined> = { tag };
+		const query: Record<string, string | undefined> = {
+			tag,
+		};
 		const path = this.buildPath(`/Items/${encodeURIComponent(itemId)}/Images/${imageType}`, query);
 		return `${this.baseUrl}${path}`;
 	}
@@ -983,12 +1044,20 @@ export class LiveTransport implements Transport {
 			}
 
 			if (response.statusCode === 401) {
-				log.warn('request rejected', { method, path: requestPath, status: 401 });
+				log.warn('request rejected', {
+					method,
+					path: requestPath,
+					status: 401,
+				});
 				this.onSessionExpired?.();
 				throw AuthErrors.SESSION_EXPIRED;
 			}
 			if (response.statusCode === 404) {
-				log.warn('request not found', { method, path: requestPath, status: 404 });
+				log.warn('request not found', {
+					method,
+					path: requestPath,
+					status: 404,
+				});
 				throw TransportErrors.LIVE_NOT_FOUND;
 			}
 			if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -1038,7 +1107,11 @@ export class LiveTransport implements Transport {
 			const clearDeadline = this.timer(() => {
 				if (!finish()) return;
 
-				log.warn('request timed out', { method, path, timeoutMs: this.requestTimeoutMs });
+				log.warn('request timed out', {
+					method,
+					path,
+					timeoutMs: this.requestTimeoutMs,
+				});
 				reject(TransportErrors.LIVE_TIMED_OUT);
 				this.onRequestTimedOut?.();
 				request.cancel?.();
@@ -1074,7 +1147,11 @@ function nameFilterParams(
 		return {};
 	}
 	if (token === '0') {
-		return { nameLessThan: 'A' };
+		return {
+			nameLessThan: 'A',
+		};
 	}
-	return { nameStartsWith: token };
+	return {
+		nameStartsWith: token,
+	};
 }

@@ -38,7 +38,9 @@ function makeViewModel(
 		errorMessage: null,
 		isConnecting: false,
 		quickConnectCode: null,
-		toastService: { show: () => {} } as unknown as ToastService,
+		toastService: {
+			show: () => {},
+		} as unknown as ToastService,
 		...overrides,
 	};
 }
@@ -47,7 +49,9 @@ describe('QuickConnectPanel', () => {
 	valdiIt('shows the code once there is one to show', async (driver) => {
 		const component = driver.renderComponent(
 			QuickConnectPanel,
-			makeViewModel({ quickConnectCode: 'ABC123' }),
+			makeViewModel({
+				quickConnectCode: 'ABC123',
+			}),
 			undefined,
 		);
 
@@ -64,7 +68,9 @@ describe('QuickConnectPanel', () => {
 	valdiIt('shows the spinner while connecting', async (driver) => {
 		const component = driver.renderComponent(
 			QuickConnectPanel,
-			makeViewModel({ isConnecting: true }),
+			makeViewModel({
+				isConnecting: true,
+			}),
 			undefined,
 		);
 
@@ -80,7 +86,9 @@ describe('QuickConnectPanel', () => {
 	valdiIt('shows the message for the error it was given', async (driver) => {
 		const component = driver.renderComponent(
 			QuickConnectPanel,
-			makeViewModel({ errorMessage: AuthErrors.SESSION_EXPIRED }),
+			makeViewModel({
+				errorMessage: AuthErrors.SESSION_EXPIRED,
+			}),
 			undefined,
 		);
 
@@ -96,7 +104,9 @@ describe('QuickConnectPanel', () => {
 	valdiIt('appends the detail to the error message when one is carried', async (driver) => {
 		const component = driver.renderComponent(
 			QuickConnectPanel,
-			makeViewModel({ errorMessage: AuthErrors.CONNECTION_ERROR.withDetail('host unreachable') }),
+			makeViewModel({
+				errorMessage: AuthErrors.CONNECTION_ERROR.withDetail('host unreachable'),
+			}),
 			undefined,
 		);
 
@@ -106,7 +116,9 @@ describe('QuickConnectPanel', () => {
 	valdiIt('falls back to the connection message for an error it does not know', async (driver) => {
 		const component = driver.renderComponent(
 			QuickConnectPanel,
-			makeViewModel({ errorMessage: new InternalError('not_a_real_error') }),
+			makeViewModel({
+				errorMessage: new InternalError('not_a_real_error'),
+			}),
 			undefined,
 		);
 
@@ -128,6 +140,8 @@ describe('QuickConnectPanel', () => {
 
 		codeSlot(component)?.getAttribute('onTap')?.(touchEvent);
 
-		expect(toasts).toEqual([Strings.copiedToClipboard()]);
+		expect(toasts).toEqual([
+			Strings.copiedToClipboard(),
+		]);
 	});
 });

@@ -2,10 +2,22 @@ import { describe, expect, it } from 'bun:test';
 import { activeLineIndex, type LyricLine } from './Lyrics';
 
 const synced: Array<LyricLine> = [
-	{ startSeconds: 3, text: 'first' },
-	{ startSeconds: 5, text: 'second' },
-	{ startSeconds: 12, text: '' },
-	{ startSeconds: 14, text: 'fourth' },
+	{
+		startSeconds: 3,
+		text: 'first',
+	},
+	{
+		startSeconds: 5,
+		text: 'second',
+	},
+	{
+		startSeconds: 12,
+		text: '',
+	},
+	{
+		startSeconds: 14,
+		text: 'fourth',
+	},
 ];
 
 describe('activeLineIndex', () => {
@@ -36,15 +48,30 @@ describe('activeLineIndex', () => {
 	});
 
 	it('reports no active line for lyrics with no timestamps', () => {
-		const unsynced = [{ text: 'first' }, { text: 'second' }];
+		const unsynced = [
+			{
+				text: 'first',
+			},
+			{
+				text: 'second',
+			},
+		];
 		expect(activeLineIndex(unsynced, 30)).toBe(-1);
 	});
 
 	it('skips untimed lines mixed in with timed ones', () => {
 		const mixed: Array<LyricLine> = [
-			{ startSeconds: 3, text: 'timed' },
-			{ text: 'untimed' },
-			{ startSeconds: 10, text: 'timed again' },
+			{
+				startSeconds: 3,
+				text: 'timed',
+			},
+			{
+				text: 'untimed',
+			},
+			{
+				startSeconds: 10,
+				text: 'timed again',
+			},
 		];
 		expect(activeLineIndex(mixed, 5)).toBe(0);
 		expect(activeLineIndex(mixed, 10)).toBe(2);

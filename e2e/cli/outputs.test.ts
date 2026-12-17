@@ -11,7 +11,9 @@ describe('atolla outputs', () => {
 	});
 
 	it('needs no configuration to answer', () => {
-		const result = new Cli({ config: '/atolla/not/a/config.json' }).invoke('outputs');
+		const result = new Cli({
+			config: '/atolla/not/a/config.json',
+		}).invoke('outputs');
 
 		expect(result.code).toBe(0);
 	});

@@ -36,19 +36,38 @@ function asset(overrides: Partial<Asset> = {}): Asset {
 }
 
 function json(value: unknown, statusCode = 200): Answer {
-	return { body: new TextEncoder().encode(JSON.stringify(value)), statusCode };
+	return {
+		body: new TextEncoder().encode(JSON.stringify(value)),
+		statusCode,
+	};
 }
 
-function release(tag: string, assets: Array<Asset> = [asset()]): Answer {
-	return json({ assets, tag_name: tag });
+function release(
+	tag: string,
+	assets: Array<Asset> = [
+		asset(),
+	],
+): Answer {
+	return json({
+		assets,
+		tag_name: tag,
+	});
 }
 
 function harness(
 	answers: Array<Answer>,
-	options: { platform?: string; result?: number; version?: string } = {},
+	options: {
+		platform?: string;
+		result?: number;
+		version?: string;
+	} = {},
 ) {
-	const installs: Array<{ digest: string; path: string; release: Uint8Array; version: string }> =
-		[];
+	const installs: Array<{
+		digest: string;
+		path: string;
+		release: Uint8Array;
+		version: string;
+	}> = [];
 	const lines: Array<string> = [];
 	const requested: Array<string> = [];
 
@@ -62,14 +81,23 @@ function harness(
 
 			return answer instanceof Error
 				? Promise.reject(answer)
-				: Promise.resolve({ headers: {}, statusCode: 200, ...answer });
+				: Promise.resolve({
+						headers: {},
+						statusCode: 200,
+						...answer,
+					});
 		},
 	};
 
 	const update: Updater = {
 		executablePath: () => BINARY_PATH,
 		install: (path, bytes, digest, version) => {
-			installs.push({ digest, path, release: bytes, version });
+			installs.push({
+				digest,
+				path,
+				release: bytes,
+				version,
+			});
 			return options.result ?? INSTALL_RESULT.installed;
 		},
 		platform: () => options.platform ?? 'linux-arm64',
@@ -84,7 +112,12 @@ function harness(
 			version: options.version ?? '1.2.0',
 		} as CommandContext);
 
-	return { installs, lines, requested, run };
+	return {
+		installs,
+		lines,
+		requested,
+		run,
+	};
 }
 
 async function failure(run: () => Promise<number>): Promise<InternalError<string>> {
@@ -103,175 +136,312 @@ async function failure(run: () => Promise<number>): Promise<InternalError<string
 
 describe('CmdUpdate', () => {
 	it('refuses a dev build without asking github', async () => {
-		const { requested, run } = harness([], { version: '0.4.5-dev-a1b2c3d' });
+		const { requested, run } = harness([], {
+			version: '0.4.5-dev-a1b2c3d',
+		});
 
 		expect((await failure(run)).detail).toBe(Strings.errorUpdateDevBuild('0.4.5-dev-a1b2c3d'));
 		expect(requested).toEqual([]);
 	});
 
 	it('refuses the unstamped 0.0.0 placeholder without asking github', async () => {
-		const { requested, run } = harness([], { version: '0.0.0' });
+		const { requested, run } = harness([], {
+			version: '0.0.0',
+		});
 
 		expect((await failure(run)).detail).toBe(Strings.errorUpdateDevBuild('0.0.0'));
 		expect(requested).toEqual([]);
 	});
 
 	it('asks github for the latest release', async () => {
-		const { requested, run } = harness([release('1.2.0')]);
-
-		await run();
-
-		expect(requested).toEqual([LATEST_RELEASE_URL]);
-	});
-
-	it('says it is up to date when the latest release is the running version', async () => {
-		const { installs, lines, run } = harness([release('1.2.0')]);
-
-		expect(await run()).toBe(0);
-		expect(lines).toEqual([Strings.updateUpToDate('1.2.0')]);
-		expect(installs).toEqual([]);
-	});
-
-	it('says it is up to date when the latest release is older than the running version', async () => {
-		const { installs, lines, run } = harness([release('1.1.9')]);
-
-		expect(await run()).toBe(0);
-		expect(lines).toEqual([Strings.updateUpToDate('1.2.0')]);
-		expect(installs).toEqual([]);
-	});
-
-	it('compares each part of the version as a number', async () => {
-		const { installs, run } = harness([release('1.10.0'), { body: RELEASE_BYTES }], {
-			version: '1.9.0',
-		});
-
-		await run();
-
-		expect(installs.map((install) => install.version)).toEqual(['1.10.0']);
-	});
-
-	it('downloads the asset for its platform and installs it over its own binary', async () => {
-		const { installs, requested, run } = harness([
-			release('1.3.0', [asset({ name: 'atolla-linux-amd64' }), asset()]),
-			{ body: RELEASE_BYTES },
+		const { requested, run } = harness([
+			release('1.2.0'),
 		]);
 
 		await run();
 
-		expect(requested).toEqual([LATEST_RELEASE_URL, DOWNLOAD_URL]);
+		expect(requested).toEqual([
+			LATEST_RELEASE_URL,
+		]);
+	});
+
+	it('says it is up to date when the latest release is the running version', async () => {
+		const { installs, lines, run } = harness([
+			release('1.2.0'),
+		]);
+
+		expect(await run()).toBe(0);
+		expect(lines).toEqual([
+			Strings.updateUpToDate('1.2.0'),
+		]);
+		expect(installs).toEqual([]);
+	});
+
+	it('says it is up to date when the latest release is older than the running version', async () => {
+		const { installs, lines, run } = harness([
+			release('1.1.9'),
+		]);
+
+		expect(await run()).toBe(0);
+		expect(lines).toEqual([
+			Strings.updateUpToDate('1.2.0'),
+		]);
+		expect(installs).toEqual([]);
+	});
+
+	it('compares each part of the version as a number', async () => {
+		const { installs, run } = harness(
+			[
+				release('1.10.0'),
+				{
+					body: RELEASE_BYTES,
+				},
+			],
+			{
+				version: '1.9.0',
+			},
+		);
+
+		await run();
+
+		expect(installs.map((install) => install.version)).toEqual([
+			'1.10.0',
+		]);
+	});
+
+	it('downloads the asset for its platform and installs it over its own binary', async () => {
+		const { installs, requested, run } = harness([
+			release('1.3.0', [
+				asset({
+					name: 'atolla-linux-amd64',
+				}),
+				asset(),
+			]),
+			{
+				body: RELEASE_BYTES,
+			},
+		]);
+
+		await run();
+
+		expect(requested).toEqual([
+			LATEST_RELEASE_URL,
+			DOWNLOAD_URL,
+		]);
 		expect(installs).toEqual([
-			{ digest: DIGEST, path: BINARY_PATH, release: RELEASE_BYTES, version: '1.3.0' },
+			{
+				digest: DIGEST,
+				path: BINARY_PATH,
+				release: RELEASE_BYTES,
+				version: '1.3.0',
+			},
 		]);
 	});
 
 	it('says what it updated and that atolla needs a restart, the same on every platform', async () => {
 		for (const [platform, assetName] of [
-			['linux-arm64', 'atolla-linux-arm64'],
-			['macos-arm64', 'atolla-macos-arm64'],
+			[
+				'linux-arm64',
+				'atolla-linux-arm64',
+			],
+			[
+				'macos-arm64',
+				'atolla-macos-arm64',
+			],
 		]) {
 			const { lines, run } = harness(
-				[release('1.3.0', [asset({ name: assetName })]), { body: RELEASE_BYTES }],
-				{ platform },
+				[
+					release('1.3.0', [
+						asset({
+							name: assetName,
+						}),
+					]),
+					{
+						body: RELEASE_BYTES,
+					},
+				],
+				{
+					platform,
+				},
 			);
 
 			expect(await run()).toBe(0);
-			expect(lines).toEqual([Strings.updateInstalled('1.2.0', '1.3.0'), Strings.updateRestart()]);
+			expect(lines).toEqual([
+				Strings.updateInstalled('1.2.0', '1.3.0'),
+				Strings.updateRestart(),
+			]);
 		}
 	});
 
 	it('reports a release with no build for its platform', async () => {
-		const { installs, run } = harness([release('1.3.0', [asset({ name: 'atolla-linux-amd64' })])]);
+		const { installs, run } = harness([
+			release('1.3.0', [
+				asset({
+					name: 'atolla-linux-amd64',
+				}),
+			]),
+		]);
 
 		expect((await failure(run)).detail).toBe(Strings.errorUpdateNoBuild('1.3.0', 'linux-arm64'));
 		expect(installs).toEqual([]);
 	});
 
 	it('reports a release whose build has not finished uploading as having no build', async () => {
-		const { installs, run } = harness([release('1.3.0', [asset({ state: 'starter' })])]);
+		const { installs, run } = harness([
+			release('1.3.0', [
+				asset({
+					state: 'starter',
+				}),
+			]),
+		]);
 
 		expect((await failure(run)).detail).toBe(Strings.errorUpdateNoBuild('1.3.0', 'linux-arm64'));
 		expect(installs).toEqual([]);
 	});
 
 	it('reports a build with no sha256 digest as having no build', async () => {
-		const { installs, run } = harness([release('1.3.0', [asset({ digest: null })])]);
+		const { installs, run } = harness([
+			release('1.3.0', [
+				asset({
+					digest: null,
+				}),
+			]),
+		]);
 
 		expect((await failure(run)).detail).toBe(Strings.errorUpdateNoBuild('1.3.0', 'linux-arm64'));
 		expect(installs).toEqual([]);
 	});
 
 	it('reports a 403 from github as rate limiting', async () => {
-		const { run } = harness([{ statusCode: 403 }]);
+		const { run } = harness([
+			{
+				statusCode: 403,
+			},
+		]);
 
 		expect((await failure(run)).detail).toBe(Strings.errorUpdateRateLimited());
 	});
 
 	it('reports a 429 from github as rate limiting', async () => {
-		const { run } = harness([{ statusCode: 429 }]);
+		const { run } = harness([
+			{
+				statusCode: 429,
+			},
+		]);
 
 		expect((await failure(run)).detail).toBe(Strings.errorUpdateRateLimited());
 	});
 
 	it('reports a server error from github as unable to check', async () => {
-		const { run } = harness([{ statusCode: 500 }]);
+		const { run } = harness([
+			{
+				statusCode: 500,
+			},
+		]);
 
 		expect((await failure(run)).detail).toBe(Strings.errorUpdateUnreachable());
 	});
 
 	it('reports a network failure as unable to check', async () => {
-		const { run } = harness([new Error('could not resolve host')]);
+		const { run } = harness([
+			new Error('could not resolve host'),
+		]);
 
 		expect((await failure(run)).detail).toBe(Strings.errorUpdateUnreachable());
 	});
 
 	it('reports a body that is not a release as unable to check', async () => {
-		const { run } = harness([json({ message: 'Not Found' })]);
+		const { run } = harness([
+			json({
+				message: 'Not Found',
+			}),
+		]);
 
 		expect((await failure(run)).detail).toBe(Strings.errorUpdateUnreachable());
 	});
 
 	it('installs nothing when the download fails', async () => {
-		const { installs, run } = harness([release('1.3.0'), { statusCode: 404 }]);
+		const { installs, run } = harness([
+			release('1.3.0'),
+			{
+				statusCode: 404,
+			},
+		]);
 
 		expect((await failure(run)).detail).toBe(Strings.errorUpdateDownloadFailed('1.3.0'));
 		expect(installs).toEqual([]);
 	});
 
 	it('installs nothing when the download does not arrive', async () => {
-		const { installs, run } = harness([release('1.3.0'), new Error('connection reset')]);
+		const { installs, run } = harness([
+			release('1.3.0'),
+			new Error('connection reset'),
+		]);
 
 		expect((await failure(run)).detail).toBe(Strings.errorUpdateDownloadFailed('1.3.0'));
 		expect(installs).toEqual([]);
 	});
 
 	it('reports a download that does not match its digest', async () => {
-		const { run } = harness([release('1.3.0'), { body: RELEASE_BYTES }], {
-			result: INSTALL_RESULT.digestMismatch,
-		});
+		const { run } = harness(
+			[
+				release('1.3.0'),
+				{
+					body: RELEASE_BYTES,
+				},
+			],
+			{
+				result: INSTALL_RESULT.digestMismatch,
+			},
+		);
 
 		expect((await failure(run)).detail).toBe(Strings.errorUpdateChecksum());
 	});
 
 	it('reports a binary it has no permission to replace', async () => {
-		const { run } = harness([release('1.3.0'), { body: RELEASE_BYTES }], {
-			result: INSTALL_RESULT.permissionDenied,
-		});
+		const { run } = harness(
+			[
+				release('1.3.0'),
+				{
+					body: RELEASE_BYTES,
+				},
+			],
+			{
+				result: INSTALL_RESULT.permissionDenied,
+			},
+		);
 
 		expect((await failure(run)).detail).toBe(Strings.errorUpdatePermission(BINARY_PATH));
 	});
 
 	it('reports a release that does not run on this system', async () => {
-		const { run } = harness([release('1.3.0'), { body: RELEASE_BYTES }], {
-			result: INSTALL_RESULT.wontRun,
-		});
+		const { run } = harness(
+			[
+				release('1.3.0'),
+				{
+					body: RELEASE_BYTES,
+				},
+			],
+			{
+				result: INSTALL_RESULT.wontRun,
+			},
+		);
 
 		expect((await failure(run)).detail).toBe(Strings.errorUpdateWontRun('1.3.0'));
 	});
 
 	it('reports any other install failure', async () => {
-		const { run } = harness([release('1.3.0'), { body: RELEASE_BYTES }], {
-			result: INSTALL_RESULT.failed,
-		});
+		const { run } = harness(
+			[
+				release('1.3.0'),
+				{
+					body: RELEASE_BYTES,
+				},
+			],
+			{
+				result: INSTALL_RESULT.failed,
+			},
+		);
 
 		expect((await failure(run)).detail).toBe(Strings.errorUpdateFailed('1.3.0'));
 	});

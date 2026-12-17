@@ -38,7 +38,9 @@ describe('migrateWaveformRecords', () => {
 			return Promise.resolve(1);
 		});
 
-		expect(handed).toEqual([RECORDS_JSON]);
+		expect(handed).toEqual([
+			RECORDS_JSON,
+		]);
 		expect(store.removedAll).toBe(1);
 	});
 

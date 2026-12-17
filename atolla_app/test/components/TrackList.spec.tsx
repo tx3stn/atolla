@@ -11,7 +11,13 @@ import { dragEvent, styleAttribute, touchEvent, touchEventWith } from '../util/t
 
 describe('TrackList', () => {
 	valdiIt('shows empty state when no tracks are provided', async (driver) => {
-		const component = driver.renderComponent(TrackList, { tracks: [] }, undefined);
+		const component = driver.renderComponent(
+			TrackList,
+			{
+				tracks: [],
+			},
+			undefined,
+		);
 
 		const labels = elementTypeFind(
 			componentGetElements(component),
@@ -23,10 +29,24 @@ describe('TrackList', () => {
 
 	valdiIt('renders a row for each track', async (driver) => {
 		const tracks = [
-			{ id: 'a', meta: '3:00', title: 'Song One' },
-			{ id: 'b', meta: '4:30', title: 'Song Two' },
+			{
+				id: 'a',
+				meta: '3:00',
+				title: 'Song One',
+			},
+			{
+				id: 'b',
+				meta: '4:30',
+				title: 'Song Two',
+			},
 		];
-		const component = driver.renderComponent(TrackList, { tracks }, undefined);
+		const component = driver.renderComponent(
+			TrackList,
+			{
+				tracks,
+			},
+			undefined,
+		);
 
 		const rows = elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View);
 		expect(rows.some((row) => row.getAttribute('accessibilityLabel') === 'track-row-a-0')).toBe(
@@ -38,8 +58,20 @@ describe('TrackList', () => {
 	});
 
 	valdiIt('renders track title and meta labels', async (driver) => {
-		const tracks = [{ id: 'a', meta: '2:15', title: 'Track Name' }];
-		const component = driver.renderComponent(TrackList, { tracks }, undefined);
+		const tracks = [
+			{
+				id: 'a',
+				meta: '2:15',
+				title: 'Track Name',
+			},
+		];
+		const component = driver.renderComponent(
+			TrackList,
+			{
+				tracks,
+			},
+			undefined,
+		);
 
 		const labels = elementTypeFind(
 			componentGetElements(component),
@@ -51,8 +83,20 @@ describe('TrackList', () => {
 	});
 
 	valdiIt('shows the full title and tail-ellipsises only the meta line', async (driver) => {
-		const tracks = [{ id: 'a', meta: 'Very long metadata line', title: 'Very long track title' }];
-		const component = driver.renderComponent(TrackList, { tracks }, undefined);
+		const tracks = [
+			{
+				id: 'a',
+				meta: 'Very long metadata line',
+				title: 'Very long track title',
+			},
+		];
+		const component = driver.renderComponent(
+			TrackList,
+			{
+				tracks,
+			},
+			undefined,
+		);
 
 		const labels = elementTypeFind(
 			componentGetElements(component),
@@ -69,7 +113,13 @@ describe('TrackList', () => {
 	});
 
 	valdiIt('calls onTrackTap with track id when row is tapped', async (driver) => {
-		const tracks = [{ id: 'track-1', meta: '1:00', title: 'Tap Me' }];
+		const tracks = [
+			{
+				id: 'track-1',
+				meta: '1:00',
+				title: 'Tap Me',
+			},
+		];
 		let tappedId = '';
 		const component = driver.renderComponent(
 			TrackList,
@@ -127,7 +177,11 @@ describe('TrackList', () => {
 			const swipeRegion = views.find(
 				(view) => view.getAttribute('accessibilityLabel') === 'track-row-swipe-region-track-1-0',
 			);
-			swipeRegion?.getAttribute('onTouch')?.(touchEventWith({ state: 0 }));
+			swipeRegion?.getAttribute('onTouch')?.(
+				touchEventWith({
+					state: 0,
+				}),
+			);
 			jasmine.clock().tick(500);
 
 			expect(longPressedTrackId as string | null).toBe('track-1');
@@ -172,7 +226,11 @@ describe('TrackList', () => {
 			const swipeRegion = views.find(
 				(view) => view.getAttribute('accessibilityLabel') === 'track-row-swipe-region-track-1-0',
 			);
-			swipeRegion?.getAttribute('onTouch')?.(touchEventWith({ state: 0 }));
+			swipeRegion?.getAttribute('onTouch')?.(
+				touchEventWith({
+					state: 0,
+				}),
+			);
 			jasmine.clock().tick(500);
 
 			expect(longPressedTrackId as string | null).toBe('track-1');
@@ -217,8 +275,16 @@ describe('TrackList', () => {
 			const swipeRegion = views.find(
 				(view) => view.getAttribute('accessibilityLabel') === 'track-row-swipe-region-track-1-0',
 			);
-			swipeRegion?.getAttribute('onTouch')?.(touchEventWith({ state: 0 }));
-			swipeRegion?.getAttribute('onTouch')?.(touchEventWith({ state: 1 }));
+			swipeRegion?.getAttribute('onTouch')?.(
+				touchEventWith({
+					state: 0,
+				}),
+			);
+			swipeRegion?.getAttribute('onTouch')?.(
+				touchEventWith({
+					state: 1,
+				}),
+			);
 			jasmine.clock().tick(500);
 
 			expect(longPressedTrackId as string | null).toBe('track-1');
@@ -271,10 +337,20 @@ describe('TrackList', () => {
 			(view) => view.getAttribute('accessibilityLabel') === 'track-row-swipe-region-track-1-0',
 		);
 		swipeRegion?.getAttribute('onDrag')?.(
-			dragEvent({ deltaX: -70, deltaY: 0, state: 1, velocityX: -100 }),
+			dragEvent({
+				deltaX: -70,
+				deltaY: 0,
+				state: 1,
+				velocityX: -100,
+			}),
 		);
 		swipeRegion?.getAttribute('onDrag')?.(
-			dragEvent({ deltaX: -70, deltaY: 0, state: 2, velocityX: -100 }),
+			dragEvent({
+				deltaX: -70,
+				deltaY: 0,
+				state: 2,
+				velocityX: -100,
+			}),
 		);
 
 		expect(longPressedTrackId as string | null).toBe('track-1');
@@ -283,7 +359,13 @@ describe('TrackList', () => {
 	});
 
 	valdiIt('reveals a destructive remove icon as row is swiped', async (driver) => {
-		const tracks = [{ id: 'track-1', meta: '1:00', title: 'Swipe Me' }];
+		const tracks = [
+			{
+				id: 'track-1',
+				meta: '1:00',
+				title: 'Swipe Me',
+			},
+		];
 		const component = driver.renderComponent(
 			TrackList,
 			{
@@ -303,7 +385,12 @@ describe('TrackList', () => {
 			(view) => view.getAttribute('accessibilityLabel') === 'track-row-swipe-region-track-1-0',
 		);
 		swipeRegion?.getAttribute('onDrag')?.(
-			dragEvent({ deltaX: -44, deltaY: 0, state: 1, velocityX: -100 }),
+			dragEvent({
+				deltaX: -44,
+				deltaY: 0,
+				state: 1,
+				velocityX: -100,
+			}),
 		);
 		expect(removeAction?.getAttribute('opacity')).toBeGreaterThan(0);
 
@@ -322,9 +409,21 @@ describe('TrackList', () => {
 	valdiIt('calls onTrackReorder when dragging handle vertically', async (driver) => {
 		const reordered: Array<number> = [];
 		const tracks = [
-			{ id: 'track-1', meta: '1:00', title: 'One' },
-			{ id: 'track-2', meta: '1:10', title: 'Two' },
-			{ id: 'track-3', meta: '1:20', title: 'Three' },
+			{
+				id: 'track-1',
+				meta: '1:00',
+				title: 'One',
+			},
+			{
+				id: 'track-2',
+				meta: '1:10',
+				title: 'Two',
+			},
+			{
+				id: 'track-3',
+				meta: '1:20',
+				title: 'Three',
+			},
 		];
 		const component = driver.renderComponent(
 			TrackList,
@@ -344,19 +443,43 @@ describe('TrackList', () => {
 			(view) => view.getAttribute('accessibilityLabel') === 'track-row-drag-track-1-0',
 		);
 		dragContainer?.getAttribute('onDrag')?.(
-			dragEvent({ deltaX: 0, deltaY: 70, state: 2, velocityY: 120 }),
+			dragEvent({
+				deltaX: 0,
+				deltaY: 70,
+				state: 2,
+				velocityY: 120,
+			}),
 		);
 
-		expect(reordered).toEqual([0, 1]);
+		expect(reordered).toEqual([
+			0,
+			1,
+		]);
 	});
 
 	valdiIt('persists a reorder computed from real measured row frames', async (driver) => {
 		const reordered: Array<number> = [];
 		const tracks = [
-			{ id: 'a', meta: '1:00', title: 'A' },
-			{ id: 'b', meta: '1:10', title: 'B' },
-			{ id: 'c', meta: '1:20', title: 'C' },
-			{ id: 'd', meta: '1:30', title: 'D' },
+			{
+				id: 'a',
+				meta: '1:00',
+				title: 'A',
+			},
+			{
+				id: 'b',
+				meta: '1:10',
+				title: 'B',
+			},
+			{
+				id: 'c',
+				meta: '1:20',
+				title: 'C',
+			},
+			{
+				id: 'd',
+				meta: '1:30',
+				title: 'D',
+			},
 		];
 		const component = driver.renderComponent(
 			TrackList,
@@ -373,7 +496,10 @@ describe('TrackList', () => {
 
 		// lay the list out so rows have real, stacked frames: the path the bazel fallback
 		// (uniform synthetic slots) never exercises, and where the device drop must resolve
-		await driver.performLayout({ height: 800, width: 320 });
+		await driver.performLayout({
+			height: 800,
+			width: 320,
+		});
 
 		const views = elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View);
 		const findView = (label: string) =>
@@ -386,24 +512,60 @@ describe('TrackList', () => {
 		// drag row 0 down two rows and release: it must land at index 2, not snap back
 		const rowZero = findView('track-row-drag-a-0');
 		const dropDeltaY = rowHeight * 2;
-		rowZero?.getAttribute('onDrag')?.(dragEvent({ deltaX: 0, deltaY: 0, state: 0, velocityY: 0 }));
 		rowZero?.getAttribute('onDrag')?.(
-			dragEvent({ deltaX: 0, deltaY: dropDeltaY, state: 1, velocityY: 0 }),
+			dragEvent({
+				deltaX: 0,
+				deltaY: 0,
+				state: 0,
+				velocityY: 0,
+			}),
 		);
 		rowZero?.getAttribute('onDrag')?.(
-			dragEvent({ deltaX: 0, deltaY: dropDeltaY, state: 2, velocityY: 90 }),
+			dragEvent({
+				deltaX: 0,
+				deltaY: dropDeltaY,
+				state: 1,
+				velocityY: 0,
+			}),
+		);
+		rowZero?.getAttribute('onDrag')?.(
+			dragEvent({
+				deltaX: 0,
+				deltaY: dropDeltaY,
+				state: 2,
+				velocityY: 90,
+			}),
 		);
 
-		expect(reordered).toEqual([0, 2]);
+		expect(reordered).toEqual([
+			0,
+			2,
+		]);
 	});
 
 	valdiIt('persists a hold-to-reorder drop computed from real measured frames', async (driver) => {
 		const reordered: Array<number> = [];
 		const tracks = [
-			{ id: 'a', meta: '1:00', title: 'A' },
-			{ id: 'b', meta: '1:10', title: 'B' },
-			{ id: 'c', meta: '1:20', title: 'C' },
-			{ id: 'd', meta: '1:30', title: 'D' },
+			{
+				id: 'a',
+				meta: '1:00',
+				title: 'A',
+			},
+			{
+				id: 'b',
+				meta: '1:10',
+				title: 'B',
+			},
+			{
+				id: 'c',
+				meta: '1:20',
+				title: 'C',
+			},
+			{
+				id: 'd',
+				meta: '1:30',
+				title: 'D',
+			},
 		];
 		const component = driver.renderComponent(
 			TrackList,
@@ -418,7 +580,10 @@ describe('TrackList', () => {
 			undefined,
 		);
 
-		await driver.performLayout({ height: 800, width: 320 });
+		await driver.performLayout({
+			height: 800,
+			width: 320,
+		});
 
 		const views = elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View);
 		const findView = (label: string) =>
@@ -433,21 +598,43 @@ describe('TrackList', () => {
 		// list-relative slot tops
 		const handleA = findView('track-row-edit-handle-a-0');
 		const originY = 200;
-		handleA?.getAttribute('onLongPress')?.(touchEventWith({ absoluteY: originY, state: 0 }));
-		handleA?.getAttribute('onTouch')?.(
-			touchEventWith({ absoluteY: originY + rowHeight * 2, state: 1 }),
+		handleA?.getAttribute('onLongPress')?.(
+			touchEventWith({
+				absoluteY: originY,
+				state: 0,
+			}),
 		);
 		handleA?.getAttribute('onTouch')?.(
-			touchEventWith({ absoluteY: originY + rowHeight * 2, state: 2 }),
+			touchEventWith({
+				absoluteY: originY + rowHeight * 2,
+				state: 1,
+			}),
+		);
+		handleA?.getAttribute('onTouch')?.(
+			touchEventWith({
+				absoluteY: originY + rowHeight * 2,
+				state: 2,
+			}),
 		);
 
-		expect(reordered).toEqual([0, 2]);
+		expect(reordered).toEqual([
+			0,
+			2,
+		]);
 	});
 
 	valdiIt('moves the row visually while dragging the reorder handle', async (driver) => {
 		const tracks = [
-			{ id: 'track-1', meta: '1:00', title: 'One' },
-			{ id: 'track-2', meta: '1:10', title: 'Two' },
+			{
+				id: 'track-1',
+				meta: '1:00',
+				title: 'One',
+			},
+			{
+				id: 'track-2',
+				meta: '1:10',
+				title: 'Two',
+			},
 		];
 		const component = driver.renderComponent(
 			TrackList,
@@ -469,7 +656,12 @@ describe('TrackList', () => {
 		);
 
 		dragContainer?.getAttribute('onDrag')?.(
-			dragEvent({ deltaX: 0, deltaY: 42, state: 1, velocityY: 0 }),
+			dragEvent({
+				deltaX: 0,
+				deltaY: 42,
+				state: 1,
+				velocityY: 0,
+			}),
 		);
 		expect(dragContainer?.getAttribute('top')).toBe(42);
 		expect(dragContainer?.getAttribute('bottom')).toBe(-42);
@@ -477,7 +669,12 @@ describe('TrackList', () => {
 		expect(row?.getAttribute('backgroundColor')).toBe(withAlpha(theme.colors.active, 0.28));
 
 		dragContainer?.getAttribute('onDrag')?.(
-			dragEvent({ deltaX: 0, deltaY: 42, state: 2, velocityY: 90 }),
+			dragEvent({
+				deltaX: 0,
+				deltaY: 42,
+				state: 2,
+				velocityY: 90,
+			}),
 		);
 		expect(dragContainer?.getAttribute('top')).toBe(72);
 		expect(dragContainer?.getAttribute('bottom')).toBe(-72);
@@ -489,9 +686,21 @@ describe('TrackList', () => {
 		let fromIndex: number | null = null;
 		let toIndex: number | null = null;
 		const tracks = [
-			{ id: 'track-1', meta: '1:00', title: 'One' },
-			{ id: 'track-2', meta: '1:10', title: 'Two' },
-			{ id: 'track-3', meta: '1:20', title: 'Three' },
+			{
+				id: 'track-1',
+				meta: '1:00',
+				title: 'One',
+			},
+			{
+				id: 'track-2',
+				meta: '1:10',
+				title: 'Two',
+			},
+			{
+				id: 'track-3',
+				meta: '1:20',
+				title: 'Three',
+			},
 		];
 		const component = driver.renderComponent(
 			TrackList,
@@ -512,7 +721,12 @@ describe('TrackList', () => {
 			(view) => view.getAttribute('accessibilityLabel') === 'track-row-drag-track-2-1',
 		);
 		dragContainer?.getAttribute('onDrag')?.(
-			dragEvent({ deltaX: 0, deltaY: -300, state: 2, velocityY: -800 }),
+			dragEvent({
+				deltaX: 0,
+				deltaY: -300,
+				state: 2,
+				velocityY: -800,
+			}),
 		);
 
 		expect(fromIndex as number | null).toBe(1);
@@ -521,7 +735,12 @@ describe('TrackList', () => {
 
 	valdiIt('auto-scrolls from the dragged row position under real layout', async (driver) => {
 		const scrollCalls: Array<number> = [];
-		let viewportWindow: { bottom: number; top: number } | undefined;
+		let viewportWindow:
+			| {
+					bottom: number;
+					top: number;
+			  }
+			| undefined;
 		const dragScroller = {
 			scrollBy: (delta: number) => {
 				scrollCalls.push(delta);
@@ -538,15 +757,30 @@ describe('TrackList', () => {
 				onTrackReorder: () => {},
 				showDragHandles: true,
 				tracks: [
-					{ id: 'a', meta: '1:00', title: 'A' },
-					{ id: 'b', meta: '1:10', title: 'B' },
-					{ id: 'c', meta: '1:20', title: 'C' },
+					{
+						id: 'a',
+						meta: '1:00',
+						title: 'A',
+					},
+					{
+						id: 'b',
+						meta: '1:10',
+						title: 'B',
+					},
+					{
+						id: 'c',
+						meta: '1:20',
+						title: 'C',
+					},
 				],
 			},
 			undefined,
 		);
 
-		await driver.performLayout({ height: 800, width: 320 });
+		await driver.performLayout({
+			height: 800,
+			width: 320,
+		});
 
 		const views = elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View);
 		const row = views.find(
@@ -558,17 +792,30 @@ describe('TrackList', () => {
 		expect(rowCentre).toBeGreaterThan(0);
 
 		const drag = (state: number) => {
-			row?.getAttribute('onDrag')?.(dragEvent({ deltaX: 0, deltaY: 0, state, velocityY: 0 }));
+			row?.getAttribute('onDrag')?.(
+				dragEvent({
+					deltaX: 0,
+					deltaY: 0,
+					state,
+					velocityY: 0,
+				}),
+			);
 		};
 
 		// clear of both edge zones
-		viewportWindow = { bottom: rowCentre + 200, top: rowCentre - 200 };
+		viewportWindow = {
+			bottom: rowCentre + 200,
+			top: rowCentre - 200,
+		};
 		drag(1);
 		expect(scrollCalls.length).toBe(0);
 		drag(2);
 
 		// inside the top edge zone: scrolls up
-		viewportWindow = { bottom: rowCentre + 400, top: rowCentre - 10 };
+		viewportWindow = {
+			bottom: rowCentre + 400,
+			top: rowCentre - 10,
+		};
 		drag(1);
 		expect(scrollCalls.length).toBeGreaterThan(0);
 		expect(scrollCalls[0]).toBeLessThan(0);
@@ -576,7 +823,10 @@ describe('TrackList', () => {
 
 		// inside the bottom edge zone: scrolls down
 		scrollCalls.length = 0;
-		viewportWindow = { bottom: rowCentre + 10, top: rowCentre - 400 };
+		viewportWindow = {
+			bottom: rowCentre + 10,
+			top: rowCentre - 400,
+		};
 		drag(1);
 		expect(scrollCalls.length).toBeGreaterThan(0);
 		expect(scrollCalls[0]).toBeGreaterThan(0);
@@ -595,8 +845,16 @@ describe('TrackList', () => {
 				viewport: () => undefined,
 			};
 			const tracks = [
-				{ id: 'track-1', meta: '1:00', title: 'One' },
-				{ id: 'track-2', meta: '1:10', title: 'Two' },
+				{
+					id: 'track-1',
+					meta: '1:00',
+					title: 'One',
+				},
+				{
+					id: 'track-2',
+					meta: '1:10',
+					title: 'Two',
+				},
 			];
 			const component = driver.renderComponent(
 				TrackList,
@@ -618,22 +876,53 @@ describe('TrackList', () => {
 			);
 
 			// pressing the handle suspends the scroll so an up-drag moves the row instead of panning
-			handle?.getAttribute('onTouch')?.(touchEventWith({ absoluteY: 50, state: 0 }));
-			expect(scrollEnabledCalls).toEqual([false]);
+			handle?.getAttribute('onTouch')?.(
+				touchEventWith({
+					absoluteY: 50,
+					state: 0,
+				}),
+			);
+			expect(scrollEnabledCalls).toEqual([
+				false,
+			]);
 
 			// lifting restores it
-			handle?.getAttribute('onTouch')?.(touchEventWith({ absoluteY: 50, state: 2 }));
-			expect(scrollEnabledCalls).toEqual([false, true]);
+			handle?.getAttribute('onTouch')?.(
+				touchEventWith({
+					absoluteY: 50,
+					state: 2,
+				}),
+			);
+			expect(scrollEnabledCalls).toEqual([
+				false,
+				true,
+			]);
 		},
 	);
 
 	valdiIt('reorders a row UP when dragged up under real layout', async (driver) => {
 		const reordered: Array<number> = [];
 		const tracks = [
-			{ id: 'a', meta: '1:00', title: 'A' },
-			{ id: 'b', meta: '1:10', title: 'B' },
-			{ id: 'c', meta: '1:20', title: 'C' },
-			{ id: 'd', meta: '1:30', title: 'D' },
+			{
+				id: 'a',
+				meta: '1:00',
+				title: 'A',
+			},
+			{
+				id: 'b',
+				meta: '1:10',
+				title: 'B',
+			},
+			{
+				id: 'c',
+				meta: '1:20',
+				title: 'C',
+			},
+			{
+				id: 'd',
+				meta: '1:30',
+				title: 'D',
+			},
 		];
 		const component = driver.renderComponent(
 			TrackList,
@@ -648,7 +937,10 @@ describe('TrackList', () => {
 			undefined,
 		);
 
-		await driver.performLayout({ height: 800, width: 320 });
+		await driver.performLayout({
+			height: 800,
+			width: 320,
+		});
 
 		const views = elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View);
 		const findView = (label: string) =>
@@ -661,23 +953,55 @@ describe('TrackList', () => {
 		// drag the last row up two rows and release: it must land at index 1, not go down
 		const rowThree = findView('track-row-drag-d-3');
 		const upDeltaY = -rowHeight * 2;
-		rowThree?.getAttribute('onDrag')?.(dragEvent({ deltaX: 0, deltaY: 0, state: 0, velocityY: 0 }));
 		rowThree?.getAttribute('onDrag')?.(
-			dragEvent({ deltaX: 0, deltaY: upDeltaY, state: 1, velocityY: 0 }),
+			dragEvent({
+				deltaX: 0,
+				deltaY: 0,
+				state: 0,
+				velocityY: 0,
+			}),
 		);
 		rowThree?.getAttribute('onDrag')?.(
-			dragEvent({ deltaX: 0, deltaY: upDeltaY, state: 2, velocityY: 0 }),
+			dragEvent({
+				deltaX: 0,
+				deltaY: upDeltaY,
+				state: 1,
+				velocityY: 0,
+			}),
+		);
+		rowThree?.getAttribute('onDrag')?.(
+			dragEvent({
+				deltaX: 0,
+				deltaY: upDeltaY,
+				state: 2,
+				velocityY: 0,
+			}),
 		);
 
-		expect(reordered).toEqual([3, 1]);
+		expect(reordered).toEqual([
+			3,
+			1,
+		]);
 	});
 
 	describe('single selection and release', () => {
 		const dragHighlight = withAlpha(theme.colors.active, 0.28);
 		const tracks = [
-			{ id: 'track-1', meta: '1:00', title: 'One' },
-			{ id: 'track-2', meta: '1:10', title: 'Two' },
-			{ id: 'track-3', meta: '1:20', title: 'Three' },
+			{
+				id: 'track-1',
+				meta: '1:00',
+				title: 'One',
+			},
+			{
+				id: 'track-2',
+				meta: '1:10',
+				title: 'Two',
+			},
+			{
+				id: 'track-3',
+				meta: '1:20',
+				title: 'Three',
+			},
 		];
 
 		valdiIt('highlights only one row at a time across drags', async (driver) => {
@@ -799,10 +1123,20 @@ describe('TrackList', () => {
 
 			const dragContainer = findView('track-row-drag-track-1-0');
 			dragContainer?.getAttribute('onDrag')?.(
-				dragEvent({ deltaX: 0, deltaY: 0, state: 0, velocityY: 0 }),
+				dragEvent({
+					deltaX: 0,
+					deltaY: 0,
+					state: 0,
+					velocityY: 0,
+				}),
 			);
 			dragContainer?.getAttribute('onDrag')?.(
-				dragEvent({ deltaX: 0, deltaY: 70, state: 1, velocityY: 0 }),
+				dragEvent({
+					deltaX: 0,
+					deltaY: 70,
+					state: 1,
+					velocityY: 0,
+				}),
 			);
 
 			// finger lifts: the handle's prompt touch end releases and commits the drag
@@ -812,24 +1146,47 @@ describe('TrackList', () => {
 					state: 2,
 				}),
 			);
-			expect(reordered).toEqual([0, 1]);
+			expect(reordered).toEqual([
+				0,
+				1,
+			]);
 			expect(findView('track-row-track-1-0')?.getAttribute('backgroundColor')).toBe(
 				theme.colors.bg,
 			);
 
 			// the laggy row drag end arrives afterwards and must be a no-op
 			dragContainer?.getAttribute('onDrag')?.(
-				dragEvent({ deltaX: 0, deltaY: 70, state: 2, velocityY: 90 }),
+				dragEvent({
+					deltaX: 0,
+					deltaY: 70,
+					state: 2,
+					velocityY: 90,
+				}),
 			);
-			expect(reordered).toEqual([0, 1]);
+			expect(reordered).toEqual([
+				0,
+				1,
+			]);
 		});
 	});
 
 	describe('hold to reorder', () => {
 		const tracks = [
-			{ id: 'track-1', meta: '1:00', title: 'One' },
-			{ id: 'track-2', meta: '1:10', title: 'Two' },
-			{ id: 'track-3', meta: '1:20', title: 'Three' },
+			{
+				id: 'track-1',
+				meta: '1:00',
+				title: 'One',
+			},
+			{
+				id: 'track-2',
+				meta: '1:10',
+				title: 'Two',
+			},
+			{
+				id: 'track-3',
+				meta: '1:20',
+				title: 'Three',
+			},
 		];
 
 		valdiIt('arms with the handle long press instead of a row drag', async (driver) => {
@@ -883,11 +1240,29 @@ describe('TrackList', () => {
 				(view) => view.getAttribute('accessibilityLabel') === 'track-row-edit-handle-track-1-0',
 			);
 
-			handle?.getAttribute('onLongPress')?.(touchEventWith({ absoluteY: 10, state: 0 }));
-			handle?.getAttribute('onTouch')?.(touchEventWith({ absoluteY: 80, state: 1 }));
-			handle?.getAttribute('onTouch')?.(touchEventWith({ absoluteY: 80, state: 2 }));
+			handle?.getAttribute('onLongPress')?.(
+				touchEventWith({
+					absoluteY: 10,
+					state: 0,
+				}),
+			);
+			handle?.getAttribute('onTouch')?.(
+				touchEventWith({
+					absoluteY: 80,
+					state: 1,
+				}),
+			);
+			handle?.getAttribute('onTouch')?.(
+				touchEventWith({
+					absoluteY: 80,
+					state: 2,
+				}),
+			);
 
-			expect(reordered).toEqual([0, 1]);
+			expect(reordered).toEqual([
+				0,
+				1,
+			]);
 		});
 
 		valdiIt('moves the row visually while the armed handle is touched', async (driver) => {
@@ -915,13 +1290,23 @@ describe('TrackList', () => {
 				(view) => view.getAttribute('accessibilityLabel') === 'track-row-edit-handle-track-1-0',
 			);
 
-			handle?.getAttribute('onLongPress')?.(touchEventWith({ absoluteY: 10, state: 0 }));
+			handle?.getAttribute('onLongPress')?.(
+				touchEventWith({
+					absoluteY: 10,
+					state: 0,
+				}),
+			);
 			expect(row?.getAttribute('backgroundColor')).toBe(withAlpha(theme.colors.active, 0.28));
 			// zIndex must stay untouched mid-gesture: Valdi applies it by re-inserting the
 			// native view, which cancels the in-flight touch on iOS
 			expect(row?.getAttribute('zIndex')).toBeUndefined();
 
-			handle?.getAttribute('onTouch')?.(touchEventWith({ absoluteY: 52, state: 1 }));
+			handle?.getAttribute('onTouch')?.(
+				touchEventWith({
+					absoluteY: 52,
+					state: 1,
+				}),
+			);
 			expect(dragContainer?.getAttribute('top')).toBe(42);
 			expect(dragContainer?.getAttribute('bottom')).toBe(-42);
 		});
@@ -954,11 +1339,26 @@ describe('TrackList', () => {
 				(view) => view.getAttribute('accessibilityLabel') === 'track-row-edit-handle-track-1-0',
 			);
 
-			handle?.getAttribute('onLongPress')?.(touchEventWith({ absoluteY: 10, state: 0 }));
-			expect(scrollEnabledCalls).toEqual([false]);
+			handle?.getAttribute('onLongPress')?.(
+				touchEventWith({
+					absoluteY: 10,
+					state: 0,
+				}),
+			);
+			expect(scrollEnabledCalls).toEqual([
+				false,
+			]);
 
-			handle?.getAttribute('onTouch')?.(touchEventWith({ absoluteY: 80, state: 2 }));
-			expect(scrollEnabledCalls).toEqual([false, true]);
+			handle?.getAttribute('onTouch')?.(
+				touchEventWith({
+					absoluteY: 80,
+					state: 2,
+				}),
+			);
+			expect(scrollEnabledCalls).toEqual([
+				false,
+				true,
+			]);
 		});
 
 		valdiIt('does not reorder when released without movement', async (driver) => {
@@ -992,11 +1392,24 @@ describe('TrackList', () => {
 				(view) => view.getAttribute('accessibilityLabel') === 'track-row-edit-handle-track-1-0',
 			);
 
-			handle?.getAttribute('onLongPress')?.(touchEventWith({ absoluteY: 10, state: 0 }));
-			handle?.getAttribute('onTouch')?.(touchEventWith({ absoluteY: 10, state: 2 }));
+			handle?.getAttribute('onLongPress')?.(
+				touchEventWith({
+					absoluteY: 10,
+					state: 0,
+				}),
+			);
+			handle?.getAttribute('onTouch')?.(
+				touchEventWith({
+					absoluteY: 10,
+					state: 2,
+				}),
+			);
 
 			expect(reordered).toEqual([]);
-			expect(scrollEnabledCalls).toEqual([false, true]);
+			expect(scrollEnabledCalls).toEqual([
+				false,
+				true,
+			]);
 		});
 
 		valdiIt('ignores handle touches when not armed', async (driver) => {
@@ -1024,9 +1437,24 @@ describe('TrackList', () => {
 				(view) => view.getAttribute('accessibilityLabel') === 'track-row-edit-handle-track-1-0',
 			);
 
-			handle?.getAttribute('onTouch')?.(touchEventWith({ absoluteY: 10, state: 0 }));
-			handle?.getAttribute('onTouch')?.(touchEventWith({ absoluteY: 80, state: 1 }));
-			handle?.getAttribute('onTouch')?.(touchEventWith({ absoluteY: 80, state: 2 }));
+			handle?.getAttribute('onTouch')?.(
+				touchEventWith({
+					absoluteY: 10,
+					state: 0,
+				}),
+			);
+			handle?.getAttribute('onTouch')?.(
+				touchEventWith({
+					absoluteY: 80,
+					state: 1,
+				}),
+			);
+			handle?.getAttribute('onTouch')?.(
+				touchEventWith({
+					absoluteY: 80,
+					state: 2,
+				}),
+			);
 
 			expect(reordered).toEqual([]);
 			expect(dragContainer?.getAttribute('top')).toBeUndefined();
@@ -1096,13 +1524,29 @@ describe('TrackList', () => {
 					state: 2,
 				}),
 			);
-			expect(reordered).toEqual([1, 2]);
+			expect(reordered).toEqual([
+				1,
+				2,
+			]);
 		});
 	});
 
 	valdiIt('renders leading label when no artwork is provided', async (driver) => {
-		const tracks = [{ id: 'a', leadingLabel: '1', meta: '1:00', title: 'Track' }];
-		const component = driver.renderComponent(TrackList, { tracks }, undefined);
+		const tracks = [
+			{
+				id: 'a',
+				leadingLabel: '1',
+				meta: '1:00',
+				title: 'Track',
+			},
+		];
+		const component = driver.renderComponent(
+			TrackList,
+			{
+				tracks,
+			},
+			undefined,
+		);
 
 		const labels = elementTypeFind(
 			componentGetElements(component),
@@ -1115,7 +1559,9 @@ describe('TrackList', () => {
 	valdiIt('updates when tracks viewModel changes', async (driver) => {
 		const component = driver.renderComponent(
 			TrackList,
-			{ tracks: [] as Array<TrackListEntry> },
+			{
+				tracks: [] as Array<TrackListEntry>,
+			},
 			undefined,
 		);
 
@@ -1124,7 +1570,15 @@ describe('TrackList', () => {
 
 		driver.renderComponent(
 			TrackList,
-			{ tracks: [{ id: 'x', meta: '5:00', title: 'New Track' }] },
+			{
+				tracks: [
+					{
+						id: 'x',
+						meta: '5:00',
+						title: 'New Track',
+					},
+				],
+			},
 			undefined,
 		);
 		labels = elementTypeFind(componentGetElements(component), IRenderedElementViewClass.Label);
@@ -1134,13 +1588,34 @@ describe('TrackList', () => {
 
 	valdiIt('applies palette colors to row and labels when palette is provided', async (driver) => {
 		const palette = {
-			accent: { hex: '#f43f5e' },
-			muted_on_surface: { hex: '#d8cc99' },
-			on_surface: { hex: '#ffeeaa' },
-			surface: { hex: '#223344' },
+			accent: {
+				hex: '#f43f5e',
+			},
+			muted_on_surface: {
+				hex: '#d8cc99',
+			},
+			on_surface: {
+				hex: '#ffeeaa',
+			},
+			surface: {
+				hex: '#223344',
+			},
 		};
-		const tracks = [{ id: 'a', meta: '2:15', title: 'Track Name' }];
-		const component = driver.renderComponent(TrackList, { palette, tracks }, undefined);
+		const tracks = [
+			{
+				id: 'a',
+				meta: '2:15',
+				title: 'Track Name',
+			},
+		];
+		const component = driver.renderComponent(
+			TrackList,
+			{
+				palette,
+				tracks,
+			},
+			undefined,
+		);
 
 		const views = elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View);
 		const row = views.find((view) => view.getAttribute('accessibilityLabel') === 'track-row-a-0');
@@ -1157,8 +1632,20 @@ describe('TrackList', () => {
 	});
 
 	valdiIt('falls back to theme colors when palette is not provided', async (driver) => {
-		const tracks = [{ id: 'a', meta: '2:15', title: 'Track Name' }];
-		const component = driver.renderComponent(TrackList, { tracks }, undefined);
+		const tracks = [
+			{
+				id: 'a',
+				meta: '2:15',
+				title: 'Track Name',
+			},
+		];
+		const component = driver.renderComponent(
+			TrackList,
+			{
+				tracks,
+			},
+			undefined,
+		);
 
 		const views = elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View);
 		const row = views.find((view) => view.getAttribute('accessibilityLabel') === 'track-row-a-0');
@@ -1168,9 +1655,21 @@ describe('TrackList', () => {
 
 describe('TrackList removing a track', () => {
 	const tracks = [
-		{ id: 'a', meta: '3:00', title: 'Song One' },
-		{ id: 'b', meta: '4:30', title: 'Song Two' },
-		{ id: 'c', meta: '2:15', title: 'Song Three' },
+		{
+			id: 'a',
+			meta: '3:00',
+			title: 'Song One',
+		},
+		{
+			id: 'b',
+			meta: '4:30',
+			title: 'Song Two',
+		},
+		{
+			id: 'c',
+			meta: '2:15',
+			title: 'Song Three',
+		},
 	];
 
 	valdiIt('slides the rows below into place when animations are on', async () => {
@@ -1184,12 +1683,18 @@ describe('TrackList removing a track', () => {
 	async function animationsAfterRemovingFirst(animationsEnabled: boolean): Promise<number> {
 		const instrumented = InstrumentedComponentJSX.create(
 			TrackList,
-			{ animationsEnabled, tracks },
+			{
+				animationsEnabled,
+				tracks,
+			},
 			undefined,
 		);
 		const animate = spyOn(instrumented.getComponent(), 'animate').and.callThrough();
 
-		instrumented.setViewModel({ animationsEnabled, tracks: tracks.slice(1) });
+		instrumented.setViewModel({
+			animationsEnabled,
+			tracks: tracks.slice(1),
+		});
 		await new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 		return animate.calls.count();

@@ -15,7 +15,9 @@ import { pairingDir } from './PlayerConfig';
 import type { PlayerIdentity } from './PlayerIdentity';
 
 const CONFIG = {
-	allowedNetworks: ['127.0.0.0/8'],
+	allowedNetworks: [
+		'127.0.0.0/8',
+	],
 	audioDevice: 'default',
 	audioPort: 45891,
 	bindAddress: '0.0.0.0',
@@ -37,9 +39,15 @@ const IDENTITY: PlayerIdentity = {
 	version: '0.0.0',
 };
 
-function capture(): { entries: Array<string>; log: LogWriter } {
+function capture(): {
+	entries: Array<string>;
+	log: LogWriter;
+} {
 	const entries: Array<string> = [];
-	return { entries, log: (_level, entry) => entries.push(entry) };
+	return {
+		entries,
+		log: (_level, entry) => entries.push(entry),
+	};
 }
 
 function fakeFiles(contents: Map<string, string> = new Map()): StoreFiles {
@@ -112,7 +120,10 @@ describe('filterLogWriter', () => {
 		write('warn', 'a');
 		write('error', 'b');
 
-		expect(entries).toEqual(['a', 'b']);
+		expect(entries).toEqual([
+			'a',
+			'b',
+		]);
 	});
 
 	it('drops entries below the configured level', () => {
@@ -136,7 +147,9 @@ describe('startDaemon', () => {
 
 		void startDaemon({
 			audio: unavailableAudio(),
-			config: { ...CONFIG },
+			config: {
+				...CONFIG,
+			},
 			files: fakeFiles(),
 			httpServer: fakeHttpServer(),
 			identity: IDENTITY,
@@ -156,7 +169,10 @@ describe('startDaemon', () => {
 
 		void startDaemon({
 			audio: unavailableAudio(),
-			config: { ...CONFIG, dataDir: '/mnt/usb/atolla' },
+			config: {
+				...CONFIG,
+				dataDir: '/mnt/usb/atolla',
+			},
 			files: {
 				createDirectorySync: () => true,
 				existsSync: () => false,
@@ -184,7 +200,11 @@ describe('startDaemon', () => {
 
 		void startDaemon({
 			audio: unavailableAudio(),
-			config: { ...CONFIG, bindAddress: '127.0.0.1', port: 45890 },
+			config: {
+				...CONFIG,
+				bindAddress: '127.0.0.1',
+				port: 45890,
+			},
 			files: fakeFiles(),
 			httpServer: fakeHttpServer(started),
 			identity: IDENTITY,
@@ -194,7 +214,9 @@ describe('startDaemon', () => {
 			now: () => 1758000000000,
 		});
 
-		expect(started).toEqual(['127.0.0.1:45890']);
+		expect(started).toEqual([
+			'127.0.0.1:45890',
+		]);
 	});
 
 	it('hands the allowed networks to the native side before the audio or the server can listen', async () => {
@@ -209,7 +231,13 @@ describe('startDaemon', () => {
 					return false;
 				},
 			},
-			config: { ...CONFIG, allowedNetworks: ['192.168.1.0/24', '203.0.113.7'] },
+			config: {
+				...CONFIG,
+				allowedNetworks: [
+					'192.168.1.0/24',
+					'203.0.113.7',
+				],
+			},
 			files: fakeFiles(),
 			httpServer: {
 				...fakeHttpServer(),
@@ -228,22 +256,38 @@ describe('startDaemon', () => {
 			now: () => 1758000000000,
 		});
 
-		expect(order).toEqual(['networks 192.168.1.0/24 203.0.113.7', 'audio', 'listen']);
+		expect(order).toEqual([
+			'networks 192.168.1.0/24 203.0.113.7',
+			'audio',
+			'listen',
+		]);
 	});
 
 	it('starts the audio on the configured device with the configured stream latency', async () => {
 		const { log } = capture();
-		const started: Array<[string, number]> = [];
+		const started: Array<
+			[
+				string,
+				number,
+			]
+		> = [];
 
 		void startDaemon({
 			audio: {
 				...unavailableAudio(),
 				start: (device, streamLatencyMs) => {
-					started.push([device, streamLatencyMs]);
+					started.push([
+						device,
+						streamLatencyMs,
+					]);
 					return false;
 				},
 			},
-			config: { ...CONFIG, audioDevice: 'hw:2,0', streamLatencyMs: 250 },
+			config: {
+				...CONFIG,
+				audioDevice: 'hw:2,0',
+				streamLatencyMs: 250,
+			},
 			files: fakeFiles(),
 			httpServer: fakeHttpServer(),
 			identity: IDENTITY,
@@ -253,7 +297,12 @@ describe('startDaemon', () => {
 			now: () => 1758000000000,
 		});
 
-		expect(started).toEqual([['hw:2,0', 250]]);
+		expect(started).toEqual([
+			[
+				'hw:2,0',
+				250,
+			],
+		]);
 	});
 
 	it('points the native side at the file the pairing store keeps the code in', async () => {
@@ -263,7 +312,9 @@ describe('startDaemon', () => {
 
 		void startDaemon({
 			audio: unavailableAudio(),
-			config: { ...CONFIG },
+			config: {
+				...CONFIG,
+			},
 			files: fakeFiles(contents),
 			httpServer: {
 				...fakeHttpServer(),
@@ -292,7 +343,9 @@ describe('startDaemon', () => {
 
 		void startDaemon({
 			audio: unavailableAudio(),
-			config: { ...CONFIG },
+			config: {
+				...CONFIG,
+			},
 			files: fakeFiles(contents),
 			httpServer: {
 				...fakeHttpServer(),
@@ -317,11 +370,21 @@ describe('startDaemon', () => {
 	it('creates the media directory, then hands it to the native side with the cache size in bytes', async () => {
 		const { log } = capture();
 		const created: Array<string> = [];
-		const media: Array<[string, number, boolean]> = [];
+		const media: Array<
+			[
+				string,
+				number,
+				boolean,
+			]
+		> = [];
 
 		void startDaemon({
 			audio: unavailableAudio(),
-			config: { ...CONFIG, mediaCacheDir: '/srv/atolla-cache', mediaCacheGb: 1.5 },
+			config: {
+				...CONFIG,
+				mediaCacheDir: '/srv/atolla-cache',
+				mediaCacheGb: 1.5,
+			},
 			files: {
 				...fakeFiles(),
 				createDirectorySync: (path) => {
@@ -332,7 +395,11 @@ describe('startDaemon', () => {
 			httpServer: {
 				...fakeHttpServer(),
 				setMedia: (path, capacityBytes) => {
-					media.push([path, capacityBytes, created.includes(path)]);
+					media.push([
+						path,
+						capacityBytes,
+						created.includes(path),
+					]);
 				},
 			},
 			identity: IDENTITY,
@@ -342,7 +409,13 @@ describe('startDaemon', () => {
 			now: () => 1758000000000,
 		});
 
-		expect(media).toEqual([['/srv/atolla-cache', 1_500_000_000, true]]);
+		expect(media).toEqual([
+			[
+				'/srv/atolla-cache',
+				1_500_000_000,
+				true,
+			],
+		]);
 	});
 
 	it('starts the control server before reading the queue, so a slow restore cannot delay it', async () => {
@@ -351,7 +424,9 @@ describe('startDaemon', () => {
 
 		void startDaemon({
 			audio: unavailableAudio(),
-			config: { ...CONFIG },
+			config: {
+				...CONFIG,
+			},
 			files: {
 				createDirectorySync: () => true,
 				existsSync: () => false,
@@ -397,7 +472,9 @@ describe('startDaemon', () => {
 
 		void startDaemon({
 			audio: unavailableAudio(),
-			config: { ...CONFIG },
+			config: {
+				...CONFIG,
+			},
 			files: {
 				createDirectorySync: () => true,
 				existsSync: () => false,
@@ -427,7 +504,9 @@ describe('startDaemon', () => {
 
 		const daemon = startDaemon({
 			audio: unavailableAudio(),
-			config: { ...CONFIG },
+			config: {
+				...CONFIG,
+			},
 			files: fakeFiles(),
 			httpServer: fakeHttpServer(),
 			identity: IDENTITY,
@@ -436,7 +515,10 @@ describe('startDaemon', () => {
 			makeHttpClient: unusedHttpClient,
 			now: () => 1758000000000,
 		});
-		const settled = await Promise.race([daemon, Promise.resolve('pending')]);
+		const settled = await Promise.race([
+			daemon,
+			Promise.resolve('pending'),
+		]);
 
 		expect(settled).toBe('pending');
 	});

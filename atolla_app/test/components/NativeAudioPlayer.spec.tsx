@@ -12,7 +12,12 @@ import {
 import { type IComponentTestDriver, valdiIt } from 'valdi_test/test/JSXTestUtils';
 
 function mockTrack(overrides: Record<string, unknown> = {}) {
-	return { duration: 180, id: 'track-1', name: 'Track One', ...overrides };
+	return {
+		duration: 180,
+		id: 'track-1',
+		name: 'Track One',
+		...overrides,
+	};
 }
 
 function mockPlaybackStore(overrides: Record<string, unknown> = {}): PlaybackStore {
@@ -28,7 +33,9 @@ function mockPlaybackStore(overrides: Record<string, unknown> = {}): PlaybackSto
 		subscribe: () => () => {},
 		track: mockTrack(),
 		trackIndex: 0,
-		tracks: [mockTrack()],
+		tracks: [
+			mockTrack(),
+		],
 		updateProgress: jasmine.createSpy('updateProgress'),
 		...overrides,
 	} as unknown as PlaybackStore;
@@ -46,7 +53,9 @@ function getInternal(component: NativeAudioPlayer): PlayerInternal {
 // the bazel test target to its timeout.
 function mountPlayer(
 	driver: IComponentTestDriver,
-	viewModel: Omit<NativeAudioPlayerViewModel, 'isPlaying'> & { isPlaying?: boolean },
+	viewModel: Omit<NativeAudioPlayerViewModel, 'isPlaying'> & {
+		isPlaying?: boolean;
+	},
 ): NativeAudioPlayer {
 	const resolved: NativeAudioPlayerViewModel = {
 		...viewModel,
@@ -92,7 +101,9 @@ describe('NativeAudioPlayer', () => {
 		);
 
 		valdiIt('does not call updateProgress when track is null', async (driver) => {
-			const store = mockPlaybackStore({ track: null });
+			const store = mockPlaybackStore({
+				track: null,
+			});
 			const component = mountPlayer(driver, {
 				playbackSourceUrl: 'file://test.mp3',
 				playbackStore: store,
@@ -112,7 +123,11 @@ describe('NativeAudioPlayer', () => {
 			'triggers completion once stallDetectedAtMs exceeds timeout when near end',
 			async (driver) => {
 				let completionCount = 0;
-				const store = mockPlaybackStore({ track: mockTrack({ duration: 180 }) });
+				const store = mockPlaybackStore({
+					track: mockTrack({
+						duration: 180,
+					}),
+				});
 				const component = mountPlayer(driver, {
 					onTrackCompleted: () => {
 						completionCount += 1;
@@ -135,7 +150,11 @@ describe('NativeAudioPlayer', () => {
 
 		valdiIt('starts stall timer when near end but not yet timed out', async (driver) => {
 			let completionCount = 0;
-			const store = mockPlaybackStore({ track: mockTrack({ duration: 180 }) });
+			const store = mockPlaybackStore({
+				track: mockTrack({
+					duration: 180,
+				}),
+			});
 			const component = mountPlayer(driver, {
 				onTrackCompleted: () => {
 					completionCount += 1;
@@ -158,7 +177,11 @@ describe('NativeAudioPlayer', () => {
 
 		valdiIt('does not trigger completion when not near end of track', async (driver) => {
 			let completionCount = 0;
-			const store = mockPlaybackStore({ track: mockTrack({ duration: 180 }) });
+			const store = mockPlaybackStore({
+				track: mockTrack({
+					duration: 180,
+				}),
+			});
 			const component = mountPlayer(driver, {
 				onTrackCompleted: () => {
 					completionCount += 1;
@@ -181,7 +204,12 @@ describe('NativeAudioPlayer', () => {
 
 		valdiIt('does not trigger when not playing', async (driver) => {
 			let completionCount = 0;
-			const store = mockPlaybackStore({ isPlaying: false, track: mockTrack({ duration: 180 }) });
+			const store = mockPlaybackStore({
+				isPlaying: false,
+				track: mockTrack({
+					duration: 180,
+				}),
+			});
 			const component = mountPlayer(driver, {
 				onTrackCompleted: () => {
 					completionCount += 1;
@@ -202,7 +230,11 @@ describe('NativeAudioPlayer', () => {
 
 	describe('reconcileStoreToNativeTrack()', () => {
 		valdiIt('reads the native track and position when they diverge', async (driver) => {
-			const store = mockPlaybackStore({ track: mockTrack({ id: 'track-1' }) });
+			const store = mockPlaybackStore({
+				track: mockTrack({
+					id: 'track-1',
+				}),
+			});
 			const component = mountPlayer(driver, {
 				playbackSourceUrl: 'file://test.mp3',
 				playbackStore: store,
@@ -219,7 +251,11 @@ describe('NativeAudioPlayer', () => {
 		});
 
 		valdiIt('reads nothing when the engine is already on the store track', async (driver) => {
-			const store = mockPlaybackStore({ track: mockTrack({ id: 'track-1' }) });
+			const store = mockPlaybackStore({
+				track: mockTrack({
+					id: 'track-1',
+				}),
+			});
 			const component = mountPlayer(driver, {
 				playbackSourceUrl: 'file://test.mp3',
 				playbackStore: store,
@@ -232,7 +268,11 @@ describe('NativeAudioPlayer', () => {
 		});
 
 		valdiIt('snaps the store to the native track with the move it is given', async (driver) => {
-			const store = mockPlaybackStore({ track: mockTrack({ id: 'track-1' }) });
+			const store = mockPlaybackStore({
+				track: mockTrack({
+					id: 'track-1',
+				}),
+			});
 			const component = mountPlayer(driver, {
 				playbackSourceUrl: 'file://test.mp3',
 				playbackStore: store,
@@ -240,7 +280,10 @@ describe('NativeAudioPlayer', () => {
 
 			const player = getInternal(component);
 			(player.reconcileStoreToNativeTrack as (track: unknown, move: PlayheadMove) => void)(
-				{ positionSeconds: 12, trackId: 'track-5' },
+				{
+					positionSeconds: 12,
+					trackId: 'track-5',
+				},
 				PlayheadMoves.finished,
 			);
 
@@ -251,7 +294,11 @@ describe('NativeAudioPlayer', () => {
 		});
 
 		valdiIt('leaves the store alone when there is nothing to catch up to', async (driver) => {
-			const store = mockPlaybackStore({ track: mockTrack({ id: 'track-1' }) });
+			const store = mockPlaybackStore({
+				track: mockTrack({
+					id: 'track-1',
+				}),
+			});
 			const component = mountPlayer(driver, {
 				playbackSourceUrl: 'file://test.mp3',
 				playbackStore: store,
@@ -302,16 +349,27 @@ describe('NativeAudioPlayer', () => {
 
 				(player.syncProgressAndEvents as () => void)();
 
-				expect(calls).toEqual(['read', 'consume', 'reconcile', 'apply']);
+				expect(calls).toEqual([
+					'read',
+					'consume',
+					'reconcile',
+					'apply',
+				]);
 			},
 		);
 	});
 
 	describe('syncProgressAndEvents() records how the engine moved', () => {
 		const queue = [
-			mockTrack({ id: 'track-1' }),
-			mockTrack({ id: 'track-2' }),
-			mockTrack({ id: 'track-3' }),
+			mockTrack({
+				id: 'track-1',
+			}),
+			mockTrack({
+				id: 'track-2',
+			}),
+			mockTrack({
+				id: 'track-3',
+			}),
 		];
 
 		interface Engine {
@@ -336,7 +394,9 @@ describe('NativeAudioPlayer', () => {
 				playbackStore: store,
 			});
 			const player = getInternal(component);
-			const events = [...engine.events];
+			const events = [
+				...engine.events,
+			];
 			player.readNativeCurrentTrackId = () => engine.trackId;
 			player.safeGetNativePositionMs = () => engine.positionMs;
 			player.nativeConsumeEvent = () => events.shift() ?? '';
@@ -351,7 +411,9 @@ describe('NativeAudioPlayer', () => {
 			const store = playingStore();
 
 			syncWithEngine(driver, store, {
-				events: ['completed:track-1'],
+				events: [
+					'completed:track-1',
+				],
 				positionMs: 400,
 				trackId: 'track-2',
 			});
@@ -365,7 +427,9 @@ describe('NativeAudioPlayer', () => {
 			const store = playingStore();
 
 			syncWithEngine(driver, store, {
-				events: ['jumped:track-2'],
+				events: [
+					'jumped:track-2',
+				],
 				positionMs: 100,
 				trackId: 'track-2',
 			});
@@ -378,7 +442,10 @@ describe('NativeAudioPlayer', () => {
 			const store = playingStore();
 
 			syncWithEngine(driver, store, {
-				events: ['completed:track-1', 'jumped:track-3'],
+				events: [
+					'completed:track-1',
+					'jumped:track-3',
+				],
 				positionMs: 100,
 				trackId: 'track-3',
 			});
@@ -391,7 +458,9 @@ describe('NativeAudioPlayer', () => {
 			const store = playingStore();
 
 			syncWithEngine(driver, store, {
-				events: ['error:network:track-1:timed out'],
+				events: [
+					'error:network:track-1:timed out',
+				],
 				positionMs: 0,
 				trackId: 'track-1',
 			});
@@ -403,7 +472,11 @@ describe('NativeAudioPlayer', () => {
 		valdiIt('an engine that moved with no events left to say why is jumped', async (driver) => {
 			const store = playingStore();
 
-			syncWithEngine(driver, store, { events: [], positionMs: 400, trackId: 'track-2' });
+			syncWithEngine(driver, store, {
+				events: [],
+				positionMs: 400,
+				trackId: 'track-2',
+			});
 
 			expect(store.track?.id).toBe('track-2');
 			expect(store.playheadMove).toBe(PlayheadMoves.jumped);
@@ -415,7 +488,9 @@ describe('NativeAudioPlayer', () => {
 				const store = playingStore();
 
 				syncWithEngine(driver, store, {
-					events: ['completed:track-1'],
+					events: [
+						'completed:track-1',
+					],
 					positionMs: 179000,
 					trackId: 'track-1',
 				});
@@ -431,7 +506,9 @@ describe('NativeAudioPlayer', () => {
 			const before = store.playheadRevision;
 
 			syncWithEngine(driver, store, {
-				events: ['completed:track-1'],
+				events: [
+					'completed:track-1',
+				],
 				positionMs: 300,
 				trackId: 'track-1',
 			});
@@ -447,7 +524,9 @@ describe('NativeAudioPlayer', () => {
 			driver: IComponentTestDriver,
 			allowBackwardRebuild: boolean,
 		): boolean {
-			const store = mockPlaybackStore({ allowBackwardRebuild });
+			const store = mockPlaybackStore({
+				allowBackwardRebuild,
+			});
 			const component = mountPlayer(driver, {
 				playbackSourceUrl: 'file://test.mp3',
 				playbackStore: store,
@@ -476,7 +555,9 @@ describe('NativeAudioPlayer', () => {
 			async (driver) => {
 				const store = mockPlaybackStore({
 					progressSeconds: 45,
-					track: mockTrack({ duration: 180 }),
+					track: mockTrack({
+						duration: 180,
+					}),
 				});
 				const component = mountPlayer(driver, {
 					playbackSourceUrl: 'file://test.mp3',
@@ -497,7 +578,9 @@ describe('NativeAudioPlayer', () => {
 		valdiIt('writes the clamped position once a non-zero position is reported', async (driver) => {
 			const store = mockPlaybackStore({
 				progressSeconds: 45,
-				track: mockTrack({ duration: 180 }),
+				track: mockTrack({
+					duration: 180,
+				}),
 			});
 			const component = mountPlayer(driver, {
 				playbackSourceUrl: 'file://test.mp3',
@@ -522,7 +605,9 @@ describe('NativeAudioPlayer', () => {
 			const store = mockPlaybackStore({
 				isPlaying: false,
 				progressSeconds: 50,
-				track: mockTrack({ duration: 180 }),
+				track: mockTrack({
+					duration: 180,
+				}),
 			});
 			const component = mountPlayer(driver, {
 				playbackSourceUrl: 'file://test.mp3',
@@ -548,7 +633,9 @@ describe('NativeAudioPlayer', () => {
 		valdiIt('writes again once playback moves the position on', async (driver) => {
 			const store = mockPlaybackStore({
 				progressSeconds: 50,
-				track: mockTrack({ duration: 180 }),
+				track: mockTrack({
+					duration: 180,
+				}),
 			});
 			const component = mountPlayer(driver, {
 				playbackSourceUrl: 'file://test.mp3',
@@ -573,7 +660,9 @@ describe('NativeAudioPlayer', () => {
 		valdiIt('does not write while the native player is on a different track', async (driver) => {
 			const store = mockPlaybackStore({
 				progressSeconds: 0,
-				track: mockTrack({ duration: 180 }),
+				track: mockTrack({
+					duration: 180,
+				}),
 			});
 			const component = mountPlayer(driver, {
 				playbackSourceUrl: 'file://test.mp3',
@@ -617,12 +706,21 @@ describe('NativeAudioPlayer', () => {
 			player.nativeConfigure = configureSpy;
 			player.safeSeekTo = seekSpy;
 			player.nativeIsActive = () => false;
-			return { configureSpy, player, seekSpy };
+			return {
+				configureSpy,
+				player,
+				seekSpy,
+			};
 		}
 
 		function tapPlay(player: PlayerInternal): void {
-			const component = player as unknown as { viewModel: NativeAudioPlayerViewModel };
-			component.viewModel = { ...component.viewModel, isPlaying: true };
+			const component = player as unknown as {
+				viewModel: NativeAudioPlayerViewModel;
+			};
+			component.viewModel = {
+				...component.viewModel,
+				isPlaying: true,
+			};
 			(player.onViewModelUpdate as () => void)();
 		}
 
@@ -685,7 +783,10 @@ describe('NativeAudioPlayer', () => {
 		// reconcileToNativeTrack (allowBackwardRebuild=false, progressSeconds>0). seeking then
 		// re-buffers an already-correctly-playing track — the audible restart. it must not fire.
 		valdiIt('does not re-seek when following the engine (gapless advance)', async (driver) => {
-			const store = mockPlaybackStore({ allowBackwardRebuild: false, progressSeconds: 0.05 });
+			const store = mockPlaybackStore({
+				allowBackwardRebuild: false,
+				progressSeconds: 0.05,
+			});
 			const component = mountPlayer(driver, {
 				playbackSourceUrl: 'file://test.mp3',
 				playbackStore: store,
@@ -701,7 +802,10 @@ describe('NativeAudioPlayer', () => {
 		});
 
 		valdiIt('seeks to the restored offset for a deliberate (non-engine) bind', async (driver) => {
-			const store = mockPlaybackStore({ allowBackwardRebuild: true, progressSeconds: 45 });
+			const store = mockPlaybackStore({
+				allowBackwardRebuild: true,
+				progressSeconds: 45,
+			});
 			const component = mountPlayer(driver, {
 				playbackSourceUrl: 'file://test.mp3',
 				playbackStore: store,
@@ -762,11 +866,17 @@ describe('NativeAudioPlayer', () => {
 
 		valdiIt('reports the parsed kind, track and message for an error event', async (driver) => {
 			let reported: unknown = null;
-			drainEvents(driver, ['error:unsupported:track-1:cannot decode wmav2'], {
-				onPlaybackError: (error) => {
-					reported = error;
+			drainEvents(
+				driver,
+				[
+					'error:unsupported:track-1:cannot decode wmav2',
+				],
+				{
+					onPlaybackError: (error) => {
+						reported = error;
+					},
 				},
-			});
+			);
 
 			expect(reported).toEqual({
 				kind: 'unsupported',
@@ -777,7 +887,14 @@ describe('NativeAudioPlayer', () => {
 
 		valdiIt('steps past the failed track so playback does not stall', async (driver) => {
 			const store = mockPlaybackStore();
-			drainEvents(driver, ['error:unsupported:track-1:cannot decode wmav2'], {}, store);
+			drainEvents(
+				driver,
+				[
+					'error:unsupported:track-1:cannot decode wmav2',
+				],
+				{},
+				store,
+			);
 
 			expect(
 				(store as unknown as PlayerInternal).advancePastTrackId as jasmine.Spy,
@@ -785,8 +902,17 @@ describe('NativeAudioPlayer', () => {
 		});
 
 		valdiIt('leaves a paused queue where it is', async (driver) => {
-			const store = mockPlaybackStore({ isPlaying: false });
-			drainEvents(driver, ['error:unsupported:track-1:cannot decode wmav2'], {}, store);
+			const store = mockPlaybackStore({
+				isPlaying: false,
+			});
+			drainEvents(
+				driver,
+				[
+					'error:unsupported:track-1:cannot decode wmav2',
+				],
+				{},
+				store,
+			);
 
 			expect(
 				(store as unknown as PlayerInternal).advancePastTrackId as jasmine.Spy,
@@ -798,7 +924,9 @@ describe('NativeAudioPlayer', () => {
 			let completionCount = 0;
 			drainEvents(
 				driver,
-				['error:unknown::something broke'],
+				[
+					'error:unknown::something broke',
+				],
 				{
 					onTrackCompleted: () => {
 						completionCount += 1;

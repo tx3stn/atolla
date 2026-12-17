@@ -11,13 +11,23 @@ import { AtollaStatsConnection } from './Connection';
 const valid = '{"code":200,"message":"Token valid.","valid":true,"user_name":"kitchen"}';
 
 const details: PlayDetails = {
-	albumArtistIds: ['album-artist-1'],
+	albumArtistIds: [
+		'album-artist-1',
+	],
 	albumId: 'album-1',
 	albumName: 'Test Album',
-	artistIds: ['artist-1', 'artist-2'],
-	artistNames: ['Test Artist', 'Guest Artist'],
+	artistIds: [
+		'artist-1',
+		'artist-2',
+	],
+	artistNames: [
+		'Test Artist',
+		'Guest Artist',
+	],
 	durationSeconds: 215,
-	genres: ['rock'],
+	genres: [
+		'rock',
+	],
 	musicBrainz: {
 		artist: '4d5e6f7a-8b9c-4d0e-1f2a-3b4c5d6e7f8a',
 		recording: '0f4b7c2e-1a3d-4e5f-8a9b-0c1d2e3f4a5b',
@@ -41,7 +51,10 @@ const play: PendingScrobble = {
 
 async function connectedTo(
 	transport: HttpTransport,
-	options: { isLive?: () => boolean; toasts?: Array<string> } = {},
+	options: {
+		isLive?: () => boolean;
+		toasts?: Array<string>;
+	} = {},
 ) {
 	const atollaStats = connection(transport, new InMemoryKeyValueStore(), options);
 	await atollaStats.connect('http://stats.local:9199', 'token-1');
@@ -68,7 +81,9 @@ describe('AtollaStatsConnection', () => {
 
 			await atollaStats.connect(' stats.local:9199/ ', 'token-1');
 
-			expect(urls).toEqual(['https://stats.local:9199/listenbrainz/1/validate-token']);
+			expect(urls).toEqual([
+				'https://stats.local:9199/listenbrainz/1/validate-token',
+			]);
 			expect(atollaStats.connected()?.url).toBe('https://stats.local:9199');
 		});
 
@@ -78,7 +93,9 @@ describe('AtollaStatsConnection', () => {
 
 			await atollaStats.connect('http://stats.local:9199', ' token-1 \n');
 
-			expect(authorizations).toEqual(['Token token-1']);
+			expect(authorizations).toEqual([
+				'Token token-1',
+			]);
 			expect(atollaStats.connected()?.token).toBe('token-1');
 		});
 
@@ -156,7 +173,10 @@ describe('AtollaStatsConnection', () => {
 
 			await restored.load();
 
-			expect(restored.connected()).toEqual({ token: 'token-1', url: 'http://stats.local:9199' });
+			expect(restored.connected()).toEqual({
+				token: 'token-1',
+				url: 'http://stats.local:9199',
+			});
 		});
 
 		it('restores the address without the token after a disconnect', async () => {
@@ -204,13 +224,20 @@ describe('AtollaStatsConnection', () => {
 					listened_at: 1765195200,
 					track_metadata: {
 						additional_info: {
-							artist_mbids: ['4d5e6f7a-8b9c-4d0e-1f2a-3b4c5d6e7f8a'],
+							artist_mbids: [
+								'4d5e6f7a-8b9c-4d0e-1f2a-3b4c5d6e7f8a',
+							],
 							duration: 215,
 							duration_played_ms: 215000,
 							media_server: 'jellyfin',
-							media_server_album_artist_ids: ['album-artist-1'],
+							media_server_album_artist_ids: [
+								'album-artist-1',
+							],
 							media_server_album_id: 'album-1',
-							media_server_artist_ids: ['artist-1', 'artist-2'],
+							media_server_artist_ids: [
+								'artist-1',
+								'artist-2',
+							],
 							media_server_id: 'server-1',
 							media_server_item_id: 'track-1',
 							media_server_playlist_id: 'playlist-1',
@@ -219,7 +246,9 @@ describe('AtollaStatsConnection', () => {
 							release_mbid: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
 							submission_client: 'atolla',
 							submission_client_version: version,
-							tags: ['rock'],
+							tags: [
+								'rock',
+							],
 							track_mbid: '3c4d5e6f-7a8b-4c9d-0e1f-2a3b4c5d6e7f',
 						},
 						artist_name: 'Test Artist, Guest Artist',
@@ -238,7 +267,9 @@ describe('AtollaStatsConnection', () => {
 				...play,
 				details: {
 					albumName: '',
-					artistNames: ['Test Artist'],
+					artistNames: [
+						'Test Artist',
+					],
 					durationSeconds: 215,
 					genres: [],
 					serverId: '',
@@ -270,23 +301,54 @@ describe('AtollaStatsConnection', () => {
 			const { listens, transport } = listening();
 			const atollaStats = await connectedTo(transport);
 
-			await atollaStats.submitListen({ ...play, details: { ...details, durationSeconds: 0 } });
+			await atollaStats.submitListen({
+				...play,
+				details: {
+					...details,
+					durationSeconds: 0,
+				},
+			});
 
-			expect(listens).toMatchObject([{ track_metadata: { additional_info: { duration: 1 } } }]);
+			expect(listens).toMatchObject([
+				{
+					track_metadata: {
+						additional_info: {
+							duration: 1,
+						},
+					},
+				},
+			]);
 		});
 
 		it('sends at most 50 tags and none longer than 64 characters', async () => {
 			const { listens, transport } = listening();
 			const atollaStats = await connectedTo(transport);
-			const genres = Array.from({ length: 60 }, (_, index) => `genre ${index}`);
+			const genres = Array.from(
+				{
+					length: 60,
+				},
+				(_, index) => `genre ${index}`,
+			);
 
 			await atollaStats.submitListen({
 				...play,
-				details: { ...details, genres: ['g'.repeat(65), ...genres] },
+				details: {
+					...details,
+					genres: [
+						'g'.repeat(65),
+						...genres,
+					],
+				},
 			});
 
 			expect(listens).toMatchObject([
-				{ track_metadata: { additional_info: { tags: genres.slice(0, 50) } } },
+				{
+					track_metadata: {
+						additional_info: {
+							tags: genres.slice(0, 50),
+						},
+					},
+				},
 			]);
 		});
 
@@ -296,7 +358,10 @@ describe('AtollaStatsConnection', () => {
 				const { listens, transport } = listening();
 				const atollaStats = await connectedTo(transport);
 
-				await atollaStats.submitListen({ ...play, details: undefined });
+				await atollaStats.submitListen({
+					...play,
+					details: undefined,
+				});
 
 				expect(listens).toEqual([]);
 			} finally {
@@ -306,7 +371,9 @@ describe('AtollaStatsConnection', () => {
 
 		it('refuses in offline mode without contacting the server', async () => {
 			const { listens, transport } = listening();
-			const atollaStats = await connectedTo(transport, { isLive: () => false });
+			const atollaStats = await connectedTo(transport, {
+				isLive: () => false,
+			});
 
 			expect(atollaStats.submitListen(play)).rejects.toBe(IntegrationErrors.OFFLINE);
 			expect(listens).toEqual([]);
@@ -337,18 +404,24 @@ describe('AtollaStatsConnection', () => {
 		it('says the token was refused once', async () => {
 			const { transport } = listening(401, '{"code":401,"error":"Invalid authorization token."}');
 			const toasts: Array<string> = [];
-			const atollaStats = await connectedTo(transport, { toasts });
+			const atollaStats = await connectedTo(transport, {
+				toasts,
+			});
 
 			await atollaStats.submitListen(play).catch(() => {});
 			await atollaStats.submitListen(play).catch(() => {});
 
-			expect(toasts).toEqual([Strings.errorsAtollaStatsTokenRevoked()]);
+			expect(toasts).toEqual([
+				Strings.errorsAtollaStatsTokenRevoked(),
+			]);
 		});
 
 		it('says the token was refused again after reconnecting', async () => {
 			const { transport } = listening(401, '{"code":401,"error":"Invalid authorization token."}');
 			const toasts: Array<string> = [];
-			const atollaStats = await connectedTo(transport, { toasts });
+			const atollaStats = await connectedTo(transport, {
+				toasts,
+			});
 
 			await atollaStats.submitListen(play).catch(() => {});
 			await atollaStats.connect('http://stats.local:9199', 'token-2');
@@ -374,7 +447,10 @@ describe('AtollaStatsConnection', () => {
 function connection(
 	transport: HttpTransport,
 	store = new InMemoryKeyValueStore(),
-	options: { isLive?: () => boolean; toasts?: Array<string> } = {},
+	options: {
+		isLive?: () => boolean;
+		toasts?: Array<string>;
+	} = {},
 ) {
 	return new AtollaStatsConnection({
 		createClient: (url, token) => new AtollaStatsClient(transport, url, token),
@@ -387,7 +463,11 @@ function connection(
 function listening(statusCode = 200, body = '{"status":"ok"}') {
 	const listens: Array<unknown> = [];
 	const answer = (code: number, text: string) =>
-		Promise.resolve({ body: new TextEncoder().encode(text), headers: {}, statusCode: code });
+		Promise.resolve({
+			body: new TextEncoder().encode(text),
+			headers: {},
+			statusCode: code,
+		});
 	const transport: HttpTransport = {
 		get: () => answer(200, valid),
 		post: (_url, requestBody) => {
@@ -397,7 +477,10 @@ function listening(statusCode = 200, body = '{"status":"ok"}') {
 		put: () => Promise.reject(new Error('unused')),
 	};
 
-	return { listens, transport };
+	return {
+		listens,
+		transport,
+	};
 }
 
 function server(body: string) {
@@ -417,5 +500,9 @@ function server(body: string) {
 		put: () => Promise.reject(new Error('unused')),
 	};
 
-	return { authorizations, transport, urls };
+	return {
+		authorizations,
+		transport,
+		urls,
+	};
 }

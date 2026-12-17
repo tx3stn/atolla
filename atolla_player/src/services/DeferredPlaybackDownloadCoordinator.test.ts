@@ -80,7 +80,10 @@ describe('DeferredPlaybackDownloadCoordinator', () => {
 			source: 'https://audio/a',
 		});
 
-		expect(fired.sort()).toEqual(['current', 'prefetch']);
+		expect(fired.sort()).toEqual([
+			'current',
+			'prefetch',
+		]);
 	});
 
 	it('holds a palette download until the current source starts playing', () => {
@@ -101,7 +104,9 @@ describe('DeferredPlaybackDownloadCoordinator', () => {
 			source: 'https://audio/a',
 		});
 
-		expect(fired).toEqual(['palette']);
+		expect(fired).toEqual([
+			'palette',
+		]);
 	});
 
 	it('drops a superseded record when the same purpose is re-deferred', () => {
@@ -134,7 +139,9 @@ describe('DeferredPlaybackDownloadCoordinator', () => {
 			currentTrackId: 'b',
 			source: 'https://audio/b',
 		});
-		expect(fired).toEqual(['b']);
+		expect(fired).toEqual([
+			'b',
+		]);
 	});
 
 	it('does not run when the source does not match', () => {

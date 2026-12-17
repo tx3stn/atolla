@@ -14,7 +14,9 @@ export interface OverlayHostState {
 }
 
 export class OverlayHost extends StatefulComponent<Record<string, never>, OverlayHostState> {
-	state: OverlayHostState = { revision: 0 };
+	state: OverlayHostState = {
+		revision: 0,
+	};
 
 	private playbackSubscribed = false;
 	private preferencesSubscribed = false;
@@ -87,7 +89,9 @@ export class OverlayHost extends StatefulComponent<Record<string, never>, Overla
 		this.ensurePlaybackSubscription();
 		this.ensurePreferencesSubscription();
 		this.ensureOverlayContentSubscription();
-		this.setState({ revision: this.state.revision + 1 });
+		this.setState({
+			revision: this.state.revision + 1,
+		});
 	};
 
 	// palettes are extracted for every album cover the image cache sees, but the overlay only draws
@@ -123,7 +127,9 @@ export class OverlayHost extends StatefulComponent<Record<string, never>, Overla
 			return;
 		}
 		this.lastPlaybackSignature = signature;
-		this.setState({ revision: this.state.revision + 1 });
+		this.setState({
+			revision: this.state.revision + 1,
+		});
 	};
 
 	private overlayBars(services: AppServicesBag): void {

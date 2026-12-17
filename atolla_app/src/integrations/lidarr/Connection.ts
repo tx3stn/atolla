@@ -39,7 +39,12 @@ export class LidarrConnection {
 	}
 
 	connected(): LidarrDetails | null {
-		return this.apiKey === '' ? null : { apiKey: this.apiKey, url: this.url };
+		return this.apiKey === ''
+			? null
+			: {
+					apiKey: this.apiKey,
+					url: this.url,
+				};
 	}
 
 	async disconnect(): Promise<void> {
@@ -68,7 +73,9 @@ export class LidarrConnection {
 	}
 
 	private notify(): void {
-		for (const listener of [...this.listeners]) {
+		for (const listener of [
+			...this.listeners,
+		]) {
 			listener();
 		}
 	}
@@ -77,6 +84,12 @@ export class LidarrConnection {
 		this.apiKey = apiKey;
 		this.url = url;
 		this.notify();
-		return this.deps.store.storeString(CONNECTION_KEY, JSON.stringify({ apiKey, url }));
+		return this.deps.store.storeString(
+			CONNECTION_KEY,
+			JSON.stringify({
+				apiKey,
+				url,
+			}),
+		);
 	}
 }

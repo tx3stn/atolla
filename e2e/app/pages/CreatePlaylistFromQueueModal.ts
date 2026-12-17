@@ -23,12 +23,16 @@ export class CreatePlaylistFromQueueModal extends BasePage {
 
 	async enterName(name: string): Promise<void> {
 		const input = this.elementByID(this.nameInput);
-		await input.waitForDisplayed({ timeoutMsg: 'Timed out waiting for playlist name input' });
+		await input.waitForDisplayed({
+			timeoutMsg: 'Timed out waiting for playlist name input',
+		});
 		await input.click();
 		if (this.isAndroid()) {
 			// mobile: type fires onChange, unlike setValue which bypasses the listener
 			await input.clearValue();
-			await this.driver.execute('mobile: type', { text: name });
+			await this.driver.execute('mobile: type', {
+				text: name,
+			});
 		} else {
 			await input.setValue(name);
 		}
@@ -36,25 +40,33 @@ export class CreatePlaylistFromQueueModal extends BasePage {
 
 	async toggleIncludePlayed(): Promise<void> {
 		const el = this.elementByID(this.includePlayed);
-		await el.waitForDisplayed({ timeoutMsg: 'Timed out waiting for include-played checkbox' });
+		await el.waitForDisplayed({
+			timeoutMsg: 'Timed out waiting for include-played checkbox',
+		});
 		await el.click();
 	}
 
 	async toggleIncludeUpNext(): Promise<void> {
 		const el = this.elementByID(this.includeUpNext);
-		await el.waitForDisplayed({ timeoutMsg: 'Timed out waiting for include-up-next checkbox' });
+		await el.waitForDisplayed({
+			timeoutMsg: 'Timed out waiting for include-up-next checkbox',
+		});
 		await el.click();
 	}
 
 	async tapCreate(): Promise<void> {
 		const el = this.elementByID(this.createButton);
-		await el.waitForDisplayed({ timeoutMsg: 'Timed out waiting for create button' });
+		await el.waitForDisplayed({
+			timeoutMsg: 'Timed out waiting for create button',
+		});
 		await el.click();
 	}
 
 	async tapCancel(): Promise<void> {
 		const el = this.elementByID(this.cancelButton);
-		await el.waitForDisplayed({ timeoutMsg: 'Timed out waiting for cancel button' });
+		await el.waitForDisplayed({
+			timeoutMsg: 'Timed out waiting for cancel button',
+		});
 		await el.click();
 	}
 }

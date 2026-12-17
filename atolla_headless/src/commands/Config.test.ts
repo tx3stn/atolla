@@ -33,7 +33,9 @@ const noPortCheck: PortInUse = () => {
 };
 
 const CONFIG: PlayerConfig = {
-	allowedNetworks: ['192.168.1.0/24'],
+	allowedNetworks: [
+		'192.168.1.0/24',
+	],
 	audioDevice: 'default',
 	audioPort: 45991,
 	bindAddress: DEFAULT_BIND_ADDRESS,
@@ -51,7 +53,9 @@ const CONFIG: PlayerConfig = {
 function context(argv: Array<string>) {
 	const lines: Array<string> = [];
 	const written: Array<PlayerConfig> = [];
-	let stored: PlayerConfig = { ...CONFIG };
+	let stored: PlayerConfig = {
+		...CONFIG,
+	};
 
 	return {
 		context: {
@@ -76,7 +80,9 @@ function context(argv: Array<string>) {
 			config: {
 				path: PATH,
 				read: () => stored,
-				searched: [PATH],
+				searched: [
+					PATH,
+				],
 				write: (config: PlayerConfig) => {
 					written.push(config);
 					stored = config;
@@ -130,23 +136,42 @@ describe('CmdConfig', () => {
 	});
 
 	it('updates the port, leaving every other field alone', async () => {
-		const { context: ctx, written } = context(['--port', '45890']);
+		const { context: ctx, written } = context([
+			'--port',
+			'45890',
+		]);
 
 		await CmdConfig.run(ctx);
 
-		expect(written).toEqual([{ ...CONFIG, port: 45890 }]);
+		expect(written).toEqual([
+			{
+				...CONFIG,
+				port: 45890,
+			},
+		]);
 	});
 
 	it('updates the audio device', async () => {
-		const { context: ctx, written } = context(['--audio-device', 'hw:2,0']);
+		const { context: ctx, written } = context([
+			'--audio-device',
+			'hw:2,0',
+		]);
 
 		await CmdConfig.run(ctx);
 
-		expect(written).toEqual([{ ...CONFIG, audioDevice: 'hw:2,0' }]);
+		expect(written).toEqual([
+			{
+				...CONFIG,
+				audioDevice: 'hw:2,0',
+			},
+		]);
 	});
 
 	it('rejects a port that could not be bound without writing', async () => {
-		const { context: ctx, written } = context(['--port', 'http']);
+		const { context: ctx, written } = context([
+			'--port',
+			'http',
+		]);
 
 		try {
 			await CmdConfig.run(ctx);

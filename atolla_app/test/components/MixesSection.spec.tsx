@@ -16,16 +16,42 @@ const RANDOM_ALBUM_TILE = 'card-mix-random-album';
 const RANDOM_YEAR_TILE = 'card-mix-random-year';
 
 function mockTrack(id = 'track-1'): Track {
-	return { duration: 180, id, name: `Track ${id}` } as Track;
+	return {
+		duration: 180,
+		id,
+		name: `Track ${id}`,
+	} as Track;
 }
 
 function mockTransport(overrides: Record<string, unknown> = {}): Transport {
 	return {
-		getRandomAlbum: () => Promise.resolve({ id: 'album-1', name: 'Album One' }),
-		getRandomMusicYears: () => Promise.resolve([1990]),
-		getShuffledLibraryTracks: () => Promise.resolve({ hasMore: false, items: [mockTrack()] }),
-		getTracksByAlbum: () => Promise.resolve([mockTrack()]),
-		getTracksByYear: () => Promise.resolve({ hasMore: false, items: [mockTrack()] }),
+		getRandomAlbum: () =>
+			Promise.resolve({
+				id: 'album-1',
+				name: 'Album One',
+			}),
+		getRandomMusicYears: () =>
+			Promise.resolve([
+				1990,
+			]),
+		getShuffledLibraryTracks: () =>
+			Promise.resolve({
+				hasMore: false,
+				items: [
+					mockTrack(),
+				],
+			}),
+		getTracksByAlbum: () =>
+			Promise.resolve([
+				mockTrack(),
+			]),
+		getTracksByYear: () =>
+			Promise.resolve({
+				hasMore: false,
+				items: [
+					mockTrack(),
+				],
+			}),
 		...overrides,
 	} as unknown as Transport;
 }
@@ -50,7 +76,12 @@ function mockPlaybackStore(): MockPlaybackStore {
 		trackIndex: 0,
 		tracks: [] as Array<Track>,
 	} as unknown as PlaybackStore;
-	return { playTracks, setQueueFiller, store, unsubscribe };
+	return {
+		playTracks,
+		setQueueFiller,
+		store,
+		unsubscribe,
+	};
 }
 
 // drains the microtask queue so the fire-and-forget mix chains settle
@@ -97,7 +128,13 @@ describe('MixesSection', () => {
 				gridColumns: 3,
 				playbackStore: playback.store,
 				transport: mockTransport({
-					getShuffledLibraryTracks: () => Promise.resolve({ hasMore: false, items: [page] }),
+					getShuffledLibraryTracks: () =>
+						Promise.resolve({
+							hasMore: false,
+							items: [
+								page,
+							],
+						}),
 				}),
 			};
 			const component = driver.renderComponent(MixesSection, viewModel, undefined);
@@ -105,18 +142,30 @@ describe('MixesSection', () => {
 			tapTile(component, SHUFFLE_LIBRARY_TILE);
 			await flush();
 
-			expect(playback.playTracks).toHaveBeenCalledWith([page], 0);
+			expect(playback.playTracks).toHaveBeenCalledWith(
+				[
+					page,
+				],
+				0,
+			);
 		});
 
 		valdiIt('plays the full shuffled library when offline', async (driver) => {
 			const playback = mockPlaybackStore();
-			const queue = [mockTrack('offline-1'), mockTrack('offline-2')];
+			const queue = [
+				mockTrack('offline-1'),
+				mockTrack('offline-2'),
+			];
 			const viewModel = {
 				connectionMode: ConnectionModes.offline,
 				gridColumns: 3,
 				playbackStore: playback.store,
 				transport: mockTransport({
-					getShuffledLibraryTracks: () => Promise.resolve({ hasMore: false, items: queue }),
+					getShuffledLibraryTracks: () =>
+						Promise.resolve({
+							hasMore: false,
+							items: queue,
+						}),
 				}),
 			};
 			const component = driver.renderComponent(MixesSection, viewModel, undefined);
@@ -134,7 +183,11 @@ describe('MixesSection', () => {
 				gridColumns: 3,
 				playbackStore: playback.store,
 				transport: mockTransport({
-					getShuffledLibraryTracks: () => Promise.resolve({ hasMore: false, items: [] }),
+					getShuffledLibraryTracks: () =>
+						Promise.resolve({
+							hasMore: false,
+							items: [],
+						}),
 				}),
 			};
 			const component = driver.renderComponent(MixesSection, viewModel, undefined);
@@ -173,7 +226,12 @@ describe('MixesSection', () => {
 					playbackStore: playback.store,
 					transport: mockTransport({
 						getShuffledLibraryTracks: () =>
-							Promise.resolve({ hasMore: true, items: [mockTrack('p1')] }),
+							Promise.resolve({
+								hasMore: true,
+								items: [
+									mockTrack('p1'),
+								],
+							}),
 					}),
 				};
 				const component = driver.renderComponent(MixesSection, viewModel, undefined);
@@ -189,13 +247,20 @@ describe('MixesSection', () => {
 	describe('random album mix', () => {
 		valdiIt('plays the tracks of the random album', async (driver) => {
 			const playback = mockPlaybackStore();
-			const tracks = [mockTrack('a1'), mockTrack('a2')];
+			const tracks = [
+				mockTrack('a1'),
+				mockTrack('a2'),
+			];
 			const viewModel = {
 				connectionMode: ConnectionModes.online,
 				gridColumns: 3,
 				playbackStore: playback.store,
 				transport: mockTransport({
-					getRandomAlbum: () => Promise.resolve({ id: 'album-9', name: 'Nine' }),
+					getRandomAlbum: () =>
+						Promise.resolve({
+							id: 'album-9',
+							name: 'Nine',
+						}),
 					getTracksByAlbum: () => Promise.resolve(tracks),
 				}),
 			};
@@ -213,7 +278,9 @@ describe('MixesSection', () => {
 				connectionMode: ConnectionModes.online,
 				gridColumns: 3,
 				playbackStore: playback.store,
-				transport: mockTransport({ getRandomAlbum: () => Promise.resolve(null) }),
+				transport: mockTransport({
+					getRandomAlbum: () => Promise.resolve(null),
+				}),
 			};
 			const component = driver.renderComponent(MixesSection, viewModel, undefined);
 
@@ -229,7 +296,9 @@ describe('MixesSection', () => {
 				connectionMode: ConnectionModes.online,
 				gridColumns: 3,
 				playbackStore: playback.store,
-				transport: mockTransport({ getRandomAlbum: () => Promise.reject(new Error('boom')) }),
+				transport: mockTransport({
+					getRandomAlbum: () => Promise.reject(new Error('boom')),
+				}),
 			};
 			const component = driver.renderComponent(MixesSection, viewModel, undefined);
 
@@ -249,11 +318,23 @@ describe('MixesSection', () => {
 				gridColumns: 3,
 				playbackStore: playback.store,
 				transport: mockTransport({
-					getRandomMusicYears: () => Promise.resolve([1990, 1991]),
+					getRandomMusicYears: () =>
+						Promise.resolve([
+							1990,
+							1991,
+						]),
 					getTracksByYear: (year: number) =>
 						year === 1991
-							? Promise.resolve({ hasMore: false, items: [yearTrack] })
-							: Promise.resolve({ hasMore: false, items: [] }),
+							? Promise.resolve({
+									hasMore: false,
+									items: [
+										yearTrack,
+									],
+								})
+							: Promise.resolve({
+									hasMore: false,
+									items: [],
+								}),
 				}),
 			};
 			const component = driver.renderComponent(MixesSection, viewModel, undefined);
@@ -262,7 +343,12 @@ describe('MixesSection', () => {
 			await flush();
 
 			expect(playback.playTracks).toHaveBeenCalledTimes(1);
-			expect(playback.playTracks).toHaveBeenCalledWith([yearTrack], 0);
+			expect(playback.playTracks).toHaveBeenCalledWith(
+				[
+					yearTrack,
+				],
+				0,
+			);
 		});
 	});
 
@@ -274,7 +360,11 @@ describe('MixesSection', () => {
 				gridColumns: 3,
 				playbackStore: playback.store,
 				transport: mockTransport({
-					getShuffledLibraryTracks: () => Promise.resolve({ hasMore: false, items: [] }),
+					getShuffledLibraryTracks: () =>
+						Promise.resolve({
+							hasMore: false,
+							items: [],
+						}),
 				}),
 			};
 			const component = driver.renderComponent(MixesSection, viewModel, undefined);

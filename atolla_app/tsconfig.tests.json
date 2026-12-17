@@ -5,5 +5,9 @@
 		"strict": true
 	},
 	"extends": "./tsconfig.json",
-	"include": ["src/**/*.test.ts", "src/**/*.test.tsx", "test/types/*.d.ts"]
+	"include": [
+		"src/**/*.test.ts",
+		"src/**/*.test.tsx",
+		"test/types/*.d.ts"
+	]
 }

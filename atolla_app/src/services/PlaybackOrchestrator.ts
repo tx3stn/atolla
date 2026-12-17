@@ -387,7 +387,9 @@ export class PlaybackOrchestrator {
 
 	private notifyOverlayContent(): void {
 		this.requestOverlayRerender();
-		for (const listener of [...this.overlayContentListeners]) {
+		for (const listener of [
+			...this.overlayContentListeners,
+		]) {
 			listener();
 		}
 	}
@@ -437,13 +439,17 @@ export class PlaybackOrchestrator {
 		this.prewarmArtwork(artworkId, imageUrl);
 		fireAndForget(
 			'paletteWarmUp',
-			paletteService.warmUp([imageUrl]).then(async () => {
-				if (paletteService.hasPalette(imageUrl)) {
-					return;
-				}
-				await this.cacheAlbumArt(artworkId, imageUrl);
-				paletteQueue.prioritize(artworkId, imageUrl);
-			}),
+			paletteService
+				.warmUp([
+					imageUrl,
+				])
+				.then(async () => {
+					if (paletteService.hasPalette(imageUrl)) {
+						return;
+					}
+					await this.cacheAlbumArt(artworkId, imageUrl);
+					paletteQueue.prioritize(artworkId, imageUrl);
+				}),
 		);
 	}
 
@@ -477,7 +483,10 @@ export class PlaybackOrchestrator {
 				continue;
 			}
 			seen.add(url);
-			artworks.push({ id: track.albumId ?? url, url });
+			artworks.push({
+				id: track.albumId ?? url,
+				url,
+			});
 		}
 		if (artworks.length === 0) {
 			return;
@@ -546,7 +555,14 @@ export class PlaybackOrchestrator {
 			}
 		};
 		const workerCount = Math.min(UPCOMING_PALETTE_CACHE_CONCURRENCY, pending.length);
-		await Promise.all(Array.from({ length: workerCount }, () => worker()));
+		await Promise.all(
+			Array.from(
+				{
+					length: workerCount,
+				},
+				() => worker(),
+			),
+		);
 	}
 
 	resolveCurrentArtistLogo(): void {
@@ -951,7 +967,9 @@ export class PlaybackOrchestrator {
 						? error.message
 						: 'unknown error';
 			const message = this.summarizeCacheError(rawMessage);
-			log.error('cache flow exception', { message });
+			log.error('cache flow exception', {
+				message,
+			});
 			this.handleTrackCacheFetchFailed(trackId, `exception: ${message}`);
 		}
 	}
@@ -1008,7 +1026,9 @@ export class PlaybackOrchestrator {
 		}
 
 		this.lastTrackFetchErrorTrackId = trackId;
-		log.warn('cache fetch failed', { reason });
+		log.warn('cache fetch failed', {
+			reason,
+		});
 
 		const streamUrl = this.getTrackStreamSource(trackId);
 		if (streamUrl) {

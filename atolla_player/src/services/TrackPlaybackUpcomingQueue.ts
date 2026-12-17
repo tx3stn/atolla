@@ -63,7 +63,10 @@ export function buildPlaybackQueueWindow(
 	const { trackIndex, tracks } = store;
 	const currentTrack = tracks[trackIndex];
 	if (tracks.length === 0 || !currentTrack) {
-		return { currentIndex: 0, entries: [] };
+		return {
+			currentIndex: 0,
+			entries: [],
+		};
 	}
 
 	const resolveOffsetIndex = makeOffsetResolver(store);
@@ -119,7 +122,10 @@ export function buildPlaybackQueueWindow(
 		entries.push(entryAt(index, sourceUrl));
 	}
 
-	return { currentIndex: history.length, entries };
+	return {
+		currentIndex: history.length,
+		entries,
+	};
 }
 
 // builds the set of track ids the streaming cache must not evict: a sliding window of
@@ -136,7 +142,10 @@ function computeRetainedWindow(store: QueueWindowStore, maxTracks: number): Reta
 	const { trackIndex, tracks } = store;
 	const currentTrack = tracks[trackIndex];
 	if (tracks.length === 0 || !currentTrack || maxTracks <= 0) {
-		return { forwardCount: 0, ids: [] };
+		return {
+			forwardCount: 0,
+			ids: [],
+		};
 	}
 
 	const resolveOffsetIndex = makeOffsetResolver(store);
@@ -162,7 +171,11 @@ function computeRetainedWindow(store: QueueWindowStore, maxTracks: number): Reta
 	}
 
 	const seen = new Set<string>();
-	const ids = [...history, currentTrack.id, ...forward].filter((id) => {
+	const ids = [
+		...history,
+		currentTrack.id,
+		...forward,
+	].filter((id) => {
 		if (seen.has(id)) {
 			return false;
 		}
@@ -170,7 +183,10 @@ function computeRetainedWindow(store: QueueWindowStore, maxTracks: number): Reta
 		return true;
 	});
 
-	return { forwardCount, ids };
+	return {
+		forwardCount,
+		ids,
+	};
 }
 
 export function buildRetainedTrackIds(store: QueueWindowStore, maxTracks: number): Array<string> {
@@ -198,8 +214,20 @@ function playDetails(
 		albumArtistIds: track.albumArtistIds,
 		albumId: track.albumId,
 		albumName: track.albumName,
-		artistIds: track.artistIds ?? (track.artistId ? [track.artistId] : undefined),
-		artistNames: track.artistNames ?? (track.artistName ? [track.artistName] : undefined),
+		artistIds:
+			track.artistIds ??
+			(track.artistId
+				? [
+						track.artistId,
+					]
+				: undefined),
+		artistNames:
+			track.artistNames ??
+			(track.artistName
+				? [
+						track.artistName,
+					]
+				: undefined),
 		durationSeconds,
 		genres: track.genres?.map((genre) => genre.name),
 		musicBrainz: track.musicBrainz,

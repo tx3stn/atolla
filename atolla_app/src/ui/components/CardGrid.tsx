@@ -100,7 +100,10 @@ export class CardGrid extends Component<CardGridViewModel> {
 											this.suppressNextTap = false;
 											return;
 										}
-										onCardTap({ id: entry.id, kind: entry.kind });
+										onCardTap({
+											id: entry.id,
+											kind: entry.kind,
+										});
 									})}
 									onTouch={
 										onCardLongPress
@@ -229,7 +232,10 @@ export class CardGrid extends Component<CardGridViewModel> {
 			this.longPressTimeout = null;
 			this.suppressNextTap = true;
 			this.performSelectionHaptic();
-			this.viewModel.onCardLongPress?.({ id: cardId, kind });
+			this.viewModel.onCardLongPress?.({
+				id: cardId,
+				kind,
+			});
 		}, CARD_LONG_PRESS_DELAY_MS);
 	}
 

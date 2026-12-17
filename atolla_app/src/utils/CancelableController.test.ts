@@ -13,7 +13,10 @@ describe('CancelableController', () => {
 	it('resolves with the value and alive=true when the owner is not destroyed', async () => {
 		const controller = new CancelableController(() => false);
 		const result = await controller.run(cancelable(Promise.resolve('ok')));
-		expect(result).toEqual({ alive: true, value: 'ok' });
+		expect(result).toEqual({
+			alive: true,
+			value: 'ok',
+		});
 	});
 
 	it('reports alive=false when the owner is destroyed before it resolves', async () => {
@@ -21,7 +24,10 @@ describe('CancelableController', () => {
 		const controller = new CancelableController(() => destroyed);
 		const pending = controller.run(cancelable(Promise.resolve('ok')));
 		destroyed = true;
-		expect(await pending).toEqual({ alive: false, value: 'ok' });
+		expect(await pending).toEqual({
+			alive: false,
+			value: 'ok',
+		});
 	});
 
 	it('cancel invokes the operation cancel and clears the reference', () => {

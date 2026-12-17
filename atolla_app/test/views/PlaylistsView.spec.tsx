@@ -19,23 +19,41 @@ const playbackStore = {
 
 function makeNavigationController() {
 	let pushedComponent: unknown = null;
-	let pushedViewModel: Record<string, { id?: string }> | null = null;
+	let pushedViewModel: Record<
+		string,
+		{
+			id?: string;
+		}
+	> | null = null;
 	const navigationController = {
-		getPushed: () => ({ component: pushedComponent, viewModel: pushedViewModel }),
+		getPushed: () => ({
+			component: pushedComponent,
+			viewModel: pushedViewModel,
+		}),
 		push: (component: unknown, viewModel: unknown) => {
 			pushedComponent = component;
-			pushedViewModel = viewModel as Record<string, { id?: string }>;
+			pushedViewModel = viewModel as Record<
+				string,
+				{
+					id?: string;
+				}
+			>;
 		},
 	};
 	return navigationController;
 }
 
 function makePlaylists(count: number) {
-	return Array.from({ length: count }, (_, index) => ({
-		id: `playlist-${index}`,
-		imageUrl: `https://example.com/playlist-${index}.jpg`,
-		name: `Playlist ${String(index).padStart(3, '0')}`,
-	}));
+	return Array.from(
+		{
+			length: count,
+		},
+		(_, index) => ({
+			id: `playlist-${index}`,
+			imageUrl: `https://example.com/playlist-${index}.jpg`,
+			name: `Playlist ${String(index).padStart(3, '0')}`,
+		}),
+	);
 }
 
 async function flushAsyncWork() {
@@ -44,17 +62,29 @@ async function flushAsyncWork() {
 }
 
 function makePreferences(): Preferences {
-	return new Preferences({ fetchString: async () => '', storeString: async () => {} });
+	return new Preferences({
+		fetchString: async () => '',
+		storeString: async () => {},
+	});
 }
 
 describe('PlaylistsView', () => {
 	valdiIt('renders playlist names from state', async (driver) => {
 		const playlists = [
-			{ id: 'playlist-1', name: 'Roadtrip' },
-			{ id: 'playlist-2', name: 'Night Run' },
+			{
+				id: 'playlist-1',
+				name: 'Roadtrip',
+			},
+			{
+				id: 'playlist-2',
+				name: 'Night Run',
+			},
 		];
 		const transport = {
-			getPlaylists: async () => ({ hasMore: false, items: playlists }),
+			getPlaylists: async () => ({
+				hasMore: false,
+				items: playlists,
+			}),
 		};
 
 		const viewModel = {
@@ -66,7 +96,9 @@ describe('PlaylistsView', () => {
 			viewCache: makeTestViewCache(),
 		};
 		const component = driver.renderComponent(PlaylistsView, viewModel, undefined);
-		component.setState({ playlists });
+		component.setState({
+			playlists,
+		});
 
 		expect(component.state.playlists.length).toBe(2);
 		const labels = elementTypeFind(
@@ -79,9 +111,17 @@ describe('PlaylistsView', () => {
 	});
 
 	valdiIt('pushes PlaylistView when card is tapped', async (driver) => {
-		const playlists = [{ id: 'playlist-1', name: 'Roadtrip' }];
+		const playlists = [
+			{
+				id: 'playlist-1',
+				name: 'Roadtrip',
+			},
+		];
 		const transport = {
-			getPlaylists: async () => ({ hasMore: false, items: playlists }),
+			getPlaylists: async () => ({
+				hasMore: false,
+				items: playlists,
+			}),
 		};
 
 		const navigationController = makeNavigationController();
@@ -93,7 +133,9 @@ describe('PlaylistsView', () => {
 			viewCache: makeTestViewCache(),
 		};
 		const component = driver.renderComponent(PlaylistsView, viewModel, undefined);
-		component.setState({ playlists });
+		component.setState({
+			playlists,
+		});
 
 		const views = elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View);
 		const firstCard = views.find(
@@ -108,9 +150,17 @@ describe('PlaylistsView', () => {
 	});
 
 	valdiIt('opens context menu when card is long pressed', async (driver) => {
-		const playlists = [{ id: 'playlist-1', name: 'Roadtrip' }];
+		const playlists = [
+			{
+				id: 'playlist-1',
+				name: 'Roadtrip',
+			},
+		];
 		const transport = {
-			getPlaylists: async () => ({ hasMore: false, items: playlists }),
+			getPlaylists: async () => ({
+				hasMore: false,
+				items: playlists,
+			}),
 		};
 
 		const viewModel = {
@@ -121,19 +171,36 @@ describe('PlaylistsView', () => {
 			viewCache: makeTestViewCache(),
 		};
 		const component = driver.renderComponent(PlaylistsView, viewModel, undefined);
-		component.setState({ playlists });
+		component.setState({
+			playlists,
+		});
 
-		component.handlePlaylistCardLongPress({ id: 'playlist-1', kind: 'playlist' });
+		component.handlePlaylistCardLongPress({
+			id: 'playlist-1',
+			kind: 'playlist',
+		});
 
-		expect(component.state.contextMenuCard).toEqual({ kind: 'playlist', playlist: playlists[0] });
+		expect(component.state.contextMenuCard).toEqual({
+			kind: 'playlist',
+			playlist: playlists[0],
+		});
 	});
 
 	valdiIt('requests a server-side prefix filter when a letter filter is active', async (driver) => {
 		const requestedStartsWith: Array<string | undefined> = [];
 		const transport = {
-			getPlaylists: (_page: number, _size: number, options?: { startsWith?: string }) => {
+			getPlaylists: (
+				_page: number,
+				_size: number,
+				options?: {
+					startsWith?: string;
+				},
+			) => {
 				requestedStartsWith.push(options?.startsWith);
-				return Promise.resolve({ hasMore: false, items: makePlaylists(3) });
+				return Promise.resolve({
+					hasMore: false,
+					items: makePlaylists(3),
+				});
 			},
 		};
 
@@ -193,7 +260,10 @@ describe('PlaylistsView', () => {
 		'shows the nothing-downloaded empty state when offline with no playlists',
 		async (driver) => {
 			const transport = {
-				getPlaylists: async () => ({ hasMore: false, items: [] }),
+				getPlaylists: async () => ({
+					hasMore: false,
+					items: [],
+				}),
 			};
 
 			const viewModel = {
@@ -224,7 +294,12 @@ describe('PlaylistsView', () => {
 		const transport = {
 			getPlaylists: async () => ({
 				hasMore: false,
-				items: [{ id: 'playlist-1', name: 'Roadtrip' }],
+				items: [
+					{
+						id: 'playlist-1',
+						name: 'Roadtrip',
+					},
+				],
 			}),
 		};
 

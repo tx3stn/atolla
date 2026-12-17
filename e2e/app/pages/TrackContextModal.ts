@@ -37,28 +37,36 @@ export class TrackContextMenu extends BasePage {
 
 	async tapAddToQueue(): Promise<void> {
 		const button = this.elementByID(this.addToQueue);
-		await button.waitForDisplayed({ timeoutMsg: 'Add to queue button not visible' });
+		await button.waitForDisplayed({
+			timeoutMsg: 'Add to queue button not visible',
+		});
 		await button.click();
 		await this.dismissPermissionDialogIfPresent();
 	}
 
 	async tapAddToUpNext(): Promise<void> {
 		const button = this.elementByID(this.addToUpNext);
-		await button.waitForDisplayed({ timeoutMsg: 'Add to up next button not visible' });
+		await button.waitForDisplayed({
+			timeoutMsg: 'Add to up next button not visible',
+		});
 		await button.click();
 		await this.dismissPermissionDialogIfPresent();
 	}
 
 	async tapPlayNext(): Promise<void> {
 		const button = this.elementByID(this.playNext);
-		await button.waitForDisplayed({ timeoutMsg: 'Play next button not visible' });
+		await button.waitForDisplayed({
+			timeoutMsg: 'Play next button not visible',
+		});
 		await button.click();
 		await this.dismissPermissionDialogIfPresent();
 	}
 
 	async tapLyrics(): Promise<void> {
 		const button = this.elementByID(this.lyrics);
-		await button.waitForDisplayed({ timeoutMsg: 'Lyrics button not visible' });
+		await button.waitForDisplayed({
+			timeoutMsg: 'Lyrics button not visible',
+		});
 		await button.click();
 	}
 
@@ -72,7 +80,9 @@ export class TrackContextMenu extends BasePage {
 	// in the test environment artist logos have no image, so the name renders as the logo fallback text
 	async getArtistName(): Promise<string> {
 		const el = this.elementByID(this.artistLogoText);
-		await el.waitForExist({ timeoutMsg: 'Timed out waiting for context menu artist name' });
+		await el.waitForExist({
+			timeoutMsg: 'Timed out waiting for context menu artist name',
+		});
 		return (await el.getText()) ?? '';
 	}
 
@@ -114,7 +124,10 @@ export class TrackContextMenu extends BasePage {
 
 						return false;
 					},
-					{ timeout: timeoutPerAttemptMs, timeoutMsg },
+					{
+						timeout: timeoutPerAttemptMs,
+						timeoutMsg,
+					},
 				);
 
 				if (visibleElement) {
@@ -134,14 +147,19 @@ export class TrackContextMenu extends BasePage {
 
 	async tapBackdrop(): Promise<void> {
 		const backdrop = this.elementByID(this.backdrop);
-		await backdrop.waitForDisplayed({ timeoutMsg: 'Track context backdrop not visible' });
+		await backdrop.waitForDisplayed({
+			timeoutMsg: 'Track context backdrop not visible',
+		});
 
 		if (this.isIOS()) {
 			await backdrop.click();
 			return;
 		}
 
-		const rect = { ...(await backdrop.getLocation()), ...(await backdrop.getSize()) };
+		const rect = {
+			...(await backdrop.getLocation()),
+			...(await backdrop.getSize()),
+		};
 		await this.driver.performActions([
 			{
 				actions: [
@@ -151,12 +169,23 @@ export class TrackContextMenu extends BasePage {
 						x: Math.floor(rect.x + rect.width / 2),
 						y: Math.floor(rect.y + 10),
 					},
-					{ button: 0, type: 'pointerDown' },
-					{ duration: 50, type: 'pause' },
-					{ button: 0, type: 'pointerUp' },
+					{
+						button: 0,
+						type: 'pointerDown',
+					},
+					{
+						duration: 50,
+						type: 'pause',
+					},
+					{
+						button: 0,
+						type: 'pointerUp',
+					},
 				],
 				id: 'tap-backdrop',
-				parameters: { pointerType: 'touch' },
+				parameters: {
+					pointerType: 'touch',
+				},
 				type: 'pointer',
 			},
 		]);

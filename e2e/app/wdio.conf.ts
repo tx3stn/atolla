@@ -34,10 +34,16 @@ export const config = {
 		stopMockServer();
 	},
 	onPrepare: startMockServer,
-	reporters: ['spec'],
+	reporters: [
+		'spec',
+	],
 	runner: 'local',
-	services: ['appium'],
-	specs: ['./tests/**/*.test.ts'],
+	services: [
+		'appium',
+	],
+	specs: [
+		'./tests/**/*.test.ts',
+	],
 	strictSelectors: false,
 	waitforTimeout: 10_000,
 };

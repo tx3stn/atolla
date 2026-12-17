@@ -20,7 +20,10 @@ type IdMapping = {
 
 interface FakeConfig {
 	createFlush?: () => Promise<{
-		errors: Array<{ error: string; name: string }>;
+		errors: Array<{
+			error: string;
+			name: string;
+		}>;
 		idMappings: Array<IdMapping>;
 	}>;
 	createPending?: number;
@@ -36,18 +39,36 @@ function makeDeps(config: FakeConfig): {
 	deps: ReconnectSyncDeps;
 	downloadResumed: () => number;
 	registeredPlaylists: () => Array<{
-		playlist: { id: string; imageUrl?: string; name: string };
+		playlist: {
+			id: string;
+			imageUrl?: string;
+			name: string;
+		};
 		trackIds: ReadonlyArray<string>;
 	}>;
-	remappedIds: () => Array<ReadonlyArray<{ localId: string; serverId: string }>>;
+	remappedIds: () => Array<
+		ReadonlyArray<{
+			localId: string;
+			serverId: string;
+		}>
+	>;
 } {
 	let downloadResumeCount = 0;
 	const scrobbleAfter = config.scrobbleAfter ?? 0;
 	const registered: Array<{
-		playlist: { id: string; imageUrl?: string; name: string };
+		playlist: {
+			id: string;
+			imageUrl?: string;
+			name: string;
+		};
 		trackIds: ReadonlyArray<string>;
 	}> = [];
-	const remapped: Array<ReadonlyArray<{ localId: string; serverId: string }>> = [];
+	const remapped: Array<
+		ReadonlyArray<{
+			localId: string;
+			serverId: string;
+		}>
+	> = [];
 
 	const deps: ReconnectSyncDeps = {
 		downloadService: {
@@ -56,13 +77,23 @@ function makeDeps(config: FakeConfig): {
 			},
 			registerSyncedPlaylist: (playlist, trackIds) => {
 				registered.push({
-					playlist: { id: playlist.id, imageUrl: playlist.imageUrl, name: playlist.name },
+					playlist: {
+						id: playlist.id,
+						imageUrl: playlist.imageUrl,
+						name: playlist.name,
+					},
 					trackIds,
 				});
 			},
 		},
 		playlistCreateService: {
-			flush: config.createFlush ?? (() => Promise.resolve({ errors: [], idMappings: [] })),
+			flush:
+				config.createFlush ??
+				(() =>
+					Promise.resolve({
+						errors: [],
+						idMappings: [],
+					})),
 			getPending: () => new Array(config.createPending ?? 0).fill({}),
 			load: () => Promise.resolve(),
 		},
@@ -70,7 +101,11 @@ function makeDeps(config: FakeConfig): {
 			collectAddedTrackIds: (ids) =>
 				Promise.resolve(
 					config.editAddedTracks
-						? new Map([...config.editAddedTracks].filter(([k]) => ids.includes(k)))
+						? new Map(
+								[
+									...config.editAddedTracks,
+								].filter(([k]) => ids.includes(k)),
+							)
 						: new Map(),
 				),
 			flush: config.editFlush ?? (() => Promise.resolve([] as Array<PlaylistEditError>)),
@@ -119,7 +154,9 @@ describe('ReconnectSyncCoordinator', () => {
 	});
 
 	it('always resumes downloads in the background', async () => {
-		const { deps, downloadResumed } = makeDeps({ createPending: 1 });
+		const { deps, downloadResumed } = makeDeps({
+			createPending: 1,
+		});
 		const coordinator = new ReconnectSyncCoordinator(deps);
 
 		await coordinator.run(transport, () => {});
@@ -150,7 +187,11 @@ describe('ReconnectSyncCoordinator', () => {
 
 	it('marks partial and surfaces playlist edit errors when some ops fail', async () => {
 		const editErrors: Array<PlaylistEditError> = [
-			{ error: 'read only', playlistName: 'Mix', type: 'move' },
+			{
+				error: 'read only',
+				playlistName: 'Mix',
+				type: 'move',
+			},
 		];
 		const { deps } = makeDeps({
 			editFlush: () => Promise.resolve(editErrors),
@@ -178,7 +219,11 @@ describe('ReconnectSyncCoordinator', () => {
 			},
 		];
 		const { deps, registeredPlaylists, remappedIds } = makeDeps({
-			createFlush: () => Promise.resolve({ errors: [], idMappings: mappings }),
+			createFlush: () =>
+				Promise.resolve({
+					errors: [],
+					idMappings: mappings,
+				}),
 			createPending: 1,
 		});
 		const coordinator = new ReconnectSyncCoordinator(deps);
@@ -186,14 +231,21 @@ describe('ReconnectSyncCoordinator', () => {
 		await coordinator.run(transport, () => {});
 
 		expect(remappedIds()).toHaveLength(1);
-		expect(remappedIds()[0]).toEqual([{ localId: 'local-playlist-1', serverId: 'server-abc' }]);
+		expect(remappedIds()[0]).toEqual([
+			{
+				localId: 'local-playlist-1',
+				serverId: 'server-abc',
+			},
+		]);
 		expect(registeredPlaylists()).toHaveLength(1);
 		expect(registeredPlaylists()[0].playlist).toEqual({
 			id: 'server-abc',
 			imageUrl: 'https://img/mix.jpg',
 			name: 'My Mix',
 		});
-		expect(registeredPlaylists()[0].trackIds).toEqual(['track-1']);
+		expect(registeredPlaylists()[0].trackIds).toEqual([
+			'track-1',
+		]);
 	});
 
 	it('includes all offline-added tracks when registering a synced playlist', async () => {
@@ -205,9 +257,21 @@ describe('ReconnectSyncCoordinator', () => {
 				serverId: 'server-abc',
 			},
 		];
-		const addedTracks = new Map([['local-playlist-1', ['track-2', 'track-3']]]);
+		const addedTracks = new Map([
+			[
+				'local-playlist-1',
+				[
+					'track-2',
+					'track-3',
+				],
+			],
+		]);
 		const { deps, registeredPlaylists } = makeDeps({
-			createFlush: () => Promise.resolve({ errors: [], idMappings: mappings }),
+			createFlush: () =>
+				Promise.resolve({
+					errors: [],
+					idMappings: mappings,
+				}),
 			createPending: 1,
 			editAddedTracks: addedTracks,
 		});
@@ -215,12 +279,20 @@ describe('ReconnectSyncCoordinator', () => {
 
 		await coordinator.run(transport, () => {});
 
-		expect(registeredPlaylists()[0].trackIds).toEqual(['track-1', 'track-2', 'track-3']);
+		expect(registeredPlaylists()[0].trackIds).toEqual([
+			'track-1',
+			'track-2',
+			'track-3',
+		]);
 	});
 
 	it('skips remap and register when no id mappings are returned', async () => {
 		const { deps, registeredPlaylists, remappedIds } = makeDeps({
-			createFlush: () => Promise.resolve({ errors: [], idMappings: [] }),
+			createFlush: () =>
+				Promise.resolve({
+					errors: [],
+					idMappings: [],
+				}),
 			createPending: 0,
 		});
 		const coordinator = new ReconnectSyncCoordinator(deps);
@@ -246,7 +318,10 @@ describe('ReconnectSyncCoordinator', () => {
 	});
 
 	it('counts the native pending scrobbles so the banner shows and delivers them', async () => {
-		const { deps } = makeDeps({ scrobbleAfter: 0, scrobblePending: 2 });
+		const { deps } = makeDeps({
+			scrobbleAfter: 0,
+			scrobblePending: 2,
+		});
 		const coordinator = new ReconnectSyncCoordinator(deps);
 		const updates: Array<SyncProgress> = [];
 
@@ -288,18 +363,42 @@ describe('ReconnectSyncCoordinator', () => {
 
 describe('syncToastText', () => {
 	it('pluralises while syncing multiple changes', () => {
-		expect(syncToastText({ completed: 0, status: 'syncing', total: 3 })).toBe('syncing 3 changes…');
+		expect(
+			syncToastText({
+				completed: 0,
+				status: 'syncing',
+				total: 3,
+			}),
+		).toBe('syncing 3 changes…');
 	});
 
 	it('uses the singular while syncing a single change', () => {
-		expect(syncToastText({ completed: 0, status: 'syncing', total: 1 })).toBe('syncing 1 change…');
+		expect(
+			syncToastText({
+				completed: 0,
+				status: 'syncing',
+				total: 1,
+			}),
+		).toBe('syncing 1 change…');
 	});
 
 	it('shows a simple confirmation when everything synced', () => {
-		expect(syncToastText({ completed: 3, status: 'done', total: 3 })).toBe('synced');
+		expect(
+			syncToastText({
+				completed: 3,
+				status: 'done',
+				total: 3,
+			}),
+		).toBe('synced');
 	});
 
 	it('shows the completed-of-total ratio on partial sync', () => {
-		expect(syncToastText({ completed: 2, status: 'partial', total: 3 })).toBe('2 of 3 synced');
+		expect(
+			syncToastText({
+				completed: 2,
+				status: 'partial',
+				total: 3,
+			}),
+		).toBe('2 of 3 synced');
 	});
 });

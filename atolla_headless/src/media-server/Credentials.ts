@@ -25,7 +25,9 @@ export function makeMediaServerCredentials(version: StateVersion): MediaServerCr
 	const changed = (): void => {
 		version.bump();
 
-		for (const listener of [...listeners]) {
+		for (const listener of [
+			...listeners,
+		]) {
 			listener();
 		}
 	};
@@ -56,6 +58,8 @@ export function makeMediaServerCredentials(version: StateVersion): MediaServerCr
 				listeners.delete(listener);
 			};
 		},
-		userIds: () => [...held.keys()],
+		userIds: () => [
+			...held.keys(),
+		],
 	};
 }

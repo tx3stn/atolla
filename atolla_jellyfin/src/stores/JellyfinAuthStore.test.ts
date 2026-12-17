@@ -31,9 +31,15 @@ class MockPersistentStore {
 	}
 }
 
-function createStore(): { store: JellyfinAuthStore; backing: MockPersistentStore } {
+function createStore(): {
+	store: JellyfinAuthStore;
+	backing: MockPersistentStore;
+} {
 	const backing = new MockPersistentStore();
-	return { backing, store: new JellyfinAuthStore(backing as unknown as PersistentStore) };
+	return {
+		backing,
+		store: new JellyfinAuthStore(backing as unknown as PersistentStore),
+	};
 }
 
 const validSession: StoredAuthSession = {
@@ -108,13 +114,19 @@ describe('JellyfinAuthStore', () => {
 	describe('server name', () => {
 		it('persists and reads back the server name', async () => {
 			const { store } = createStore();
-			await store.saveSession({ ...validSession, serverName: 'Living Room Server' });
+			await store.saveSession({
+				...validSession,
+				serverName: 'Living Room Server',
+			});
 			expect((await store.loadSession())?.serverName).toBe('Living Room Server');
 		});
 
 		it('preserves an empty server name when the server has no name', async () => {
 			const { store } = createStore();
-			await store.saveSession({ ...validSession, serverName: '' });
+			await store.saveSession({
+				...validSession,
+				serverName: '',
+			});
 			expect((await store.loadSession())?.serverName).toBe('');
 		});
 
@@ -217,7 +229,10 @@ describe('InMemoryAuthStore', () => {
 
 	it('round-trips the server name', async () => {
 		const store = new InMemoryAuthStore();
-		const withName: StoredAuthSession = { ...validSession, serverName: 'Other Server' };
+		const withName: StoredAuthSession = {
+			...validSession,
+			serverName: 'Other Server',
+		};
 		await store.saveSession(withName);
 		expect(await store.loadSession()).toEqual(withName);
 	});

@@ -26,11 +26,15 @@ export class DevDownloadSequence extends StatefulComponent<
 	private readonly noop = (): void => {};
 	private timer?: ReturnType<typeof setTimeout>;
 
-	state: DevDownloadSequenceState = { downloadState: 'downloading' };
+	state: DevDownloadSequenceState = {
+		downloadState: 'downloading',
+	};
 
 	onCreate(): void {
 		this.timer = setTimeout(() => {
-			this.setState({ downloadState: 'downloaded' });
+			this.setState({
+				downloadState: 'downloaded',
+			});
 		}, downloadingDuration);
 	}
 

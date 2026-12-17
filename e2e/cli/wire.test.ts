@@ -13,8 +13,18 @@ import { pairedToken } from './paired';
 import { type RecordingProxy, startRecordingProxy } from './recording-proxy';
 import { FetchTransport } from './transport';
 
-const KITCHEN = { audioPort: 45979, clockPort: 45978, name: 'Kitchen', port: 45977 };
-const LOUNGE = { audioPort: 45970, clockPort: 45969, name: 'Lounge', port: 45968 };
+const KITCHEN = {
+	audioPort: 45979,
+	clockPort: 45978,
+	name: 'Kitchen',
+	port: 45977,
+};
+const LOUNGE = {
+	audioPort: 45970,
+	clockPort: 45969,
+	name: 'Lounge',
+	port: 45968,
+};
 
 const SERVER_ID = '7e0a5b9c2d4f8613';
 const USER_ID = 'u1';
@@ -48,15 +58,51 @@ describe('secrets on the control port', () => {
 	}
 
 	function secretsCarried(streamKey?: string): Array<string> {
-		const secrets: Array<[string, string]> = [
-			['kitchen code', kitchen.code],
-			['kitchen code, spaced', spaced(kitchen.code)],
-			['kitchen token', kitchen.token],
-			['lounge code', lounge.code],
-			['lounge code, spaced', spaced(lounge.code)],
-			['lounge token', lounge.token],
-			['jellyfin token', jellyfin.tokenFor(USER_ID)],
-			...(streamKey === undefined ? [] : [['stream key', streamKey] as [string, string]]),
+		const secrets: Array<
+			[
+				string,
+				string,
+			]
+		> = [
+			[
+				'kitchen code',
+				kitchen.code,
+			],
+			[
+				'kitchen code, spaced',
+				spaced(kitchen.code),
+			],
+			[
+				'kitchen token',
+				kitchen.token,
+			],
+			[
+				'lounge code',
+				lounge.code,
+			],
+			[
+				'lounge code, spaced',
+				spaced(lounge.code),
+			],
+			[
+				'lounge token',
+				lounge.token,
+			],
+			[
+				'jellyfin token',
+				jellyfin.tokenFor(USER_ID),
+			],
+			...(streamKey === undefined
+				? []
+				: [
+						[
+							'stream key',
+							streamKey,
+						] as [
+							string,
+							string,
+						],
+					]),
 		];
 
 		return secrets
@@ -68,7 +114,9 @@ describe('secrets on the control port', () => {
 		const root = join(dir, speaker.name);
 		const configPath = join(root, 'player.json');
 
-		mkdirSync(root, { recursive: true });
+		mkdirSync(root, {
+			recursive: true,
+		});
 		writeFileSync(
 			configPath,
 			playerConfig({
@@ -84,7 +132,9 @@ describe('secrets on the control port', () => {
 			}),
 		);
 
-		const cli = new Cli({ config: configPath });
+		const cli = new Cli({
+			config: configPath,
+		});
 		const code = pairingCode(cli.pair().stdout);
 		const daemon = await cli.run();
 		const proxy = await startRecordingProxy(speaker.port);
@@ -95,11 +145,19 @@ describe('secrets on the control port', () => {
 			controllerCrypto,
 		);
 
-		return { client, code, daemon, proxy, token: await pairedToken(client, code) };
+		return {
+			client,
+			code,
+			daemon,
+			proxy,
+			token: await pairedToken(client, code),
+		};
 	}
 
 	beforeEach(async () => {
-		jellyfin = startJellyfin([USER_ID]);
+		jellyfin = startJellyfin([
+			USER_ID,
+		]);
 		dir = mkdtempSync(join(tmpdir(), 'atolla-cli-wire-'));
 		kitchen = await start(KITCHEN);
 		lounge = await start(LOUNGE);
@@ -111,18 +169,25 @@ describe('secrets on the control port', () => {
 		await kitchen.daemon.stop();
 		await lounge.daemon.stop();
 		await jellyfin.stop();
-		rmSync(dir, { force: true, recursive: true });
+		rmSync(dir, {
+			force: true,
+			recursive: true,
+		});
 	});
 
 	it('shows a Jellyfin token pushed in plain in the recording', async () => {
 		const answer = await fetch(`${kitchen.proxy.baseUrl}/media-server`, {
 			body: JSON.stringify(credential()),
-			headers: { 'Content-Type': 'application/json' },
+			headers: {
+				'Content-Type': 'application/json',
+			},
 			method: 'PUT',
 		});
 
 		expect(answer.status).toBe(401);
-		expect(secretsCarried()).toEqual(['jellyfin token']);
+		expect(secretsCarried()).toEqual([
+			'jellyfin token',
+		]);
 	});
 
 	it('pairs without sending the code or the token', () => {
@@ -169,12 +234,22 @@ describe('secrets on the control port', () => {
 	});
 
 	it('uploads a track without sending a secret', async () => {
-		await putCacheWindow(kitchen.proxy.baseUrl, kitchen.token, { trackIds: ['track-1'] });
+		await putCacheWindow(kitchen.proxy.baseUrl, kitchen.token, {
+			trackIds: [
+				'track-1',
+			],
+		});
 		const answer = await putMedia(
 			kitchen.proxy.baseUrl,
 			kitchen.token,
 			'track-1',
-			new Uint8Array([1, 2, 3, 4, 5]),
+			new Uint8Array([
+				1,
+				2,
+				3,
+				4,
+				5,
+			]),
 		);
 
 		expect(answer.status).toBe(201);

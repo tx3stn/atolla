@@ -27,8 +27,16 @@ const ALBUM: Album = {
 };
 
 const TRACKS: Array<Track> = [
-	{ duration: 293.4, id: 't1', name: 'Xtal' },
-	{ duration: 568.1, id: 't2', name: 'Tha' },
+	{
+		duration: 293.4,
+		id: 't1',
+		name: 'Xtal',
+	},
+	{
+		duration: 568.1,
+		id: 't2',
+		name: 'Tha',
+	},
 ];
 
 // The domain models and the generated schemas are separate declarations of the same shape, and
@@ -39,7 +47,10 @@ const wireShapes: {
 		'artistId' | 'artistName' | 'id' | 'name'
 	>;
 	track: Pick<StateSnapshot['queue']['tracks'][number], 'duration' | 'id' | 'name'>;
-} = { album: ALBUM, track: TRACKS[0] };
+} = {
+	album: ALBUM,
+	track: TRACKS[0],
+};
 
 function fixture(): StateDeps {
 	const playback = new PlaybackStore();
@@ -48,15 +59,22 @@ function fixture(): StateDeps {
 	playback.subscribe(() => version.bump());
 
 	return {
-		assignment: { assign: () => {}, assigned: () => false },
+		assignment: {
+			assign: () => {},
+			assigned: () => false,
+		},
 		credentials: makeMediaServerCredentials(version),
-		driver: { get: () => null },
+		driver: {
+			get: () => null,
+		},
 		identity: IDENTITY,
 		now: () => NOW,
 		playback,
 		queueOwner: makeQueueOwner(new InMemoryKeyValueStore()),
 		restored: Promise.resolve(),
-		stream: { source: () => undefined },
+		stream: {
+			source: () => undefined,
+		},
 		version,
 	};
 }
@@ -97,21 +115,44 @@ describe('handleState', () => {
 	it('reports whether it has been given a queue or a source since it started', async () => {
 		expect((await read(fixture())).snapshot?.members[0]?.assigned).toBe(false);
 
-		const deps = { ...fixture(), assignment: { assign: () => {}, assigned: () => true } };
+		const deps = {
+			...fixture(),
+			assignment: {
+				assign: () => {},
+				assigned: () => true,
+			},
+		};
 
 		expect((await read(deps)).snapshot?.members[0]?.assigned).toBe(true);
 	});
 
 	it('reports the source a member joined, and whether audio is arriving from it', async () => {
-		const joined = { host: '192.168.1.42', port: 45891, receiving: true };
-		const deps = { ...fixture(), stream: { source: () => joined } };
+		const joined = {
+			host: '192.168.1.42',
+			port: 45891,
+			receiving: true,
+		};
+		const deps = {
+			...fixture(),
+			stream: {
+				source: () => joined,
+			},
+		};
 
 		expect((await read(deps)).snapshot?.members[0]?.source).toEqual(joined);
 	});
 
 	it('names the controller driving it', async () => {
-		const phone = { controllerId: 'phone-1', controllerName: 'pixel 8' };
-		const deps = { ...fixture(), driver: { get: () => phone } };
+		const phone = {
+			controllerId: 'phone-1',
+			controllerName: 'pixel 8',
+		};
+		const deps = {
+			...fixture(),
+			driver: {
+				get: () => phone,
+			},
+		};
 
 		expect((await read(deps)).snapshot?.members[0]?.driver).toEqual(phone);
 	});
@@ -136,7 +177,10 @@ describe('handleState', () => {
 
 		const { snapshot } = await read(deps);
 
-		expect(snapshot?.queue.tracks.map((t) => t.id)).toEqual(['t1', 't2']);
+		expect(snapshot?.queue.tracks.map((t) => t.id)).toEqual([
+			't1',
+			't2',
+		]);
 		expect(snapshot?.queue.trackIndex).toBe(1);
 		expect(snapshot?.queue.album as unknown).toEqual(ALBUM);
 	});
@@ -234,7 +278,10 @@ describe('handleState', () => {
 		});
 		let answered = false;
 
-		const reading = read({ ...deps, restored }).then(() => {
+		const reading = read({
+			...deps,
+			restored,
+		}).then(() => {
 			answered = true;
 		});
 		await Promise.resolve();

@@ -83,15 +83,30 @@ function banner(
 		terminal.dim(`atolla ${version}`),
 		'',
 		...fields(terminal, [
-			{ label: Strings.fieldName(), value: config.name },
-			{ label: Strings.fieldPlayerId(), value: identity.id },
+			{
+				label: Strings.fieldName(),
+				value: config.name,
+			},
+			{
+				label: Strings.fieldPlayerId(),
+				value: identity.id,
+			},
 			{
 				label: Strings.fieldControl(),
 				value: controlUrl(config.bindAddress, config.port, localAddress),
 			},
-			{ label: Strings.fieldAudioDevice(), value: config.audioDevice },
-			{ label: Strings.fieldControllers(), value: `${controllers.length}` },
-			{ label: Strings.fieldState(), value: Strings.stateIdle() },
+			{
+				label: Strings.fieldAudioDevice(),
+				value: config.audioDevice,
+			},
+			{
+				label: Strings.fieldControllers(),
+				value: `${controllers.length}`,
+			},
+			{
+				label: Strings.fieldState(),
+				value: Strings.stateIdle(),
+			},
 		]),
 	];
 
@@ -104,9 +119,21 @@ function banner(
 
 function refuseTakenPorts(portInUse: PortInUse, config: PlayerConfig): void {
 	const ports = [
-		{ field: 'port', port: config.port, protocol: 'tcp' },
-		{ field: 'audioPort', port: config.audioPort, protocol: 'tcp' },
-		{ field: 'clockPort', port: config.clockPort, protocol: 'udp' },
+		{
+			field: 'port',
+			port: config.port,
+			protocol: 'tcp',
+		},
+		{
+			field: 'audioPort',
+			port: config.audioPort,
+			protocol: 'tcp',
+		},
+		{
+			field: 'clockPort',
+			port: config.clockPort,
+			protocol: 'udp',
+		},
 	] as const;
 
 	for (const { field, port, protocol } of ports) {

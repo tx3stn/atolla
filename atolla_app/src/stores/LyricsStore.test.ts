@@ -20,11 +20,19 @@ function createBackingStore(initial: Record<string, string> = {}) {
 		},
 	};
 
-	return { store, values };
+	return {
+		store,
+		values,
+	};
 }
 
 const lyrics: Lyrics = {
-	lines: [{ startSeconds: 1.5, text: 'a line' }],
+	lines: [
+		{
+			startSeconds: 1.5,
+			text: 'a line',
+		},
+	],
 	synced: true,
 };
 
@@ -35,7 +43,11 @@ describe('LyricsStore', () => {
 
 		await lyricsStore.saveLyrics('track-1', lyrics);
 
-		expect([...values.keys()]).toEqual(['v1:track-1']);
+		expect([
+			...values.keys(),
+		]).toEqual([
+			'v1:track-1',
+		]);
 		expect(await lyricsStore.loadLyrics('track-1')).toEqual(lyrics);
 	});
 
@@ -50,19 +62,25 @@ describe('LyricsStore', () => {
 	});
 
 	it('treats a corrupt blob as uncached rather than throwing', async () => {
-		const { store } = createBackingStore({ 'v1:track-1': '{not json' });
+		const { store } = createBackingStore({
+			'v1:track-1': '{not json',
+		});
 
 		expect(await new LyricsStore(store).loadLyrics('track-1')).toBeUndefined();
 	});
 
 	it('treats a blob of the wrong shape as uncached', async () => {
-		const { store } = createBackingStore({ 'v1:track-1': '{"lines":"nope"}' });
+		const { store } = createBackingStore({
+			'v1:track-1': '{"lines":"nope"}',
+		});
 
 		expect(await new LyricsStore(store).loadLyrics('track-1')).toBeUndefined();
 	});
 
 	it('ignores entries written under an older cache version', async () => {
-		const { store } = createBackingStore({ 'v0:track-1': JSON.stringify(lyrics) });
+		const { store } = createBackingStore({
+			'v0:track-1': JSON.stringify(lyrics),
+		});
 
 		expect(await new LyricsStore(store).loadLyrics('track-1')).toBeUndefined();
 	});
@@ -78,14 +96,23 @@ describe('LyricsStore', () => {
 	});
 
 	it('counts cached entries from an object property list', async () => {
-		const { store } = createBackingStore({ 'v1:track-1': 'x', 'v1:track-2': 'y' });
+		const { store } = createBackingStore({
+			'v1:track-1': 'x',
+			'v1:track-2': 'y',
+		});
 
 		expect(await new LyricsStore(store).count()).toBe(2);
 	});
 
 	it('counts cached entries from a flat key/value property list', async () => {
 		const { store } = createBackingStore();
-		store.fetchAll = () => Promise.resolve(['v1:track-1', 'x', 'v1:track-2', 'y']);
+		store.fetchAll = () =>
+			Promise.resolve([
+				'v1:track-1',
+				'x',
+				'v1:track-2',
+				'y',
+			]);
 
 		expect(await new LyricsStore(store).count()).toBe(2);
 	});

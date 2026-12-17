@@ -103,7 +103,11 @@ export class SpeakerOutput {
 
 	private clearWindow(speaker: Speaker): void {
 		speaker.sending = speaker.sending
-			.then(() => speaker.client.media(speaker.token, { trackIds: [] }))
+			.then(() =>
+				speaker.client.media(speaker.token, {
+					trackIds: [],
+				}),
+			)
 			.then((answer) => {
 				if (forgotThisPhone(answer)) {
 					this.options.playersStore.markNotPaired(speaker.id);
@@ -116,7 +120,10 @@ export class SpeakerOutput {
 				}
 			})
 			.catch((error: unknown) => {
-				log.warn('emptying a speaker window failed', { error: String(error), host: speaker.host });
+				log.warn('emptying a speaker window failed', {
+					error: String(error),
+					host: speaker.host,
+				});
 			});
 	}
 
@@ -157,20 +164,33 @@ export class SpeakerOutput {
 				});
 			}
 			if (next !== null) {
-				this.send(speaker, { command: 'addToQueue', tracks: [{ ...next }], ...this.owner() });
+				this.send(speaker, {
+					command: 'addToQueue',
+					tracks: [
+						{
+							...next,
+						},
+					],
+					...this.owner(),
+				});
 			}
 			speaker.nextTrackId = nextTrackId;
 		}
 
 		if (store.isPlaying !== speaker.isPlaying) {
 			if (store.isPlaying || !this.queueRanOut()) {
-				this.send(speaker, { command: store.isPlaying ? 'play' : 'pause' });
+				this.send(speaker, {
+					command: store.isPlaying ? 'play' : 'pause',
+				});
 			}
 			speaker.isPlaying = store.isPlaying;
 		}
 
 		if (store.loopMode !== speaker.loopMode) {
-			this.send(speaker, { command: 'setLoopMode', loopMode: store.loopMode });
+			this.send(speaker, {
+				command: 'setLoopMode',
+				loopMode: store.loopMode,
+			});
 			speaker.loopMode = store.loopMode;
 		}
 	}
@@ -198,7 +218,9 @@ export class SpeakerOutput {
 
 	private join(member: Speaker, source: Speaker): void {
 		if (member.driving) {
-			this.send(member, { command: 'pause' });
+			this.send(member, {
+				command: 'pause',
+			});
 			member.driving = false;
 		}
 
@@ -217,14 +239,18 @@ export class SpeakerOutput {
 		}
 
 		if (greeted === null || greeted.status !== 200) {
-			log.warn('could not greet the source, so the speaker cannot join it', { host: source.host });
+			log.warn('could not greet the source, so the speaker cannot join it', {
+				host: source.host,
+			});
 			void this.retryJoin(member, source);
 			return;
 		}
 
 		const { audioPort } = greeted.json as Hello;
 		if (audioPort === undefined) {
-			log.warn('the source streams no audio, so the speaker cannot join it', { host: source.host });
+			log.warn('the source streams no audio, so the speaker cannot join it', {
+				host: source.host,
+			});
 			return;
 		}
 
@@ -253,7 +279,12 @@ export class SpeakerOutput {
 		}
 
 		const { key } = keyed.json as StreamKeyAnswer;
-		this.send(member, { command: 'joinSource', host: source.host, key, port: audioPort });
+		this.send(member, {
+			command: 'joinSource',
+			host: source.host,
+			key,
+			port: audioPort,
+		});
 	}
 
 	private lead(speaker: Speaker): void {
@@ -263,7 +294,9 @@ export class SpeakerOutput {
 		}
 
 		if (speaker.joinedTo !== null) {
-			this.send(speaker, { command: 'joinSource' });
+			this.send(speaker, {
+				command: 'joinSource',
+			});
 			speaker.joinedTo = null;
 		}
 
@@ -297,9 +330,15 @@ export class SpeakerOutput {
 		});
 	};
 
-	private owner(): { userId?: string } {
+	private owner(): {
+		userId?: string;
+	} {
 		const userId = this.options.userId();
-		return this.options.isOffline() || userId === '' ? {} : { userId };
+		return this.options.isOffline() || userId === ''
+			? {}
+			: {
+					userId,
+				};
 	}
 
 	private queueRanOut(): boolean {
@@ -311,9 +350,13 @@ export class SpeakerOutput {
 
 	private release(speaker: Speaker): void {
 		if (speaker.driving) {
-			this.send(speaker, { command: 'pause' });
+			this.send(speaker, {
+				command: 'pause',
+			});
 		} else if (speaker.joinedTo !== null) {
-			this.send(speaker, { command: 'joinSource' });
+			this.send(speaker, {
+				command: 'joinSource',
+			});
 		}
 	}
 
@@ -321,11 +364,17 @@ export class SpeakerOutput {
 		const store = this.options.playbackStore;
 		const current = store.track;
 		const next = store.nextTrack;
-		const tracks = [current, next].filter((track): track is Track => track !== null);
+		const tracks = [
+			current,
+			next,
+		].filter((track): track is Track => track !== null);
 
 		this.send(speaker, this.setQueue(tracks));
 		if (speaker.loopMode !== store.loopMode) {
-			this.send(speaker, { command: 'setLoopMode', loopMode: store.loopMode });
+			this.send(speaker, {
+				command: 'setLoopMode',
+				loopMode: store.loopMode,
+			});
 		}
 		if (current !== null && store.progressSeconds > 0) {
 			this.send(speaker, {
@@ -334,7 +383,9 @@ export class SpeakerOutput {
 			});
 		}
 		if (!store.isPlaying) {
-			this.send(speaker, { command: 'pause' });
+			this.send(speaker, {
+				command: 'pause',
+			});
 		}
 
 		speaker.currentTrackId = current?.id ?? null;
@@ -369,7 +420,9 @@ export class SpeakerOutput {
 	}
 
 	private send(speaker: Speaker, command: Command): void {
-		log.debug('sending a command', { command: command.command });
+		log.debug('sending a command', {
+			command: command.command,
+		});
 		speaker.sending = speaker.sending
 			.then(() => speaker.client.command(speaker.token, command))
 			.then((answer) => {
@@ -388,7 +441,10 @@ export class SpeakerOutput {
 				}
 			})
 			.catch((error: unknown) => {
-				log.warn('speaker command failed', { command: command.command, error: String(error) });
+				log.warn('speaker command failed', {
+					command: command.command,
+					error: String(error),
+				});
 			});
 	}
 
@@ -402,7 +458,10 @@ export class SpeakerOutput {
 			this.options.trackCacheMaxTracks(),
 		);
 		const sendFiles = this.options.isOffline();
-		const window = JSON.stringify({ sendFiles, trackIds });
+		const window = JSON.stringify({
+			sendFiles,
+			trackIds,
+		});
 		if (window === this.lastWindow) {
 			return;
 		}
@@ -414,10 +473,18 @@ export class SpeakerOutput {
 	private setQueue(tracks: Array<Track>): CommandSetQueue {
 		const album = this.options.playbackStore.album;
 		return {
-			...(album === null ? {} : { album: { ...album } }),
+			...(album === null
+				? {}
+				: {
+						album: {
+							...album,
+						},
+					}),
 			command: 'setQueue',
 			trackIndex: 0,
-			tracks: tracks.map((track) => ({ ...track })),
+			tracks: tracks.map((track) => ({
+				...track,
+			})),
 			...this.owner(),
 		};
 	}

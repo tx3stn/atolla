@@ -39,7 +39,9 @@ export class BarColorStore {
 			return;
 		}
 		this.currentFooter = colors;
-		for (const listener of [...this.listeners]) {
+		for (const listener of [
+			...this.listeners,
+		]) {
 			listener();
 		}
 	}

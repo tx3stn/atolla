@@ -3,7 +3,10 @@ import type { Hello } from 'atolla_sync/src/api/generated';
 import type { PlayerClient } from 'atolla_sync/src/api/PlayerClient';
 import { controllerCrypto } from './controller-crypto';
 
-const CONTROLLER = { controllerId: 'phone-1', controllerName: 'pixel 8' };
+const CONTROLLER = {
+	controllerId: 'phone-1',
+	controllerName: 'pixel 8',
+};
 
 export async function pairedToken(
 	client: PlayerClient,

@@ -53,20 +53,29 @@ export class TrackContextMenu extends StatefulComponent<
 
 		const peeked = transport.peekArtistLogoUrl(track.artistId);
 		if (peeked !== undefined) {
-			this.setState({ artistLogoUrl: peeked });
+			this.setState({
+				artistLogoUrl: peeked,
+			});
 			return;
 		}
 
-		this.setState({ logoPending: true });
+		this.setState({
+			logoPending: true,
+		});
 		transport.getArtistLogoUrl(track.artistId).then(
 			(artistLogoUrl) => {
 				if (!this.isDestroyed()) {
-					this.setState({ artistLogoUrl, logoPending: false });
+					this.setState({
+						artistLogoUrl,
+						logoPending: false,
+					});
 				}
 			},
 			() => {
 				if (!this.isDestroyed()) {
-					this.setState({ logoPending: false });
+					this.setState({
+						logoPending: false,
+					});
 				}
 			},
 		);
@@ -91,8 +100,12 @@ export class TrackContextMenu extends StatefulComponent<
 
 	handlePlayNext = (): void => {
 		this.viewModel.playbackStore.playNext(
-			[this.viewModel.track],
-			[this.viewModel.playlistId ?? null],
+			[
+				this.viewModel.track,
+			],
+			[
+				this.viewModel.playlistId ?? null,
+			],
 		);
 		this.viewModel.toastService.show({
 			message: Strings.playingNextToast(),
@@ -110,7 +123,13 @@ export class TrackContextMenu extends StatefulComponent<
 		};
 
 		this.viewModel.transport
-			.getInstantMix({ id: this.viewModel.track.id, kind: 'track' }, INSTANT_MIX_LIMIT)
+			.getInstantMix(
+				{
+					id: this.viewModel.track.id,
+					kind: 'track',
+				},
+				INSTANT_MIX_LIMIT,
+			)
 			.then((mix) => {
 				if (mix.length === 0) {
 					reportFailure();
@@ -125,8 +144,12 @@ export class TrackContextMenu extends StatefulComponent<
 
 	handleAddToQueue = (): void => {
 		this.viewModel.playbackStore.addToQueue(
-			[this.viewModel.track],
-			[this.viewModel.playlistId ?? null],
+			[
+				this.viewModel.track,
+			],
+			[
+				this.viewModel.playlistId ?? null,
+			],
 		);
 		this.viewModel.toastService.show({
 			message: Strings.addedToQueueToast(),
@@ -137,8 +160,12 @@ export class TrackContextMenu extends StatefulComponent<
 
 	handleAddToUpNext = (): void => {
 		this.viewModel.playbackStore.addToUpNext(
-			[this.viewModel.track],
-			[this.viewModel.playlistId ?? null],
+			[
+				this.viewModel.track,
+			],
+			[
+				this.viewModel.playlistId ?? null,
+			],
 		);
 		this.viewModel.toastService.show({
 			message: Strings.addedToUpNextToast(),

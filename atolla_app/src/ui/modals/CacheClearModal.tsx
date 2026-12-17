@@ -52,16 +52,42 @@ export class CacheClearModal extends StatefulComponent<
 		waveformData: true,
 	};
 
-	private toggleArtistImage = () => this.setState({ artistImage: !this.state.artistImage });
-	private toggleArtistLogo = () => this.setState({ artistLogo: !this.state.artistLogo });
-	private toggleAlbumArt = () => this.setState({ albumArt: !this.state.albumArt });
+	private toggleArtistImage = () =>
+		this.setState({
+			artistImage: !this.state.artistImage,
+		});
+	private toggleArtistLogo = () =>
+		this.setState({
+			artistLogo: !this.state.artistLogo,
+		});
+	private toggleAlbumArt = () =>
+		this.setState({
+			albumArt: !this.state.albumArt,
+		});
 	private toggleAlbumArtBlurred = () =>
-		this.setState({ albumArtBlurred: !this.state.albumArtBlurred });
-	private toggleGenreImage = () => this.setState({ genreImage: !this.state.genreImage });
-	private toggleLyrics = () => this.setState({ lyrics: !this.state.lyrics });
-	private togglePlaylistImage = () => this.setState({ playlistImage: !this.state.playlistImage });
-	private toggleTracks = () => this.setState({ tracks: !this.state.tracks });
-	private toggleWaveformData = () => this.setState({ waveformData: !this.state.waveformData });
+		this.setState({
+			albumArtBlurred: !this.state.albumArtBlurred,
+		});
+	private toggleGenreImage = () =>
+		this.setState({
+			genreImage: !this.state.genreImage,
+		});
+	private toggleLyrics = () =>
+		this.setState({
+			lyrics: !this.state.lyrics,
+		});
+	private togglePlaylistImage = () =>
+		this.setState({
+			playlistImage: !this.state.playlistImage,
+		});
+	private toggleTracks = () =>
+		this.setState({
+			tracks: !this.state.tracks,
+		});
+	private toggleWaveformData = () =>
+		this.setState({
+			waveformData: !this.state.waveformData,
+		});
 
 	private handleConfirm = () => {
 		this.viewModel.onConfirm({

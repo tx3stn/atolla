@@ -112,7 +112,11 @@ export class TrackList extends Component<TrackListViewModel> {
 				return;
 			}
 			this.animate(
-				{ beginFromCurrentState: true, curve: AnimationCurve.EaseOut, duration: durationSeconds },
+				{
+					beginFromCurrentState: true,
+					curve: AnimationCurve.EaseOut,
+					duration: durationSeconds,
+				},
 				() => {
 					this.setRowVerticalOffset(identity, offset);
 				},
@@ -233,7 +237,11 @@ export class TrackList extends Component<TrackListViewModel> {
 
 			const overshoot = -ROW_SLOT_HEIGHT * 0.08;
 			this.animate(
-				{ beginFromCurrentState: true, curve: AnimationCurve.EaseOut, duration: 0.16 },
+				{
+					beginFromCurrentState: true,
+					curve: AnimationCurve.EaseOut,
+					duration: 0.16,
+				},
 				() => {
 					for (const identity of shiftedIdentities) {
 						this.setRowVerticalOffset(identity, overshoot);
@@ -245,7 +253,11 @@ export class TrackList extends Component<TrackListViewModel> {
 				this.removeAnimationTimeout = null;
 				if (this.isDestroyed()) return;
 				this.animate(
-					{ beginFromCurrentState: true, curve: AnimationCurve.EaseOut, duration: 0.1 },
+					{
+						beginFromCurrentState: true,
+						curve: AnimationCurve.EaseOut,
+						duration: 0.1,
+					},
 					() => {
 						for (const identity of shiftedIdentities) {
 							this.setRowVerticalOffset(identity, 0);
@@ -476,9 +488,15 @@ export class TrackList extends Component<TrackListViewModel> {
 		}
 		ref.setAttribute('opacity', 0.28);
 		if (this.viewModel.animationsEnabled) {
-			this.animate({ curve: AnimationCurve.EaseOut, duration: 0.15 }, () => {
-				ref.setAttribute('opacity', 0);
-			});
+			this.animate(
+				{
+					curve: AnimationCurve.EaseOut,
+					duration: 0.15,
+				},
+				() => {
+					ref.setAttribute('opacity', 0);
+				},
+			);
 		} else {
 			const prev = this.tapPulseTimeouts.get(identity);
 			if (prev) clearTimeout(prev);
@@ -645,7 +663,10 @@ export class TrackList extends Component<TrackListViewModel> {
 				? this.swipeContainerRefByIdentity.get(identity)?.all()?.[0]?.frame
 				: undefined;
 			if (!frame?.height) break;
-			measured.push({ height: frame.height, top: frame.y });
+			measured.push({
+				height: frame.height,
+				top: frame.y,
+			});
 		}
 
 		if (measured.length === count) {
@@ -654,7 +675,10 @@ export class TrackList extends Component<TrackListViewModel> {
 
 		const slots: Array<RowSlot> = [];
 		for (let i = 0; i < count; i++) {
-			slots.push({ height: ROW_SLOT_HEIGHT, top: i * ROW_SLOT_HEIGHT });
+			slots.push({
+				height: ROW_SLOT_HEIGHT,
+				top: i * ROW_SLOT_HEIGHT,
+			});
 		}
 		return slots;
 	}
@@ -769,7 +793,12 @@ function getResolvedTrackListStyles(colors: TrackListColors): TrackListResolvedS
 
 function resolveColors(palette?: Palette, noRowBackground?: boolean): TrackListColors {
 	if (!palette) {
-		return noRowBackground ? { ...defaultColors, rowBackground: 'transparent' } : defaultColors;
+		return noRowBackground
+			? {
+					...defaultColors,
+					rowBackground: 'transparent',
+				}
+			: defaultColors;
 	}
 
 	return {

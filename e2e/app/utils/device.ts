@@ -9,9 +9,21 @@ export type Platform = (typeof Platforms)[keyof typeof Platforms];
 
 export type FormFactor = 'phone' | 'tablet';
 
-const DEVICE_DEFAULTS: Record<FormFactor, { android: string; ios: string }> = {
-	phone: { android: 'gsd-api34', ios: 'iPhone 17' },
-	tablet: { android: 'gsd-tablet-api34', ios: 'iPad Pro 11-inch (M5)' },
+const DEVICE_DEFAULTS: Record<
+	FormFactor,
+	{
+		android: string;
+		ios: string;
+	}
+> = {
+	phone: {
+		android: 'gsd-api34',
+		ios: 'iPhone 17',
+	},
+	tablet: {
+		android: 'gsd-tablet-api34',
+		ios: 'iPad Pro 11-inch (M5)',
+	},
 };
 
 interface DeviceConfig {
@@ -87,14 +99,22 @@ export function getDeviceConfig(device: Platform, index = 0): DeviceConfig {
 			return {
 				automationName: 'UiAutomator2',
 				// when targeting a running emulator by serial, don't set avd (avd makes Appium boot one)
-				...(serial ? {} : { avd: deviceName }),
+				...(serial
+					? {}
+					: {
+							avd: deviceName,
+						}),
 				deviceName,
 				index,
 				newCommandTimeout: 240,
 				platformName: 'Android',
 				platformVersion: process.env.E2E_PLATFORM_VERSION ?? '14',
 				systemPort: ANDROID_SYSTEM_PORT_BASE + index,
-				...(serial ? { udid: serial } : {}),
+				...(serial
+					? {
+							udid: serial,
+						}
+					: {}),
 			};
 		}
 	}
@@ -120,10 +140,14 @@ function buildCapability(
 ) {
 	const resolvedPath = resolveAppPath(appPath);
 	return {
-		...(resolvedPath && { 'appium:app': resolvedPath }),
+		...(resolvedPath && {
+			'appium:app': resolvedPath,
+		}),
 		'appium:automationName': cfg.automationName,
 		'appium:deviceName': cfg.deviceName,
-		...(cfg.mjpegServerPort && { 'appium:mjpegServerPort': cfg.mjpegServerPort }),
+		...(cfg.mjpegServerPort && {
+			'appium:mjpegServerPort': cfg.mjpegServerPort,
+		}),
 		'appium:platformVersion': cfg.platformVersion,
 		platformName: cfg.platformName,
 		...(cfg.avd && {
@@ -134,31 +158,53 @@ function buildCapability(
 		// When an .ipa is provided, appium reads the bundle id from it, so the release (com.tx3stn.atolla)
 		// and dev (com.tx3stn.atolla.dev) builds both launch — hardcoding one here would try to open the
 		// wrong id and fail with "Application info provider returned nil".
-		...(!resolvedPath && cfg.bundleId && { 'appium:bundleId': cfg.bundleId }),
+		...(!resolvedPath &&
+			cfg.bundleId && {
+				'appium:bundleId': cfg.bundleId,
+			}),
 		'appium:fullReset': false,
 		'appium:newCommandTimeout': cfg.newCommandTimeout,
 		'appium:noReset': options.noReset ?? false,
-		...(cfg.systemPort && { 'appium:systemPort': cfg.systemPort }),
-		...(cfg.udid && { 'appium:udid': cfg.udid }),
-		...(cfg.usePreinstalledWDA && { 'appium:usePreinstalledWDA': true }),
-		...(cfg.wdaLocalPort && { 'appium:wdaLocalPort': cfg.wdaLocalPort }),
+		...(cfg.systemPort && {
+			'appium:systemPort': cfg.systemPort,
+		}),
+		...(cfg.udid && {
+			'appium:udid': cfg.udid,
+		}),
+		...(cfg.usePreinstalledWDA && {
+			'appium:usePreinstalledWDA': true,
+		}),
+		...(cfg.wdaLocalPort && {
+			'appium:wdaLocalPort': cfg.wdaLocalPort,
+		}),
 		...(cfg.platformName === Platforms.Android && {
 			'appium:disableWindowAnimation': true,
-			'appium:settings': { waitForIdleTimeout: 0 },
+			'appium:settings': {
+				waitForIdleTimeout: 0,
+			},
 		}),
 		...(cfg.platformName === Platforms.iOS && {
 			'appium:reduceMotion': true,
-			'appium:settings': { animationCoolOffTimeout: 0, waitForIdleTimeout: 0 },
+			'appium:settings': {
+				animationCoolOffTimeout: 0,
+				waitForIdleTimeout: 0,
+			},
 		}),
 	};
 }
 
 export function getCapabilities(device: Platform) {
-	return [buildCapability(getDeviceConfig(device), process.env.E2E_APP_PATH)];
+	return [
+		buildCapability(getDeviceConfig(device), process.env.E2E_APP_PATH),
+	];
 }
 
 export function getAttachedCapabilities(device: Platform) {
-	return [buildCapability(getDeviceConfig(device), undefined, { noReset: true })];
+	return [
+		buildCapability(getDeviceConfig(device), undefined, {
+			noReset: true,
+		}),
+	];
 }
 
 export function getAndroidCapabilities() {
@@ -166,8 +212,12 @@ export function getAndroidCapabilities() {
 	const androidSerials = parseList(process.env.E2E_ANDROID_SERIALS);
 	const androidInstances = parseCount(process.env.E2E_ANDROID_INSTANCES);
 	const count = Math.max(androidDevices.length, androidSerials.length, androidInstances, 1);
-	return Array.from({ length: count }, (_, index) =>
-		buildCapability(getDeviceConfig(Platforms.Android, index), process.env.E2E_ANDROID_APP_PATH),
+	return Array.from(
+		{
+			length: count,
+		},
+		(_, index) =>
+			buildCapability(getDeviceConfig(Platforms.Android, index), process.env.E2E_ANDROID_APP_PATH),
 	);
 }
 
@@ -176,11 +226,18 @@ export function getIOSCapabilities() {
 	const iosUdids = parseList(process.env.E2E_IOS_UDIDS);
 	const iosInstances = parseCount(process.env.E2E_IOS_INSTANCES);
 	const count = Math.max(iosDevices.length, iosUdids.length, iosInstances, 1);
-	return Array.from({ length: count }, (_, index) =>
-		buildCapability(getDeviceConfig(Platforms.iOS, index), process.env.E2E_IOS_APP_PATH),
+	return Array.from(
+		{
+			length: count,
+		},
+		(_, index) =>
+			buildCapability(getDeviceConfig(Platforms.iOS, index), process.env.E2E_IOS_APP_PATH),
 	);
 }
 
 export function getAllCapabilities() {
-	return [...getAndroidCapabilities(), ...getIOSCapabilities()];
+	return [
+		...getAndroidCapabilities(),
+		...getIOSCapabilities(),
+	];
 }

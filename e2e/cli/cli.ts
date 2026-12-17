@@ -13,7 +13,11 @@ export interface CliGlobals {
 	logLevel?: string;
 }
 
-const XDG_HOMES = ['XDG_CACHE_HOME', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME'];
+const XDG_HOMES = [
+	'XDG_CACHE_HOME',
+	'XDG_CONFIG_HOME',
+	'XDG_DATA_HOME',
+];
 
 export interface CliResult {
 	code: number | null;
@@ -41,16 +45,27 @@ const SCHEMA_DEFAULTS: Record<string, unknown> = Object.fromEntries(
 	Object.entries(
 		(
 			JSON.parse(readFileSync(join(REPO_ROOT, 'atolla_headless/schema.json'), 'utf8')) as {
-				properties: Record<string, { default?: unknown }>;
+				properties: Record<
+					string,
+					{
+						default?: unknown;
+					}
+				>;
 			}
 		).properties,
 	)
 		.filter(([, property]) => 'default' in property)
-		.map(([field, property]) => [field, property.default]),
+		.map(([field, property]) => [
+			field,
+			property.default,
+		]),
 );
 
 export function playerConfig(fields: RequiredConfigFields & Record<string, unknown>): string {
-	return JSON.stringify({ ...SCHEMA_DEFAULTS, ...fields });
+	return JSON.stringify({
+		...SCHEMA_DEFAULTS,
+		...fields,
+	});
 }
 
 export interface Daemon {
@@ -75,7 +90,10 @@ export class Cli {
 	constructor(private readonly globals: CliGlobals = {}) {}
 
 	config(...args: Array<string>): CliResult {
-		return this.exec(['config', ...args]);
+		return this.exec([
+			'config',
+			...args,
+		]);
 	}
 
 	help(): CliResult {
@@ -83,7 +101,10 @@ export class Cli {
 	}
 
 	init(...args: Array<string>): CliResult {
-		return this.exec(['init', ...args]);
+		return this.exec([
+			'init',
+			...args,
+		]);
 	}
 
 	invoke(...args: Array<string>): CliResult {
@@ -91,7 +112,10 @@ export class Cli {
 	}
 
 	pair(...args: Array<string>): CliResult {
-		return this.exec(['pair', ...args]);
+		return this.exec([
+			'pair',
+			...args,
+		]);
 	}
 
 	// the only command that never exits, so it hands back a handle rather than a finished result
@@ -101,7 +125,16 @@ export class Cli {
 			throw new Error('the config sets no port, so the control port to wait on is unknown');
 		}
 
-		const child = spawn(this.binary, this.argv(['run', ...args]), { env: this.environment() });
+		const child = spawn(
+			this.binary,
+			this.argv([
+				'run',
+				...args,
+			]),
+			{
+				env: this.environment(),
+			},
+		);
 		if (child.pid === undefined) {
 			throw new Error(`run did not start ${this.binary}`);
 		}
@@ -114,7 +147,12 @@ export class Cli {
 			output += chunk;
 		});
 
-		const daemon: Daemon = { output: () => output, pid: child.pid, port, stop: () => stop(child) };
+		const daemon: Daemon = {
+			output: () => output,
+			pid: child.pid,
+			port,
+			stop: () => stop(child),
+		};
 		const deadline = Date.now() + READY_TIMEOUT_MS;
 
 		while (Date.now() < deadline) {
@@ -135,7 +173,9 @@ export class Cli {
 	}
 
 	version(): CliResult {
-		return this.exec(['--version']);
+		return this.exec([
+			'--version',
+		]);
 	}
 
 	private configFile(): PlayerConfigFile {
@@ -152,8 +192,18 @@ export class Cli {
 
 		return [
 			'--no-color',
-			...(config === undefined ? [] : ['--config', config]),
-			...(logLevel === undefined ? [] : ['--log-level', logLevel]),
+			...(config === undefined
+				? []
+				: [
+						'--config',
+						config,
+					]),
+			...(logLevel === undefined
+				? []
+				: [
+						'--log-level',
+						logLevel,
+					]),
 			...args,
 		];
 	}
@@ -163,12 +213,20 @@ export class Cli {
 			Object.entries(process.env).filter(([name]) => !XDG_HOMES.includes(name)),
 		);
 
-		return this.globals.home === undefined ? inherited : { ...inherited, HOME: this.globals.home };
+		return this.globals.home === undefined
+			? inherited
+			: {
+					...inherited,
+					HOME: this.globals.home,
+				};
 	}
 
 	private exec(args: Array<string>): CliResult {
 		const argv = this.argv(args);
-		const result = spawnSync(this.binary, argv, { encoding: 'utf8', env: this.environment() });
+		const result = spawnSync(this.binary, argv, {
+			encoding: 'utf8',
+			env: this.environment(),
+		});
 		if (result.error !== undefined) {
 			throw spawnFailure(this.binary, result.error);
 		}

@@ -60,7 +60,10 @@ function makeSessionController(info?: {
 	defaultDeviceName?: string;
 	serverName?: string;
 	serverUrl?: string;
-}): { calls: SessionCalls; controller: SessionController } {
+}): {
+	calls: SessionCalls;
+	controller: SessionController;
+} {
 	const calls: SessionCalls = {
 		applyDeviceName: [],
 		expireSession: 0,
@@ -86,7 +89,10 @@ function makeSessionController(info?: {
 		serverName: () => info?.serverName ?? '',
 		serverUrl: () => info?.serverUrl ?? '',
 	});
-	return { calls, controller };
+	return {
+		calls,
+		controller,
+	};
 }
 
 function makeDownloadService(overrides?: Partial<DownloadService>): DownloadService {
@@ -139,7 +145,11 @@ function makeLidarr(): LidarrConnection {
 const playbackReportingServer: HttpTransport = {
 	get: () => Promise.reject(new Error('unused')),
 	post: () =>
-		Promise.resolve({ body: new TextEncoder().encode('[]'), headers: {}, statusCode: 200 }),
+		Promise.resolve({
+			body: new TextEncoder().encode('[]'),
+			headers: {},
+			statusCode: 200,
+		}),
 	put: () => Promise.reject(new Error('unused')),
 };
 
@@ -198,7 +208,9 @@ describe('SettingsView', () => {
 	// all four tabs mount at first authed paint; a hidden settings tab must not render its whole
 	// tree (or run its stats poll) every second in the background
 	valdiIt('renders nothing while hidden', async (driver) => {
-		const viewModel = makeViewModel({ visible: false });
+		const viewModel = makeViewModel({
+			visible: false,
+		});
 		const component = driver.renderComponent(SettingsView, viewModel, undefined);
 
 		expect(
@@ -210,7 +222,9 @@ describe('SettingsView', () => {
 		'renders the server name from the session controller in a disabled field',
 		async (driver) => {
 			const viewModel = makeViewModel({
-				sessionController: makeSessionController({ serverName: 'Living Room Server' }).controller,
+				sessionController: makeSessionController({
+					serverName: 'Living Room Server',
+				}).controller,
 			});
 			const component = driver.renderComponent(SettingsView, viewModel, undefined);
 
@@ -232,7 +246,10 @@ describe('SettingsView', () => {
 		async (driver) => {
 			const preferences = mockPreferences();
 			const { calls, controller } = makeSessionController();
-			const viewModel = makeViewModel({ preferences, sessionController: controller });
+			const viewModel = makeViewModel({
+				preferences,
+				sessionController: controller,
+			});
 			const component = driver.renderComponent(SettingsView, viewModel, undefined);
 
 			elementTypeFind(componentGetElements(component), IRenderedElementViewClass.TextField)
@@ -243,13 +260,19 @@ describe('SettingsView', () => {
 				?.getAttribute('onChange')?.(editTextEvent('iPad Pro'));
 
 			expect(preferences.jellyfinClientDeviceName).toBe('iPad Pro');
-			expect(calls.applyDeviceName).toEqual(['iPad Pro']);
+			expect(calls.applyDeviceName).toEqual([
+				'iPad Pro',
+			]);
 		},
 	);
 
 	valdiIt('shows the minted device id as a read-only field', async (driver) => {
-		const { controller } = makeSessionController({ defaultDeviceId: 'atolla-9f3a1c' });
-		const viewModel = makeViewModel({ sessionController: controller });
+		const { controller } = makeSessionController({
+			defaultDeviceId: 'atolla-9f3a1c',
+		});
+		const viewModel = makeViewModel({
+			sessionController: controller,
+		});
 		const component = driver.renderComponent(SettingsView, viewModel, undefined);
 
 		const deviceIdField = elementTypeFind(
@@ -265,7 +288,9 @@ describe('SettingsView', () => {
 
 	valdiIt('writes the selected card size to preferences', async (driver) => {
 		const preferences = mockPreferences();
-		const viewModel = makeViewModel({ preferences });
+		const viewModel = makeViewModel({
+			preferences,
+		});
 		const component = driver.renderComponent(SettingsView, viewModel, undefined);
 
 		elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View)
@@ -280,7 +305,9 @@ describe('SettingsView', () => {
 
 	valdiIt('writes the selected on this day lookahead to preferences', async (driver) => {
 		const preferences = mockPreferences();
-		const viewModel = makeViewModel({ preferences });
+		const viewModel = makeViewModel({
+			preferences,
+		});
 		const component = driver.renderComponent(SettingsView, viewModel, undefined);
 
 		elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View)
@@ -301,7 +328,10 @@ describe('SettingsView', () => {
 		await lidarr.connect('http://lidarr.local:8686', 'key-1');
 		const component = driver.renderComponent(
 			SettingsView,
-			makeViewModel({ lidarr, preferences }),
+			makeViewModel({
+				lidarr,
+				preferences,
+			}),
 			undefined,
 		);
 
@@ -327,7 +357,13 @@ describe('SettingsView', () => {
 
 	valdiIt('shows the upcoming limit once lidarr is connected', async (driver) => {
 		const lidarr = makeLidarr();
-		const component = driver.renderComponent(SettingsView, makeViewModel({ lidarr }), undefined);
+		const component = driver.renderComponent(
+			SettingsView,
+			makeViewModel({
+				lidarr,
+			}),
+			undefined,
+		);
 
 		await lidarr.connect('http://lidarr.local:8686', 'key-1');
 
@@ -340,7 +376,9 @@ describe('SettingsView', () => {
 
 	valdiIt('toggling animations writes to preferences', async (driver) => {
 		const preferences = mockPreferences();
-		const viewModel = makeViewModel({ preferences });
+		const viewModel = makeViewModel({
+			preferences,
+		});
 		const component = driver.renderComponent(SettingsView, viewModel, undefined);
 
 		elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View)
@@ -352,7 +390,9 @@ describe('SettingsView', () => {
 
 	valdiIt('toggling download on wi-fi only writes to preferences', async (driver) => {
 		const preferences = mockPreferences();
-		const viewModel = makeViewModel({ preferences });
+		const viewModel = makeViewModel({
+			preferences,
+		});
 		const component = driver.renderComponent(SettingsView, viewModel, undefined);
 
 		elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View)
@@ -364,7 +404,9 @@ describe('SettingsView', () => {
 
 	valdiIt('toggling include lyrics writes to preferences', async (driver) => {
 		const preferences = mockPreferences();
-		const viewModel = makeViewModel({ preferences });
+		const viewModel = makeViewModel({
+			preferences,
+		});
 		const component = driver.renderComponent(SettingsView, viewModel, undefined);
 
 		elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View)
@@ -393,7 +435,9 @@ describe('SettingsView', () => {
 		await lidarr.connect('http://lidarr.local:8686', 'key-1');
 		const component = driver.renderComponent(
 			SettingsViewWithSlot,
-			makeViewModel({ lidarr }),
+			makeViewModel({
+				lidarr,
+			}),
 			undefined,
 		);
 
@@ -423,7 +467,9 @@ describe('SettingsView', () => {
 		await playbackReporting.connect();
 		const component = driver.renderComponent(
 			SettingsViewWithSlot,
-			makeViewModel({ playbackReporting }),
+			makeViewModel({
+				playbackReporting,
+			}),
 			undefined,
 		);
 
@@ -453,7 +499,9 @@ describe('SettingsView', () => {
 		await atollaStats.connect('http://stats.local:9199', 'token-1');
 		const component = driver.renderComponent(
 			SettingsViewWithSlot,
-			makeViewModel({ atollaStats }),
+			makeViewModel({
+				atollaStats,
+			}),
 			undefined,
 		);
 
@@ -466,7 +514,9 @@ describe('SettingsView', () => {
 
 	valdiIt('logout confirm routes to the session controller', async (driver) => {
 		const { calls, controller } = makeSessionController();
-		const viewModel = makeViewModel({ sessionController: controller });
+		const viewModel = makeViewModel({
+			sessionController: controller,
+		});
 		const component = driver.renderComponent(SettingsViewWithSlot, viewModel, undefined);
 
 		elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View)
@@ -486,7 +536,9 @@ describe('SettingsView', () => {
 				removed += 1;
 			},
 		});
-		const viewModel = makeViewModel({ downloadService });
+		const viewModel = makeViewModel({
+			downloadService,
+		});
 		const component = driver.renderComponent(SettingsViewWithSlot, viewModel, undefined);
 
 		elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View)
@@ -507,7 +559,10 @@ describe('SettingsView', () => {
 			},
 		});
 		const toastService = new ToastService();
-		const viewModel = makeViewModel({ playbackOrchestrator, toastService });
+		const viewModel = makeViewModel({
+			playbackOrchestrator,
+			toastService,
+		});
 		const component = driver.renderComponent(SettingsViewWithSlot, viewModel, undefined);
 
 		elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View)
@@ -530,7 +585,9 @@ describe('SettingsView', () => {
 				return Promise.resolve();
 			},
 		} as unknown as LyricsService;
-		const viewModel = makeViewModel({ lyricsService });
+		const viewModel = makeViewModel({
+			lyricsService,
+		});
 		const component = driver.renderComponent(SettingsViewWithSlot, viewModel, undefined);
 
 		elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View)
@@ -550,7 +607,9 @@ describe('SettingsView', () => {
 				cleared += 1;
 			},
 		});
-		const viewModel = makeViewModel({ playbackOrchestrator });
+		const viewModel = makeViewModel({
+			playbackOrchestrator,
+		});
 		const component = driver.renderComponent(SettingsViewWithSlot, viewModel, undefined);
 
 		elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View)
@@ -567,7 +626,9 @@ describe('SettingsView', () => {
 		const playbackOrchestrator = makePlaybackOrchestrator({
 			countWaveforms: () => Promise.resolve(3),
 		});
-		const viewModel = makeViewModel({ playbackOrchestrator });
+		const viewModel = makeViewModel({
+			playbackOrchestrator,
+		});
 		const component = driver.renderComponent(SettingsViewWithSlot, viewModel, undefined);
 		await new Promise<void>((resolve) => setTimeout(resolve, 0));
 
@@ -593,7 +654,9 @@ describe('SettingsView', () => {
 		});
 		const preferences = mockPreferences();
 		void preferences.setDebugLoggingEnabled(true);
-		const viewModel = makeViewModel({ preferences });
+		const viewModel = makeViewModel({
+			preferences,
+		});
 		const component = driver.renderComponent(SettingsView, viewModel, undefined);
 
 		elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View)

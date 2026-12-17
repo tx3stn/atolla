@@ -25,9 +25,24 @@ export const FLAG_VERSION = '--version';
 // --config, --log-level and --no-color are consumed before dispatch because they apply to every
 // invocation; they are declared here so the root help lists what it accepts
 export const RootFlags: Flags = {
-	[FLAG_CONFIG]: { describe: Strings.flagConfig, kind: 'value' },
-	[FLAG_HELP]: { describe: Strings.flagHelp, kind: 'boolean' },
-	[FLAG_LOG_LEVEL]: { describe: Strings.flagLogLevel, kind: 'value' },
-	[FLAG_NO_COLOR]: { describe: Strings.flagNoColor, kind: 'boolean' },
-	[FLAG_VERSION]: { describe: Strings.flagVersion, kind: 'boolean' },
+	[FLAG_CONFIG]: {
+		describe: Strings.flagConfig,
+		kind: 'value',
+	},
+	[FLAG_HELP]: {
+		describe: Strings.flagHelp,
+		kind: 'boolean',
+	},
+	[FLAG_LOG_LEVEL]: {
+		describe: Strings.flagLogLevel,
+		kind: 'value',
+	},
+	[FLAG_NO_COLOR]: {
+		describe: Strings.flagNoColor,
+		kind: 'boolean',
+	},
+	[FLAG_VERSION]: {
+		describe: Strings.flagVersion,
+		kind: 'boolean',
+	},
 };

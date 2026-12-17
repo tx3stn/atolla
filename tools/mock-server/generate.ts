@@ -18,7 +18,10 @@ import { mockJellyfinPlaylists as rawPlaylists } from './mocks/Playlists';
 // every name-ordered query and A-Z filter it serves runs off that column, not Name.
 function withSortName<T extends JellyfinBaseItemDto>(item: T): T {
 	const trimmed = item.Name.trim();
-	return { ...item, SortName: trimmed.replace(/^(a|an|the)\s+/i, '').toLowerCase() };
+	return {
+		...item,
+		SortName: trimmed.replace(/^(a|an|the)\s+/i, '').toLowerCase(),
+	};
 }
 
 const IMAGES_DIR = join(import.meta.dir, 'media', 'images');
@@ -28,7 +31,13 @@ function withLogoTag<T extends JellyfinBaseItemDto>(artist: T): T {
 	if (!existsSync(join(IMAGES_DIR, `${artist.Id}-logo.png`))) {
 		return artist;
 	}
-	return { ...artist, ImageTags: { ...artist.ImageTags, Logo: 'mock' } };
+	return {
+		...artist,
+		ImageTags: {
+			...artist.ImageTags,
+			Logo: 'mock',
+		},
+	};
 }
 
 const mockJellyfinAlbums = rawAlbums.map(withSortName);
@@ -46,17 +55,70 @@ const DEFINITIONS_DIR = join(OUT, 'mock-definitions');
 const BODIES_DIR = join(OUT, 'body-jsons');
 
 const formatCycle: Array<JellyfinMediaSource> = [
-	{ MediaStreams: [{ BitDepth: 24, Codec: 'flac', SampleRate: 96000, Type: 'Audio' }] },
-	{ MediaStreams: [{ BitDepth: 16, Codec: 'flac', SampleRate: 44100, Type: 'Audio' }] },
-	{ MediaStreams: [{ BitRate: 320000, Codec: 'mp3', Type: 'Audio' }] },
-	{ MediaStreams: [{ BitRate: 256000, Codec: 'aac', Type: 'Audio' }] },
-	{ MediaStreams: [{ BitDepth: 24, Codec: 'flac', SampleRate: 44100, Type: 'Audio' }] },
-	{ MediaStreams: [{ BitRate: 192000, Codec: 'vorbis', Type: 'Audio' }] },
+	{
+		MediaStreams: [
+			{
+				BitDepth: 24,
+				Codec: 'flac',
+				SampleRate: 96000,
+				Type: 'Audio',
+			},
+		],
+	},
+	{
+		MediaStreams: [
+			{
+				BitDepth: 16,
+				Codec: 'flac',
+				SampleRate: 44100,
+				Type: 'Audio',
+			},
+		],
+	},
+	{
+		MediaStreams: [
+			{
+				BitRate: 320000,
+				Codec: 'mp3',
+				Type: 'Audio',
+			},
+		],
+	},
+	{
+		MediaStreams: [
+			{
+				BitRate: 256000,
+				Codec: 'aac',
+				Type: 'Audio',
+			},
+		],
+	},
+	{
+		MediaStreams: [
+			{
+				BitDepth: 24,
+				Codec: 'flac',
+				SampleRate: 44100,
+				Type: 'Audio',
+			},
+		],
+	},
+	{
+		MediaStreams: [
+			{
+				BitRate: 192000,
+				Codec: 'vorbis',
+				Type: 'Audio',
+			},
+		],
+	},
 ];
 
 function mediaSourcesForAlbum(albumId: string | undefined): Array<JellyfinMediaSource> {
 	const num = albumId ? Number.parseInt(albumId.replace(/\D/g, ''), 10) : 0;
-	return [formatCycle[(Number.isNaN(num) ? 0 : num) % formatCycle.length]];
+	return [
+		formatCycle[(Number.isNaN(num) ? 0 : num) % formatCycle.length],
+	];
 }
 
 function trackDto(track: JellyfinTrackItem): JellyfinTrackItem {
@@ -74,7 +136,9 @@ function parseTime(value: string | undefined): number | null {
 }
 
 function albumsDefaultOrder<T extends JellyfinBaseItemDto>(albums: Array<T>): Array<T> {
-	return [...albums].sort((left, right) => {
+	return [
+		...albums,
+	].sort((left, right) => {
 		const leftTime = parseTime(left.PremiereDate);
 		const rightTime = parseTime(right.PremiereDate);
 		let byDate = 0;
@@ -88,7 +152,9 @@ function albumsDefaultOrder<T extends JellyfinBaseItemDto>(albums: Array<T>): Ar
 }
 
 function bySortName<T extends JellyfinBaseItemDto>(items: Array<T>): Array<T> {
-	return [...items].sort(compareSortNames);
+	return [
+		...items,
+	].sort(compareSortNames);
 }
 
 function compareSortNames(left: JellyfinBaseItemDto, right: JellyfinBaseItemDto): number {
@@ -113,7 +179,11 @@ function yearOf(track: JellyfinTrackItem): number | undefined {
 }
 
 function envelope(items: Array<unknown>): unknown {
-	return { Items: items, StartIndex: 0, TotalRecordCount: items.length };
+	return {
+		Items: items,
+		StartIndex: 0,
+		TotalRecordCount: items.length,
+	};
 }
 
 function slug(value: string): string {
@@ -127,11 +197,23 @@ type Matcher = {
 };
 
 function get(urlPath: string, queryParams?: Record<string, string>): Matcher {
-	return queryParams ? { method: 'GET', queryParams, urlPath } : { method: 'GET', urlPath };
+	return queryParams
+		? {
+				method: 'GET',
+				queryParams,
+				urlPath,
+			}
+		: {
+				method: 'GET',
+				urlPath,
+			};
 }
 
 function post(urlPath: string): Matcher {
-	return { method: 'POST', urlPath };
+	return {
+		method: 'POST',
+		urlPath,
+	};
 }
 
 let fixtureCount = 0;
@@ -146,20 +228,40 @@ function fixture(name: string, request: Matcher, body: unknown): void {
 	writeFileSync(join(BODIES_DIR, bodyFile), `${JSON.stringify(body, null, 2)}\n`);
 	writeFileSync(
 		join(DEFINITIONS_DIR, `${name}.json`),
-		`${JSON.stringify({ request, response: { bodyJsonFilename: bodyFile, statusCode: 200 } }, null, 2)}\n`,
+		`${JSON.stringify(
+			{
+				request,
+				response: {
+					bodyJsonFilename: bodyFile,
+					statusCode: 200,
+				},
+			},
+			null,
+			2,
+		)}\n`,
 	);
 	fixtureCount++;
 }
 
 function reset(): void {
-	rmSync(OUT, { force: true, recursive: true });
-	mkdirSync(DEFINITIONS_DIR, { recursive: true });
-	mkdirSync(BODIES_DIR, { recursive: true });
+	rmSync(OUT, {
+		force: true,
+		recursive: true,
+	});
+	mkdirSync(DEFINITIONS_DIR, {
+		recursive: true,
+	});
+	mkdirSync(BODIES_DIR, {
+		recursive: true,
+	});
 }
 
 // IDs of the two albums whose PremiereDate is overridden to match today so
 // the "on this day" discovery sweep always finds exactly two results.
-const ON_THIS_DAY_IDS = new Set(['album-1', 'album-2']);
+const ON_THIS_DAY_IDS = new Set([
+	'album-1',
+	'album-2',
+]);
 
 function todayMMDD(): string {
 	const now = new Date();
@@ -169,13 +271,23 @@ function todayMMDD(): string {
 function withTodayDate(album: JellyfinAlbumItem, mmdd: string): JellyfinAlbumItem {
 	if (!ON_THIS_DAY_IDS.has(album.Id)) return album;
 	const year = album.PremiereDate?.slice(0, 4) ?? '2000';
-	return { ...album, PremiereDate: `${year}-${mmdd}` };
+	return {
+		...album,
+		PremiereDate: `${year}-${mmdd}`,
+	};
 }
 
 // the sweep matches a whole lookahead window, not just today, so an album whose real
 // anniversary lands inside the window joins the hydration id list and changes the `ids`
 // value wiretap matches on. mirror Preferences.ON_THIS_DAY_LOOKAHEAD_OPTIONS.
-const ON_THIS_DAY_LOOKAHEAD_OPTIONS = [1, 3, 5, 7, 10, 14];
+const ON_THIS_DAY_LOOKAHEAD_OPTIONS = [
+	1,
+	3,
+	5,
+	7,
+	10,
+	14,
+];
 
 function lookaheadWindowMMDD(lookaheadDays: number): Set<string> {
 	const now = new Date();
@@ -223,7 +335,10 @@ function generate(): void {
 	fixture('auth-authenticate', post('/Users/AuthenticateWithQuickConnect'), {
 		AccessToken: 'atolla-mock-token',
 		ServerId: 'atolla-mock-server',
-		User: { Id: USER_ID, Name: 'atolla' },
+		User: {
+			Id: USER_ID,
+			Name: 'atolla',
+		},
 	});
 	fixture('system-info', get('/System/Info/Public'), {
 		Id: 'atolla-mock-server',
@@ -232,10 +347,15 @@ function generate(): void {
 		StartupWizardCompleted: true,
 		Version: '12.0.0',
 	});
-	fixture('users-me', get('/Users/Me'), { Id: USER_ID, Name: 'atolla' });
+	fixture('users-me', get('/Users/Me'), {
+		Id: USER_ID,
+		Name: 'atolla',
+	});
 	fixture(
 		'probe-albums',
-		get(`/Users/${USER_ID}/Items`, { IncludeItemTypes: 'MusicAlbum' }),
+		get(`/Users/${USER_ID}/Items`, {
+			IncludeItemTypes: 'MusicAlbum',
+		}),
 		envelope(albumsDefaultOrder(mockJellyfinAlbums).slice(0, 1)),
 	);
 
@@ -248,22 +368,34 @@ function generate(): void {
 	);
 	fixture(
 		'albums-list',
-		get('/Items', { includeItemTypes: 'MusicAlbum', sortBy: 'PremiereDate,SortName' }),
+		get('/Items', {
+			includeItemTypes: 'MusicAlbum',
+			sortBy: 'PremiereDate,SortName',
+		}),
 		envelope(albumsSorted),
 	);
 	fixture(
 		'albums-recent',
-		get('/Items', { includeItemTypes: 'MusicAlbum', sortBy: 'DateCreated' }),
+		get('/Items', {
+			includeItemTypes: 'MusicAlbum',
+			sortBy: 'DateCreated',
+		}),
 		envelope(albumsSorted.slice(0, 6)),
 	);
 	fixture(
 		'albums-random',
-		get('/Items', { includeItemTypes: 'MusicAlbum', sortBy: 'Random' }),
+		get('/Items', {
+			includeItemTypes: 'MusicAlbum',
+			sortBy: 'Random',
+		}),
 		envelope(albumsSorted),
 	);
 	fixture(
 		'albums-releasedates',
-		get('/Items', { includeItemTypes: 'MusicAlbum', sortBy: 'PremiereDate' }),
+		get('/Items', {
+			includeItemTypes: 'MusicAlbum',
+			sortBy: 'PremiereDate',
+		}),
 		envelope(albumsWithTodayDate),
 	);
 
@@ -280,7 +412,10 @@ function generate(): void {
 		emittedIdLists.add(ids);
 		fixture(
 			`albums-by-ids-on-this-day-${lookaheadDays}`,
-			get('/Items', { ids, includeItemTypes: 'MusicAlbum' }),
+			get('/Items', {
+				ids,
+				includeItemTypes: 'MusicAlbum',
+			}),
 			envelope(matched),
 		);
 	}
@@ -289,20 +424,31 @@ function generate(): void {
 	for (const album of mockJellyfinAlbums) {
 		fixture(
 			`album-by-id-${slug(album.Id)}`,
-			get('/Items', { ids: album.Id, includeItemTypes: 'MusicAlbum' }),
-			envelope([album]),
+			get('/Items', {
+				ids: album.Id,
+				includeItemTypes: 'MusicAlbum',
+			}),
+			envelope([
+				album,
+			]),
 		);
 	}
 
 	// ---- artists / playlists / genres lists ----
 	fixture(
 		'artists-list',
-		get('/Items', { includeItemTypes: 'MusicArtist', sortBy: 'SortName' }),
+		get('/Items', {
+			includeItemTypes: 'MusicArtist',
+			sortBy: 'SortName',
+		}),
 		envelope(bySortName(mockJellyfinArtists)),
 	);
 	fixture(
 		'playlists-list',
-		get('/Items', { includeItemTypes: 'Playlist', sortBy: 'SortName' }),
+		get('/Items', {
+			includeItemTypes: 'Playlist',
+			sortBy: 'SortName',
+		}),
 		envelope(bySortName(mockJellyfinPlaylists)),
 	);
 	fixture('genres-list', get('/MusicGenres'), envelope(bySortName(mockJellyfinGenres)));
@@ -317,7 +463,10 @@ function generate(): void {
 		if (albums.length === 0) continue;
 		fixture(
 			`albums-by-artist-${slug(artist.Id)}`,
-			get('/Items', { albumArtistIds: artist.Id, includeItemTypes: 'MusicAlbum' }),
+			get('/Items', {
+				albumArtistIds: artist.Id,
+				includeItemTypes: 'MusicAlbum',
+			}),
 			envelope(albums),
 		);
 	}
@@ -327,13 +476,20 @@ function generate(): void {
 		const tracks = mockJellyfinTracks.filter((track) => track.AlbumId === album.Id).map(trackDto);
 		fixture(
 			`tracks-by-album-${slug(album.Id)}`,
-			get('/Items', { parentId: album.Id }),
+			get('/Items', {
+				parentId: album.Id,
+			}),
 			envelope(tracks),
 		);
 	}
 
 	// ---- tracks by artist + artist top tracks (both key on artistIds, split by sortBy) ----
-	const albumsById = new Map(mockJellyfinAlbums.map((album) => [album.Id, album]));
+	const albumsById = new Map(
+		mockJellyfinAlbums.map((album) => [
+			album.Id,
+			album,
+		]),
+	);
 	for (const artist of mockJellyfinArtists) {
 		const artistTracks = mockJellyfinTracks
 			.filter((track) => (track.ArtistItems ?? []).some((ref) => ref.Id === artist.Id))
@@ -365,24 +521,41 @@ function generate(): void {
 	}
 
 	// ---- tracks by genre (random + sortname variants; pinning sortBy beats shuffled-library) ----
-	const tracksById = new Map(mockJellyfinTracks.map((track) => [track.Id, track]));
+	const tracksById = new Map(
+		mockJellyfinTracks.map((track) => [
+			track.Id,
+			track,
+		]),
+	);
 	for (const genre of mockJellyfinGenres) {
 		const ids = mockGenreTrackIds[genre.Id] ?? [];
 		const genreTracks = ids.flatMap((id) => {
 			const track = tracksById.get(id);
-			return track ? [trackDto(track)] : [];
+			return track
+				? [
+						trackDto(track),
+					]
+				: [];
 		});
-		const genreTracksSortName = [...genreTracks].sort((a, b) =>
-			(a.Name ?? '').localeCompare(b.Name ?? ''),
-		);
+		const genreTracksSortName = [
+			...genreTracks,
+		].sort((a, b) => (a.Name ?? '').localeCompare(b.Name ?? ''));
 		fixture(
 			`tracks-by-genre-${slug(genre.Id)}-sortname`,
-			get('/Items', { genreIds: genre.Id, includeItemTypes: 'Audio', sortBy: 'SortName' }),
+			get('/Items', {
+				genreIds: genre.Id,
+				includeItemTypes: 'Audio',
+				sortBy: 'SortName',
+			}),
 			envelope(genreTracksSortName),
 		);
 		fixture(
 			`tracks-by-genre-${slug(genre.Id)}-random`,
-			get('/Items', { genreIds: genre.Id, includeItemTypes: 'Audio', sortBy: 'Random' }),
+			get('/Items', {
+				genreIds: genre.Id,
+				includeItemTypes: 'Audio',
+				sortBy: 'Random',
+			}),
 			envelope(genreTracks),
 		);
 	}
@@ -400,7 +573,11 @@ function generate(): void {
 			.map(trackDto);
 		fixture(
 			`tracks-by-year-${year}`,
-			get('/Items', { includeItemTypes: 'Audio', sortBy: 'Random', years: String(year) }),
+			get('/Items', {
+				includeItemTypes: 'Audio',
+				sortBy: 'Random',
+				years: String(year),
+			}),
 			envelope(yearTracks),
 		);
 	}
@@ -408,7 +585,10 @@ function generate(): void {
 	// ---- shuffled whole library (2-param; year/genre fixtures are more specific and win) ----
 	fixture(
 		'shuffled-library',
-		get('/Items', { includeItemTypes: 'Audio', sortBy: 'Random' }),
+		get('/Items', {
+			includeItemTypes: 'Audio',
+			sortBy: 'Random',
+		}),
 		envelope(mockJellyfinTracks.map(trackDto)),
 	);
 
@@ -417,9 +597,15 @@ function generate(): void {
 		'years',
 		get('/Years'),
 		envelope(
-			[...years]
+			[
+				...years,
+			]
 				.sort((a, b) => b - a)
-				.map((year) => ({ Name: String(year), ProductionYear: year, Type: 'Year' })),
+				.map((year) => ({
+					Name: String(year),
+					ProductionYear: year,
+					Type: 'Year',
+				})),
 		),
 	);
 
@@ -443,7 +629,14 @@ function generate(): void {
 		const ids = playlist.ItemIds ?? [];
 		const tracks = ids.flatMap((id) => {
 			const track = tracksById.get(id);
-			return track ? [{ ...trackDto(track), PlaylistItemId: id }] : [];
+			return track
+				? [
+						{
+							...trackDto(track),
+							PlaylistItemId: id,
+						},
+					]
+				: [];
 		});
 		fixture(
 			`playlist-items-${slug(playlist.Id)}`,
@@ -468,12 +661,20 @@ function generate(): void {
 		);
 		fixture(
 			`artists-letter-${letter}`,
-			get('/Items', { includeItemTypes: 'MusicArtist', nameStartsWith: upper, sortBy: 'SortName' }),
+			get('/Items', {
+				includeItemTypes: 'MusicArtist',
+				nameStartsWith: upper,
+				sortBy: 'SortName',
+			}),
 			envelope(bySortName(mockJellyfinArtists.filter((a) => startsWithLetter(a, letter)))),
 		);
 		fixture(
 			`playlists-letter-${letter}`,
-			get('/Items', { includeItemTypes: 'Playlist', nameStartsWith: upper, sortBy: 'SortName' }),
+			get('/Items', {
+				includeItemTypes: 'Playlist',
+				nameStartsWith: upper,
+				sortBy: 'SortName',
+			}),
 			envelope(bySortName(mockJellyfinPlaylists.filter((p) => startsWithLetter(p, letter)))),
 		);
 	}
@@ -489,12 +690,20 @@ function generate(): void {
 	);
 	fixture(
 		'artists-letter-0',
-		get('/Items', { includeItemTypes: 'MusicArtist', nameLessThan: 'A', sortBy: 'SortName' }),
+		get('/Items', {
+			includeItemTypes: 'MusicArtist',
+			nameLessThan: 'A',
+			sortBy: 'SortName',
+		}),
 		envelope(bySortName(mockJellyfinArtists.filter(sortsBeforeA))),
 	);
 	fixture(
 		'playlists-letter-0',
-		get('/Items', { includeItemTypes: 'Playlist', nameLessThan: 'A', sortBy: 'SortName' }),
+		get('/Items', {
+			includeItemTypes: 'Playlist',
+			nameLessThan: 'A',
+			sortBy: 'SortName',
+		}),
 		envelope(bySortName(mockJellyfinPlaylists.filter(sortsBeforeA))),
 	);
 

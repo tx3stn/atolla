@@ -59,7 +59,11 @@ describe('create playlist from queue', () => {
 		await nowPlaying.tapBackToTab();
 		const playedName = await nowPlaying.firstBackToTrackName();
 
-		snapshot = { currentName, firstUpNextName, playedName };
+		snapshot = {
+			currentName,
+			firstUpNextName,
+			playedName,
+		};
 	});
 
 	afterEach(async () => {

@@ -19,7 +19,10 @@ export async function migrateWaveformRecords(
 
 	const startedAt = Date.now();
 	const migrated = await migrate(await store.fetchString(RECORDS_KEY));
-	log.info('migrated waveforms', { durationMs: Date.now() - startedAt, migrated });
+	log.info('migrated waveforms', {
+		durationMs: Date.now() - startedAt,
+		migrated,
+	});
 
 	await store.removeAll();
 }

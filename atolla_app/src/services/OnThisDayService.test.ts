@@ -23,7 +23,9 @@ function album(id: string, releaseDate: string, name = `Album ${id}`): Album {
 	};
 }
 
-function memoryStore(seed?: string): OnThisDayStore & { value: () => string | undefined } {
+function memoryStore(seed?: string): OnThisDayStore & {
+	value: () => string | undefined;
+} {
 	const data = new Map<string, string>();
 	if (seed !== undefined) {
 		data.set('on_this_day_v1', seed);
@@ -49,16 +51,33 @@ const library: Record<string, Album> = {
 };
 
 function transportFromPages(
-	pages: Array<{ hasMore: boolean; items: Array<{ id: string; releaseDate?: string }> }>,
-): OnThisDayTransport & { hydrateCalls: Array<Array<string>>; discoverCalls: number } {
-	const state = { discoverCalls: 0, hydrateCalls: [] as Array<Array<string>> };
+	pages: Array<{
+		hasMore: boolean;
+		items: Array<{
+			id: string;
+			releaseDate?: string;
+		}>;
+	}>,
+): OnThisDayTransport & {
+	hydrateCalls: Array<Array<string>>;
+	discoverCalls: number;
+} {
+	const state = {
+		discoverCalls: 0,
+		hydrateCalls: [] as Array<Array<string>>,
+	};
 	return {
 		get discoverCalls() {
 			return state.discoverCalls;
 		},
 		getAlbumReleaseDates: (page) => {
 			state.discoverCalls += 1;
-			return Promise.resolve(pages[page - 1] ?? { hasMore: false, items: [] });
+			return Promise.resolve(
+				pages[page - 1] ?? {
+					hasMore: false,
+					items: [],
+				},
+			);
 		},
 		getAlbumsByIds: (ids) => {
 			state.hydrateCalls.push(ids);
@@ -74,7 +93,10 @@ function singlePageTransport() {
 	return transportFromPages([
 		{
 			hasMore: false,
-			items: Object.values(library).map((a) => ({ id: a.id, releaseDate: a.releaseDate })),
+			items: Object.values(library).map((a) => ({
+				id: a.id,
+				releaseDate: a.releaseDate,
+			})),
 		},
 	]);
 }
@@ -92,13 +114,26 @@ describe('OnThisDayService.refresh', () => {
 		const store = memoryStore();
 		const service = new OnThisDayService(store);
 
-		await service.refresh(transport, NOW, { lookaheadDays: 1 });
+		await service.refresh(transport, NOW, {
+			lookaheadDays: 1,
+		});
 
 		expect(transport.hydrateCalls).toHaveLength(1);
-		expect([...transport.hydrateCalls[0]].sort()).toEqual(['a1', 'a2']);
+		expect(
+			[
+				...transport.hydrateCalls[0],
+			].sort(),
+		).toEqual([
+			'a1',
+			'a2',
+		]);
 
-		expect(service.getAlbumsForDate(NOW).map((a) => a.id)).toEqual(['a1']);
-		expect(service.getAlbumsForDate(new Date(2024, 5, 16)).map((a) => a.id)).toEqual(['a2']);
+		expect(service.getAlbumsForDate(NOW).map((a) => a.id)).toEqual([
+			'a1',
+		]);
+		expect(service.getAlbumsForDate(new Date(2024, 5, 16)).map((a) => a.id)).toEqual([
+			'a2',
+		]);
 		expect(store.value()).toContain(TODAY_KEY);
 		expect(store.value()).toContain(TOMORROW_KEY);
 	});
@@ -106,21 +141,41 @@ describe('OnThisDayService.refresh', () => {
 	it('keeps sweeping past a full page even when hasMore is false (unreliable total)', async () => {
 		// a full page with hasMore:false must not end the sweep: some Jellyfin configs
 		// report TotalRecordCount as 0. anniversary album is on page 2
-		const filler = Array.from({ length: DISCOVERY_PAGE_SIZE }, (_, i) => ({
-			id: `filler-${i}`,
-			releaseDate: '2000-01-01T12:00:00',
-		}));
+		const filler = Array.from(
+			{
+				length: DISCOVERY_PAGE_SIZE,
+			},
+			(_, i) => ({
+				id: `filler-${i}`,
+				releaseDate: '2000-01-01T12:00:00',
+			}),
+		);
 		const transport = transportFromPages([
-			{ hasMore: false, items: filler },
-			{ hasMore: false, items: [{ id: 'a1', releaseDate: library.a1.releaseDate }] },
+			{
+				hasMore: false,
+				items: filler,
+			},
+			{
+				hasMore: false,
+				items: [
+					{
+						id: 'a1',
+						releaseDate: library.a1.releaseDate,
+					},
+				],
+			},
 		]);
 		const service = new OnThisDayService(memoryStore());
 
-		const summary = await service.refresh(transport, NOW, { lookaheadDays: 1 });
+		const summary = await service.refresh(transport, NOW, {
+			lookaheadDays: 1,
+		});
 
 		expect(transport.discoverCalls).toBe(2);
 		expect(summary.scanned).toBe(DISCOVERY_PAGE_SIZE + 1);
-		expect(service.getAlbumsForDate(NOW).map((a) => a.id)).toEqual(['a1']);
+		expect(service.getAlbumsForDate(NOW).map((a) => a.id)).toEqual([
+			'a1',
+		]);
 	});
 
 	it('calls transport methods bound (class methods that use `this` must not lose it)', async () => {
@@ -134,7 +189,10 @@ describe('OnThisDayService.refresh', () => {
 					hasMore: false,
 					items:
 						page === 1
-							? Object.values(library).map((a) => ({ id: a.id, releaseDate: a.releaseDate }))
+							? Object.values(library).map((a) => ({
+									id: a.id,
+									releaseDate: a.releaseDate,
+								}))
 							: [],
 				});
 			}
@@ -145,10 +203,14 @@ describe('OnThisDayService.refresh', () => {
 		}
 
 		const service = new OnThisDayService(memoryStore());
-		const summary = await service.refresh(new ClassTransport(), NOW, { lookaheadDays: 1 });
+		const summary = await service.refresh(new ClassTransport(), NOW, {
+			lookaheadDays: 1,
+		});
 
 		expect(summary.error).toBeUndefined();
-		expect(service.getAlbumsForDate(NOW).map((a) => a.id)).toEqual(['a1']);
+		expect(service.getAlbumsForDate(NOW).map((a) => a.id)).toEqual([
+			'a1',
+		]);
 	});
 
 	it('reports a funnel summary so an empty result is diagnosable', async () => {
@@ -172,13 +234,20 @@ describe('OnThisDayService.refresh', () => {
 		const transport = singlePageTransport();
 		const service = new OnThisDayService(memoryStore());
 
-		await service.refresh(transport, NOW, { lookaheadDays: 1 });
+		await service.refresh(transport, NOW, {
+			lookaheadDays: 1,
+		});
 		const callsAfterFirst = transport.discoverCalls;
 
-		await service.refresh(transport, NOW, { lookaheadDays: 1 });
+		await service.refresh(transport, NOW, {
+			lookaheadDays: 1,
+		});
 		expect(transport.discoverCalls).toBe(callsAfterFirst); // no extra sweep
 
-		await service.refresh(transport, NOW, { force: true, lookaheadDays: 1 });
+		await service.refresh(transport, NOW, {
+			force: true,
+			lookaheadDays: 1,
+		});
 		expect(transport.discoverCalls).toBeGreaterThan(callsAfterFirst);
 	});
 
@@ -187,10 +256,16 @@ describe('OnThisDayService.refresh', () => {
 		const service = new OnThisDayService(store);
 
 		const emptyTransport: OnThisDayTransport = {
-			getAlbumReleaseDates: () => Promise.resolve({ hasMore: false, items: [] }),
+			getAlbumReleaseDates: () =>
+				Promise.resolve({
+					hasMore: false,
+					items: [],
+				}),
 			getAlbumsByIds: () => Promise.resolve([]),
 		};
-		await service.refresh(emptyTransport, NOW, { lookaheadDays: 1 });
+		await service.refresh(emptyTransport, NOW, {
+			lookaheadDays: 1,
+		});
 
 		expect(store.value()).toBeDefined();
 		expect(service.getAlbumsForDate(NOW)).toEqual([]);
@@ -198,16 +273,23 @@ describe('OnThisDayService.refresh', () => {
 
 	it('never throws and keeps the prior cache when the transport fails', async () => {
 		const service = new OnThisDayService(memoryStore());
-		await service.refresh(singlePageTransport(), NOW, { lookaheadDays: 1 }); // seed a good cache
+		await service.refresh(singlePageTransport(), NOW, {
+			lookaheadDays: 1,
+		}); // seed a good cache
 
 		const failing: OnThisDayTransport = {
 			getAlbumReleaseDates: () => Promise.reject(new Error('network down')),
 			getAlbumsByIds: () => Promise.reject(new Error('network down')),
 		};
 
-		const summary = await service.refresh(failing, NOW, { force: true, lookaheadDays: 1 });
+		const summary = await service.refresh(failing, NOW, {
+			force: true,
+			lookaheadDays: 1,
+		});
 		expect(summary.error).toBeDefined();
-		expect(service.getAlbumsForDate(NOW).map((a) => a.id)).toEqual(['a1']); // prior cache kept
+		expect(service.getAlbumsForDate(NOW).map((a) => a.id)).toEqual([
+			'a1',
+		]); // prior cache kept
 	});
 });
 
@@ -219,54 +301,80 @@ describe('OnThisDayService lookahead window', () => {
 		const store = memoryStore();
 		const service = new OnThisDayService(store);
 
-		await service.refresh(singlePageTransport(), NOW, { lookaheadDays: 3 });
+		await service.refresh(singlePageTransport(), NOW, {
+			lookaheadDays: 3,
+		});
 
-		expect(service.getAlbumsForDate(NOW).map((a) => a.id)).toEqual(['a1']);
-		expect(service.getAlbumsForDate(new Date(2024, 5, 16)).map((a) => a.id)).toEqual(['a2']);
+		expect(service.getAlbumsForDate(NOW).map((a) => a.id)).toEqual([
+			'a1',
+		]);
+		expect(service.getAlbumsForDate(new Date(2024, 5, 16)).map((a) => a.id)).toEqual([
+			'a2',
+		]);
 		expect(service.getAlbumsForDate(DAY_TWO)).toEqual([]);
-		expect(service.getAlbumsForDate(DAY_THREE).map((a) => a.id)).toEqual(['a5']);
+		expect(service.getAlbumsForDate(DAY_THREE).map((a) => a.id)).toEqual([
+			'a5',
+		]);
 		expect(store.value()).toContain('2024-06-18');
 	});
 
 	it('returns nothing for a date past the end of the window', async () => {
 		const service = new OnThisDayService(memoryStore());
 
-		await service.refresh(singlePageTransport(), NOW, { lookaheadDays: 3 });
+		await service.refresh(singlePageTransport(), NOW, {
+			lookaheadDays: 3,
+		});
 
 		expect(service.getAlbumsForDate(new Date(2024, 5, 19))).toEqual([]);
 	});
 
 	it('serves a mid-window day from a restored cache, so a rollover survives offline', async () => {
 		const store = memoryStore();
-		await new OnThisDayService(store).refresh(singlePageTransport(), NOW, { lookaheadDays: 3 });
+		await new OnThisDayService(store).refresh(singlePageTransport(), NOW, {
+			lookaheadDays: 3,
+		});
 
 		const restored = new OnThisDayService(store);
 		await restored.load();
 
-		expect(restored.getAlbumsForDate(DAY_THREE).map((a) => a.id)).toEqual(['a5']);
+		expect(restored.getAlbumsForDate(DAY_THREE).map((a) => a.id)).toEqual([
+			'a5',
+		]);
 	});
 
 	it('sweeps again when the lookahead widens, even though today still matches', async () => {
 		const transport = singlePageTransport();
 		const service = new OnThisDayService(memoryStore());
 
-		await service.refresh(transport, NOW, { lookaheadDays: 1 });
+		await service.refresh(transport, NOW, {
+			lookaheadDays: 1,
+		});
 		const callsAfterFirst = transport.discoverCalls;
 		expect(service.getAlbumsForDate(DAY_THREE)).toEqual([]);
 
-		await service.refresh(transport, NOW, { lookaheadDays: 3 });
+		await service.refresh(transport, NOW, {
+			lookaheadDays: 3,
+		});
 
 		expect(transport.discoverCalls).toBeGreaterThan(callsAfterFirst);
-		expect(service.getAlbumsForDate(DAY_THREE).map((a) => a.id)).toEqual(['a5']);
+		expect(service.getAlbumsForDate(DAY_THREE).map((a) => a.id)).toEqual([
+			'a5',
+		]);
 	});
 
 	it('drops the trailing days when the lookahead narrows', async () => {
 		const service = new OnThisDayService(memoryStore());
 
-		await service.refresh(singlePageTransport(), NOW, { lookaheadDays: 3 });
-		await service.refresh(singlePageTransport(), NOW, { lookaheadDays: 1 });
+		await service.refresh(singlePageTransport(), NOW, {
+			lookaheadDays: 3,
+		});
+		await service.refresh(singlePageTransport(), NOW, {
+			lookaheadDays: 1,
+		});
 
-		expect(service.getAlbumsForDate(NOW).map((a) => a.id)).toEqual(['a1']);
+		expect(service.getAlbumsForDate(NOW).map((a) => a.id)).toEqual([
+			'a1',
+		]);
 		expect(service.getAlbumsForDate(DAY_THREE)).toEqual([]);
 	});
 
@@ -274,9 +382,15 @@ describe('OnThisDayService lookahead window', () => {
 		const service = new OnThisDayService(memoryStore());
 		expect(service.getCachedAlbums()).toEqual([]);
 
-		await service.refresh(singlePageTransport(), NOW, { lookaheadDays: 3 });
+		await service.refresh(singlePageTransport(), NOW, {
+			lookaheadDays: 3,
+		});
 
-		expect(service.getCachedAlbums().map((a) => a.id)).toEqual(['a1', 'a2', 'a5']);
+		expect(service.getCachedAlbums().map((a) => a.id)).toEqual([
+			'a1',
+			'a2',
+			'a5',
+		]);
 	});
 });
 
@@ -285,25 +399,35 @@ describe('OnThisDayService.getAlbumsForDate / load', () => {
 		const service = new OnThisDayService(memoryStore());
 		expect(service.getAlbumsForDate(NOW)).toEqual([]);
 
-		await service.refresh(singlePageTransport(), NOW, { lookaheadDays: 1 });
+		await service.refresh(singlePageTransport(), NOW, {
+			lookaheadDays: 1,
+		});
 		expect(service.getAlbumsForDate(new Date(2024, 6, 4))).toEqual([]);
 	});
 
 	it('restores a persisted cache and serves it (including the midnight rollover)', async () => {
 		const store = memoryStore();
-		await new OnThisDayService(store).refresh(singlePageTransport(), NOW, { lookaheadDays: 1 });
+		await new OnThisDayService(store).refresh(singlePageTransport(), NOW, {
+			lookaheadDays: 1,
+		});
 
 		const restored = new OnThisDayService(store);
 		await restored.load();
 
-		expect(restored.getAlbumsForDate(NOW).map((a) => a.id)).toEqual(['a1']);
+		expect(restored.getAlbumsForDate(NOW).map((a) => a.id)).toEqual([
+			'a1',
+		]);
 		// crossing midnight: the cached "tomorrow" now answers for the new today
-		expect(restored.getAlbumsForDate(new Date(2024, 5, 16)).map((a) => a.id)).toEqual(['a2']);
+		expect(restored.getAlbumsForDate(new Date(2024, 5, 16)).map((a) => a.id)).toEqual([
+			'a2',
+		]);
 	});
 
 	it('ensureLoaded reads from disk only once', async () => {
 		const store = memoryStore();
-		await new OnThisDayService(store).refresh(singlePageTransport(), NOW, { lookaheadDays: 1 });
+		await new OnThisDayService(store).refresh(singlePageTransport(), NOW, {
+			lookaheadDays: 1,
+		});
 
 		let reads = 0;
 		const countingStore: OnThisDayStore = {
@@ -315,11 +439,16 @@ describe('OnThisDayService.getAlbumsForDate / load', () => {
 		};
 		const service = new OnThisDayService(countingStore);
 
-		await Promise.all([service.ensureLoaded(), service.ensureLoaded()]);
+		await Promise.all([
+			service.ensureLoaded(),
+			service.ensureLoaded(),
+		]);
 		await service.ensureLoaded();
 
 		expect(reads).toBe(1);
-		expect(service.getAlbumsForDate(NOW).map((a) => a.id)).toEqual(['a1']);
+		expect(service.getAlbumsForDate(NOW).map((a) => a.id)).toEqual([
+			'a1',
+		]);
 	});
 
 	it('drops malformed albums from a tampered cache instead of serving them', async () => {
@@ -327,28 +456,53 @@ describe('OnThisDayService.getAlbumsForDate / load', () => {
 			days: [
 				{
 					albums: [
-						{ artistId: 'ar', artistName: 'A', id: 'ok', name: 'Good' },
-						{ artistId: 'ar', artistName: 'A', id: 'bad', name: null },
+						{
+							artistId: 'ar',
+							artistName: 'A',
+							id: 'ok',
+							name: 'Good',
+						},
+						{
+							artistId: 'ar',
+							artistName: 'A',
+							id: 'bad',
+							name: null,
+						},
 					],
 					date: TODAY_KEY,
 				},
-				{ albums: [], date: TOMORROW_KEY },
+				{
+					albums: [],
+					date: TOMORROW_KEY,
+				},
 			],
 			version: 3,
 		});
 		const service = new OnThisDayService(memoryStore(tampered));
 		await service.load();
 
-		expect(service.getAlbumsForDate(NOW).map((a) => a.id)).toEqual(['ok']);
+		expect(service.getAlbumsForDate(NOW).map((a) => a.id)).toEqual([
+			'ok',
+		]);
 	});
 
 	it('discards a cache written by an older version', async () => {
 		const old = JSON.stringify({
 			today: {
-				albums: [{ artistId: 'ar', artistName: 'A', id: 'ok', name: 'Good' }],
+				albums: [
+					{
+						artistId: 'ar',
+						artistName: 'A',
+						id: 'ok',
+						name: 'Good',
+					},
+				],
 				date: TODAY_KEY,
 			},
-			tomorrow: { albums: [], date: TOMORROW_KEY },
+			tomorrow: {
+				albums: [],
+				date: TOMORROW_KEY,
+			},
 			version: 2,
 		});
 		const service = new OnThisDayService(memoryStore(old));

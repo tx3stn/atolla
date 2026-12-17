@@ -28,7 +28,10 @@ interface PersistedPlaybackProgress {
 }
 
 interface PlaybackPersistence {
-	currentNativeTrack?: () => { trackId: string; positionSeconds: number } | null;
+	currentNativeTrack?: () => {
+		trackId: string;
+		positionSeconds: number;
+	} | null;
 	isPlaying?: () => boolean;
 	progress: KeyValueStore;
 	queue: KeyValueStore;
@@ -58,10 +61,15 @@ export const PlayheadMoves = {
 export type PlayheadMove = (typeof PlayheadMoves)[keyof typeof PlayheadMoves];
 
 export function shuffleArray<T>(arr: Array<T>): Array<T> {
-	const copy = [...arr];
+	const copy = [
+		...arr,
+	];
 	for (let i = copy.length - 1; i > 0; i--) {
 		const j = Math.floor(Math.random() * (i + 1));
-		[copy[i], copy[j]] = [copy[j], copy[i]];
+		[copy[i], copy[j]] = [
+			copy[j],
+			copy[i],
+		];
 	}
 	return copy;
 }
@@ -277,7 +285,10 @@ export class PlaybackStore {
 	}
 
 	jumpToIndex(index: number): void {
-		log.debug('jumpToIndex', { index, trackCount: this.tracks.length });
+		log.debug('jumpToIndex', {
+			index,
+			trackCount: this.tracks.length,
+		});
 		this.queueRestoreSuperseded = true;
 		this.allowBackwardRebuild = true;
 		const clamped = Math.max(0, Math.min(this.tracks.length - 1, index));
@@ -619,13 +630,22 @@ export class PlaybackStore {
 	}
 
 	addToQueue(tracks: Array<Track>, playlistIds?: Array<string | null>): void {
-		this.tracks = [...this.tracks, ...sanitizeTracks(tracks)];
-		this._artistLogoUrls = [...this._artistLogoUrls, ...tracks.map(() => null)];
+		this.tracks = [
+			...this.tracks,
+			...sanitizeTracks(tracks),
+		];
+		this._artistLogoUrls = [
+			...this._artistLogoUrls,
+			...tracks.map(() => null),
+		];
 		this._playlistIds = [
 			...this._playlistIds,
 			...tracks.map((_, index) => playlistIds?.[index] ?? null),
 		];
-		this._upNext = [...this._upNext, ...tracks.map(() => false)];
+		this._upNext = [
+			...this._upNext,
+			...tracks.map(() => false),
+		];
 		this.persistQueue();
 		this.notify();
 	}
@@ -660,7 +680,10 @@ export class PlaybackStore {
 		}
 
 		this.allowBackwardRebuild = true;
-		this.tracks = [...this.tracks.slice(0, index), ...this.tracks.slice(index + 1)];
+		this.tracks = [
+			...this.tracks.slice(0, index),
+			...this.tracks.slice(index + 1),
+		];
 		this._artistLogoUrls = [
 			...this._artistLogoUrls.slice(0, index),
 			...this._artistLogoUrls.slice(index + 1),
@@ -669,7 +692,10 @@ export class PlaybackStore {
 			...this._playlistIds.slice(0, index),
 			...this._playlistIds.slice(index + 1),
 		];
-		this._upNext = [...this._upNext.slice(0, index), ...this._upNext.slice(index + 1)];
+		this._upNext = [
+			...this._upNext.slice(0, index),
+			...this._upNext.slice(index + 1),
+		];
 
 		const wasCurrentTrack = index === this.trackIndex;
 
@@ -707,22 +733,30 @@ export class PlaybackStore {
 		const movedLogoUrl = this._artistLogoUrls[fromIndex] ?? null;
 		const movedPlaylistId = this._playlistIds[fromIndex] ?? null;
 
-		const nextTracks = [...this.tracks];
+		const nextTracks = [
+			...this.tracks,
+		];
 		nextTracks.splice(fromIndex, 1);
 		nextTracks.splice(toIndex, 0, movedTrack);
 		this.tracks = nextTracks;
 
-		const nextLogoUrls = [...this._artistLogoUrls];
+		const nextLogoUrls = [
+			...this._artistLogoUrls,
+		];
 		nextLogoUrls.splice(fromIndex, 1);
 		nextLogoUrls.splice(toIndex, 0, movedLogoUrl);
 		this._artistLogoUrls = nextLogoUrls;
 
-		const nextPlaylistIds = [...this._playlistIds];
+		const nextPlaylistIds = [
+			...this._playlistIds,
+		];
 		nextPlaylistIds.splice(fromIndex, 1);
 		nextPlaylistIds.splice(toIndex, 0, movedPlaylistId);
 		this._playlistIds = nextPlaylistIds;
 
-		const nextUpNext = [...this._upNext];
+		const nextUpNext = [
+			...this._upNext,
+		];
 		nextUpNext.splice(fromIndex, 1);
 		nextUpNext.splice(toIndex, 0, false);
 
@@ -756,13 +790,31 @@ export class PlaybackStore {
 		const tailPlaylistIds = this._playlistIds.slice(start);
 		for (let i = tail.length - 1; i > 0; i--) {
 			const j = Math.floor(Math.random() * (i + 1));
-			[tail[i], tail[j]] = [tail[j], tail[i]];
-			[tailLogoUrls[i], tailLogoUrls[j]] = [tailLogoUrls[j], tailLogoUrls[i]];
-			[tailPlaylistIds[i], tailPlaylistIds[j]] = [tailPlaylistIds[j], tailPlaylistIds[i]];
+			[tail[i], tail[j]] = [
+				tail[j],
+				tail[i],
+			];
+			[tailLogoUrls[i], tailLogoUrls[j]] = [
+				tailLogoUrls[j],
+				tailLogoUrls[i],
+			];
+			[tailPlaylistIds[i], tailPlaylistIds[j]] = [
+				tailPlaylistIds[j],
+				tailPlaylistIds[i],
+			];
 		}
-		this.tracks = [...this.tracks.slice(0, start), ...tail];
-		this._artistLogoUrls = [...this._artistLogoUrls.slice(0, start), ...tailLogoUrls];
-		this._playlistIds = [...this._playlistIds.slice(0, start), ...tailPlaylistIds];
+		this.tracks = [
+			...this.tracks.slice(0, start),
+			...tail,
+		];
+		this._artistLogoUrls = [
+			...this._artistLogoUrls.slice(0, start),
+			...tailLogoUrls,
+		];
+		this._playlistIds = [
+			...this._playlistIds.slice(0, start),
+			...tailPlaylistIds,
+		];
 		this.clearUpNext();
 		this.persistQueue();
 		this.notify();
@@ -778,7 +830,11 @@ export class PlaybackStore {
 		playlistIds: Array<string | null> | undefined,
 	): void {
 		const sanitized = sanitizeTracks(tracks);
-		this.tracks = [...this.tracks.slice(0, insertAt), ...sanitized, ...this.tracks.slice(insertAt)];
+		this.tracks = [
+			...this.tracks.slice(0, insertAt),
+			...sanitized,
+			...this.tracks.slice(insertAt),
+		];
 		this._artistLogoUrls = [
 			...this._artistLogoUrls.slice(0, insertAt),
 			...sanitized.map(() => null),
@@ -918,7 +974,9 @@ export class PlaybackStore {
 			this.notifyPendingDuringSuspend = true;
 			return;
 		}
-		for (const listener of [...this.listeners]) {
+		for (const listener of [
+			...this.listeners,
+		]) {
 			listener();
 		}
 	}

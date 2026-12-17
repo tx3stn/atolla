@@ -41,8 +41,13 @@ export class LyricsModal extends BasePage {
 	// strip of backdrop above or below the card is the taller one
 	async dismiss(): Promise<void> {
 		const card = this.elementByID(this.root);
-		await card.waitForDisplayed({ timeoutMsg: 'Lyrics modal not visible' });
-		const cardRect = { ...(await card.getLocation()), ...(await card.getSize()) };
+		await card.waitForDisplayed({
+			timeoutMsg: 'Lyrics modal not visible',
+		});
+		const cardRect = {
+			...(await card.getLocation()),
+			...(await card.getSize()),
+		};
 		const { height, width } = await this.driver.getWindowSize();
 
 		const cardBottom = cardRect.y + cardRect.height;
@@ -54,13 +59,29 @@ export class LyricsModal extends BasePage {
 		await this.driver.performActions([
 			{
 				actions: [
-					{ duration: 0, type: 'pointerMove', x: Math.floor(width / 2), y },
-					{ button: 0, type: 'pointerDown' },
-					{ duration: 50, type: 'pause' },
-					{ button: 0, type: 'pointerUp' },
+					{
+						duration: 0,
+						type: 'pointerMove',
+						x: Math.floor(width / 2),
+						y,
+					},
+					{
+						button: 0,
+						type: 'pointerDown',
+					},
+					{
+						duration: 50,
+						type: 'pause',
+					},
+					{
+						button: 0,
+						type: 'pointerUp',
+					},
 				],
 				id: 'tap-lyrics-backdrop',
-				parameters: { pointerType: 'touch' },
+				parameters: {
+					pointerType: 'touch',
+				},
 				type: 'pointer',
 			},
 		]);

@@ -39,7 +39,9 @@ export class ConnectivityFab extends StatefulComponent<
 	};
 
 	onCreate(): void {
-		this.setState({ displayMode: this.resolveMode(this.viewModel.connectionMode) });
+		this.setState({
+			displayMode: this.resolveMode(this.viewModel.connectionMode),
+		});
 	}
 
 	onViewModelUpdate(prevViewModel: ConnectivityFabViewModel): void {
@@ -55,7 +57,9 @@ export class ConnectivityFab extends StatefulComponent<
 			return;
 		}
 
-		this.setState({ displayMode: this.resolveMode(this.viewModel.connectionMode) });
+		this.setState({
+			displayMode: this.resolveMode(this.viewModel.connectionMode),
+		});
 	}
 
 	onDestroy(): void {
@@ -108,12 +112,16 @@ export class ConnectivityFab extends StatefulComponent<
 		if (this.isDestroyed()) return;
 
 		if (target === ConnectionModes.online && this.viewModel.animationsEnabled) {
-			this.setState({ transientMark: 'waveform' });
+			this.setState({
+				transientMark: 'waveform',
+			});
 			await this.waitForWaveformReveal();
 			if (this.isDestroyed()) return;
 		}
 
-		this.setState({ transientMark: 'none' });
+		this.setState({
+			transientMark: 'none',
+		});
 	}
 
 	private handleTap = (): void => {
@@ -127,7 +135,9 @@ export class ConnectivityFab extends StatefulComponent<
 		const targetMode =
 			fromMode === ConnectionModes.offline ? ConnectionModes.online : ConnectionModes.offline;
 
-		this.setState({ isTransitioning: true });
+		this.setState({
+			isTransitioning: true,
+		});
 
 		const requestPromise = this.viewModel
 			.onRequestModeChange(targetMode)

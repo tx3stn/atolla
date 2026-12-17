@@ -294,7 +294,9 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 			void this.loadOnThisDay(this.loadGeneration);
 		}
 
-		this.setState({ revision: this.state.revision + 1 });
+		this.setState({
+			revision: this.state.revision + 1,
+		});
 	};
 
 	private handleRefresh = (): void => {
@@ -304,7 +306,9 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 
 		const generation = this.loadGeneration + 1;
 		this.loadGeneration = generation;
-		this.setState({ isRefreshing: true });
+		this.setState({
+			isRefreshing: true,
+		});
 
 		const online = this.viewModel.connectionMode !== ConnectionModes.offline;
 		void Promise.all([
@@ -313,7 +317,9 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 			this.loadUpcoming(generation),
 		]).then(() => {
 			if (!this.isDestroyed()) {
-				this.setState({ isRefreshing: false });
+				this.setState({
+					isRefreshing: false,
+				});
 			}
 		});
 	};
@@ -348,8 +354,12 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 					return;
 				}
 				const cached = service.getAlbumsForDate(new Date());
-				log.debug('on-this-day from cache', { count: cached.length });
-				this.setState({ onThisDayAlbums: cached });
+				log.debug('on-this-day from cache', {
+					count: cached.length,
+				});
+				this.setState({
+					onThisDayAlbums: cached,
+				});
 
 				// offline only has downloaded albums, so keep the cached snapshot
 				if (this.viewModel.connectionMode === ConnectionModes.offline) {
@@ -366,7 +376,9 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 							return;
 						}
 						log.debug('on-this-day refreshed', summary);
-						this.setState({ onThisDayAlbums: service.getAlbumsForDate(new Date()) });
+						this.setState({
+							onThisDayAlbums: service.getAlbumsForDate(new Date()),
+						});
 						// only when the window changed: warms artwork for days not rendered yet, so
 						// the section still shows covers once the device is away from the server
 						if (summary.ran) {
@@ -381,7 +393,11 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 		try {
 			preloadAtollaImages(
 				albums.map((album) =>
-					buildImageSource({ category: 'album_art_thumb', id: album.id, url: album.imageUrl }),
+					buildImageSource({
+						category: 'album_art_thumb',
+						id: album.id,
+						url: album.imageUrl,
+					}),
 				),
 			);
 		} catch {
@@ -406,7 +422,9 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 				}
 
 				if (this.state.recentlyAddedAlbums.length === 0) {
-					this.setState({ recentlyAddedAlbums: cachedAlbums });
+					this.setState({
+						recentlyAddedAlbums: cachedAlbums,
+					});
 				}
 			})
 			.catch(() => {});
@@ -425,7 +443,9 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 				if (this.isDestroyed() || generation !== this.loadGeneration) {
 					return;
 				}
-				this.setState({ recentlyAddedAlbums: albums });
+				this.setState({
+					recentlyAddedAlbums: albums,
+				});
 			})
 			.catch(() => {});
 	}
@@ -465,7 +485,9 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 		const { lidarr, upcoming } = this.viewModel;
 		const client = lidarr.client();
 		if (client === null) {
-			this.setState({ upcomingAlbums: [] });
+			this.setState({
+				upcomingAlbums: [],
+			});
 			return Promise.resolve();
 		}
 
@@ -473,7 +495,9 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 			if (this.isDestroyed() || generation !== this.loadGeneration) {
 				return;
 			}
-			this.setState({ upcomingAlbums: upcoming.albums(new Date()) });
+			this.setState({
+				upcomingAlbums: upcoming.albums(new Date()),
+			});
 
 			if (this.viewModel.connectionMode === ConnectionModes.offline) {
 				return undefined;
@@ -482,14 +506,18 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 			return upcoming
 				.refresh(client, new Date())
 				.catch((error: unknown) => {
-					log.warn('could not refresh upcoming albums', { error });
+					log.warn('could not refresh upcoming albums', {
+						error,
+					});
 				})
 				.then(() => {
 					if (this.isDestroyed() || generation !== this.loadGeneration) {
 						return;
 					}
 					const albums = upcoming.albums(new Date());
-					this.setState({ upcomingAlbums: albums });
+					this.setState({
+						upcomingAlbums: albums,
+					});
 					this.preloadUpcomingArtwork(albums);
 				});
 		});
@@ -501,7 +529,11 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 				createUpcomingCardDetails(albums, this.viewModel.preferences.language, new Date())
 					.filter((card) => card.artworkKey !== '')
 					.map((card) =>
-						buildImageSource({ category: 'album_art_thumb', id: card.id, url: card.artworkKey }),
+						buildImageSource({
+							category: 'album_art_thumb',
+							id: card.id,
+							url: card.artworkKey,
+						}),
 					),
 			);
 		} catch {
@@ -554,7 +586,9 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 	};
 
 	private loadPinnedItems(): void {
-		this.setState({ pinnedItems: this.viewModel.pinnedItemsStore?.getAll() ?? [] });
+		this.setState({
+			pinnedItems: this.viewModel.pinnedItemsStore?.getAll() ?? [],
+		});
 	}
 
 	private createPinnedCards(): Array<Card> {
@@ -671,7 +705,9 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 					: undefined,
 			onDismiss: () => {
 				this.contextMenuAlbum = null;
-				this.setState({ contextMenuCard: null });
+				this.setState({
+					contextMenuCard: null,
+				});
 			},
 			onPlaylistCreated: (playlist) => {
 				this.viewModel.onOpenPlaylist?.(playlist);
@@ -685,11 +721,15 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 	private handleContextMenuDismiss = (): void => {
 		closeSlot(this.viewModel.modalSlot);
 		this.contextMenuAlbum = null;
-		this.setState({ contextMenuCard: null });
+		this.setState({
+			contextMenuCard: null,
+		});
 	};
 
 	private handleAlbumContextMenuAddToPlaylist = (tracks: TrackSource): void => {
-		this.setState({ contextMenuCard: null });
+		this.setState({
+			contextMenuCard: null,
+		});
 		openAddToPlaylist(this.viewModel.modalSlot, {
 			animationsEnabled: this.viewModel.preferences.animationsEnabled,
 			gridColumns: this.viewModel.preferences.gridColumns,
@@ -707,7 +747,9 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 	};
 
 	private handleAlbumContextMenuCreatePlaylist = (tracks: TrackSource): void => {
-		this.setState({ contextMenuCard: null });
+		this.setState({
+			contextMenuCard: null,
+		});
 		openCreatePlaylist(this.viewModel.modalSlot, {
 			animationsEnabled: this.viewModel.preferences.animationsEnabled,
 			onPlaylistCreated: (playlist) => {
@@ -731,14 +773,20 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 		const { animationsEnabled } = this.viewModel.preferences;
 		openCardContextMenu(modalSlot, {
 			animationsEnabled,
-			card: { album, kind: 'album' },
+			card: {
+				album,
+				kind: 'album',
+			},
 			gridColumns: this.viewModel.preferences.gridColumns,
 			isPinned: this.viewModel.pinnedItemsStore?.isPinned('album', album.id) ?? false,
 			onArtistTap: album.artistId ? this.handleAlbumContextMenuArtistTap : undefined,
 			onDismiss: this.handleContextMenuDismiss,
 			onEntityTap: this.handleAlbumContextMenuEntityTap,
 			onPin: () => {
-				void this.viewModel.pinnedItemsStore?.pin({ album, kind: 'album' });
+				void this.viewModel.pinnedItemsStore?.pin({
+					album,
+					kind: 'album',
+				});
 			},
 			onPlaylistCreated: this.viewModel.onOpenPlaylist,
 			onUnpin: () => {
@@ -758,7 +806,12 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 		const album = this.findHomeAlbum(card.id);
 		if (!album) return;
 
-		this.setState({ contextMenuCard: { album, kind: 'album' } });
+		this.setState({
+			contextMenuCard: {
+				album,
+				kind: 'album',
+			},
+		});
 		this.contextMenuAlbum = album;
 		this.openAlbumCardContextMenu(album);
 	};
@@ -779,7 +832,10 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 
 	private handleRecentlyAddedSectionLongPress = (): void => {
 		this.openSectionContextMenu(
-			this.state.recentlyAddedAlbums.map((album) => ({ album, kind: 'album' as const })),
+			this.state.recentlyAddedAlbums.map((album) => ({
+				album,
+				kind: 'album' as const,
+			})),
 			Strings.homeSectionRecentlyAdded(),
 		);
 	};
@@ -812,7 +868,12 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 		if (!album) return;
 		hapticFeedback();
 
-		this.setState({ contextMenuCard: { album, kind: 'album' } });
+		this.setState({
+			contextMenuCard: {
+				album,
+				kind: 'album',
+			},
+		});
 		this.contextMenuAlbum = album;
 		this.openAlbumCardContextMenu(album);
 	};
@@ -834,7 +895,9 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 		if (!entry) return;
 		hapticFeedback();
 
-		this.setState({ contextMenuCard: entry });
+		this.setState({
+			contextMenuCard: entry,
+		});
 		this.openPinnedCardContextMenu(entry);
 	};
 

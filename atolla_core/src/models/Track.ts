@@ -63,7 +63,11 @@ function sanitizeTrack(t: Track): Track {
 	if (name === t.name && duration === t.duration) {
 		return t;
 	}
-	return { ...t, duration, name };
+	return {
+		...t,
+		duration,
+		name,
+	};
 }
 
 // minimal structural check used when validating persisted/untrusted track payloads

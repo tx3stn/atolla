@@ -12,7 +12,9 @@ const IDENTITY: PlayerIdentity = {
 describe('helloBody', () => {
 	it('identifies the player, and the port it streams audio on', () => {
 		expect(JSON.parse(helloBody(IDENTITY, 45891))).toEqual({
-			apiVersions: [API_VERSION],
+			apiVersions: [
+				API_VERSION,
+			],
 			audioPort: 45891,
 			id: 'c2be50c9b97e1c53',
 			name: 'Kitchen',
@@ -27,7 +29,13 @@ describe('helloBody', () => {
 	});
 
 	it('survives a name that needs escaping', () => {
-		const body = helloBody({ ...IDENTITY, name: 'Big Dave\'s "Den"' }, 45891);
+		const body = helloBody(
+			{
+				...IDENTITY,
+				name: 'Big Dave\'s "Den"',
+			},
+			45891,
+		);
 
 		expect(JSON.parse(body).name).toBe('Big Dave\'s "Den"');
 	});

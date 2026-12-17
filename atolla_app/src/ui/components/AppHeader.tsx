@@ -30,7 +30,10 @@ export class AppHeader extends StatefulComponent<AppHeaderViewModel, AppHeaderSt
 	private rootRef = new ElementRef();
 	private lastVisible = true;
 
-	state: AppHeaderState = { isPanelOpen: false, revision: 0 };
+	state: AppHeaderState = {
+		isPanelOpen: false,
+		revision: 0,
+	};
 
 	onCreate(): void {
 		this.registerDisposable(headerStore.subscribe(() => this.handleStoreChange()));
@@ -143,11 +146,19 @@ export class AppHeader extends StatefulComponent<AppHeaderViewModel, AppHeaderSt
 			apply();
 			return;
 		}
-		void this.animatePromise({ damping: 30, stiffness: 420 }, apply);
+		void this.animatePromise(
+			{
+				damping: 30,
+				stiffness: 420,
+			},
+			apply,
+		);
 	}
 
 	private closeSortPanel = (): void => {
-		this.setState({ isPanelOpen: false });
+		this.setState({
+			isPanelOpen: false,
+		});
 	};
 
 	private handleAlbumsTabTap = (): void => {
@@ -166,11 +177,15 @@ export class AppHeader extends StatefulComponent<AppHeaderViewModel, AppHeaderSt
 			return;
 		}
 		if (event.deltaY >= 18 && !this.state.isPanelOpen) {
-			this.setState({ isPanelOpen: true });
+			this.setState({
+				isPanelOpen: true,
+			});
 			return;
 		}
 		if (event.deltaY <= -18 && this.state.isPanelOpen) {
-			this.setState({ isPanelOpen: false });
+			this.setState({
+				isPanelOpen: false,
+			});
 		}
 	};
 
@@ -197,7 +212,9 @@ export class AppHeader extends StatefulComponent<AppHeaderViewModel, AppHeaderSt
 			this.lastVisible = visible;
 			this.animateVisibility(visible);
 		}
-		this.setState({ revision: this.state.revision + 1 });
+		this.setState({
+			revision: this.state.revision + 1,
+		});
 	}
 
 	private isVerticalDrag = (event: DragEvent): boolean => {

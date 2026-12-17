@@ -8,9 +8,14 @@ export class SortNavPanelPage extends BasePage {
 	// don't deliver the gesture, so anchoring on the header itself misses
 	async open(): Promise<void> {
 		const nav = this.elementByID(this.headerNav);
-		await nav.waitForDisplayed({ timeoutMsg: 'Timed out waiting for the library header tabs' });
+		await nav.waitForDisplayed({
+			timeoutMsg: 'Timed out waiting for the library header tabs',
+		});
 
-		const rect = { ...(await nav.getLocation()), ...(await nav.getSize()) };
+		const rect = {
+			...(await nav.getLocation()),
+			...(await nav.getSize()),
+		};
 		const x = Math.floor(rect.x + rect.width * 0.5);
 		const startY = Math.floor(rect.y + rect.height * 0.5);
 
@@ -19,16 +24,47 @@ export class SortNavPanelPage extends BasePage {
 		await this.driver.performActions([
 			{
 				actions: [
-					{ duration: 0, type: 'pointerMove', x, y: startY },
-					{ button: 0, type: 'pointerDown' },
-					{ duration: 60, type: 'pointerMove', x, y: startY + 30 },
-					{ duration: 60, type: 'pointerMove', x, y: startY + 60 },
-					{ duration: 60, type: 'pointerMove', x, y: startY + 90 },
-					{ duration: 150, type: 'pause' },
-					{ button: 0, type: 'pointerUp' },
+					{
+						duration: 0,
+						type: 'pointerMove',
+						x,
+						y: startY,
+					},
+					{
+						button: 0,
+						type: 'pointerDown',
+					},
+					{
+						duration: 60,
+						type: 'pointerMove',
+						x,
+						y: startY + 30,
+					},
+					{
+						duration: 60,
+						type: 'pointerMove',
+						x,
+						y: startY + 60,
+					},
+					{
+						duration: 60,
+						type: 'pointerMove',
+						x,
+						y: startY + 90,
+					},
+					{
+						duration: 150,
+						type: 'pause',
+					},
+					{
+						button: 0,
+						type: 'pointerUp',
+					},
 				],
 				id: 'sort-nav-panel-open-finger',
-				parameters: { pointerType: 'touch' },
+				parameters: {
+					pointerType: 'touch',
+				},
 				type: 'pointer',
 			},
 		]);

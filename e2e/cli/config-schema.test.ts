@@ -8,7 +8,13 @@ import { LANGUAGE_OPTIONS } from 'atolla_core/src/Language';
 import { Cli } from './cli';
 
 interface Schema {
-	properties: Record<string, { default?: unknown; enum?: Array<unknown> }>;
+	properties: Record<
+		string,
+		{
+			default?: unknown;
+			enum?: Array<unknown>;
+		}
+	>;
 }
 
 const SCHEMA_PATH = 'atolla_headless/schema.json';
@@ -30,19 +36,30 @@ describe('config schema', () => {
 	beforeEach(() => {
 		dir = mkdtempSync(join(tmpdir(), 'atolla-cli-'));
 		configPath = join(dir, 'etc', 'player.json');
-		cli = new Cli({ config: configPath });
+		cli = new Cli({
+			config: configPath,
+		});
 	});
 
 	afterEach(() => {
-		rmSync(dir, { force: true, recursive: true });
+		rmSync(dir, {
+			force: true,
+			recursive: true,
+		});
 	});
 
 	it('compiles as a strict draft 2020-12 schema', () => {
-		expect(() => new Ajv2020({ strict: true }).compile(readSchema())).not.toThrow();
+		expect(() =>
+			new Ajv2020({
+				strict: true,
+			}).compile(readSchema()),
+		).not.toThrow();
 	});
 
 	it('atolla init writes a config that adheres to the schema', () => {
-		const validate = new Ajv2020({ strict: true }).compile(readSchema());
+		const validate = new Ajv2020({
+			strict: true,
+		}).compile(readSchema());
 		cli.init('--name', 'Kitchen');
 
 		validate(written());
@@ -54,7 +71,10 @@ describe('config schema', () => {
 		const defaults = Object.fromEntries(
 			Object.entries(readSchema().properties)
 				.filter(([, property]) => 'default' in property)
-				.map(([field, property]) => [field, property.default]),
+				.map(([field, property]) => [
+					field,
+					property.default,
+				]),
 		);
 
 		cli.init('--name', 'Kitchen');

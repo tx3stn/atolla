@@ -22,22 +22,36 @@ export async function handleMediaServer(deps: MediaServerDeps, body: string): Pr
 	const verified = await deps.transports.verify(credential);
 
 	// Who it is for, never what it is.
-	log.info('pushed', { userId: credential.userId, verified });
+	log.info('pushed', {
+		userId: credential.userId,
+		verified,
+	});
 
 	if (verified === VerifyOutcomes.mismatch) {
-		return { body: '', status: USER_MISMATCH };
+		return {
+			body: '',
+			status: USER_MISMATCH,
+		};
 	}
 
 	if (verified === VerifyOutcomes.unreachable) {
-		return { body: '', status: UNAVAILABLE };
+		return {
+			body: '',
+			status: UNAVAILABLE,
+		};
 	}
 
 	if (deps.credentials.push(credential) === PushOutcomes.idMismatch) {
-		return { body: '', status: ID_MISMATCH };
+		return {
+			body: '',
+			status: ID_MISMATCH,
+		};
 	}
 
 	return {
-		body: JSON.stringify({ version: deps.version.current }),
+		body: JSON.stringify({
+			version: deps.version.current,
+		}),
 		status: 200,
 	};
 }

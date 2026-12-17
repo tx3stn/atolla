@@ -25,7 +25,10 @@ function toHex(bytes: Uint8Array): string {
 const DRAFT = {
 	code: encoder.encode('Password'),
 	generator: '222b6b195fe84b1652badb6f6a3ae3d24341e7306967f0b8115b40d5698c7e56',
-	identities: [encoder.encode('A_initiator'), encoder.encode('B_responder')],
+	identities: [
+		encoder.encode('A_initiator'),
+		encoder.encode('B_responder'),
+	],
 	initiatorSecret: fromHex('da3d23700a9e5699258aef94dc060dfda5ebb61f02a5ea77fad53f4ff0976d08'),
 	initiatorShare: 'd6bac480f2c386c394efc7c47adb9925dcd2630b64f240c50f8d0eec482b9157',
 	invalidPoint: fromHex('2b3c6b8c4f3800e7aef6864025b4ed79bd599117e427c41bd47d93d654b4a51c'),
@@ -55,10 +58,21 @@ const SIGNATURE =
 
 describe("the CPace draft's vectors", () => {
 	it('length prefixes each part as lv_cat does', () => {
-		const parts = ['1234', '5', '', '678'].map((part) => encoder.encode(part));
+		const parts = [
+			'1234',
+			'5',
+			'',
+			'678',
+		].map((part) => encoder.encode(part));
 
 		expect(toHex(lengthPrefixed(parts))).toBe('043132333401350003363738');
-		expect(toHex(lengthPrefixed([new Uint8Array(128)]).subarray(0, 2))).toBe('8001');
+		expect(
+			toHex(
+				lengthPrefixed([
+					new Uint8Array(128),
+				]).subarray(0, 2),
+			),
+		).toBe('8001');
 	});
 
 	it('derives the generator', () => {
@@ -210,9 +224,11 @@ describe('controller crypto', () => {
 			'kitchen',
 			'fedcba9876543210',
 		);
-		const identities = ['atolla-0123456789abcdef', 'kitchen', 'fedcba9876543210'].map((identity) =>
-			encoder.encode(identity),
-		);
+		const identities = [
+			'atolla-0123456789abcdef',
+			'kitchen',
+			'fedcba9876543210',
+		].map((identity) => encoder.encode(identity));
 		const sessionId = fromHex(started.sessionId);
 		const speakerShare = pairingShare(
 			DRAFT.responderSecret,

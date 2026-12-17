@@ -25,7 +25,10 @@ export async function addController(
 		(held) => held.controllerId !== controller.controllerId,
 	);
 
-	kept.push({ ...controller, pairedAt: Date.now() });
+	kept.push({
+		...controller,
+		pairedAt: Date.now(),
+	});
 	kept.sort((left, right) => left.pairedAt - right.pairedAt);
 
 	await store.storeString(CONTROLLERS_KEY, JSON.stringify(kept.slice(-MAX_CONTROLLERS)));
@@ -56,7 +59,13 @@ export function formatCode(code: string): string {
 export async function openPairing(store: KeyValueStore, randomBytes: RandomBytes): Promise<string> {
 	const code = generateCode(randomBytes);
 
-	await store.storeString(PAIRING_KEY, JSON.stringify({ code, createdAt: Date.now() }));
+	await store.storeString(
+		PAIRING_KEY,
+		JSON.stringify({
+			code,
+			createdAt: Date.now(),
+		}),
+	);
 
 	return code;
 }

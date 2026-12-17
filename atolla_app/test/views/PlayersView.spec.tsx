@@ -55,10 +55,24 @@ class PlayersViewHost extends Component<PlayersViewHostViewModel> {
 	}
 }
 
-const KITCHEN = { baseUrl: 'http://192.168.1.42:45889', id: 'a', name: 'Kitchen' };
-const STUDY = { baseUrl: 'http://192.168.1.51:45889', id: 'b', name: 'Study' };
-const PAIRABLE = [KITCHEN, STUDY];
-const TABLET = { controllerId: 'tablet-1', controllerName: 'lounge tablet' };
+const KITCHEN = {
+	baseUrl: 'http://192.168.1.42:45889',
+	id: 'a',
+	name: 'Kitchen',
+};
+const STUDY = {
+	baseUrl: 'http://192.168.1.51:45889',
+	id: 'b',
+	name: 'Study',
+};
+const PAIRABLE = [
+	KITCHEN,
+	STUDY,
+];
+const TABLET = {
+	controllerId: 'tablet-1',
+	controllerName: 'lounge tablet',
+};
 
 const DARK_HORSE: Track = {
 	albumId: 'album-1',
@@ -71,17 +85,29 @@ const DARK_HORSE: Track = {
 
 describe('PlayersView', () => {
 	valdiIt('offers this phone and nothing else before anything is paired', async (driver) => {
-		const component = render(driver, new PlayersStore({ seed: [] }));
+		const component = render(
+			driver,
+			new PlayersStore({
+				seed: [],
+			}),
+		);
 
 		const players = accessibilityIds(component).filter(
 			(id) => id.startsWith('player-') && !/-(status-dot|swipe|swipe-remove|toggle)$/.test(id),
 		);
-		expect(players).toEqual(['player-this-device']);
+		expect(players).toEqual([
+			'player-this-device',
+		]);
 		expect(accessibilityIds(component)).toContain('players-add-btn');
 	});
 
 	valdiIt('renders a row per player', async (driver) => {
-		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+			],
+		});
 
 		const component = render(driver, store);
 
@@ -91,30 +117,52 @@ describe('PlayersView', () => {
 
 	valdiIt('groups the players that are on, led by the first of them', async (driver) => {
 		const store = new PlayersStore({
-			seed: [makePlayer('a', { enabled: false }), makePlayer('b'), makePlayer('c')],
-		});
-
-		const component = render(driver, store);
-
-		expect(playerIdsWithin(component, 'players-group')).toEqual(['player-b', 'player-c']);
-	});
-
-	valdiIt('lists the players that are off under other players', async (driver) => {
-		const store = new PlayersStore({
 			seed: [
-				makePlayer('a', { enabled: false }),
+				makePlayer('a', {
+					enabled: false,
+				}),
 				makePlayer('b'),
-				makePlayer('c', { enabled: false }),
+				makePlayer('c'),
 			],
 		});
 
 		const component = render(driver, store);
 
-		expect(playerIdsWithin(component, 'players-other')).toEqual(['player-a', 'player-c']);
+		expect(playerIdsWithin(component, 'players-group')).toEqual([
+			'player-b',
+			'player-c',
+		]);
+	});
+
+	valdiIt('lists the players that are off under other players', async (driver) => {
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a', {
+					enabled: false,
+				}),
+				makePlayer('b'),
+				makePlayer('c', {
+					enabled: false,
+				}),
+			],
+		});
+
+		const component = render(driver, store);
+
+		expect(playerIdsWithin(component, 'players-other')).toEqual([
+			'player-a',
+			'player-c',
+		]);
 	});
 
 	valdiIt('shows no group while every player is off', async (driver) => {
-		const store = new PlayersStore({ seed: [makePlayer('a', { enabled: false })] });
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a', {
+					enabled: false,
+				}),
+			],
+		});
 
 		const component = render(driver, store);
 
@@ -122,7 +170,11 @@ describe('PlayersView', () => {
 	});
 
 	valdiIt('keeps the other players heading while no player is off', async (driver) => {
-		const store = new PlayersStore({ seed: [makePlayer('a')] });
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a'),
+			],
+		});
 
 		const component = render(driver, store);
 
@@ -130,7 +182,12 @@ describe('PlayersView', () => {
 	});
 
 	valdiIt('says there are no other players while every player is on', async (driver) => {
-		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+			],
+		});
 
 		const component = render(driver, store);
 
@@ -139,7 +196,12 @@ describe('PlayersView', () => {
 
 	valdiIt('drops the empty message once a player is off', async (driver) => {
 		const store = new PlayersStore({
-			seed: [makePlayer('a'), makePlayer('b', { enabled: false })],
+			seed: [
+				makePlayer('a'),
+				makePlayer('b', {
+					enabled: false,
+				}),
+			],
 		});
 
 		const component = render(driver, store);
@@ -149,31 +211,54 @@ describe('PlayersView', () => {
 
 	valdiIt('leads with the first paired player when the first one on is not', async (driver) => {
 		const store = new PlayersStore({
-			seed: [makePlayer('a', { paired: false }), makePlayer('b')],
+			seed: [
+				makePlayer('a', {
+					paired: false,
+				}),
+				makePlayer('b'),
+			],
 		});
 
 		const component = render(driver, store);
 
-		expect(playerIdsWithin(component, 'players-group')).toEqual(['player-b', 'player-a']);
+		expect(playerIdsWithin(component, 'players-group')).toEqual([
+			'player-b',
+			'player-a',
+		]);
 	});
 
 	valdiIt('keeps this device out of the group', async (driver) => {
-		const store = new PlayersStore({ seed: [makePlayer('a')] });
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a'),
+			],
+		});
 
 		const component = render(driver, store);
 
 		expect(accessibilityIds(component)).toContain('player-this-device');
-		expect(playerIdsWithin(component, 'players-group')).toEqual(['player-a']);
+		expect(playerIdsWithin(component, 'players-group')).toEqual([
+			'player-a',
+		]);
 	});
 
 	valdiIt('shows this device as a card while it is on', async (driver) => {
-		const component = render(driver, new PlayersStore({ seed: [] }));
+		const component = render(
+			driver,
+			new PlayersStore({
+				seed: [],
+			}),
+		);
 
-		expect(playerIdsWithin(component, 'players-this-device')).toEqual(['player-this-device']);
+		expect(playerIdsWithin(component, 'players-this-device')).toEqual([
+			'player-this-device',
+		]);
 	});
 
 	valdiIt('shows this device as a row while it is off', async (driver) => {
-		const store = new PlayersStore({ seed: [] });
+		const store = new PlayersStore({
+			seed: [],
+		});
 		store.setEnabled('this-device', false);
 
 		const component = render(driver, store);
@@ -183,10 +268,19 @@ describe('PlayersView', () => {
 	});
 
 	valdiIt('shows the playing track on the group card', async (driver) => {
-		const store = new PlayersStore({ seed: [makePlayer('a')] });
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a'),
+			],
+		});
 		store.setEnabled('this-device', false);
 		const playbackStore = new PlaybackStore();
-		playbackStore.playTracks([DARK_HORSE], 0);
+		playbackStore.playTracks(
+			[
+				DARK_HORSE,
+			],
+			0,
+		);
 
 		const component = renderPlaying(driver, store, playbackStore);
 
@@ -195,21 +289,41 @@ describe('PlayersView', () => {
 	});
 
 	valdiIt('picks up the track once playback starts', async (driver) => {
-		const store = new PlayersStore({ seed: [makePlayer('a')] });
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a'),
+			],
+		});
 		const playbackStore = new PlaybackStore();
 		const component = renderPlaying(driver, store, playbackStore);
 		expect(labelValuesWithin(component, 'players-group')).not.toContain('Dark Horse');
 
-		playbackStore.playTracks([DARK_HORSE], 0);
+		playbackStore.playTracks(
+			[
+				DARK_HORSE,
+			],
+			0,
+		);
 
 		expect(labelValuesWithin(component, 'players-group')).toContain('Dark Horse');
 	});
 
 	valdiIt('shows this device playing while the phone plays', async (driver) => {
 		const playbackStore = new PlaybackStore();
-		playbackStore.playTracks([DARK_HORSE], 0);
+		playbackStore.playTracks(
+			[
+				DARK_HORSE,
+			],
+			0,
+		);
 
-		const component = renderPlaying(driver, new PlayersStore({ seed: [] }), playbackStore);
+		const component = renderPlaying(
+			driver,
+			new PlayersStore({
+				seed: [],
+			}),
+			playbackStore,
+		);
 
 		expect(labelValuesWithin(component, 'players-this-device')).toContain('Dark Horse');
 		expect(labelValuesWithin(component, 'players-this-device')).toContain(
@@ -219,10 +333,21 @@ describe('PlayersView', () => {
 
 	valdiIt('shows this device paused while the phone is paused', async (driver) => {
 		const playbackStore = new PlaybackStore();
-		playbackStore.playTracks([DARK_HORSE], 0);
+		playbackStore.playTracks(
+			[
+				DARK_HORSE,
+			],
+			0,
+		);
 		playbackStore.setPlaying(false);
 
-		const component = renderPlaying(driver, new PlayersStore({ seed: [] }), playbackStore);
+		const component = renderPlaying(
+			driver,
+			new PlayersStore({
+				seed: [],
+			}),
+			playbackStore,
+		);
 
 		expect(labelValuesWithin(component, 'players-this-device')).toContain(
 			Strings.playersStatusPaused(),
@@ -230,7 +355,10 @@ describe('PlayersView', () => {
 	});
 
 	valdiIt('titles this device with the configured device name', async (driver) => {
-		const store = new PlayersStore({ deviceName: () => 'Pocket Radio', seed: [] });
+		const store = new PlayersStore({
+			deviceName: () => 'Pocket Radio',
+			seed: [],
+		});
 
 		const component = render(driver, store);
 
@@ -249,7 +377,13 @@ describe('PlayersView', () => {
 	});
 
 	valdiIt('switches a player off through the store', async (driver) => {
-		const store = new PlayersStore({ seed: [makePlayer('a', { enabled: true })] });
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a', {
+					enabled: true,
+				}),
+			],
+		});
 		const component = render(driver, store);
 
 		elementById(component, 'player-a-toggle')?.getAttribute('onTap')?.(touchEvent);
@@ -258,7 +392,12 @@ describe('PlayersView', () => {
 	});
 
 	valdiIt('toggles only the player whose switch was tapped', async (driver) => {
-		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+			],
+		});
 		const component = render(driver, store);
 
 		elementById(component, 'player-b-toggle')?.getAttribute('onTap')?.(touchEvent);
@@ -269,7 +408,9 @@ describe('PlayersView', () => {
 
 	valdiIt('switches a player on only once it has been taken over', async (driver) => {
 		const takeOver = held();
-		const { store, takeOvers } = switchingStore({ takeOver: takeOver.answer });
+		const { store, takeOvers } = switchingStore({
+			takeOver: takeOver.answer,
+		});
 		await store.pair(KITCHEN, '12345678');
 		const component = render(driver, store);
 
@@ -279,14 +420,18 @@ describe('PlayersView', () => {
 		takeOver.release();
 		await settle(component);
 
-		expect(takeOvers).toEqual([KITCHEN.baseUrl]);
+		expect(takeOvers).toEqual([
+			KITCHEN.baseUrl,
+		]);
 		expect(whileTakingOver).toBe(false);
 		expect(isEnabled(store, 'a')).toBe(true);
 	});
 
 	valdiIt('shows a spinner in place of the toggle while a player switches on', async (driver) => {
 		const takeOver = held();
-		const { store } = switchingStore({ takeOver: takeOver.answer });
+		const { store } = switchingStore({
+			takeOver: takeOver.answer,
+		});
 		await store.pair(KITCHEN, '12345678');
 		const component = render(driver, store);
 
@@ -303,7 +448,9 @@ describe('PlayersView', () => {
 
 	valdiIt('ignores switching another player on while one is under way', async (driver) => {
 		const takeOver = held();
-		const { store, takeOvers } = switchingStore({ takeOver: takeOver.answer });
+		const { store, takeOvers } = switchingStore({
+			takeOver: takeOver.answer,
+		});
 		await store.pair(KITCHEN, '12345678');
 		await store.pair(STUDY, '12345678');
 		const component = render(driver, store);
@@ -313,12 +460,16 @@ describe('PlayersView', () => {
 		elementById(component, 'player-b-toggle')?.getAttribute('onTap')?.(touchEvent);
 		await settle(component);
 
-		expect(takeOvers).toEqual([KITCHEN.baseUrl]);
+		expect(takeOvers).toEqual([
+			KITCHEN.baseUrl,
+		]);
 		expect(accessibilityIds(component)).not.toContain('player-b-switching');
 	});
 
 	valdiIt('asks before taking over a player another controller is playing on', async (driver) => {
-		const { store, takeOvers } = switchingStore({ read: playingFor(TABLET) });
+		const { store, takeOvers } = switchingStore({
+			read: playingFor(TABLET),
+		});
 		await store.pair(KITCHEN, '12345678');
 		const component = renderWithModals(driver, store);
 
@@ -335,7 +486,9 @@ describe('PlayersView', () => {
 	valdiIt(
 		'leaves a player off and takes nothing over when the takeover is cancelled',
 		async (driver) => {
-			const { store, takeOvers } = switchingStore({ read: playingFor(TABLET) });
+			const { store, takeOvers } = switchingStore({
+				read: playingFor(TABLET),
+			});
 			await store.pair(KITCHEN, '12345678');
 			const component = renderWithModals(driver, store);
 
@@ -353,7 +506,9 @@ describe('PlayersView', () => {
 	valdiIt(
 		'takes a player over and switches it on once the takeover is confirmed',
 		async (driver) => {
-			const { store, takeOvers } = switchingStore({ read: playingFor(TABLET) });
+			const { store, takeOvers } = switchingStore({
+				read: playingFor(TABLET),
+			});
 			await store.pair(KITCHEN, '12345678');
 			const component = renderWithModals(driver, store);
 
@@ -362,21 +517,27 @@ describe('PlayersView', () => {
 			elementById(component, 'players-take-over-confirm-btn')?.getAttribute('onTap')?.(touchEvent);
 			await settle(component);
 
-			expect(takeOvers).toEqual([KITCHEN.baseUrl]);
+			expect(takeOvers).toEqual([
+				KITCHEN.baseUrl,
+			]);
 			expect(isEnabled(store, 'a')).toBe(true);
 		},
 	);
 
 	valdiIt('says a player did not respond, and leaves it off', async (driver) => {
 		const { shown, toastService } = recordToasts();
-		const { store } = switchingStore({ read: () => Promise.reject(new Error('no route')) });
+		const { store } = switchingStore({
+			read: () => Promise.reject(new Error('no route')),
+		});
 		await store.pair(KITCHEN, '12345678');
 		const component = render(driver, store, makePreferences(), toastService);
 
 		elementById(component, 'player-a-toggle')?.getAttribute('onTap')?.(touchEvent);
 		await settle(component);
 
-		expect(shown).toEqual([Strings.playersDidNotRespond(KITCHEN.name)]);
+		expect(shown).toEqual([
+			Strings.playersDidNotRespond(KITCHEN.name),
+		]);
 		expect(isEnabled(store, 'a')).toBe(false);
 		expect(accessibilityIds(component)).toContain('player-a-toggle');
 	});
@@ -385,14 +546,18 @@ describe('PlayersView', () => {
 		'says a player needs pairing again when it no longer knows this phone',
 		async (driver) => {
 			const { shown, toastService } = recordToasts();
-			const { store } = switchingStore({ takeOver: refusedWith(401, 'invalid_token') });
+			const { store } = switchingStore({
+				takeOver: refusedWith(401, 'invalid_token'),
+			});
 			await store.pair(KITCHEN, '12345678');
 			const component = render(driver, store, makePreferences(), toastService);
 
 			elementById(component, 'player-a-toggle')?.getAttribute('onTap')?.(touchEvent);
 			await settle(component);
 
-			expect(shown).toEqual([Strings.playersProvisionNeedsPairing(KITCHEN.name)]);
+			expect(shown).toEqual([
+				Strings.playersProvisionNeedsPairing(KITCHEN.name),
+			]);
 			expect(isEnabled(store, 'a')).toBe(false);
 		},
 	);
@@ -410,7 +575,12 @@ describe('PlayersView', () => {
 	});
 
 	valdiIt('opens the add modal from the button', async (driver) => {
-		const component = renderWithModals(driver, new PlayersStore({ seed: [] }));
+		const component = renderWithModals(
+			driver,
+			new PlayersStore({
+				seed: [],
+			}),
+		);
 		expect(accessibilityIds(component)).not.toContain('add-player-modal');
 
 		elementById(component, 'players-add-btn')?.getAttribute('onTap')?.(touchEvent);
@@ -428,7 +598,9 @@ describe('PlayersView', () => {
 					Promise.resolve({
 						headers: {},
 						json: {
-							apiVersions: [1],
+							apiVersions: [
+								1,
+							],
 							id: '0123456789abcdef',
 							name: 'Kitchen',
 							tier: 'tight',
@@ -440,14 +612,20 @@ describe('PlayersView', () => {
 				mediaServer: () =>
 					Promise.resolve<PlayerAnswer<unknown>>({
 						headers: {},
-						json: { version: 2 },
+						json: {
+							version: 2,
+						},
 						status: 200,
 					}) as ReturnType<PlayerClientPort['mediaServer']>,
 				...pairsWithCode(),
 				state: () =>
 					Promise.resolve<PlayerAnswer<unknown>>({
 						headers: {},
-						json: { sourceHealth: { mediaServerUsers: [] } },
+						json: {
+							sourceHealth: {
+								mediaServerUsers: [],
+							},
+						},
 						status: 200,
 					}) as ReturnType<PlayerClientPort['state']>,
 			}),
@@ -474,30 +652,40 @@ describe('PlayersView', () => {
 
 	valdiIt('says so when a player already serves another media server', async (driver) => {
 		const { shown, toastService } = recordToasts();
-		const { store } = provisioningStore({ push: 409 });
+		const { store } = provisioningStore({
+			push: 409,
+		});
 		await store.pair(KITCHEN, '12345678');
 		store.setEnabled(KITCHEN.id, true);
 
 		await settle(render(driver, store, makePreferences(), toastService));
 
-		expect(shown).toEqual([Strings.playersProvisionOtherServer('Kitchen')]);
+		expect(shown).toEqual([
+			Strings.playersProvisionOtherServer('Kitchen'),
+		]);
 	});
 
 	valdiIt('says so when a player is no longer at that address', async (driver) => {
 		const { shown, toastService } = recordToasts();
-		const { asked, store } = provisioningStore({ moved: true });
+		const { asked, store } = provisioningStore({
+			moved: true,
+		});
 		await store.pair(KITCHEN, '12345678');
 		store.setEnabled(KITCHEN.id, true);
 
 		await settle(render(driver, store, makePreferences(), toastService));
 
-		expect(shown).toEqual([Strings.playersProvisionMoved('Kitchen')]);
+		expect(shown).toEqual([
+			Strings.playersProvisionMoved('Kitchen'),
+		]);
 		expect(asked).toEqual([]);
 	});
 
 	valdiIt('stays quiet when a player cannot be reached', async (driver) => {
 		const { shown, toastService } = recordToasts();
-		const { store } = provisioningStore({ unreachable: true });
+		const { store } = provisioningStore({
+			unreachable: true,
+		});
 		await store.pair(KITCHEN, '12345678');
 		store.setEnabled(KITCHEN.id, true);
 
@@ -508,7 +696,9 @@ describe('PlayersView', () => {
 
 	valdiIt('interrupts once however many players are refused', async (driver) => {
 		const { shown, toastService } = recordToasts();
-		const { store } = provisioningStore({ push: 409 });
+		const { store } = provisioningStore({
+			push: 409,
+		});
 		await store.pair(KITCHEN, '12345678');
 		store.setEnabled(KITCHEN.id, true);
 		await store.pair(STUDY, '12345678');
@@ -527,16 +717,24 @@ describe('PlayersView', () => {
 		store.setEnabled(KITCHEN.id, true);
 		const instrumented = InstrumentedComponentJSX.create(
 			PlayersView,
-			playersViewModel(store, { active: false }),
+			playersViewModel(store, {
+				active: false,
+			}),
 			undefined,
 		);
 		await settle(instrumented.getComponent());
 		expect(asked).toEqual([]);
 
-		instrumented.setViewModel(playersViewModel(store, { active: true }));
+		instrumented.setViewModel(
+			playersViewModel(store, {
+				active: true,
+			}),
+		);
 		await settle(instrumented.getComponent());
 
-		expect(asked).toEqual([KITCHEN.baseUrl]);
+		expect(asked).toEqual([
+			KITCHEN.baseUrl,
+		]);
 	});
 
 	valdiIt('does not provision again while the tab stays active', async () => {
@@ -545,44 +743,68 @@ describe('PlayersView', () => {
 		store.setEnabled(KITCHEN.id, true);
 		const instrumented = InstrumentedComponentJSX.create(
 			PlayersView,
-			playersViewModel(store, { active: true }),
+			playersViewModel(store, {
+				active: true,
+			}),
 			undefined,
 		);
 		await settle(instrumented.getComponent());
 
-		instrumented.setViewModel(playersViewModel(store, { active: true }));
+		instrumented.setViewModel(
+			playersViewModel(store, {
+				active: true,
+			}),
+		);
 		await settle(instrumented.getComponent());
 
-		expect(asked).toEqual([KITCHEN.baseUrl]);
+		expect(asked).toEqual([
+			KITCHEN.baseUrl,
+		]);
 	});
 
 	valdiIt('watches speaker status only while the tab is active', async () => {
-		const store = new PlayersStore({ seed: [] });
+		const store = new PlayersStore({
+			seed: [],
+		});
 		const stop = jasmine.createSpy('stop');
 		const watch = spyOn(store, 'watchStatus').and.returnValue(stop);
 		const instrumented = InstrumentedComponentJSX.create(
 			PlayersView,
-			playersViewModel(store, { active: false }),
+			playersViewModel(store, {
+				active: false,
+			}),
 			undefined,
 		);
 		expect(watch).not.toHaveBeenCalled();
 
-		instrumented.setViewModel(playersViewModel(store, { active: true }));
+		instrumented.setViewModel(
+			playersViewModel(store, {
+				active: true,
+			}),
+		);
 		expect(watch).toHaveBeenCalledTimes(1);
 
-		instrumented.setViewModel(playersViewModel(store, { active: false }));
+		instrumented.setViewModel(
+			playersViewModel(store, {
+				active: false,
+			}),
+		);
 		expect(stop).toHaveBeenCalledTimes(1);
 
 		instrumented.destroy();
 	});
 
 	valdiIt('stops watching speaker status when the view goes away', async () => {
-		const store = new PlayersStore({ seed: [] });
+		const store = new PlayersStore({
+			seed: [],
+		});
 		const stop = jasmine.createSpy('stop');
 		spyOn(store, 'watchStatus').and.returnValue(stop);
 		const instrumented = InstrumentedComponentJSX.create(
 			PlayersView,
-			playersViewModel(store, { active: true }),
+			playersViewModel(store, {
+				active: true,
+			}),
 			undefined,
 		);
 
@@ -592,7 +814,9 @@ describe('PlayersView', () => {
 	});
 
 	valdiIt('keeps going through the rest after one player is refused', async (driver) => {
-		const { asked, store } = provisioningStore({ push: 409 });
+		const { asked, store } = provisioningStore({
+			push: 409,
+		});
 		await store.pair(KITCHEN, '12345678');
 		store.setEnabled(KITCHEN.id, true);
 		await store.pair(STUDY, '12345678');
@@ -600,7 +824,10 @@ describe('PlayersView', () => {
 
 		await settle(render(driver, store));
 
-		expect(asked).toEqual([KITCHEN.baseUrl, STUDY.baseUrl]);
+		expect(asked).toEqual([
+			KITCHEN.baseUrl,
+			STUDY.baseUrl,
+		]);
 	});
 
 	valdiIt('never asks this phone whether it holds a credential', async (driver) => {
@@ -610,7 +837,9 @@ describe('PlayersView', () => {
 
 		await settle(render(driver, store));
 
-		expect(asked).toEqual([KITCHEN.baseUrl]);
+		expect(asked).toEqual([
+			KITCHEN.baseUrl,
+		]);
 	});
 
 	valdiIt('does not provision a player that is off when the tab opens', async (driver) => {
@@ -631,14 +860,18 @@ describe('PlayersView', () => {
 		elementById(component, 'player-a-toggle')?.getAttribute('onTap')?.(touchEvent);
 		await settle(component);
 
-		expect(pushed).toEqual([KITCHEN.baseUrl]);
+		expect(pushed).toEqual([
+			KITCHEN.baseUrl,
+		]);
 	});
 
 	valdiIt(
 		'says so when a player switched on is refused its credential, and leaves it on',
 		async (driver) => {
 			const { shown, toastService } = recordToasts();
-			const { store } = provisioningStore({ push: 409 });
+			const { store } = provisioningStore({
+				push: 409,
+			});
 			await store.pair(KITCHEN, '12345678');
 			const component = render(driver, store, makePreferences(), toastService);
 			await settle(component);
@@ -646,7 +879,9 @@ describe('PlayersView', () => {
 			elementById(component, 'player-a-toggle')?.getAttribute('onTap')?.(touchEvent);
 			await settle(component);
 
-			expect(shown).toEqual([Strings.playersProvisionOtherServer('Kitchen')]);
+			expect(shown).toEqual([
+				Strings.playersProvisionOtherServer('Kitchen'),
+			]);
 			expect(isEnabled(store, KITCHEN.id)).toBe(true);
 		},
 	);
@@ -682,30 +917,46 @@ describe('PlayersView', () => {
 		elementById(component, 'add-player-connect-btn')?.getAttribute('onTap')?.(touchEvent);
 		await settle(component);
 
-		expect(asked).toEqual([KITCHEN.baseUrl, KITCHEN.baseUrl]);
+		expect(asked).toEqual([
+			KITCHEN.baseUrl,
+			KITCHEN.baseUrl,
+		]);
 	});
 
 	valdiIt('moves a player into the group once it is switched on', async (driver) => {
 		const { store } = switchingStore();
 		await store.pair(KITCHEN, '12345678');
 		const component = render(driver, store);
-		expect(playerIdsWithin(component, 'players-other')).toEqual(['player-a']);
+		expect(playerIdsWithin(component, 'players-other')).toEqual([
+			'player-a',
+		]);
 
 		elementById(component, 'player-a-toggle')?.getAttribute('onTap')?.(touchEvent);
 		await settle(component);
 
-		expect(playerIdsWithin(component, 'players-group')).toEqual(['player-a']);
+		expect(playerIdsWithin(component, 'players-group')).toEqual([
+			'player-a',
+		]);
 		expect(playerIdsWithin(component, 'players-other')).toEqual([]);
 	});
 
 	valdiIt('moves a player out of the group once it is switched off', async (driver) => {
-		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+			],
+		});
 		const component = render(driver, store);
 
 		elementById(component, 'player-a-toggle')?.getAttribute('onTap')?.(touchEvent);
 
-		expect(playerIdsWithin(component, 'players-group')).toEqual(['player-b']);
-		expect(playerIdsWithin(component, 'players-other')).toEqual(['player-a']);
+		expect(playerIdsWithin(component, 'players-group')).toEqual([
+			'player-b',
+		]);
+		expect(playerIdsWithin(component, 'players-other')).toEqual([
+			'player-a',
+		]);
 	});
 
 	valdiIt(
@@ -713,7 +964,13 @@ describe('PlayersView', () => {
 		async (driver) => {
 			const component = renderWithModals(
 				driver,
-				new PlayersStore({ seed: [makePlayer('a', { paired: false })] }),
+				new PlayersStore({
+					seed: [
+						makePlayer('a', {
+							paired: false,
+						}),
+					],
+				}),
 			);
 
 			elementById(component, 'player-a')?.getAttribute('onTap')?.(touchEvent);
@@ -724,7 +981,14 @@ describe('PlayersView', () => {
 	);
 
 	valdiIt('opens the forget modal once a player is swiped away', async (driver) => {
-		const component = renderWithModals(driver, new PlayersStore({ seed: [makePlayer('a')] }));
+		const component = renderWithModals(
+			driver,
+			new PlayersStore({
+				seed: [
+					makePlayer('a'),
+				],
+			}),
+		);
 		expect(accessibilityIds(component)).not.toContain('players-forget-confirm-btn');
 
 		swipeAway(component, 'a');
@@ -735,7 +999,13 @@ describe('PlayersView', () => {
 	valdiIt('opens the forget modal once a player that is off is swiped away', async (driver) => {
 		const component = renderWithModals(
 			driver,
-			new PlayersStore({ seed: [makePlayer('a', { enabled: false })] }),
+			new PlayersStore({
+				seed: [
+					makePlayer('a', {
+						enabled: false,
+					}),
+				],
+			}),
 		);
 
 		swipeAway(component, 'a');
@@ -744,18 +1014,31 @@ describe('PlayersView', () => {
 	});
 
 	valdiIt('forgets the player once the modal is confirmed', async (driver) => {
-		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+			],
+		});
 		const component = renderWithModals(driver, store);
 
 		swipeAway(component, 'a');
 		elementById(component, 'players-forget-confirm-btn')?.getAttribute('onTap')?.(touchEvent);
 
-		expect(store.sections()[0].players.map((player) => player.id)).toEqual(['this-device', 'b']);
+		expect(store.sections()[0].players.map((player) => player.id)).toEqual([
+			'this-device',
+			'b',
+		]);
 		expect(accessibilityIds(component)).not.toContain('players-forget-confirm-btn');
 	});
 
 	valdiIt('keeps the player when the modal is cancelled', async (driver) => {
-		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+			],
+		});
 		const component = renderWithModals(driver, store);
 
 		swipeAway(component, 'a');
@@ -770,7 +1053,12 @@ describe('PlayersView', () => {
 	});
 
 	valdiIt('will not swipe this device away while it is on', async (driver) => {
-		const component = renderWithModals(driver, new PlayersStore({ seed: [] }));
+		const component = renderWithModals(
+			driver,
+			new PlayersStore({
+				seed: [],
+			}),
+		);
 
 		swipeAway(component, 'this-device');
 
@@ -780,7 +1068,12 @@ describe('PlayersView', () => {
 	valdiIt('opens the source picker from a long press on the group', async (driver) => {
 		const component = renderWithModals(
 			driver,
-			new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] }),
+			new PlayersStore({
+				seed: [
+					makePlayer('a'),
+					makePlayer('b'),
+				],
+			}),
 		);
 
 		elementById(component, 'players-group')?.getAttribute('onLongPress')?.(touchEvent);
@@ -789,35 +1082,63 @@ describe('PlayersView', () => {
 	});
 
 	valdiIt('makes the picked player the source', async (driver) => {
-		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+			],
+		});
 		const component = renderWithModals(driver, store);
 
 		elementById(component, 'players-group')?.getAttribute('onLongPress')?.(touchEvent);
 		elementById(component, 'select-source-b')?.getAttribute('onTap')?.(touchEvent);
 
-		expect(playerIdsWithin(component, 'players-group')).toEqual(['player-b', 'player-a']);
+		expect(playerIdsWithin(component, 'players-group')).toEqual([
+			'player-b',
+			'player-a',
+		]);
 		expect(accessibilityIds(component)).not.toContain('select-source-modal');
 	});
 
 	valdiIt('keeps the source when the picker is cancelled', async (driver) => {
-		const store = new PlayersStore({ seed: [makePlayer('a'), makePlayer('b')] });
+		const store = new PlayersStore({
+			seed: [
+				makePlayer('a'),
+				makePlayer('b'),
+			],
+		});
 		const component = renderWithModals(driver, store);
 
 		elementById(component, 'players-group')?.getAttribute('onLongPress')?.(touchEvent);
 		elementById(component, 'select-source-cancel-btn')?.getAttribute('onTap')?.(touchEvent);
 
-		expect(playerIdsWithin(component, 'players-group')).toEqual(['player-a', 'player-b']);
+		expect(playerIdsWithin(component, 'players-group')).toEqual([
+			'player-a',
+			'player-b',
+		]);
 		expect(accessibilityIds(component)).not.toContain('select-source-modal');
 	});
 
 	valdiIt('offers no picker while one player is on', async (driver) => {
-		const component = render(driver, new PlayersStore({ seed: [makePlayer('a')] }));
+		const component = render(
+			driver,
+			new PlayersStore({
+				seed: [
+					makePlayer('a'),
+				],
+			}),
+		);
 
 		expect(elementById(component, 'players-group')?.getAttribute('onLongPress')).toBe(undefined);
 	});
 
 	valdiIt("offers no picker on this device's card", async (driver) => {
-		const component = render(driver, new PlayersStore({ seed: [] }));
+		const component = render(
+			driver,
+			new PlayersStore({
+				seed: [],
+			}),
+		);
 
 		expect(elementById(component, 'players-this-device')?.getAttribute('onLongPress')).toBe(
 			undefined,
@@ -825,7 +1146,9 @@ describe('PlayersView', () => {
 	});
 
 	valdiIt('will not swipe this device away while it is off', async (driver) => {
-		const store = new PlayersStore({ seed: [] });
+		const store = new PlayersStore({
+			seed: [],
+		});
 		store.setEnabled('this-device', false);
 		const component = renderWithModals(driver, store);
 
@@ -873,10 +1196,20 @@ function elementById(component: RenderedComponent, id: string): IRenderedElement
 function swipeAway(component: RenderedComponent, id: string): void {
 	const region = elementById(component, `player-${id}-swipe`);
 	region?.getAttribute('onDrag')?.(
-		dragEvent({ deltaX: -70, deltaY: 0, state: 1, velocityX: -100 }),
+		dragEvent({
+			deltaX: -70,
+			deltaY: 0,
+			state: 1,
+			velocityX: -100,
+		}),
 	);
 	region?.getAttribute('onDrag')?.(
-		dragEvent({ deltaX: -70, deltaY: 0, state: 2, velocityX: -100 }),
+		dragEvent({
+			deltaX: -70,
+			deltaY: 0,
+			state: 2,
+			velocityX: -100,
+		}),
 	);
 }
 
@@ -924,7 +1257,9 @@ function provisioningStore(options: { moved?: boolean; push?: number; unreachabl
 				return Promise.resolve<PlayerAnswer<unknown>>({
 					headers: {},
 					json: {
-						apiVersions: [1],
+						apiVersions: [
+							1,
+						],
 						id: options.moved ? 'somebody-else' : (player?.id ?? ''),
 						name: player?.name ?? '',
 						tier: 'tight',
@@ -941,8 +1276,14 @@ function provisioningStore(options: { moved?: boolean; push?: number; unreachabl
 					headers: {},
 					json:
 						options.push === undefined
-							? { version: 2 }
-							: { code: 'media_server_id_mismatch', status: options.push, title: 'x' },
+							? {
+									version: 2,
+								}
+							: {
+									code: 'media_server_id_mismatch',
+									status: options.push,
+									title: 'x',
+								},
 					status: options.push ?? 200,
 				}) as ReturnType<PlayerClientPort['mediaServer']>;
 			},
@@ -955,7 +1296,12 @@ function provisioningStore(options: { moved?: boolean; push?: number; unreachabl
 						? Promise.reject(new Error('no route'))
 						: Promise.resolve<PlayerAnswer<unknown>>({
 								headers: {},
-								json: { members: [], sourceHealth: { mediaServerUsers: [] } },
+								json: {
+									members: [],
+									sourceHealth: {
+										mediaServerUsers: [],
+									},
+								},
 								status: 200,
 							})
 				) as ReturnType<PlayerClientPort['state']>;
@@ -976,19 +1322,34 @@ function provisioningStore(options: { moved?: boolean; push?: number; unreachabl
 		seed: [],
 	});
 
-	return { asked, pushed, store };
+	return {
+		asked,
+		pushed,
+		store,
+	};
 }
 
 type Answer = () => Promise<PlayerAnswer<unknown>>;
 
-function held(): { answer: Answer; release: () => void } {
+function held(): {
+	answer: Answer;
+	release: () => void;
+} {
 	let release: () => void = () => {};
 	const answer: Answer = () =>
 		new Promise((resolve) => {
-			release = () => resolve({ headers: {}, json: undefined, status: 204 });
+			release = () =>
+				resolve({
+					headers: {},
+					json: undefined,
+					status: 204,
+				});
 		});
 
-	return { answer, release: () => release() };
+	return {
+		answer,
+		release: () => release(),
+	};
 }
 
 function playingFor(driver: Member['driver']): Answer {
@@ -1006,16 +1367,38 @@ function playingFor(driver: Member['driver']): Answer {
 				tier: PlayerTiers.tight,
 			},
 		],
-		playback: { isPlaying: true, loopMode: 'none', positionAtMs: 0, positionMs: 0 },
-		queue: { trackIndex: 0, tracks: [] },
+		playback: {
+			isPlaying: true,
+			loopMode: 'none',
+			positionAtMs: 0,
+			positionMs: 0,
+		},
+		queue: {
+			trackIndex: 0,
+			tracks: [],
+		},
 		version: 3,
 	};
 
-	return () => Promise.resolve({ headers: {}, json: snapshot, status: 200 });
+	return () =>
+		Promise.resolve({
+			headers: {},
+			json: snapshot,
+			status: 200,
+		});
 }
 
 function refusedWith(status: number, code: string): Answer {
-	return () => Promise.resolve({ headers: {}, json: { code, status, title: 'x' }, status });
+	return () =>
+		Promise.resolve({
+			headers: {},
+			json: {
+				code,
+				status,
+				title: 'x',
+			},
+			status,
+		});
 }
 
 function switchingStore(options: { read?: Answer; takeOver?: Answer } = {}) {
@@ -1027,9 +1410,11 @@ function switchingStore(options: { read?: Answer; takeOver?: Answer } = {}) {
 				takeOvers.push(baseUrl);
 
 				return (options.takeOver?.() ??
-					Promise.resolve({ headers: {}, json: undefined, status: 204 })) as ReturnType<
-					PlayerClientPort['driver']
-				>;
+					Promise.resolve({
+						headers: {},
+						json: undefined,
+						status: 204,
+					})) as ReturnType<PlayerClientPort['driver']>;
 			},
 			hello: () => {
 				throw new Error('switching on does not greet the player');
@@ -1040,15 +1425,22 @@ function switchingStore(options: { read?: Answer; takeOver?: Answer } = {}) {
 			...pairsWithCode(),
 			state: () =>
 				(options.read?.() ??
-					Promise.resolve({ headers: {}, json: { members: [] }, status: 200 })) as ReturnType<
-					PlayerClientPort['state']
-				>,
+					Promise.resolve({
+						headers: {},
+						json: {
+							members: [],
+						},
+						status: 200,
+					})) as ReturnType<PlayerClientPort['state']>,
 		}),
 		crypto: pairingCrypto(),
 		seed: [],
 	});
 
-	return { store, takeOvers };
+	return {
+		store,
+		takeOvers,
+	};
 }
 
 const PLAYER_SHARE = 'player-share';
@@ -1065,8 +1457,15 @@ function pairingCrypto(): ControllerCrypto {
 					}
 				: undefined,
 		seal: () => '',
-		signRequest: () => ({ header: '', nonce: '' }),
-		startPairing: () => ({ secret: 'secret', sessionId: 'session', share: 'controller-share' }),
+		signRequest: () => ({
+			header: '',
+			nonce: '',
+		}),
+		startPairing: () => ({
+			secret: 'secret',
+			sessionId: 'session',
+			share: 'controller-share',
+		}),
 		unseal: () => undefined,
 		verifyStaleRefusal: () => false,
 	};
@@ -1077,13 +1476,19 @@ function pairsWithCode(): Pick<PlayerClientPort, 'pairConfirm' | 'pairStart'> {
 		pairConfirm: () =>
 			Promise.resolve({
 				headers: {},
-				json: { confirmation: PLAYER_CONFIRMATION },
+				json: {
+					confirmation: PLAYER_CONFIRMATION,
+				},
 				status: 200,
 			}) as ReturnType<PlayerClientPort['pairConfirm']>,
 		pairStart: () =>
-			Promise.resolve({ headers: {}, json: { share: PLAYER_SHARE }, status: 200 }) as ReturnType<
-				PlayerClientPort['pairStart']
-			>,
+			Promise.resolve({
+				headers: {},
+				json: {
+					share: PLAYER_SHARE,
+				},
+				status: 200,
+			}) as ReturnType<PlayerClientPort['pairStart']>,
 	};
 }
 
@@ -1098,7 +1503,10 @@ function recordToasts() {
 		}
 	});
 
-	return { shown, toastService };
+	return {
+		shown,
+		toastService,
+	};
 }
 
 function labelValuesWithin(component: RenderedComponent, id: string): Array<unknown> {
@@ -1107,9 +1515,12 @@ function labelValuesWithin(component: RenderedComponent, id: string): Array<unkn
 		return [];
 	}
 
-	return elementTypeFind([container], IRenderedElementViewClass.Label).map((label) =>
-		label.getAttribute('value'),
-	);
+	return elementTypeFind(
+		[
+			container,
+		],
+		IRenderedElementViewClass.Label,
+	).map((label) => label.getAttribute('value'));
 }
 
 function makePaletteService(): ArtworkPaletteService {
@@ -1121,7 +1532,10 @@ function makePaletteService(): ArtworkPaletteService {
 }
 
 function makePreferences(): Preferences {
-	return new Preferences({ fetchString: async () => '', storeString: async () => {} });
+	return new Preferences({
+		fetchString: async () => '',
+		storeString: async () => {},
+	});
 }
 
 function playerIdsWithin(component: RenderedComponent, id: string): Array<string> {
@@ -1130,7 +1544,12 @@ function playerIdsWithin(component: RenderedComponent, id: string): Array<string
 		return [];
 	}
 
-	return elementTypeFind([container], IRenderedElementViewClass.View)
+	return elementTypeFind(
+		[
+			container,
+		],
+		IRenderedElementViewClass.View,
+	)
 		.map((view) => view.getAttribute('accessibilityId'))
 		.filter(
 			(found): found is string =>
@@ -1165,7 +1584,10 @@ function render(
 ) {
 	return driver.renderComponent(
 		PlayersView,
-		playersViewModel(playersStore, { preferences, toastService }),
+		playersViewModel(playersStore, {
+			preferences,
+			toastService,
+		}),
 		undefined,
 	);
 }
@@ -1177,7 +1599,9 @@ function renderPlaying(
 ) {
 	return driver.renderComponent(
 		PlayersView,
-		playersViewModel(playersStore, { playbackStore }),
+		playersViewModel(playersStore, {
+			playbackStore,
+		}),
 		undefined,
 	);
 }
@@ -1189,7 +1613,11 @@ function renderWithModals(
 ) {
 	return driver.renderComponent(
 		PlayersViewHost,
-		{ playersStore, preferences, toastService: new ToastService() },
+		{
+			playersStore,
+			preferences,
+			toastService: new ToastService(),
+		},
 		undefined,
 	);
 }

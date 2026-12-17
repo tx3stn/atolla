@@ -18,7 +18,11 @@ const makeCard = (id: string, primaryText = 'Album', secondaryText = '2024') => 
 
 describe('CardGrid', () => {
 	valdiIt('renders a tappable tile for each card', async (driver) => {
-		const cards = [makeCard('1'), makeCard('2'), makeCard('3')];
+		const cards = [
+			makeCard('1'),
+			makeCard('2'),
+			makeCard('3'),
+		];
 		const viewModel = {
 			accessibilityId: 'grid',
 			cards,
@@ -34,7 +38,9 @@ describe('CardGrid', () => {
 	});
 
 	valdiIt('renders primary and secondary text labels for each card', async (driver) => {
-		const cards = [makeCard('1', 'My Album', '2023')];
+		const cards = [
+			makeCard('1', 'My Album', '2023'),
+		];
 		const viewModel = {
 			accessibilityId: 'grid',
 			cards,
@@ -54,8 +60,17 @@ describe('CardGrid', () => {
 	});
 
 	valdiIt('calls onCardTap with id and kind when a card is tapped', async (driver) => {
-		const cards = [makeCard('album-42', 'Tap Target', '2020')];
-		const captured: { tapped: { id: string; kind: string } | null } = { tapped: null };
+		const cards = [
+			makeCard('album-42', 'Tap Target', '2020'),
+		];
+		const captured: {
+			tapped: {
+				id: string;
+				kind: string;
+			} | null;
+		} = {
+			tapped: null,
+		};
 		const viewModel = {
 			accessibilityId: 'grid',
 			cards,
@@ -79,9 +94,18 @@ describe('CardGrid', () => {
 	valdiIt('calls onCardLongPress after hold and suppresses tap', async (driver) => {
 		jasmine.clock().install();
 		try {
-			const cards = [makeCard('album-42', 'Long Press Target', '2020')];
+			const cards = [
+				makeCard('album-42', 'Long Press Target', '2020'),
+			];
 			let tapped = false;
-			const captured: { longPressed: { id: string; kind: string } | null } = { longPressed: null };
+			const captured: {
+				longPressed: {
+					id: string;
+					kind: string;
+				} | null;
+			} = {
+				longPressed: null,
+			};
 			const viewModel = {
 				accessibilityId: 'grid',
 				cards,
@@ -104,7 +128,11 @@ describe('CardGrid', () => {
 				IRenderedElementViewClass.View,
 			);
 			const tile = views.find((v) => v.getAttribute('accessibilityLabel') === 'card-album-42');
-			tile?.getAttribute('onTouch')?.(touchEventWith({ state: 0 }));
+			tile?.getAttribute('onTouch')?.(
+				touchEventWith({
+					state: 0,
+				}),
+			);
 			jasmine.clock().tick(500);
 			tile?.getAttribute('onTap')?.(touchEvent);
 
@@ -118,7 +146,9 @@ describe('CardGrid', () => {
 	});
 
 	valdiIt('shows fallback label when no artwork source is resolved', async (driver) => {
-		const cards = [makeCard('1', 'Title', '2021')];
+		const cards = [
+			makeCard('1', 'Title', '2021'),
+		];
 		const viewModel = {
 			accessibilityId: 'grid',
 			cards,
@@ -137,7 +167,9 @@ describe('CardGrid', () => {
 	});
 
 	valdiIt('renders an image when artwork source is provided', async (driver) => {
-		const cards = [makeCard('1')];
+		const cards = [
+			makeCard('1'),
+		];
 		const viewModel = {
 			accessibilityId: 'grid',
 			cards,
@@ -156,7 +188,12 @@ describe('CardGrid', () => {
 	});
 
 	valdiIt("tints an icon card's icon with the accent", async (driver) => {
-		const cards = [{ ...makeCard('1'), icon: res.shufflelibrary }];
+		const cards = [
+			{
+				...makeCard('1'),
+				icon: res.shufflelibrary,
+			},
+		];
 		const viewModel = {
 			accessibilityId: 'grid',
 			cards,
@@ -174,7 +211,12 @@ describe('CardGrid', () => {
 	});
 
 	valdiIt('auto-loads more when prefetch trigger scrolls into view', async (driver) => {
-		const cards = Array.from({ length: 30 }, (_, index) => makeCard(String(index + 1)));
+		const cards = Array.from(
+			{
+				length: 30,
+			},
+			(_, index) => makeCard(String(index + 1)),
+		);
 		let loadMoreCalls = 0;
 		const viewModel = {
 			accessibilityId: 'grid',
@@ -202,7 +244,13 @@ describe('CardGrid', () => {
 
 	valdiIt('re-arms auto-load when the card set is replaced with a new array', async (driver) => {
 		let loadMoreCalls = 0;
-		const makeCards = () => Array.from({ length: 24 }, (_, index) => makeCard(String(index + 1)));
+		const makeCards = () =>
+			Array.from(
+				{
+					length: 24,
+				},
+				(_, index) => makeCard(String(index + 1)),
+			);
 		const renderWith = (cards: ReturnType<typeof makeCards>) =>
 			driver.render(() => {
 				<CardGrid
@@ -235,7 +283,12 @@ describe('CardGrid', () => {
 	});
 
 	valdiIt('auto-loads more when the bottom trigger scrolls into view', async (driver) => {
-		const cards = Array.from({ length: 30 }, (_, index) => makeCard(String(index + 1)));
+		const cards = Array.from(
+			{
+				length: 30,
+			},
+			(_, index) => makeCard(String(index + 1)),
+		);
 		let loadMoreCalls = 0;
 		const viewModel = {
 			accessibilityId: 'grid',
@@ -261,7 +314,12 @@ describe('CardGrid', () => {
 	});
 
 	valdiIt('loads once when both triggers fire for the same card set', async (driver) => {
-		const cards = Array.from({ length: 30 }, (_, index) => makeCard(String(index + 1)));
+		const cards = Array.from(
+			{
+				length: 30,
+			},
+			(_, index) => makeCard(String(index + 1)),
+		);
 		let loadMoreCalls = 0;
 		const viewModel = {
 			accessibilityId: 'grid',
@@ -290,7 +348,12 @@ describe('CardGrid', () => {
 	});
 
 	valdiIt('does not render the bottom trigger when onLoadMore is absent', async (driver) => {
-		const cards = Array.from({ length: 30 }, (_, index) => makeCard(String(index + 1)));
+		const cards = Array.from(
+			{
+				length: 30,
+			},
+			(_, index) => makeCard(String(index + 1)),
+		);
 		const viewModel = {
 			accessibilityId: 'grid',
 			cards,
@@ -309,7 +372,12 @@ describe('CardGrid', () => {
 	});
 
 	valdiIt('shows loading spinner label while loading next page', async (driver) => {
-		const cards = Array.from({ length: 30 }, (_, index) => makeCard(String(index + 1)));
+		const cards = Array.from(
+			{
+				length: 30,
+			},
+			(_, index) => makeCard(String(index + 1)),
+		);
 		const viewModel = {
 			accessibilityId: 'grid',
 			cards,
@@ -330,7 +398,12 @@ describe('CardGrid', () => {
 	});
 
 	valdiIt('places prefetch trigger after first row when using 4 columns', async (driver) => {
-		const cards = Array.from({ length: 8 }, (_, index) => makeCard(String(index + 1)));
+		const cards = Array.from(
+			{
+				length: 8,
+			},
+			(_, index) => makeCard(String(index + 1)),
+		);
 		const viewModel = {
 			accessibilityId: 'grid',
 			cards,

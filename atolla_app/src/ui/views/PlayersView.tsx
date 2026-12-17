@@ -46,7 +46,10 @@ interface PlayersViewState {
 }
 
 export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersViewState> {
-	state: PlayersViewState = { revision: 0, switchingOn: null };
+	state: PlayersViewState = {
+		revision: 0,
+		switchingOn: null,
+	};
 	private destroyed = false;
 	private forgetTarget: Player | null = null;
 	private playbackSignature = '';
@@ -103,7 +106,10 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 							nowPlaying={nowPlaying}
 							onPairAgain={this.handlePairAgainTap}
 							onToggle={this.handleToggle}
-							source={{ ...thisDevice, state: phoneStateOf(this.viewModel.playbackStore) }}
+							source={{
+								...thisDevice,
+								state: phoneStateOf(this.viewModel.playbackStore),
+							}}
 						/>
 					)}
 					{thisDevice && !thisDevice.enabled && (
@@ -176,11 +182,16 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 			return;
 		}
 
-		this.viewModel.toastService.show({ message: failure, variant: ToastTypes.error });
+		this.viewModel.toastService.show({
+			message: failure,
+			variant: ToastTypes.error,
+		});
 	};
 
 	private bump = (): void => {
-		this.setState({ revision: this.state.revision + 1 });
+		this.setState({
+			revision: this.state.revision + 1,
+		});
 	};
 
 	private confirmTakeOver(player: Player, driver: Driver): Promise<boolean> {
@@ -255,7 +266,11 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 			return;
 		}
 
-		this.openAddModal({ baseUrl: player.baseUrl, id: player.id, name: player.name });
+		this.openAddModal({
+			baseUrl: player.baseUrl,
+			id: player.id,
+			name: player.name,
+		});
 	};
 
 	private handlePaletteChange = (imageUrl?: string): void => {
@@ -292,7 +307,10 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 				animationsEnabled={this.viewModel.preferences.animationsEnabled}
 				onCancel={this.handleSelectSourceCancel}
 				onPick={this.handleSelectSourcePick}
-				players={[group.source, ...group.followers]}
+				players={[
+					group.source,
+					...group.followers,
+				]}
 				sourceId={group.source.id}
 			/>;
 		});
@@ -347,7 +365,9 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 			return;
 		}
 
-		this.setState({ switchingOn: player.id });
+		this.setState({
+			switchingOn: player.id,
+		});
 		try {
 			const driver = await this.viewModel.playersStore.inUseBy(player.id);
 			if (driver !== null && !(await this.confirmTakeOver(player, driver))) {
@@ -360,7 +380,9 @@ export class PlayersView extends StatefulComponent<PlayersViewModel, PlayersView
 		} catch (error) {
 			this.announce(switchOnMessage(error, player.name));
 		} finally {
-			this.setState({ switchingOn: null });
+			this.setState({
+				switchingOn: null,
+			});
 		}
 	}
 
@@ -394,7 +416,10 @@ function groupOf(players: Array<Player>): PlayerGroup | null {
 		return null;
 	}
 
-	return { followers: on.filter((player) => player !== source), source };
+	return {
+		followers: on.filter((player) => player !== source),
+		source,
+	};
 }
 
 function nowPlayingOf(
@@ -411,9 +436,22 @@ function nowPlayingOf(
 
 	return {
 		artistName: track.artistName ?? '',
-		artworkSource: id === null ? null : buildImageSource({ category: 'album_art', id, url }),
+		artworkSource:
+			id === null
+				? null
+				: buildImageSource({
+						category: 'album_art',
+						id,
+						url,
+					}),
 		blurredArtworkSource:
-			id === null ? null : buildImageSource({ category: 'album_art_blurred', id, url }),
+			id === null
+				? null
+				: buildImageSource({
+						category: 'album_art_blurred',
+						id,
+						url,
+					}),
 		palette: paletteService.getPalette(url),
 		trackName: track.name,
 	};

@@ -176,7 +176,9 @@ export class SessionManager {
 			const quickConnect = await this.deps.authService.startQuickConnect();
 			if (isStale()) throw AuthErrors.LOGIN_CANCELED;
 
-			applyIfCurrent({ quickConnectCode: quickConnect.code });
+			applyIfCurrent({
+				quickConnectCode: quickConnect.code,
+			});
 			await this.deps.authService.waitForQuickConnectApproval(quickConnect.secret, 60_000, 2_000, {
 				isCancelled: isStale,
 			});

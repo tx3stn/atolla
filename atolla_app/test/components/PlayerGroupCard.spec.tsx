@@ -23,10 +23,18 @@ import { valdiIt } from 'valdi_test/test/JSXTestUtils';
 import { dragEvent, touchEvent } from '../util/testEvents';
 
 const PALETTE: Palette = {
-	accent: { hex: '#e0b23a' },
-	muted_on_surface: { hex: '#c9b27f' },
-	on_surface: { hex: '#f4ecd8' },
-	surface: { hex: '#2a2317' },
+	accent: {
+		hex: '#e0b23a',
+	},
+	muted_on_surface: {
+		hex: '#c9b27f',
+	},
+	on_surface: {
+		hex: '#f4ecd8',
+	},
+	surface: {
+		hex: '#2a2317',
+	},
 };
 
 const NOW_PLAYING: NowPlaying = {
@@ -39,33 +47,46 @@ const NOW_PLAYING: NowPlaying = {
 
 describe('PlayerGroupCard', () => {
 	valdiIt('shows the track and its artist while something plays', async (driver) => {
-		const component = render(driver, { nowPlaying: NOW_PLAYING, source: makePlayer('kitchen') });
+		const component = render(driver, {
+			nowPlaying: NOW_PLAYING,
+			source: makePlayer('kitchen'),
+		});
 
 		expect(labelValues(component)).toContain('Dark Horse');
 		expect(labelValues(component)).toContain('Converge');
 	});
 
 	valdiIt('lets a long track name run onto a second line', async (driver) => {
-		const component = render(driver, { nowPlaying: NOW_PLAYING, source: makePlayer('kitchen') });
+		const component = render(driver, {
+			nowPlaying: NOW_PLAYING,
+			source: makePlayer('kitchen'),
+		});
 
 		expect(labelWithValue(component, 'Dark Horse')?.getAttribute('numberOfLines')).toBe(2);
 	});
 
 	valdiIt('shows the artwork in place of the icon while something plays', async (driver) => {
-		const component = render(driver, { nowPlaying: NOW_PLAYING, source: makePlayer('kitchen') });
+		const component = render(driver, {
+			nowPlaying: NOW_PLAYING,
+			source: makePlayer('kitchen'),
+		});
 
 		expect(imageSources(component)).toContain(NOW_PLAYING.artworkSource);
 		expect(imageSources(component)).not.toContain(res.players);
 	});
 
 	valdiIt('shows the icon while nothing plays', async (driver) => {
-		const component = render(driver, { source: makePlayer('kitchen') });
+		const component = render(driver, {
+			source: makePlayer('kitchen'),
+		});
 
 		expect(imageSources(component)).toContain(res.players);
 	});
 
 	valdiIt('tints the icon with the accent while nothing plays', async (driver) => {
-		const component = render(driver, { source: makePlayer('kitchen') });
+		const component = render(driver, {
+			source: makePlayer('kitchen'),
+		});
 
 		const icon = elementTypeFind(
 			componentGetElements(component),
@@ -75,7 +96,10 @@ describe('PlayerGroupCard', () => {
 	});
 
 	valdiIt("names the source in the palette's text colour", async (driver) => {
-		const component = render(driver, { nowPlaying: NOW_PLAYING, source: makePlayer('kitchen') });
+		const component = render(driver, {
+			nowPlaying: NOW_PLAYING,
+			source: makePlayer('kitchen'),
+		});
 
 		expect(labelWithValue(component, 'Kitchen')?.getAttribute('color')).toBe(
 			PALETTE.on_surface.hex,
@@ -97,20 +121,27 @@ describe('PlayerGroupCard', () => {
 	});
 
 	valdiIt('listens for no long press when nothing wants one', async (driver) => {
-		const component = render(driver, { source: makePlayer('kitchen') });
+		const component = render(driver, {
+			source: makePlayer('kitchen'),
+		});
 
 		expect(elementById(component, 'players-group')?.getAttribute('onLongPress')).toBe(undefined);
 	});
 
 	valdiIt('cannot swipe the source away when nothing forgets it', async (driver) => {
-		const component = render(driver, { onForget: undefined, source: makePlayer('kitchen') });
+		const component = render(driver, {
+			onForget: undefined,
+			source: makePlayer('kitchen'),
+		});
 
 		expect(elementById(component, 'player-kitchen-swipe')?.getAttribute('onDrag')).toBe(undefined);
 	});
 
 	valdiIt("leads with the source's name and status", async (driver) => {
 		const component = render(driver, {
-			source: makePlayer('kitchen', { state: PlayerStates.playing }),
+			source: makePlayer('kitchen', {
+				state: PlayerStates.playing,
+			}),
 		});
 
 		expect(labelValues(component)).toContain('Kitchen');
@@ -119,7 +150,10 @@ describe('PlayerGroupCard', () => {
 
 	valdiIt('lists the followers under the source, in order', async (driver) => {
 		const component = render(driver, {
-			followers: [makePlayer('study'), makePlayer('lounge')],
+			followers: [
+				makePlayer('study'),
+				makePlayer('lounge'),
+			],
 			source: makePlayer('kitchen'),
 		});
 
@@ -129,32 +163,60 @@ describe('PlayerGroupCard', () => {
 	});
 
 	valdiIt('switches the source through onToggle', async (driver) => {
-		const toggled: Array<[string, boolean]> = [];
+		const toggled: Array<
+			[
+				string,
+				boolean,
+			]
+		> = [];
 		const component = render(driver, {
 			onToggle: (player, enabled) => {
-				toggled.push([player.id, enabled]);
+				toggled.push([
+					player.id,
+					enabled,
+				]);
 			},
 			source: makePlayer('kitchen'),
 		});
 
 		elementById(component, 'player-kitchen-toggle')?.getAttribute('onTap')?.(touchEvent);
 
-		expect(toggled).toEqual([['kitchen', false]]);
+		expect(toggled).toEqual([
+			[
+				'kitchen',
+				false,
+			],
+		]);
 	});
 
 	valdiIt('switches a follower through onToggle', async (driver) => {
-		const toggled: Array<[string, boolean]> = [];
+		const toggled: Array<
+			[
+				string,
+				boolean,
+			]
+		> = [];
 		const component = render(driver, {
-			followers: [makePlayer('study')],
+			followers: [
+				makePlayer('study'),
+			],
 			onToggle: (player, enabled) => {
-				toggled.push([player.id, enabled]);
+				toggled.push([
+					player.id,
+					enabled,
+				]);
 			},
 			source: makePlayer('kitchen'),
 		});
 
 		elementById(component, 'player-study-toggle')?.getAttribute('onTap')?.(touchEvent);
 
-		expect(toggled).toEqual([['study', false]]);
+		expect(toggled).toEqual([
+			[
+				'study',
+				false,
+			],
+		]);
 	});
 
 	valdiIt('asks to forget the source once it is swiped away', async (driver) => {
@@ -168,13 +230,17 @@ describe('PlayerGroupCard', () => {
 
 		swipeAway(component, 'player-kitchen-swipe');
 
-		expect(forgotten).toEqual(['kitchen']);
+		expect(forgotten).toEqual([
+			'kitchen',
+		]);
 	});
 
 	valdiIt('asks to forget a follower once it is swiped away', async (driver) => {
 		const forgotten: Array<string> = [];
 		const component = render(driver, {
-			followers: [makePlayer('study')],
+			followers: [
+				makePlayer('study'),
+			],
 			onForget: (player) => {
 				forgotten.push(player.id);
 			},
@@ -183,7 +249,9 @@ describe('PlayerGroupCard', () => {
 
 		swipeAway(component, 'player-study-swipe');
 
-		expect(forgotten).toEqual(['study']);
+		expect(forgotten).toEqual([
+			'study',
+		]);
 	});
 
 	valdiIt('offers pairing again when a source that is not paired is tapped', async (driver) => {
@@ -192,16 +260,22 @@ describe('PlayerGroupCard', () => {
 			onPairAgain: (player) => {
 				offered.push(player.id);
 			},
-			source: makePlayer('kitchen', { paired: false }),
+			source: makePlayer('kitchen', {
+				paired: false,
+			}),
 		});
 
 		elementById(component, 'player-kitchen')?.getAttribute('onTap')?.(touchEvent);
 
-		expect(offered).toEqual(['kitchen']);
+		expect(offered).toEqual([
+			'kitchen',
+		]);
 	});
 
 	valdiIt('does nothing on a tap while the source is paired', async (driver) => {
-		const component = render(driver, { source: makePlayer('kitchen') });
+		const component = render(driver, {
+			source: makePlayer('kitchen'),
+		});
 
 		expect(elementById(component, 'player-kitchen')?.getAttribute('onTap')).toBe(undefined);
 	});
@@ -262,10 +336,20 @@ function makePlayer(id: string, overrides: Partial<Player> = {}): Player {
 function swipeAway(component: RenderedComponent, id: string): void {
 	const region = elementById(component, id);
 	region?.getAttribute('onDrag')?.(
-		dragEvent({ deltaX: -70, deltaY: 0, state: 1, velocityX: -100 }),
+		dragEvent({
+			deltaX: -70,
+			deltaY: 0,
+			state: 1,
+			velocityX: -100,
+		}),
 	);
 	region?.getAttribute('onDrag')?.(
-		dragEvent({ deltaX: -70, deltaY: 0, state: 2, velocityX: -100 }),
+		dragEvent({
+			deltaX: -70,
+			deltaY: 0,
+			state: 2,
+			velocityX: -100,
+		}),
 	);
 }
 

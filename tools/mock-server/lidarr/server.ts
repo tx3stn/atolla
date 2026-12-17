@@ -16,14 +16,18 @@ function inAWeek(): string {
 function upcomingAlbums(): Array<unknown> {
 	return [
 		{
-			artist: { artistName: 'Converge' },
+			artist: {
+				artistName: 'Converge',
+			},
 			id: 1,
 			images: [],
 			releaseDate: inAWeek(),
 			title: 'Axe to Fall',
 		},
 		{
-			artist: { artistName: 'Converge' },
+			artist: {
+				artistName: 'Converge',
+			},
 			id: 2,
 			images: [],
 			releaseDate: today(),
@@ -35,18 +39,25 @@ function upcomingAlbums(): Array<unknown> {
 Bun.serve({
 	fetch(req) {
 		if (!req.headers.get('x-api-key')) {
-			return new Response(null, { status: 401 });
+			return new Response(null, {
+				status: 401,
+			});
 		}
 
 		const url = new URL(req.url);
 		if (url.pathname === '/api/v1/system/status') {
-			return Response.json({ appName: 'Lidarr', version: '2.0.0' });
+			return Response.json({
+				appName: 'Lidarr',
+				version: '2.0.0',
+			});
 		}
 		if (url.pathname === '/api/v1/calendar') {
 			return Response.json(upcomingAlbums());
 		}
 
-		return new Response('no lidarr fixture for this path', { status: 404 });
+		return new Response('no lidarr fixture for this path', {
+			status: 404,
+		});
 	},
 	port: PORT,
 });

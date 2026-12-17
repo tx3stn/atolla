@@ -4,14 +4,19 @@ import { AllCmds } from './All';
 import type { Cmd } from './Command';
 import { type Flags, RootFlags } from './Flags';
 
-type Row = [string, string];
+type Row = [
+	string,
+	string,
+];
 
 export function commandHelp(terminal: Terminal, name: string, cmd: Cmd): number {
 	const flags = flagRows(cmd.flags);
 	const lines = [
 		cmd.helpTextLong(),
 		'',
-		...section(Strings.helpUsage(), [usage(name, cmd.flags)]),
+		...section(Strings.helpUsage(), [
+			usage(name, cmd.flags),
+		]),
 		...section(Strings.helpFlags(), aligned(flags, columnWidth(flags))),
 	];
 
@@ -23,13 +28,24 @@ export function commandHelp(terminal: Terminal, name: string, cmd: Cmd): number 
 }
 
 export function help(terminal: Terminal): number {
-	const commands = Object.entries(AllCmds).map(([name, cmd]): Row => [name, cmd.helpTextShort()]);
+	const commands = Object.entries(AllCmds).map(
+		([name, cmd]): Row => [
+			name,
+			cmd.helpTextShort(),
+		],
+	);
 	const flags = flagRows(RootFlags);
-	const width = columnWidth([...commands, ...flags]);
+	const width = columnWidth([
+		...commands,
+		...flags,
+	]);
 	const lines = [
 		Strings.rootDescription(),
 		'',
-		...section(Strings.helpUsage(), ['atolla [flags]', 'atolla <command> [flags]']),
+		...section(Strings.helpUsage(), [
+			'atolla [flags]',
+			'atolla <command> [flags]',
+		]),
 		...section(Strings.helpCommands(), aligned(commands, width)),
 		...section(Strings.helpFlags(), aligned(flags, width)),
 		Strings.helpMoreInfo(),
@@ -51,7 +67,12 @@ function columnWidth(rows: Array<Row>): number {
 }
 
 function flagRows(flags: Flags): Array<Row> {
-	return Object.entries(flags).map(([name, flag]): Row => [name, flag.describe()]);
+	return Object.entries(flags).map(
+		([name, flag]): Row => [
+			name,
+			flag.describe(),
+		],
+	);
 }
 
 function section(heading: string, lines: Array<string>): Array<string> {
@@ -59,7 +80,11 @@ function section(heading: string, lines: Array<string>): Array<string> {
 		return [];
 	}
 
-	return [heading, ...lines.map((line) => `  ${line}`), ''];
+	return [
+		heading,
+		...lines.map((line) => `  ${line}`),
+		'',
+	];
 }
 
 function usage(name: string, flags: Flags): string {

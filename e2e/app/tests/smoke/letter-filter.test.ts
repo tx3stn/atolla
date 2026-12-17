@@ -4,7 +4,10 @@ import { SortNavPanelPage } from '../../pages/SortNavPanelPage';
 
 // `Agriculture` and `The Armed` — the server buckets both under A because it filters on
 // its sort name, which drops the leading article
-const A_BUCKET_CARD_IDS = ['card-artist-2', 'card-artist-7'];
+const A_BUCKET_CARD_IDS = [
+	'card-artist-2',
+	'card-artist-7',
+];
 
 describe('library A-Z letter filter', () => {
 	let library: LibraryPage;

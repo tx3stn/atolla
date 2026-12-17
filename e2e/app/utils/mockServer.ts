@@ -15,9 +15,15 @@ let serverProcess: ChildProcess | undefined;
 
 async function treeIsLoaded(): Promise<boolean> {
 	try {
-		const res = await fetch(SENTINEL, { signal: AbortSignal.timeout(3000) });
+		const res = await fetch(SENTINEL, {
+			signal: AbortSignal.timeout(3000),
+		});
 		if (!res.ok) return false;
-		const body = (await res.json()) as { Items?: Array<{ AlbumArtist?: unknown }> };
+		const body = (await res.json()) as {
+			Items?: Array<{
+				AlbumArtist?: unknown;
+			}>;
+		};
 		const first = body.Items?.[0];
 		return typeof first?.AlbumArtist === 'string';
 	} catch {
@@ -42,7 +48,15 @@ export async function startMockServer(): Promise<void> {
 	}
 
 	console.log('starting mock server for e2e run');
-	serverProcess = spawn('bun', [SERVE_SCRIPT], { stdio: 'inherit' });
+	serverProcess = spawn(
+		'bun',
+		[
+			SERVE_SCRIPT,
+		],
+		{
+			stdio: 'inherit',
+		},
+	);
 
 	if (!(await waitUntilReady())) {
 		stopMockServer();

@@ -5,18 +5,36 @@ import { HeaderCollapse, HeaderStore } from './Header';
 describe('HeaderStore', () => {
 	it('returns the descriptor set for a tab', () => {
 		const store = new HeaderStore();
-		store.setDescriptor(FooterTabs.home, { kind: 'title', title: 'Home' });
+		store.setDescriptor(FooterTabs.home, {
+			kind: 'title',
+			title: 'Home',
+		});
 
-		expect(store.descriptorFor(FooterTabs.home)).toEqual({ kind: 'title', title: 'Home' });
+		expect(store.descriptorFor(FooterTabs.home)).toEqual({
+			kind: 'title',
+			title: 'Home',
+		});
 	});
 
 	it('keeps descriptors independent per tab', () => {
 		const store = new HeaderStore();
-		store.setDescriptor(FooterTabs.home, { kind: 'title', title: 'Home' });
-		store.setDescriptor(FooterTabs.settings, { kind: 'title', title: 'Settings' });
+		store.setDescriptor(FooterTabs.home, {
+			kind: 'title',
+			title: 'Home',
+		});
+		store.setDescriptor(FooterTabs.settings, {
+			kind: 'title',
+			title: 'Settings',
+		});
 
-		expect(store.descriptorFor(FooterTabs.home)).toEqual({ kind: 'title', title: 'Home' });
-		expect(store.descriptorFor(FooterTabs.settings)).toEqual({ kind: 'title', title: 'Settings' });
+		expect(store.descriptorFor(FooterTabs.home)).toEqual({
+			kind: 'title',
+			title: 'Home',
+		});
+		expect(store.descriptorFor(FooterTabs.settings)).toEqual({
+			kind: 'title',
+			title: 'Settings',
+		});
 	});
 
 	it('notifies subscribers when a descriptor changes', () => {
@@ -26,7 +44,10 @@ describe('HeaderStore', () => {
 			calls += 1;
 		});
 
-		store.setDescriptor(FooterTabs.home, { kind: 'title', title: 'Home' });
+		store.setDescriptor(FooterTabs.home, {
+			kind: 'title',
+			title: 'Home',
+		});
 
 		expect(calls).toBe(1);
 	});

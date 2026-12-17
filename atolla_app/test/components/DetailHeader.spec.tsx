@@ -44,7 +44,9 @@ describe('DetailHeader', () => {
 	valdiIt('renders the spinner and no download control while downloading', async (driver) => {
 		const component = driver.renderComponent(
 			DetailHeaderWithSlot,
-			freshViewModel({ downloadState: 'downloading' }),
+			freshViewModel({
+				downloadState: 'downloading',
+			}),
 			undefined,
 		);
 
@@ -66,7 +68,9 @@ describe('DetailHeader', () => {
 		let retried = false;
 		const component = driver.renderComponent(
 			DetailHeaderWithSlot,
-			partialViewModel({ onDownload: () => (retried = true) }),
+			partialViewModel({
+				onDownload: () => (retried = true),
+			}),
 			undefined,
 		);
 
@@ -82,7 +86,9 @@ describe('DetailHeader', () => {
 		let removed = false;
 		const component = driver.renderComponent(
 			DetailHeaderWithSlot,
-			partialViewModel({ onRemoveDownload: () => (removed = true) }),
+			partialViewModel({
+				onRemoveDownload: () => (removed = true),
+			}),
 			undefined,
 		);
 
@@ -100,7 +106,10 @@ describe('DetailHeader', () => {
 			let downloaded = false;
 			const component = driver.renderComponent(
 				DetailHeaderWithSlot,
-				freshViewModel({ downloadEnabled: false, onDownload: () => (downloaded = true) }),
+				freshViewModel({
+					downloadEnabled: false,
+					onDownload: () => (downloaded = true),
+				}),
 				undefined,
 			);
 
@@ -118,7 +127,10 @@ describe('DetailHeader', () => {
 			let downloaded = false;
 			const component = driver.renderComponent(
 				DetailHeaderWithSlot,
-				freshViewModel({ downloadEnabled: true, onDownload: () => (downloaded = true) }),
+				freshViewModel({
+					downloadEnabled: true,
+					onDownload: () => (downloaded = true),
+				}),
 				undefined,
 			);
 
@@ -131,7 +143,10 @@ describe('DetailHeader', () => {
 	valdiIt('still allows removing an existing download when gated to wi-fi', async (driver) => {
 		const component = driver.renderComponent(
 			DetailHeaderWithSlot,
-			freshViewModel({ downloadEnabled: false, downloadState: 'downloaded' }),
+			freshViewModel({
+				downloadEnabled: false,
+				downloadState: 'downloaded',
+			}),
 			undefined,
 		);
 
@@ -143,12 +158,18 @@ describe('DetailHeader', () => {
 	valdiIt('draws the tick when a download finishes', async () => {
 		const instrumented = InstrumentedComponentJSX.create(
 			DetailHeader,
-			animatedViewModel({ downloadState: 'downloading' }),
+			animatedViewModel({
+				downloadState: 'downloading',
+			}),
 			undefined,
 		);
 		const component = instrumented.getComponent();
 
-		instrumented.setViewModel(animatedViewModel({ downloadState: 'downloaded' }));
+		instrumented.setViewModel(
+			animatedViewModel({
+				downloadState: 'downloaded',
+			}),
+		);
 
 		expect(findByLabel(component, 'detail-header-downloaded-tick')).toBeDefined();
 		expect(
@@ -161,12 +182,18 @@ describe('DetailHeader', () => {
 	valdiIt('keeps the downloaded icon mounted while the tick draws', async () => {
 		const instrumented = InstrumentedComponentJSX.create(
 			DetailHeader,
-			animatedViewModel({ downloadState: 'downloading' }),
+			animatedViewModel({
+				downloadState: 'downloading',
+			}),
 			undefined,
 		);
 		const component = instrumented.getComponent();
 
-		instrumented.setViewModel(animatedViewModel({ downloadState: 'downloaded' }));
+		instrumented.setViewModel(
+			animatedViewModel({
+				downloadState: 'downloaded',
+			}),
+		);
 
 		expect(findByLabel(component, 'detail-header-downloaded-tick')).toBeDefined();
 		expect(rendersIcon(component, res.downloaded)).toBe(true);
@@ -175,13 +202,22 @@ describe('DetailHeader', () => {
 	valdiIt('restores the tappable downloaded control once the tick finishes', async () => {
 		const instrumented = InstrumentedComponentJSX.create(
 			DetailHeader,
-			animatedViewModel({ downloadState: 'downloading' }),
+			animatedViewModel({
+				downloadState: 'downloading',
+			}),
 			undefined,
 		);
 		const component = instrumented.getComponent();
 
-		instrumented.setViewModel(animatedViewModel({ downloadState: 'downloaded' }));
-		findAnimation(component)?.getAttribute('onProgress')?.({ duration: 0.72, time: 0.72 });
+		instrumented.setViewModel(
+			animatedViewModel({
+				downloadState: 'downloaded',
+			}),
+		);
+		findAnimation(component)?.getAttribute('onProgress')?.({
+			duration: 0.72,
+			time: 0.72,
+		});
 
 		expect(findByLabel(component, 'detail-header-downloaded-tick')).toBeUndefined();
 		expect(
@@ -196,7 +232,9 @@ describe('DetailHeader', () => {
 	valdiIt('shows the static tick when mounted as already downloaded', async (driver) => {
 		const component = driver.renderComponent(
 			DetailHeader,
-			animatedViewModel({ downloadState: 'downloaded' }),
+			animatedViewModel({
+				downloadState: 'downloaded',
+			}),
 			undefined,
 		);
 
@@ -207,12 +245,18 @@ describe('DetailHeader', () => {
 	valdiIt('skips the tick when animations are disabled', async () => {
 		const instrumented = InstrumentedComponentJSX.create(
 			DetailHeader,
-			freshViewModel({ downloadState: 'downloading' }),
+			freshViewModel({
+				downloadState: 'downloading',
+			}),
 			undefined,
 		);
 		const component = instrumented.getComponent();
 
-		instrumented.setViewModel(freshViewModel({ downloadState: 'downloaded' }));
+		instrumented.setViewModel(
+			freshViewModel({
+				downloadState: 'downloaded',
+			}),
+		);
 
 		expect(findByLabel(component, 'detail-header-downloaded-tick')).toBeUndefined();
 		expect(findByLabel(component, 'detail-header-download-button')).toBeDefined();
@@ -221,20 +265,44 @@ describe('DetailHeader', () => {
 	valdiIt('draws the tick again on a second download', async () => {
 		const instrumented = InstrumentedComponentJSX.create(
 			DetailHeader,
-			animatedViewModel({ downloadState: 'downloading' }),
+			animatedViewModel({
+				downloadState: 'downloading',
+			}),
 			undefined,
 		);
 		const component = instrumented.getComponent();
 
-		instrumented.setViewModel(animatedViewModel({ downloadState: 'downloaded' }));
-		findAnimation(component)?.getAttribute('onProgress')?.({ duration: 0.72, time: 0.72 });
-		instrumented.setViewModel(animatedViewModel({ downloadState: 'not_downloaded' }));
-		instrumented.setViewModel(animatedViewModel({ downloadState: 'downloading' }));
-		instrumented.setViewModel(animatedViewModel({ downloadState: 'downloaded' }));
+		instrumented.setViewModel(
+			animatedViewModel({
+				downloadState: 'downloaded',
+			}),
+		);
+		findAnimation(component)?.getAttribute('onProgress')?.({
+			duration: 0.72,
+			time: 0.72,
+		});
+		instrumented.setViewModel(
+			animatedViewModel({
+				downloadState: 'not_downloaded',
+			}),
+		);
+		instrumented.setViewModel(
+			animatedViewModel({
+				downloadState: 'downloading',
+			}),
+		);
+		instrumented.setViewModel(
+			animatedViewModel({
+				downloadState: 'downloaded',
+			}),
+		);
 
 		expect(findByLabel(component, 'detail-header-downloaded-tick')).toBeDefined();
 
-		findAnimation(component)?.getAttribute('onProgress')?.({ duration: 0.72, time: 0.72 });
+		findAnimation(component)?.getAttribute('onProgress')?.({
+			duration: 0.72,
+			time: 0.72,
+		});
 
 		expect(findByLabel(component, 'detail-header-downloaded-tick')).toBeUndefined();
 		expect(rendersIcon(component, res.downloaded)).toBe(true);
@@ -243,13 +311,23 @@ describe('DetailHeader', () => {
 	valdiIt('drops the tick when the download is removed mid-draw', async () => {
 		const instrumented = InstrumentedComponentJSX.create(
 			DetailHeader,
-			animatedViewModel({ downloadState: 'downloading' }),
+			animatedViewModel({
+				downloadState: 'downloading',
+			}),
 			undefined,
 		);
 		const component = instrumented.getComponent();
 
-		instrumented.setViewModel(animatedViewModel({ downloadState: 'downloaded' }));
-		instrumented.setViewModel(animatedViewModel({ downloadState: 'not_downloaded' }));
+		instrumented.setViewModel(
+			animatedViewModel({
+				downloadState: 'downloaded',
+			}),
+		);
+		instrumented.setViewModel(
+			animatedViewModel({
+				downloadState: 'not_downloaded',
+			}),
+		);
 
 		expect(findByLabel(component, 'detail-header-downloaded-tick')).toBeUndefined();
 		expect(rendersIcon(component, res.download)).toBe(true);
@@ -276,12 +354,19 @@ describe('DetailHeader', () => {
 			const onArtworkLongPress = jasmine.createSpy('onArtworkLongPress');
 			const component = driver.renderComponent(
 				DetailHeader,
-				freshViewModel({ onArtworkLongPress }),
+				freshViewModel({
+					onArtworkLongPress,
+				}),
 				undefined,
 			);
 
 			withClock(() => {
-				touchArtwork(component, touchEventWith({ state: 0 }));
+				touchArtwork(
+					component,
+					touchEventWith({
+						state: 0,
+					}),
+				);
 				jasmine.clock().tick(500);
 			});
 
@@ -292,12 +377,19 @@ describe('DetailHeader', () => {
 			const onArtworkLongPress = jasmine.createSpy('onArtworkLongPress');
 			const component = driver.renderComponent(
 				DetailHeader,
-				freshViewModel({ onArtworkLongPress }),
+				freshViewModel({
+					onArtworkLongPress,
+				}),
 				undefined,
 			);
 
 			withClock(() => {
-				touchArtwork(component, touchEventWith({ state: 0 }));
+				touchArtwork(
+					component,
+					touchEventWith({
+						state: 0,
+					}),
+				);
 				jasmine.clock().tick(499);
 			});
 
@@ -308,13 +400,27 @@ describe('DetailHeader', () => {
 			const onArtworkLongPress = jasmine.createSpy('onArtworkLongPress');
 			const component = driver.renderComponent(
 				DetailHeader,
-				freshViewModel({ onArtworkLongPress }),
+				freshViewModel({
+					onArtworkLongPress,
+				}),
 				undefined,
 			);
 
 			withClock(() => {
-				touchArtwork(component, touchEventWith({ state: 0 }));
-				touchArtwork(component, dragEvent({ deltaX: 0, deltaY: 6, state: 1 }) as TouchEvent);
+				touchArtwork(
+					component,
+					touchEventWith({
+						state: 0,
+					}),
+				);
+				touchArtwork(
+					component,
+					dragEvent({
+						deltaX: 0,
+						deltaY: 6,
+						state: 1,
+					}) as TouchEvent,
+				);
 				jasmine.clock().tick(500);
 			});
 
@@ -325,13 +431,27 @@ describe('DetailHeader', () => {
 			const onArtworkLongPress = jasmine.createSpy('onArtworkLongPress');
 			const component = driver.renderComponent(
 				DetailHeader,
-				freshViewModel({ onArtworkLongPress }),
+				freshViewModel({
+					onArtworkLongPress,
+				}),
 				undefined,
 			);
 
 			withClock(() => {
-				touchArtwork(component, touchEventWith({ state: 0 }));
-				touchArtwork(component, dragEvent({ deltaX: 6, deltaY: 0, state: 1 }) as TouchEvent);
+				touchArtwork(
+					component,
+					touchEventWith({
+						state: 0,
+					}),
+				);
+				touchArtwork(
+					component,
+					dragEvent({
+						deltaX: 6,
+						deltaY: 0,
+						state: 1,
+					}) as TouchEvent,
+				);
 				jasmine.clock().tick(500);
 			});
 
@@ -342,13 +462,27 @@ describe('DetailHeader', () => {
 			const onArtworkLongPress = jasmine.createSpy('onArtworkLongPress');
 			const component = driver.renderComponent(
 				DetailHeader,
-				freshViewModel({ onArtworkLongPress }),
+				freshViewModel({
+					onArtworkLongPress,
+				}),
 				undefined,
 			);
 
 			withClock(() => {
-				touchArtwork(component, touchEventWith({ state: 0 }));
-				touchArtwork(component, dragEvent({ deltaX: 3, deltaY: 4, state: 1 }) as TouchEvent);
+				touchArtwork(
+					component,
+					touchEventWith({
+						state: 0,
+					}),
+				);
+				touchArtwork(
+					component,
+					dragEvent({
+						deltaX: 3,
+						deltaY: 4,
+						state: 1,
+					}) as TouchEvent,
+				);
 				jasmine.clock().tick(500);
 			});
 
@@ -359,13 +493,25 @@ describe('DetailHeader', () => {
 			const onArtworkLongPress = jasmine.createSpy('onArtworkLongPress');
 			const component = driver.renderComponent(
 				DetailHeader,
-				freshViewModel({ onArtworkLongPress }),
+				freshViewModel({
+					onArtworkLongPress,
+				}),
 				undefined,
 			);
 
 			withClock(() => {
-				touchArtwork(component, touchEventWith({ state: 0 }));
-				touchArtwork(component, touchEventWith({ state: 2 }));
+				touchArtwork(
+					component,
+					touchEventWith({
+						state: 0,
+					}),
+				);
+				touchArtwork(
+					component,
+					touchEventWith({
+						state: 2,
+					}),
+				);
 				jasmine.clock().tick(500);
 			});
 
@@ -385,13 +531,24 @@ describe('DetailHeader', () => {
 			const onArtworkLongPress = jasmine.createSpy('onArtworkLongPress');
 			const component = driver.renderComponent(
 				DetailHeader,
-				freshViewModel({ onArtworkLongPress }),
+				freshViewModel({
+					onArtworkLongPress,
+				}),
 				undefined,
 			);
 
 			withClock(() => {
-				touchArtwork(component, touchEventWith({ state: 0 }));
-				(component as unknown as { onDestroy(): void }).onDestroy();
+				touchArtwork(
+					component,
+					touchEventWith({
+						state: 0,
+					}),
+				);
+				(
+					component as unknown as {
+						onDestroy(): void;
+					}
+				).onDestroy();
 				jasmine.clock().tick(500);
 			});
 
@@ -401,7 +558,9 @@ describe('DetailHeader', () => {
 		valdiIt('leaves the header reveal drag intact', async (driver) => {
 			const component = driver.renderComponent(
 				DetailHeader,
-				freshViewModel({ onArtworkLongPress: () => {} }),
+				freshViewModel({
+					onArtworkLongPress: () => {},
+				}),
 				undefined,
 			);
 
@@ -410,9 +569,14 @@ describe('DetailHeader', () => {
 				IRenderedElementViewClass.View,
 			)[0];
 			expect(root?.getAttribute('onDrag')).not.toBeUndefined();
-			expect(root?.getAttribute('onDragPredicate')?.(dragEvent({ deltaX: 0, deltaY: 20 }))).toBe(
-				true,
-			);
+			expect(
+				root?.getAttribute('onDragPredicate')?.(
+					dragEvent({
+						deltaX: 0,
+						deltaY: 20,
+					}),
+				),
+			).toBe(true);
 		});
 	});
 });
@@ -459,7 +623,10 @@ function freshViewModel(overrides: Partial<DetailHeaderProps> = {}): DetailHeade
 }
 
 function animatedViewModel(overrides: Partial<DetailHeaderProps> = {}): DetailHeaderProps {
-	return freshViewModel({ animationsEnabled: true, ...overrides });
+	return freshViewModel({
+		animationsEnabled: true,
+		...overrides,
+	});
 }
 
 function findAnimation(component: Parameters<typeof componentGetElements>[0]) {

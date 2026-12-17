@@ -6,16 +6,25 @@ import { pagedFromArray } from 'atolla_player/src/services/TrackSource';
 import { valdiIt } from 'valdi_test/test/JSXTestUtils';
 
 const oneTrack = pagedFromArray([
-	{ duration: 120, id: 'track-1', name: 'Track One' },
+	{
+		duration: 120,
+		id: 'track-1',
+		name: 'Track One',
+	},
 ] as unknown as Array<Track>);
 
 const pageSize = 24;
 
 function makePlaylists(count: number, offset = 0) {
-	return Array.from({ length: count }, (_, index) => ({
-		id: `playlist-${offset + index}`,
-		name: `Playlist ${String(offset + index).padStart(3, '0')}`,
-	}));
+	return Array.from(
+		{
+			length: count,
+		},
+		(_, index) => ({
+			id: `playlist-${offset + index}`,
+			name: `Playlist ${String(offset + index).padStart(3, '0')}`,
+		}),
+	);
 }
 
 async function flushAsyncWork() {
@@ -43,7 +52,13 @@ describe('AddToPlaylistView', () => {
 			gridColumns: 2,
 			onDismiss: () => {},
 			toastService: new ToastService(),
-			tracks: [{ duration: 120, id: 'track-1', name: 'Track One' }],
+			tracks: [
+				{
+					duration: 120,
+					id: 'track-1',
+					name: 'Track One',
+				},
+			],
 			transport,
 		};
 		const component = driver.renderComponent(AddToPlaylistView, viewModel, undefined);
@@ -51,7 +66,9 @@ describe('AddToPlaylistView', () => {
 		await flushAsyncWork();
 		await flushAsyncWork();
 
-		expect(requestedPages).toEqual([1]);
+		expect(requestedPages).toEqual([
+			1,
+		]);
 		expect(component.state.playlists.length).toBe(pageSize);
 		expect(component.state.hasMore).toBeTrue();
 	});
@@ -90,15 +107,27 @@ describe('AddToPlaylistView', () => {
 	});
 
 	valdiIt('marks adding, toasts, and dismisses when a playlist is selected', async (driver) => {
-		const added: Array<[string, string]> = [];
+		const added: Array<
+			[
+				string,
+				string,
+			]
+		> = [];
 		let dismissed = false;
 		const toastService = new ToastService();
 		const transport = {
 			addItemsToPlaylist: (playlistId: string, trackIds: Array<string>) => {
-				added.push([playlistId, trackIds[0]]);
+				added.push([
+					playlistId,
+					trackIds[0],
+				]);
 				return Promise.resolve();
 			},
-			getPlaylists: () => Promise.resolve({ hasMore: false, items: makePlaylists(2) }),
+			getPlaylists: () =>
+				Promise.resolve({
+					hasMore: false,
+					items: makePlaylists(2),
+				}),
 		};
 
 		const viewModel = {
@@ -114,13 +143,21 @@ describe('AddToPlaylistView', () => {
 		const component = driver.renderComponent(AddToPlaylistView, viewModel, undefined);
 		await flushAsyncWork();
 
-		component.handlePlaylistTap({ id: 'playlist-0', kind: 'playlist' });
+		component.handlePlaylistTap({
+			id: 'playlist-0',
+			kind: 'playlist',
+		});
 		expect(component.state.isAddingToPlaylist).toBeTrue();
 
 		await new Promise((resolve) => setTimeout(resolve, 0));
 		await flushAsyncWork();
 
-		expect(added).toEqual([['playlist-0', 'track-1']]);
+		expect(added).toEqual([
+			[
+				'playlist-0',
+				'track-1',
+			],
+		]);
 		expect(toastService.getCurrent()).not.toBeNull();
 		expect(dismissed).toBeTrue();
 	});
@@ -129,7 +166,11 @@ describe('AddToPlaylistView', () => {
 		let dismissed = false;
 		const transport = {
 			addItemsToPlaylist: () => Promise.reject(new Error('could not add')),
-			getPlaylists: () => Promise.resolve({ hasMore: false, items: makePlaylists(2) }),
+			getPlaylists: () =>
+				Promise.resolve({
+					hasMore: false,
+					items: makePlaylists(2),
+				}),
 		};
 
 		const viewModel = {
@@ -145,7 +186,10 @@ describe('AddToPlaylistView', () => {
 		const component = driver.renderComponent(AddToPlaylistView, viewModel, undefined);
 		await flushAsyncWork();
 
-		component.handlePlaylistTap({ id: 'playlist-0', kind: 'playlist' });
+		component.handlePlaylistTap({
+			id: 'playlist-0',
+			kind: 'playlist',
+		});
 		await new Promise((resolve) => setTimeout(resolve, 0));
 		await flushAsyncWork();
 

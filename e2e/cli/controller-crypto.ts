@@ -67,7 +67,12 @@ function timeBytes(timeMs: number): Uint8Array {
 function confirmation(macKey: Uint8Array, share: Uint8Array): string {
 	return toHex(
 		createHmac('sha512', macKey)
-			.update(lengthPrefixed([share, new Uint8Array(0)]))
+			.update(
+				lengthPrefixed([
+					share,
+					new Uint8Array(0),
+				]),
+			)
 			.digest(),
 	);
 }
@@ -144,7 +149,12 @@ export function intermediateSessionKey(
 }
 
 export function lengthPrefixed(parts: Array<Uint8Array>): Uint8Array {
-	return Buffer.concat(parts.flatMap((part) => [lengthPrefix(part.length), part]));
+	return Buffer.concat(
+		parts.flatMap((part) => [
+			lengthPrefix(part.length),
+			part,
+		]),
+	);
 }
 
 export function pairingGenerator(
@@ -164,7 +174,13 @@ export function pairingGenerator(
 	);
 	const hash = createHash('sha512')
 		.update(
-			lengthPrefixed([label, code, new Uint8Array(padding), lengthPrefixed(identities), sessionId]),
+			lengthPrefixed([
+				label,
+				code,
+				new Uint8Array(padding),
+				lengthPrefixed(identities),
+				sessionId,
+			]),
 		)
 		.digest();
 
@@ -255,7 +271,14 @@ export function staleRefusalMac(
 	nonce: Uint8Array,
 ): Uint8Array {
 	return createHmac('sha256', keyFor(token, STALE_REFUSAL_LABEL))
-		.update(lengthPrefixed([encoder.encode(STALE_REFUSAL_LABEL), boot, timeBytes(timeMs), nonce]))
+		.update(
+			lengthPrefixed([
+				encoder.encode(STALE_REFUSAL_LABEL),
+				boot,
+				timeBytes(timeMs),
+				nonce,
+			]),
+		)
 		.digest();
 }
 
@@ -275,7 +298,10 @@ export const controllerCrypto: ControllerCrypto = {
 			encoder.encode(plaintext),
 		);
 
-		return Buffer.concat([nonce, sealed]).toString('base64');
+		return Buffer.concat([
+			nonce,
+			sealed,
+		]).toString('base64');
 	},
 
 	signRequest(token, method, target, body, boot, timeMs) {
@@ -285,12 +311,18 @@ export const controllerCrypto: ControllerCrypto = {
 	startPairing(code, controllerId, controllerName, playerId) {
 		const secret = randomPairingSecret();
 		const sessionId = getRandomValues(new Uint8Array(SESSION_ID_BYTES));
-		const identities = [controllerId, controllerName, playerId].map((identity) =>
-			encoder.encode(identity),
-		);
+		const identities = [
+			controllerId,
+			controllerName,
+			playerId,
+		].map((identity) => encoder.encode(identity));
 		const share = pairingShare(secret, encoder.encode(code), identities, sessionId);
 
-		return { secret: toHex(secret), sessionId: toHex(sessionId), share: toHex(share) };
+		return {
+			secret: toHex(secret),
+			sessionId: toHex(sessionId),
+			share: toHex(share),
+		};
 	},
 
 	unseal(token, ad, sealed) {

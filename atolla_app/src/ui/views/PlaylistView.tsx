@@ -75,7 +75,10 @@ interface PlaylistState {
 	isLoadingNextPage: boolean;
 	isRefreshing: boolean;
 	nextPageFailed: boolean;
-	removedTrackPending: { index: number; track: Track } | null;
+	removedTrackPending: {
+		index: number;
+		track: Track;
+	} | null;
 	revision: number;
 	totalTrackCount: number | null;
 	tracks: Array<Track>;
@@ -87,7 +90,11 @@ interface PlaylistCachePayload {
 	tracks: Array<Track>;
 }
 
-type PlaylistTracksPage = { hasMore: boolean; items: Array<Track>; totalCount?: number };
+type PlaylistTracksPage = {
+	hasMore: boolean;
+	items: Array<Track>;
+	totalCount?: number;
+};
 
 @NavigationPage(module)
 export class PlaylistView extends NavigationPageStatefulComponent<
@@ -239,7 +246,10 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 	}
 
 	private activeTransport!: Transport;
-	private cachedDerivedTracks: DerivedTracks = { entries: [], totalDuration: 0 };
+	private cachedDerivedTracks: DerivedTracks = {
+		entries: [],
+		totalDuration: 0,
+	};
 	private cachedDerivedTracksSource: Array<Track> | null = null;
 	private currentPage = 0;
 	private hasMoreTracks = true;
@@ -254,7 +264,9 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 	private triggeredAutoLoadForTrackCount: number | null = null;
 
 	private bump = (): void => {
-		this.setState({ revision: this.state.revision + 1 });
+		this.setState({
+			revision: this.state.revision + 1,
+		});
 	};
 
 	private cancelInFlightReads(): void {
@@ -336,15 +348,21 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 		const transport = this.activeTransport;
 		const prevTracks = this.state.tracks;
 
-		const tracks = [...prevTracks];
+		const tracks = [
+			...prevTracks,
+		];
 		const [movedTrack] = tracks.splice(fromEntryIndex, 1);
 		tracks.splice(toEntryIndex, 0, movedTrack);
 
-		this.setState({ tracks });
+		this.setState({
+			tracks,
+		});
 
 		if (!movedTrack.playlistItemId) {
 			console.warn('[playlist] missing playlistItemId on move, aborting reorder');
-			this.setState({ tracks: prevTracks });
+			this.setState({
+				tracks: prevTracks,
+			});
 			return;
 		}
 
@@ -361,7 +379,9 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 			)
 			.then((result) => {
 				if (result) {
-					this.setState({ tracks: prevTracks });
+					this.setState({
+						tracks: prevTracks,
+					});
 					this.showEditErrorModal(result.type, result.playlistName, result.error);
 				}
 			});
@@ -373,11 +393,16 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 			console.warn('[playlist] missing playlistItemId on remove, aborting');
 			return;
 		}
-		const tracks = [...this.state.tracks];
+		const tracks = [
+			...this.state.tracks,
+		];
 		const [removedTrack] = tracks.splice(entryIndex, 1);
 
 		this.setState({
-			removedTrackPending: { index: entryIndex, track: removedTrack },
+			removedTrackPending: {
+				index: entryIndex,
+				track: removedTrack,
+			},
 			tracks,
 		});
 
@@ -402,18 +427,29 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 		const { removedTrackPending } = this.state;
 
 		closeSlot(this.viewModel.modalSlot);
-		this.setState({ removedTrackPending: null });
+		this.setState({
+			removedTrackPending: null,
+		});
 		void playlistEditService
 			.execute(
-				{ playlistId: playlist.id, playlistName: playlist.name, trackId, type: 'remove' },
+				{
+					playlistId: playlist.id,
+					playlistName: playlist.name,
+					trackId,
+					type: 'remove',
+				},
 				this.activeTransport,
 			)
 			.then((result) => {
 				if (result) {
 					if (removedTrackPending) {
-						const tracks = [...this.state.tracks];
+						const tracks = [
+							...this.state.tracks,
+						];
 						tracks.splice(removedTrackPending.index, 0, removedTrackPending.track);
-						this.setState({ tracks });
+						this.setState({
+							tracks,
+						});
 					}
 					this.showEditErrorModal(result.type, result.playlistName, result.error);
 				}
@@ -436,15 +472,23 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 
 		if (!removedTrackPending) return;
 
-		const tracks = [...this.state.tracks];
+		const tracks = [
+			...this.state.tracks,
+		];
 		tracks.splice(removedTrackPending.index, 0, removedTrackPending.track);
 
-		this.setState({ removedTrackPending: null, tracks });
+		this.setState({
+			removedTrackPending: null,
+			tracks,
+		});
 	};
 
 	private handleArtworkLongPress = (): void => {
 		const { modalSlot, pinnedItemsStore, playbackStore, toastService } = this.viewModel;
-		const card: CardContextMenuCard = { kind: 'playlist', playlist: this.resolvedPlaylist() };
+		const card: CardContextMenuCard = {
+			kind: 'playlist',
+			playlist: this.resolvedPlaylist(),
+		};
 		const id = pinnedItemId(card);
 
 		openCardContextMenu(modalSlot, {
@@ -477,7 +521,9 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 			'playlist-download',
 			readAllPages(this.trackSource(), TRACK_PAGE_SIZE)
 				.then((allTracks) =>
-					resolveDownloadTracks(transport, allTracks, { resolveMissingLogos: true }),
+					resolveDownloadTracks(transport, allTracks, {
+						resolveMissingLogos: true,
+					}),
 				)
 				.then(
 					({ albums, artists, resolvedGenres, tracks }) => {
@@ -485,7 +531,13 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 							downloadService.cancelDownloadRequest('playlist', playlist.id);
 							return;
 						}
-						downloadService.downloadPlaylist({ albums, artists, playlist, resolvedGenres, tracks });
+						downloadService.downloadPlaylist({
+							albums,
+							artists,
+							playlist,
+							resolvedGenres,
+							tracks,
+						});
 					},
 					() => downloadService.cancelDownloadRequest('playlist', playlist.id),
 				),
@@ -509,7 +561,9 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 	private handleHeaderShuffleTap = (): void => {
 		startPagedPlayback(
 			this.viewModel.playbackStore,
-			this.trackSource({ sort: 'random' }),
+			this.trackSource({
+				sort: 'random',
+			}),
 			TRACK_PAGE_SIZE,
 		);
 	};
@@ -564,7 +618,9 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 		this.hasMoreTracks = true;
 		this.isLoadingPage = false;
 		this.triggeredAutoLoadForTrackCount = null;
-		this.setState({ nextPageFailed: false });
+		this.setState({
+			nextPageFailed: false,
+		});
 		// keep any seeded/previous tracks visible during a revalidate; only blank to the spinner cold
 		if (this.state.tracks.length === 0) {
 			this.setState({
@@ -587,7 +643,9 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 			return;
 		}
 		this.viewModel.viewCache.invalidate(this.cacheKey());
-		this.setState({ isRefreshing: true });
+		this.setState({
+			isRefreshing: true,
+		});
 		this.resetAndLoadPlaylistData();
 	};
 
@@ -610,18 +668,27 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 	};
 
 	private resolvedPlaylist(): Playlist {
-		return { ...this.viewModel.playlist, ...(this.state.hydratedPlaylist ?? {}) };
+		return {
+			...this.viewModel.playlist,
+			...(this.state.hydratedPlaylist ?? {}),
+		};
 	}
 
 	private seedFromCache(): void {
 		const cached = this.viewModel.viewCache.get<PlaylistCachePayload>(this.cacheKey());
 		if (cached) {
-			this.setState({ ...cached, isLoading: false });
+			this.setState({
+				...cached,
+				isLoading: false,
+			});
 			return;
 		}
 		void this.viewModel.viewCache.load<PlaylistCachePayload>(this.cacheKey()).then((disk) => {
 			if (disk && !this.isDestroyed() && this.state.tracks.length === 0) {
-				this.setState({ ...disk, isLoading: false });
+				this.setState({
+					...disk,
+					isLoading: false,
+				});
 			}
 		});
 	}
@@ -644,7 +711,9 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 			return;
 		}
 		this.inFlightHydrateRead = undefined;
-		this.setState({ hydratedPlaylist: fetched });
+		this.setState({
+			hydratedPlaylist: fetched,
+		});
 	}
 
 	private syncDownloadState(): void {
@@ -668,7 +737,10 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 		const isFirstPage = nextPage === 1;
 		this.isLoadingPage = true;
 		if (!isFirstPage) {
-			this.setState({ isLoadingNextPage: true, nextPageFailed: false });
+			this.setState({
+				isLoadingNextPage: true,
+				nextPageFailed: false,
+			});
 		}
 
 		try {
@@ -678,7 +750,12 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 			if (this.isDestroyed() || generation !== this.loadGeneration) return;
 			this.inFlightPageRead = undefined;
 
-			const tracks = isFirstPage ? result.items : [...this.state.tracks, ...result.items];
+			const tracks = isFirstPage
+				? result.items
+				: [
+						...this.state.tracks,
+						...result.items,
+					];
 
 			this.currentPage = nextPage;
 			this.hasMoreTracks = result.hasMore;

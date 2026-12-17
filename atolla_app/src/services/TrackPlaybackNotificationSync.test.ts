@@ -51,8 +51,16 @@ describe('TrackPlaybackNotificationSync', () => {
 		const store = new PlaybackStore();
 		store.playTracks(
 			[
-				{ duration: 100, id: 'track-1', name: 'First' },
-				{ duration: 100, id: 'track-2', name: 'Second' },
+				{
+					duration: 100,
+					id: 'track-1',
+					name: 'First',
+				},
+				{
+					duration: 100,
+					id: 'track-2',
+					name: 'Second',
+				},
 			],
 			0,
 		);
@@ -77,8 +85,16 @@ describe('TrackPlaybackNotificationSync', () => {
 		const store = new PlaybackStore();
 		store.playTracks(
 			[
-				{ duration: 100, id: 'track-1', name: 'First' },
-				{ duration: 100, id: 'track-2', name: 'Second' },
+				{
+					duration: 100,
+					id: 'track-1',
+					name: 'First',
+				},
+				{
+					duration: 100,
+					id: 'track-2',
+					name: 'Second',
+				},
 			],
 			1,
 		);
@@ -93,7 +109,16 @@ describe('TrackPlaybackNotificationSync', () => {
 
 	it('toggle action plays when paused and pauses when playing', () => {
 		const store = new PlaybackStore();
-		store.playTracks([{ duration: 100, id: 'track-1', name: 'First' }], 0);
+		store.playTracks(
+			[
+				{
+					duration: 100,
+					id: 'track-1',
+					name: 'First',
+				},
+			],
+			0,
+		);
 
 		expect(store.isPlaying).toBe(true);
 		applyTrackPlaybackNotificationAction(store, 'toggle');

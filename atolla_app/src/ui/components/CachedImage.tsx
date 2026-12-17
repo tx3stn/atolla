@@ -39,7 +39,11 @@ export class CachedImage extends Component<CachedImageViewModel> {
 			this.lastUrl = url;
 			this.lastCategory = category;
 			this.lastCacheVersion = cacheVersion;
-			this.cachedSource = buildImageSource({ category, id: address, url });
+			this.cachedSource = buildImageSource({
+				category,
+				id: address,
+				url,
+			});
 		}
 
 		const imageStyle = style ?? styles.defaultImage;

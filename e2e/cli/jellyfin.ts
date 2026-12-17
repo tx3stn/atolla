@@ -15,7 +15,12 @@ export function startJellyfin(
 	tracks: Map<string, Uint8Array<ArrayBuffer>> = new Map(),
 ): FakeJellyfin {
 	const tokenFor = (userId: string) => `token-for-${userId}`;
-	const accounts = new Map(userIds.map((userId) => [tokenFor(userId), userId]));
+	const accounts = new Map(
+		userIds.map((userId) => [
+			tokenFor(userId),
+			userId,
+		]),
+	);
 	const authorizations: Array<string> = [];
 
 	const server = Bun.serve({
@@ -28,7 +33,9 @@ export function startJellyfin(
 			}
 
 			if (path !== '/Users/Me') {
-				return new Response(null, { status: 404 });
+				return new Response(null, {
+					status: 404,
+				});
 			}
 
 			const authorization = request.headers.get('Authorization') ?? '';
@@ -36,10 +43,15 @@ export function startJellyfin(
 
 			const userId = accounts.get(bearerToken(authorization));
 			if (userId === undefined) {
-				return new Response(null, { status: 401 });
+				return new Response(null, {
+					status: 401,
+				});
 			}
 
-			return Response.json({ Id: userId, Name: `account ${userId}` });
+			return Response.json({
+				Id: userId,
+				Name: `account ${userId}`,
+			});
 		},
 		hostname: '127.0.0.1',
 		port: 0,
@@ -68,14 +80,22 @@ function streamTrack(
 	request: Request,
 ): Response {
 	if (!accounts.has(bearerToken(request.headers.get('Authorization') ?? ''))) {
-		return new Response(null, { status: 401 });
+		return new Response(null, {
+			status: 401,
+		});
 	}
 
 	if (track === undefined) {
-		return new Response(null, { status: 404 });
+		return new Response(null, {
+			status: 404,
+		});
 	}
 
-	return new Response(track, { headers: { 'Content-Type': 'audio/wav' } });
+	return new Response(track, {
+		headers: {
+			'Content-Type': 'audio/wav',
+		},
+	});
 }
 
 function bearerToken(authorization: string): string {

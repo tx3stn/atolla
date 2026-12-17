@@ -34,7 +34,11 @@ describe('RefreshableScroll', () => {
 		const component = driver.renderComponent(RefreshableScroll, viewModel, undefined);
 		const scroll = scrollOf(component);
 
-		scroll?.getAttribute('onScroll')?.(scrollEvent({ y: -120 }));
+		scroll?.getAttribute('onScroll')?.(
+			scrollEvent({
+				y: -120,
+			}),
+		);
 		scroll?.getAttribute('onScrollEnd')?.(scrollEndEvent());
 
 		expect(refreshed).toBe(1);
@@ -43,11 +47,18 @@ describe('RefreshableScroll', () => {
 	valdiIt('lights the spinner overlay as soon as a refresh is triggered', async (driver) => {
 		// onRefresh never flips isRefreshing (mirrors an instant/cached refresh); the overlay must
 		// still show immediately rather than waiting on a state round-trip that would coalesce away
-		const viewModel = { isRefreshing: false, onRefresh: () => {} };
+		const viewModel = {
+			isRefreshing: false,
+			onRefresh: () => {},
+		};
 		const component = driver.renderComponent(RefreshableScroll, viewModel, undefined);
 		const scroll = scrollOf(component);
 
-		scroll?.getAttribute('onScroll')?.(scrollEvent({ y: -120 }));
+		scroll?.getAttribute('onScroll')?.(
+			scrollEvent({
+				y: -120,
+			}),
+		);
 		scroll?.getAttribute('onScrollEnd')?.(scrollEndEvent());
 
 		expect(overlayOpacityOf(component)).toBe(1);
@@ -64,7 +75,11 @@ describe('RefreshableScroll', () => {
 		const component = driver.renderComponent(RefreshableScroll, viewModel, undefined);
 		const scroll = scrollOf(component);
 
-		scroll?.getAttribute('onScroll')?.(scrollEvent({ y: -20 }));
+		scroll?.getAttribute('onScroll')?.(
+			scrollEvent({
+				y: -20,
+			}),
+		);
 		scroll?.getAttribute('onScrollEnd')?.(scrollEndEvent());
 
 		expect(refreshed).toBe(0);
@@ -81,7 +96,11 @@ describe('RefreshableScroll', () => {
 		const component = driver.renderComponent(RefreshableScroll, viewModel, undefined);
 		const scroll = scrollOf(component);
 
-		scroll?.getAttribute('onScroll')?.(scrollEvent({ y: -120 }));
+		scroll?.getAttribute('onScroll')?.(
+			scrollEvent({
+				y: -120,
+			}),
+		);
 		scroll?.getAttribute('onScrollEnd')?.(scrollEndEvent());
 
 		expect(refreshed).toBe(0);
@@ -96,29 +115,47 @@ describe('RefreshableScroll', () => {
 		};
 		const component = driver.renderComponent(RefreshableScroll, viewModel, undefined);
 
-		scrollOf(component)?.getAttribute('onScroll')?.(scrollEvent({ y: 42 }));
+		scrollOf(component)?.getAttribute('onScroll')?.(
+			scrollEvent({
+				y: 42,
+			}),
+		);
 
 		expect(offsets).toContain(42);
 	});
 
 	valdiIt('fades the spinner overlay in as the pull grows', async (driver) => {
-		const viewModel = { isRefreshing: false, onRefresh: () => {} };
+		const viewModel = {
+			isRefreshing: false,
+			onRefresh: () => {},
+		};
 		const component = driver.renderComponent(RefreshableScroll, viewModel, undefined);
 		const scroll = scrollOf(component);
 
 		expect(overlayOpacityOf(component)).toBe(0);
 
 		// a partial pull fades the overlay partway in
-		scroll?.getAttribute('onScroll')?.(scrollEvent({ y: -17.5 }));
+		scroll?.getAttribute('onScroll')?.(
+			scrollEvent({
+				y: -17.5,
+			}),
+		);
 		expect(overlayOpacityOf(component)).toBeCloseTo(0.5, 1);
 
 		// crossing the threshold takes it to full opacity
-		scroll?.getAttribute('onScroll')?.(scrollEvent({ y: -40 }));
+		scroll?.getAttribute('onScroll')?.(
+			scrollEvent({
+				y: -40,
+			}),
+		);
 		expect(overlayOpacityOf(component)).toBe(1);
 	});
 
 	valdiIt('shows the spinner overlay lit while refreshing', async (driver) => {
-		const viewModel = { isRefreshing: true, onRefresh: () => {} };
+		const viewModel = {
+			isRefreshing: true,
+			onRefresh: () => {},
+		};
 		const component = driver.renderComponent(RefreshableScroll, viewModel, undefined);
 
 		expect(overlayOpacityOf(component)).toBe(1);

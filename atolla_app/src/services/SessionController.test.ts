@@ -64,7 +64,9 @@ describe('SessionController', () => {
 
 		const result = await controller.requestModeChange(ConnectionModes.online);
 
-		expect(modes).toEqual([ConnectionModes.online]);
+		expect(modes).toEqual([
+			ConnectionModes.online,
+		]);
 		expect(result).toBe(true);
 	});
 

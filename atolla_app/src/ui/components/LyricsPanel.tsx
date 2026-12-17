@@ -46,7 +46,9 @@ interface LyricsPanelState {
 }
 
 export class LyricsPanel extends StatefulComponent<LyricsPanelViewModel, LyricsPanelState> {
-	state: LyricsPanelState = { activeIndex: -1 };
+	state: LyricsPanelState = {
+		activeIndex: -1,
+	};
 
 	private scrollRef = new ElementRef();
 	private lineTops: Array<number> = [];
@@ -67,7 +69,9 @@ export class LyricsPanel extends StatefulComponent<LyricsPanelViewModel, LyricsP
 			this.lineTops = [];
 			this.lineLayoutCallbacks = [];
 			this.followSuspendedUntilSeconds = 0;
-			this.setState({ activeIndex: -1 });
+			this.setState({
+				activeIndex: -1,
+			});
 			this.syncToProgress();
 		}
 	}
@@ -233,7 +237,9 @@ export class LyricsPanel extends StatefulComponent<LyricsPanelViewModel, LyricsP
 			return;
 		}
 
-		this.setState({ activeIndex: index });
+		this.setState({
+			activeIndex: index,
+		});
 		this.scrollToActiveLine(index, progressSeconds);
 	}
 }

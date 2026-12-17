@@ -13,7 +13,11 @@ import { IRenderedElementViewClass } from 'valdi_test/test/IRenderedElementViewC
 import { valdiIt } from 'valdi_test/test/JSXTestUtils';
 
 function mockTrack(id: string): Track {
-	return { duration: 180, id, name: `Track ${id}` } as Track;
+	return {
+		duration: 180,
+		id,
+		name: `Track ${id}`,
+	} as Track;
 }
 
 function mockAlbum(id: string): Album {
@@ -26,21 +30,37 @@ function mockAlbum(id: string): Album {
 }
 
 function mockGenre(): Genre {
-	return { id: 'genre-1', name: 'Rock' } as Genre;
+	return {
+		id: 'genre-1',
+		name: 'Rock',
+	} as Genre;
 }
 
 function mockTransport(overrides: Record<string, unknown> = {}): Transport {
 	return {
-		getTracksByAlbum: (albumId: string) => Promise.resolve([mockTrack(`${albumId}-track`)]),
-		getTracksByArtist: (artistId: string) => Promise.resolve([mockTrack(`${artistId}-track`)]),
+		getTracksByAlbum: (albumId: string) =>
+			Promise.resolve([
+				mockTrack(`${albumId}-track`),
+			]),
+		getTracksByArtist: (artistId: string) =>
+			Promise.resolve([
+				mockTrack(`${artistId}-track`),
+			]),
 		getTracksByGenre: (genreId: string, page: number) =>
 			Promise.resolve({
 				hasMore: page < 2,
-				items: [mockTrack(`${genreId}-track-${page}`)],
+				items: [
+					mockTrack(`${genreId}-track-${page}`),
+				],
 				totalCount: 2,
 			}),
 		getTracksByPlaylist: (playlistId: string, page: number) =>
-			Promise.resolve({ hasMore: false, items: [mockTrack(`${playlistId}-track-${page}`)] }),
+			Promise.resolve({
+				hasMore: false,
+				items: [
+					mockTrack(`${playlistId}-track-${page}`),
+				],
+			}),
 		...overrides,
 	} as unknown as Transport;
 }
@@ -71,8 +91,14 @@ function mockPagedStore() {
 }
 
 const twoAlbums: Array<EntityRef> = [
-	{ album: mockAlbum('album-1'), kind: 'album' },
-	{ album: mockAlbum('album-2'), kind: 'album' },
+	{
+		album: mockAlbum('album-1'),
+		kind: 'album',
+	},
+	{
+		album: mockAlbum('album-2'),
+		kind: 'album',
+	},
 ];
 
 function buildViewModel(overrides: Record<string, unknown> = {}) {
@@ -84,7 +110,9 @@ function buildViewModel(overrides: Record<string, unknown> = {}) {
 		onDismiss: jasmine.createSpy('onDismiss'),
 		playbackStore: mockPagedStore().store,
 		title: 'RECENTLY ADDED',
-		toastService: { show: jasmine.createSpy('show') },
+		toastService: {
+			show: jasmine.createSpy('show'),
+		},
 		transport: mockTransport(),
 		...overrides,
 	};
@@ -110,13 +138,17 @@ describe('HomeContextMenu', () => {
 	describe('handlePlay()', () => {
 		valdiIt('plays the first item straight away and dismisses', async (driver) => {
 			const playback = mockPagedStore();
-			const viewModel = buildViewModel({ playbackStore: playback.store });
+			const viewModel = buildViewModel({
+				playbackStore: playback.store,
+			});
 			const component = driver.renderComponent(HomeContextMenu, viewModel, undefined);
 
 			(getInternal(component).handlePlay as () => void)();
 			await flush();
 
-			expect(trackIds(playback.playTracks)).toEqual(['album-1-track']);
+			expect(trackIds(playback.playTracks)).toEqual([
+				'album-1-track',
+			]);
 			expect(viewModel.onDismiss).toHaveBeenCalled();
 		});
 
@@ -124,7 +156,9 @@ describe('HomeContextMenu', () => {
 			const playback = mockPagedStore();
 			const component = driver.renderComponent(
 				HomeContextMenu,
-				buildViewModel({ playbackStore: playback.store }),
+				buildViewModel({
+					playbackStore: playback.store,
+				}),
 				undefined,
 			);
 
@@ -139,13 +173,18 @@ describe('HomeContextMenu', () => {
 	describe('handlePlayNext()', () => {
 		valdiIt('queues every item in the section and toasts', async (driver) => {
 			const playback = mockPagedStore();
-			const viewModel = buildViewModel({ playbackStore: playback.store });
+			const viewModel = buildViewModel({
+				playbackStore: playback.store,
+			});
 			const component = driver.renderComponent(HomeContextMenu, viewModel, undefined);
 
 			(getInternal(component).handlePlayNext as () => void)();
 			await flush();
 
-			expect(trackIds(playback.playNext)).toEqual(['album-1-track', 'album-2-track']);
+			expect(trackIds(playback.playNext)).toEqual([
+				'album-1-track',
+				'album-2-track',
+			]);
 			expect(viewModel.toastService.show).toHaveBeenCalledWith({
 				message: 'playing next',
 				variant: 'success',
@@ -157,13 +196,18 @@ describe('HomeContextMenu', () => {
 	describe('handleAddToUpNext()', () => {
 		valdiIt('queues every item in the section and toasts', async (driver) => {
 			const playback = mockPagedStore();
-			const viewModel = buildViewModel({ playbackStore: playback.store });
+			const viewModel = buildViewModel({
+				playbackStore: playback.store,
+			});
 			const component = driver.renderComponent(HomeContextMenu, viewModel, undefined);
 
 			(getInternal(component).handleAddToUpNext as () => void)();
 			await flush();
 
-			expect(trackIds(playback.addToUpNext)).toEqual(['album-1-track', 'album-2-track']);
+			expect(trackIds(playback.addToUpNext)).toEqual([
+				'album-1-track',
+				'album-2-track',
+			]);
 			expect(viewModel.toastService.show).toHaveBeenCalledWith({
 				message: 'added to up next',
 				variant: 'success',
@@ -175,13 +219,18 @@ describe('HomeContextMenu', () => {
 	describe('handleAddToQueue()', () => {
 		valdiIt('adds every item in the section and toasts', async (driver) => {
 			const playback = mockPagedStore();
-			const viewModel = buildViewModel({ playbackStore: playback.store });
+			const viewModel = buildViewModel({
+				playbackStore: playback.store,
+			});
 			const component = driver.renderComponent(HomeContextMenu, viewModel, undefined);
 
 			(getInternal(component).handleAddToQueue as () => void)();
 			await flush();
 
-			expect(trackIds(playback.addToQueue)).toEqual(['album-1-track', 'album-2-track']);
+			expect(trackIds(playback.addToQueue)).toEqual([
+				'album-1-track',
+				'album-2-track',
+			]);
 			expect(viewModel.toastService.show).toHaveBeenCalledWith({
 				message: 'added to queue',
 				variant: 'success',
@@ -194,18 +243,25 @@ describe('HomeContextMenu', () => {
 				getTracksByAlbum: (albumId: string) =>
 					albumId === 'album-1'
 						? Promise.reject(new Error('boom'))
-						: Promise.resolve([mockTrack(`${albumId}-track`)]),
+						: Promise.resolve([
+								mockTrack(`${albumId}-track`),
+							]),
 			});
 			const component = driver.renderComponent(
 				HomeContextMenu,
-				buildViewModel({ playbackStore: playback.store, transport }),
+				buildViewModel({
+					playbackStore: playback.store,
+					transport,
+				}),
 				undefined,
 			);
 
 			(getInternal(component).handleAddToQueue as () => void)();
 			await flush();
 
-			expect(trackIds(playback.addToQueue)).toEqual(['album-2-track']);
+			expect(trackIds(playback.addToQueue)).toEqual([
+				'album-2-track',
+			]);
 		});
 	});
 
@@ -214,27 +270,8 @@ describe('HomeContextMenu', () => {
 			const playback = mockPagedStore();
 			const component = driver.renderComponent(
 				HomeContextMenu,
-				buildViewModel({ playbackStore: playback.store }),
-				undefined,
-			);
-
-			(getInternal(component).handleShuffle as () => void)();
-			await flush();
-
-			expect(trackIds(playback.playTracks).sort()).toEqual(['album-1-track', 'album-2-track']);
-		});
-
-		valdiIt('asks paged items for a random ordering', async (driver) => {
-			const getTracksByGenre = jasmine
-				.createSpy('getTracksByGenre')
-				.and.returnValue(Promise.resolve({ hasMore: false, items: [mockTrack('g1')] }));
-			const playback = mockPagedStore();
-			const component = driver.renderComponent(
-				HomeContextMenu,
 				buildViewModel({
-					items: [{ genre: mockGenre(), kind: 'genre' }],
 					playbackStore: playback.store,
-					transport: mockTransport({ getTracksByGenre }),
 				}),
 				undefined,
 			);
@@ -242,7 +279,45 @@ describe('HomeContextMenu', () => {
 			(getInternal(component).handleShuffle as () => void)();
 			await flush();
 
-			expect(getTracksByGenre.calls.mostRecent().args[3]).toEqual({ sort: 'random' });
+			expect(trackIds(playback.playTracks).sort()).toEqual([
+				'album-1-track',
+				'album-2-track',
+			]);
+		});
+
+		valdiIt('asks paged items for a random ordering', async (driver) => {
+			const getTracksByGenre = jasmine.createSpy('getTracksByGenre').and.returnValue(
+				Promise.resolve({
+					hasMore: false,
+					items: [
+						mockTrack('g1'),
+					],
+				}),
+			);
+			const playback = mockPagedStore();
+			const component = driver.renderComponent(
+				HomeContextMenu,
+				buildViewModel({
+					items: [
+						{
+							genre: mockGenre(),
+							kind: 'genre',
+						},
+					],
+					playbackStore: playback.store,
+					transport: mockTransport({
+						getTracksByGenre,
+					}),
+				}),
+				undefined,
+			);
+
+			(getInternal(component).handleShuffle as () => void)();
+			await flush();
+
+			expect(getTracksByGenre.calls.mostRecent().args[3]).toEqual({
+				sort: 'random',
+			});
 		});
 	});
 
@@ -254,8 +329,12 @@ describe('HomeContextMenu', () => {
 			(getInternal(component).handleAddToPlaylist as () => void)();
 			const source = viewModel.onAddToPlaylist.calls.mostRecent().args[0] as TrackSource;
 
-			expect((await source(1, 50)).items.map((track) => track.id)).toEqual(['album-1-track']);
-			expect((await source(2, 50)).items.map((track) => track.id)).toEqual(['album-2-track']);
+			expect((await source(1, 50)).items.map((track) => track.id)).toEqual([
+				'album-1-track',
+			]);
+			expect((await source(2, 50)).items.map((track) => track.id)).toEqual([
+				'album-2-track',
+			]);
 			expect((await source(3, 50)).hasMore).toBe(false);
 			expect(viewModel.onDismiss).toHaveBeenCalled();
 		});
@@ -263,8 +342,14 @@ describe('HomeContextMenu', () => {
 		valdiIt('drains a paged item before moving to the next', async (driver) => {
 			const viewModel = buildViewModel({
 				items: [
-					{ genre: mockGenre(), kind: 'genre' },
-					{ album: mockAlbum('album-9'), kind: 'album' },
+					{
+						genre: mockGenre(),
+						kind: 'genre',
+					},
+					{
+						album: mockAlbum('album-9'),
+						kind: 'album',
+					},
 				],
 			});
 			const component = driver.renderComponent(HomeContextMenu, viewModel, undefined);
@@ -272,16 +357,31 @@ describe('HomeContextMenu', () => {
 			(getInternal(component).handleCreatePlaylist as () => void)();
 			const source = viewModel.onCreatePlaylist.calls.mostRecent().args[0] as TrackSource;
 
-			expect((await source(1, 50)).items.map((track) => track.id)).toEqual(['genre-1-track-1']);
-			expect((await source(2, 50)).items.map((track) => track.id)).toEqual(['genre-1-track-2']);
-			expect((await source(3, 50)).items.map((track) => track.id)).toEqual(['album-9-track']);
+			expect((await source(1, 50)).items.map((track) => track.id)).toEqual([
+				'genre-1-track-1',
+			]);
+			expect((await source(2, 50)).items.map((track) => track.id)).toEqual([
+				'genre-1-track-2',
+			]);
+			expect((await source(3, 50)).items.map((track) => track.id)).toEqual([
+				'album-9-track',
+			]);
 		});
 	});
 
 	describe('playlist ids', () => {
 		const albumAndPlaylist: Array<EntityRef> = [
-			{ album: mockAlbum('album-1'), kind: 'album' },
-			{ kind: 'playlist', playlist: { id: 'playlist-1', name: 'Roadtrip' } as Playlist },
+			{
+				album: mockAlbum('album-1'),
+				kind: 'album',
+			},
+			{
+				kind: 'playlist',
+				playlist: {
+					id: 'playlist-1',
+					name: 'Roadtrip',
+				} as Playlist,
+			},
 		];
 
 		function renderMixedSelection(driver: Parameters<Parameters<typeof valdiIt>[1]>[0]) {
@@ -295,14 +395,21 @@ describe('HomeContextMenu', () => {
 						getTracksByPlaylist: (playlistId: string) =>
 							Promise.resolve({
 								hasMore: false,
-								items: [1, 2, 3].map((index) => mockTrack(`${playlistId}-track-${index}`)),
+								items: [
+									1,
+									2,
+									3,
+								].map((index) => mockTrack(`${playlistId}-track-${index}`)),
 								playlistId,
 							}),
 					}),
 				}),
 				undefined,
 			);
-			return { component, playback };
+			return {
+				component,
+				playback,
+			};
 		}
 
 		valdiIt('queues only the tracks from a playlist with its id', async (driver) => {
@@ -313,7 +420,12 @@ describe('HomeContextMenu', () => {
 			(getInternal(component).handleAddToQueue as () => void)();
 			await flush();
 
-			const expected = [null, 'playlist-1', 'playlist-1', 'playlist-1'];
+			const expected = [
+				null,
+				'playlist-1',
+				'playlist-1',
+				'playlist-1',
+			];
 			expect(playback.playNext.calls.mostRecent().args[1]).toEqual(expected);
 			expect(playback.addToUpNext.calls.mostRecent().args[1]).toEqual(expected);
 			expect(playback.addToQueue.calls.mostRecent().args[1]).toEqual(expected);

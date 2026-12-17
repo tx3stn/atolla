@@ -83,20 +83,28 @@ export class UserScope {
 		this.activeUserId = userId;
 
 		this.searchStore = new SearchStore(
-			new PersistentStore(`atolla/user/${userId}/search_history`, { deviceGlobal: true }),
+			new PersistentStore(`atolla/user/${userId}/search_history`, {
+				deviceGlobal: true,
+			}),
 		);
 		const recentlyPlayed = new RecentlyPlayedStore(
-			new PersistentStore(`atolla/user/${userId}/recently_played`, { deviceGlobal: true }),
+			new PersistentStore(`atolla/user/${userId}/recently_played`, {
+				deviceGlobal: true,
+			}),
 		);
 		const nowPlayingQueueStore: KeyValueStore = new PersistentStore(
 			`atolla/user/${userId}/now_playing_queue`,
-			{ deviceGlobal: true },
+			{
+				deviceGlobal: true,
+			},
 		);
 		// its own store, not another key in the queue's: PersistentStore rewrites its whole archive on
 		// every save, so a shared store would rewrite all 100 tracks for one number every 5s
 		const nowPlayingProgressStore: KeyValueStore = new PersistentStore(
 			`atolla/user/${userId}/now_playing_progress`,
-			{ deviceGlobal: true },
+			{
+				deviceGlobal: true,
+			},
 		);
 		void this.deps.playbackStore.setPersistence({
 			currentNativeTrack: () => {
@@ -124,14 +132,20 @@ export class UserScope {
 		const homeAlbumsStore: KeyValueStore = new PersistentStore(`atolla/user/${userId}/home`, {
 			deviceGlobal: true,
 		});
-		void (homeAlbumsStore as { remove?(key: string): Promise<void> })
+		void (
+			homeAlbumsStore as {
+				remove?(key: string): Promise<void>;
+			}
+		)
 			.remove?.('albums_v1')
 			.catch(() => {});
 		this.onThisDayService = new OnThisDayService(homeAlbumsStore);
 		this.recentlyAddedService = new RecentlyAddedService(homeAlbumsStore);
 		void this.onThisDayService.ensureLoaded();
 		this.pinnedItemsStore = new PinnedItemsStore(
-			new PersistentStore(`atolla/user/${userId}/pinned_items`, { deviceGlobal: true }),
+			new PersistentStore(`atolla/user/${userId}/pinned_items`, {
+				deviceGlobal: true,
+			}),
 		);
 		void this.pinnedItemsStore.ensureLoaded();
 		this.viewCache = new ViewCache({
@@ -144,14 +158,18 @@ export class UserScope {
 		});
 		this.paletteService = new ArtworkPaletteService(
 			new PaletteStore(
-				new PersistentStore(`atolla/user/${userId}/artwork_palettes`, { deviceGlobal: true }),
+				new PersistentStore(`atolla/user/${userId}/artwork_palettes`, {
+					deviceGlobal: true,
+				}),
 			),
 		);
 		this.paletteQueue = new PaletteGenerationQueue(this.paletteService);
 		this.lyricsService = new LyricsService({
 			getTransport: () => this.deps.getTransport(),
 			store: new LyricsStore(
-				new PersistentStore(`atolla/user/${userId}/lyrics`, { deviceGlobal: true }),
+				new PersistentStore(`atolla/user/${userId}/lyrics`, {
+					deviceGlobal: true,
+				}),
 			),
 		});
 		// the pending-scrobble queue is owned and persisted by the native engine (device-global,

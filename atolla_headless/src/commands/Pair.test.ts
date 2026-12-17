@@ -105,7 +105,14 @@ function harness(
 					start: () => true,
 				},
 				audioDevices: () => [],
-				config: { path: PATH, read, searched: [PATH], write: () => {} },
+				config: {
+					path: PATH,
+					read,
+					searched: [
+						PATH,
+					],
+					write: () => {},
+				},
 				disableCoreDumps: () => {},
 				files: {
 					createDirectorySync: () => true,
@@ -143,14 +150,23 @@ function harness(
 				paths: SYSTEM_PATHS,
 				portInUse: noPortCheck,
 				prepareDataDir,
-				randomBytes: (count: number) => Uint8Array.from({ length: count }, () => next++ & 0xff),
+				randomBytes: (count: number) =>
+					Uint8Array.from(
+						{
+							length: count,
+						},
+						() => next++ & 0xff,
+					),
 				setLanguage: () => {},
 				terminal: makeTerminal((text) => lines.push(text.replace(/\n$/, '')), false),
 				update: noUpdate,
 				version: '1.2.0',
 			});
 
-			return { exitCode, lines };
+			return {
+				exitCode,
+				lines,
+			};
 		},
 		stored,
 	};
@@ -221,7 +237,10 @@ describe('CmdPair', () => {
 	});
 
 	it('prints the configured bind address when it names one interface', async () => {
-		const { lines } = await harness(() => ({ ...CONFIG, bindAddress: '10.0.0.7' })).run();
+		const { lines } = await harness(() => ({
+			...CONFIG,
+			bindAddress: '10.0.0.7',
+		})).run();
 
 		expect(urlFrom(lines)).toBe('http://10.0.0.7:45889');
 	});
@@ -247,14 +266,22 @@ describe('CmdPair', () => {
 
 		await pair.run();
 
-		expect([...pair.stored.keys()]).toContain(`${SYSTEM_PATHS.dataDir}/pairing/code`);
+		expect([
+			...pair.stored.keys(),
+		]).toContain(`${SYSTEM_PATHS.dataDir}/pairing/code`);
 	});
 
 	it('makes a new code with --reset', async () => {
 		const pair = harness();
 
 		const before = codeFrom((await pair.run()).lines);
-		const after = codeFrom((await pair.run(['--reset'])).lines);
+		const after = codeFrom(
+			(
+				await pair.run([
+					'--reset',
+				])
+			).lines,
+		);
 
 		expect(after).toMatch(/^\d{4} \d{4}$/);
 		expect(after).not.toBe(before);
@@ -275,7 +302,9 @@ describe('CmdPair', () => {
 			]),
 		);
 
-		await pair.run(['--reset']);
+		await pair.run([
+			'--reset',
+		]);
 
 		expect(
 			JSON.parse(pair.stored.get(`${SYSTEM_PATHS.dataDir}/pairing/controllers`) ?? 'null'),
@@ -284,7 +313,13 @@ describe('CmdPair', () => {
 
 	it('lists each paired controller with when it paired and the id to forget it by', async () => {
 		const pair = harness();
-		pair.stored.set(CONTROLLERS_PATH, JSON.stringify([PHONE, TABLET]));
+		pair.stored.set(
+			CONTROLLERS_PATH,
+			JSON.stringify([
+				PHONE,
+				TABLET,
+			]),
+		);
 
 		const { lines } = await pair.run();
 
@@ -303,21 +338,41 @@ describe('CmdPair', () => {
 
 	it('forgets one controller with --forget and keeps the rest', async () => {
 		const pair = harness();
-		pair.stored.set(CONTROLLERS_PATH, JSON.stringify([PHONE, TABLET]));
+		pair.stored.set(
+			CONTROLLERS_PATH,
+			JSON.stringify([
+				PHONE,
+				TABLET,
+			]),
+		);
 
-		const { lines } = await pair.run(['--forget', PHONE.controllerId]);
+		const { lines } = await pair.run([
+			'--forget',
+			PHONE.controllerId,
+		]);
 
 		expect(lines[0]).toBe(Strings.pairingForgot(PHONE.controllerName));
-		expect(JSON.parse(pair.stored.get(CONTROLLERS_PATH) ?? 'null')).toEqual([TABLET]);
+		expect(JSON.parse(pair.stored.get(CONTROLLERS_PATH) ?? 'null')).toEqual([
+			TABLET,
+		]);
 		expect(lines[lines.length - 1]).toContain(TABLET.controllerId);
 		expect(lines.join('\n')).not.toContain(PHONE.controllerId);
 	});
 
 	it('opens no pairing when it forgets a controller', async () => {
 		const pair = harness();
-		pair.stored.set(CONTROLLERS_PATH, JSON.stringify([PHONE, TABLET]));
+		pair.stored.set(
+			CONTROLLERS_PATH,
+			JSON.stringify([
+				PHONE,
+				TABLET,
+			]),
+		);
 
-		const { lines } = await pair.run(['--forget', PHONE.controllerId]);
+		const { lines } = await pair.run([
+			'--forget',
+			PHONE.controllerId,
+		]);
 
 		expect(codeFrom(lines)).toBeUndefined();
 		expect(urlFrom(lines)).toBeUndefined();
@@ -326,11 +381,16 @@ describe('CmdPair', () => {
 
 	it('refuses to forget an id no controller paired under, and changes nothing', async () => {
 		const pair = harness();
-		const stored = JSON.stringify([PHONE]);
+		const stored = JSON.stringify([
+			PHONE,
+		]);
 		pair.stored.set(CONTROLLERS_PATH, stored);
 
 		try {
-			await pair.run(['--forget', 'atolla-0000000000000000']);
+			await pair.run([
+				'--forget',
+				'atolla-0000000000000000',
+			]);
 		} catch (error) {
 			expect(isErrorConst(error) && error.err === CLI_ERROR.err).toBe(true);
 			expect(isErrorConst(error) && error.detail).toBe(
@@ -345,7 +405,10 @@ describe('CmdPair', () => {
 
 	it('says --forget needs a value when it is given an empty one', async () => {
 		try {
-			await harness().run(['--forget', '']);
+			await harness().run([
+				'--forget',
+				'',
+			]);
 		} catch (error) {
 			expect(isErrorConst(error) && error.err === USAGE_ERROR.err).toBe(true);
 			expect(isErrorConst(error) && error.detail).toBe(Strings.errorMissingValue('--forget'));
@@ -357,9 +420,19 @@ describe('CmdPair', () => {
 
 	it('resets every controller when --forget comes with --reset', async () => {
 		const pair = harness();
-		pair.stored.set(CONTROLLERS_PATH, JSON.stringify([PHONE, TABLET]));
+		pair.stored.set(
+			CONTROLLERS_PATH,
+			JSON.stringify([
+				PHONE,
+				TABLET,
+			]),
+		);
 
-		const { exitCode } = await pair.run(['--forget', PHONE.controllerId, '--reset']);
+		const { exitCode } = await pair.run([
+			'--forget',
+			PHONE.controllerId,
+			'--reset',
+		]);
 
 		expect(exitCode).toBe(0);
 		expect(JSON.parse(pair.stored.get(CONTROLLERS_PATH) ?? 'null')).toEqual([]);

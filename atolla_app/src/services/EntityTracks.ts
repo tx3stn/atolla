@@ -6,10 +6,22 @@ import type { TrackPageSort, Transport } from 'atolla_core/src/transports/Transp
 import { singlePage, type TrackSource } from 'atolla_player/src/services/TrackSource';
 
 export type EntityRef =
-	| { album: Album; kind: 'album' }
-	| { artist: Artist; kind: 'artist' }
-	| { genre: Genre; kind: 'genre' }
-	| { kind: 'playlist'; playlist: Playlist };
+	| {
+			album: Album;
+			kind: 'album';
+	  }
+	| {
+			artist: Artist;
+			kind: 'artist';
+	  }
+	| {
+			genre: Genre;
+			kind: 'genre';
+	  }
+	| {
+			kind: 'playlist';
+			playlist: Playlist;
+	  };
 
 export interface EntityTrackOptions {
 	sort?: TrackPageSort;

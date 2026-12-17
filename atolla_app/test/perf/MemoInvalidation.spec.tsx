@@ -23,12 +23,17 @@ const album = {
 	releaseDate: '2024-01-01',
 };
 
-const tracks = Array.from({ length: 8 }, (_, index) => ({
-	artistName: 'The Artist',
-	duration: 200 + index,
-	id: `track-${index}`,
-	name: `Track ${index}`,
-}));
+const tracks = Array.from(
+	{
+		length: 8,
+	},
+	(_, index) => ({
+		artistName: 'The Artist',
+		duration: 200 + index,
+		id: `track-${index}`,
+		name: `Track ${index}`,
+	}),
+);
 
 function labelValues(component: Parameters<typeof componentGetElements>[0]): Array<string> {
 	return elementTypeFind(componentGetElements(component), IRenderedElementViewClass.Label)
@@ -66,13 +71,18 @@ function nowPlayingViewModel(trackIndex: number) {
 		isPlaying: false,
 		language: 'en',
 		loopMode: 'off',
-		lyricsService: { get: () => undefined, load: () => Promise.resolve(null) },
+		lyricsService: {
+			get: () => undefined,
+			load: () => Promise.resolve(null),
+		},
 		modalSlot: new DetachedSlot(),
 		onAlbumTap: () => {},
 		onArtistTap: () => {},
 		onOpenPlaylist: () => {},
 		playbackStore: mockPlaybackStore(),
-		toastService: { show: () => {} },
+		toastService: {
+			show: () => {},
+		},
 		track: tracks[trackIndex],
 		trackIndex,
 		tracks,
@@ -97,7 +107,10 @@ describe('derived-array cache invalidation', () => {
 
 		try {
 			applyLanguage('fr', Strings);
-			instrumented.setViewModel({ ...viewModel, language: 'fr' as LanguageCode });
+			instrumented.setViewModel({
+				...viewModel,
+				language: 'fr' as LanguageCode,
+			});
 
 			const french = Strings.shuffleLibrary();
 			expect(french).not.toBe(english);
@@ -113,7 +126,9 @@ describe('derived-array cache invalidation', () => {
 			nowPlayingViewModel(0),
 			undefined,
 		);
-		instrumented.getComponent().setState({ isExpanded: true });
+		instrumented.getComponent().setState({
+			isExpanded: true,
+		});
 		const before = labelValues(instrumented.getComponent());
 		expect(before).toContain('Track 1');
 

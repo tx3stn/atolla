@@ -18,8 +18,14 @@ import { FLAG_FORGET, FLAG_RESET } from './Flags';
 
 export const CmdPair = {
 	flags: {
-		[FLAG_FORGET]: { describe: Strings.flagPairForget, kind: 'value' },
-		[FLAG_RESET]: { describe: Strings.flagPairReset, kind: 'boolean' },
+		[FLAG_FORGET]: {
+			describe: Strings.flagPairForget,
+			kind: 'value',
+		},
+		[FLAG_RESET]: {
+			describe: Strings.flagPairReset,
+			kind: 'boolean',
+		},
 	},
 	helpTextLong: Strings.pairHelpLong,
 	helpTextShort: Strings.pairHelpShort,

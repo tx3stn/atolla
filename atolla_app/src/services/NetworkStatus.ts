@@ -15,11 +15,17 @@ export interface NetworkReachabilitySource {
 
 // when the native module is absent (tests, desktop) reads come back empty; assume reachable so
 // downloads behave as they did before real connectivity existed rather than wedging offline
-const ASSUMED_ONLINE: NetworkStatusSnapshot = { reachable: true, transport: 'none' };
+const ASSUMED_ONLINE: NetworkStatusSnapshot = {
+	reachable: true,
+	transport: 'none',
+};
 
 export function parseNetworkStatus(json: string): NetworkStatusSnapshot {
 	try {
-		const parsed = JSON.parse(json) as { reachable?: unknown; transport?: unknown };
+		const parsed = JSON.parse(json) as {
+			reachable?: unknown;
+			transport?: unknown;
+		};
 		return {
 			reachable: parsed.reachable === true,
 			transport: normalizeTransport(parsed.transport),

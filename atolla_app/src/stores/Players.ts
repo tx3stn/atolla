@@ -68,7 +68,9 @@ type PlayerStatus = Pick<
 
 interface StatusWatch {
 	following: Set<string>;
-	requests: Set<{ cancel?: () => void }>;
+	requests: Set<{
+		cancel?: () => void;
+	}>;
 	stopped: boolean;
 }
 
@@ -162,7 +164,9 @@ export class PlayersStore {
 		this.crypto = options.crypto;
 		this.deviceName = options.deviceName ?? (() => '');
 		this.networkTransport = options.networkTransport ?? (() => 'none');
-		this.players = [...(options.seed ?? [])];
+		this.players = [
+			...(options.seed ?? []),
+		];
 		this.provisioning = options.provisioning;
 		this.store = options.store ?? new InMemoryKeyValueStore();
 		this.wait = options.wait ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
@@ -229,7 +233,9 @@ export class PlayersStore {
 	}
 
 	markNotPaired(id: string): void {
-		this.updateStatus(id, { paired: false });
+		this.updateStatus(id, {
+			paired: false,
+		});
 	}
 
 	onTaken(listener: (id: string, controllerName: string) => void): () => void {
@@ -313,7 +319,11 @@ export class PlayersStore {
 					throw PlayerErrors.NOT_AN_ATOLLA_PLAYER;
 				}
 
-				return { baseUrl, id, name };
+				return {
+					baseUrl,
+					id,
+					name,
+				};
 			},
 			() => {
 				throw PlayerErrors.PLAYER_UNREACHABLE;
@@ -349,7 +359,12 @@ export class PlayersStore {
 				section.players.push(player);
 				continue;
 			}
-			sections.push({ group: player.group, players: [player] });
+			sections.push({
+				group: player.group,
+				players: [
+					player,
+				],
+			});
 		}
 		return sections;
 	}
@@ -367,7 +382,12 @@ export class PlayersStore {
 		}
 
 		this.players = this.players.map((player) =>
-			player.id === id ? { ...player, enabled } : player,
+			player.id === id
+				? {
+						...player,
+						enabled,
+					}
+				: player,
 		);
 		this.notify();
 		void this.persist();
@@ -399,7 +419,11 @@ export class PlayersStore {
 	}
 
 	watchStatus(): () => void {
-		const watch: StatusWatch = { following: new Set(), requests: new Set(), stopped: false };
+		const watch: StatusWatch = {
+			following: new Set(),
+			requests: new Set(),
+			stopped: false,
+		};
 		this.watch = watch;
 		void this.ensureLoaded().then(() => {
 			for (const player of this.players.filter((candidate) => candidate.enabled)) {
@@ -443,7 +467,9 @@ export class PlayersStore {
 		}
 
 		if (taken) {
-			for (const listener of [...this.takenListeners]) {
+			for (const listener of [
+				...this.takenListeners,
+			]) {
 				listener(id, reportedDriver.controllerName);
 			}
 		} else if (lostItsJob) {
@@ -465,17 +491,25 @@ export class PlayersStore {
 	}
 
 	private heal(id: string): void {
-		for (const listener of [...this.unassignedListeners]) {
+		for (const listener of [
+			...this.unassignedListeners,
+		]) {
 			listener(id);
 		}
 
 		this.provision(id).catch((error: unknown) => {
-			log.warn('could not give a player its credential back', { error: String(error), id });
+			log.warn('could not give a player its credential back', {
+				error: String(error),
+				id,
+			});
 		});
 	}
 
 	private async load(): Promise<void> {
-		const [players, order] = await Promise.all([this.readPlayers(), this.readOrder()]);
+		const [players, order] = await Promise.all([
+			this.readPlayers(),
+			this.readOrder(),
+		]);
 
 		this.isLoaded = true;
 
@@ -500,18 +534,30 @@ export class PlayersStore {
 	}
 
 	private notify(): void {
-		for (const callback of [...this.subscribers]) {
+		for (const callback of [
+			...this.subscribers,
+		]) {
 			callback();
 		}
 	}
 
 	private orderedPlayers(): Array<Player> {
-		const rank = new Map(this.order.map((id, index) => [id, index]));
+		const rank = new Map(
+			this.order.map((id, index) => [
+				id,
+				index,
+			]),
+		);
 		const last = this.order.length;
 		const rankOf = (player: Player): number => rank.get(player.id) ?? last;
-		const paired = [...this.players].sort((a, b) => rankOf(a) - rankOf(b));
+		const paired = [
+			...this.players,
+		].sort((a, b) => rankOf(a) - rankOf(b));
 
-		return [this.thisDevice(), ...paired];
+		return [
+			this.thisDevice(),
+			...paired,
+		];
 	}
 
 	private persist(): Promise<void> {
@@ -532,7 +578,10 @@ export class PlayersStore {
 	}
 
 	private persistOrder(): Promise<void> {
-		const blob: PersistedPlayerOrder = { order: this.order, version: 1 };
+		const blob: PersistedPlayerOrder = {
+			order: this.order,
+			version: 1,
+		};
 		return this.store.storeString(PLAYERS_ORDER_KEY, JSON.stringify(blob)).catch(() => {});
 	}
 
@@ -544,7 +593,9 @@ export class PlayersStore {
 
 		const client = this.createStatusClient(baseUrl);
 		let since: number | undefined;
-		this.updateStatus(id, { assigned: null });
+		this.updateStatus(id, {
+			assigned: null,
+		});
 
 		while (
 			!watch.stopped &&
@@ -567,7 +618,10 @@ export class PlayersStore {
 
 			if (answer === null) {
 				since = undefined;
-				this.updateStatus(id, { assigned: null, reachable: false });
+				this.updateStatus(id, {
+					assigned: null,
+					reachable: false,
+				});
 				await this.wait(STATUS_RETRY_MS);
 				continue;
 			}
@@ -580,11 +634,16 @@ export class PlayersStore {
 				answer.status === 401 &&
 				(answer.json as Partial<Problem>).code === 'invalid_token'
 			) {
-				log.warn('player does not know this phone', { id });
+				log.warn('player does not know this phone', {
+					id,
+				});
 				this.markNotPaired(id);
 				return;
 			} else if (answer.status !== 304) {
-				log.warn('player refused a status read', { id, status: answer.status });
+				log.warn('player refused a status read', {
+					id,
+					status: answer.status,
+				});
 				return;
 			}
 		}
@@ -685,7 +744,10 @@ export class PlayersStore {
 			tier: PlayerTiers.tight,
 		};
 
-		this.players = [...this.players.filter((candidate) => candidate.id !== probed.id), player];
+		this.players = [
+			...this.players.filter((candidate) => candidate.id !== probed.id),
+			player,
+		];
 		this.tokens.set(probed.id, token);
 		this.notify();
 		void this.persist();
@@ -712,14 +774,20 @@ export class PlayersStore {
 		};
 	}
 
-	private signedClient(id: string): { client: PlayerClientPort; token: string } {
+	private signedClient(id: string): {
+		client: PlayerClientPort;
+		token: string;
+	} {
 		const baseUrl = this.players.find((candidate) => candidate.id === id)?.baseUrl;
 		const token = this.tokens.get(id);
 		if (this.createClient === undefined || baseUrl == null || token === undefined) {
 			throw new Error('players store cannot reach a player it has not paired with');
 		}
 
-		return { client: this.createClient(baseUrl), token };
+		return {
+			client: this.createClient(baseUrl),
+			token,
+		};
 	}
 
 	private thisDevice(): Player {
@@ -755,7 +823,12 @@ export class PlayersStore {
 		}
 
 		this.players = this.players.map((candidate) =>
-			candidate.id === id ? { ...candidate, ...status } : candidate,
+			candidate.id === id
+				? {
+						...candidate,
+						...status,
+					}
+				: candidate,
 		);
 		this.notify();
 	}

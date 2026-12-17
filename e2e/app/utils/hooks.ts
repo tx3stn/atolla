@@ -33,7 +33,10 @@ export async function connectToServer(serverURL: string): Promise<void> {
 			(await connectionPage.isVisible()) ||
 			(await footer.isVisible()) ||
 			(await connectivityFab.isVisible()),
-		{ timeout: 30_000, timeoutMsg: 'App did not finish bootstrapping' },
+		{
+			timeout: 30_000,
+			timeoutMsg: 'App did not finish bootstrapping',
+		},
 	);
 
 	if (!(await connectionPage.isVisible())) {
@@ -72,7 +75,10 @@ export async function connectToServer(serverURL: string): Promise<void> {
 			async () => {
 				return !(await connectionPage.quickConnectCodeIsVisible());
 			},
-			{ timeout: 60_000, timeoutMsg: 'server connection not established' },
+			{
+				timeout: 60_000,
+				timeoutMsg: 'server connection not established',
+			},
 		);
 	}
 
@@ -95,7 +101,10 @@ export async function attachToRunningApp(): Promise<void> {
 
 	await browser.waitUntil(
 		async () => (await connectionPage.isVisible()) || (await footer.isVisible()),
-		{ timeout: 30_000, timeoutMsg: 'App did not finish bootstrapping' },
+		{
+			timeout: 30_000,
+			timeoutMsg: 'App did not finish bootstrapping',
+		},
 	);
 
 	if (await connectionPage.isVisible()) {
@@ -136,14 +145,23 @@ export async function beforeHook(): Promise<void> {
 			async () => {
 				try {
 					const connectivity = (await browser.execute('mobile: getConnectivity', {
-						services: ['wifi', 'data'],
-					})) as { data?: unknown; wifi?: unknown };
+						services: [
+							'wifi',
+							'data',
+						],
+					})) as {
+						data?: unknown;
+						wifi?: unknown;
+					};
 					return connectivity.wifi === true || connectivity.data === true;
 				} catch {
 					return true;
 				}
 			},
-			{ timeout: 30_000, timeoutMsg: 'Network not ready before app launch' },
+			{
+				timeout: 30_000,
+				timeoutMsg: 'Network not ready before app launch',
+			},
 		);
 	}
 
@@ -153,10 +171,20 @@ export async function beforeHook(): Promise<void> {
 async function saveFailureScreenshot(subject: unknown): Promise<void> {
 	try {
 		const screenshot = await browser.takeScreenshot();
-		fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+		fs.mkdirSync(SCREENSHOT_DIR, {
+			recursive: true,
+		});
 		const title =
-			(subject as { fullTitle?: string }).fullTitle ??
-			(subject as { title?: string }).title ??
+			(
+				subject as {
+					fullTitle?: string;
+				}
+			).fullTitle ??
+			(
+				subject as {
+					title?: string;
+				}
+			).title ??
 			'unknown';
 		const safeName = title.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
 		const file = path.join(SCREENSHOT_DIR, `${Date.now()}-${safeName}.png`);
@@ -188,7 +216,11 @@ export function beforeTestHook(test: {
 export async function afterTestHook(
 	test: unknown,
 	_context: unknown,
-	{ error }: { error?: Error },
+	{
+		error,
+	}: {
+		error?: Error;
+	},
 ): Promise<void> {
 	if (error) await saveFailureScreenshot(test);
 }
@@ -196,7 +228,11 @@ export async function afterTestHook(
 export async function afterHookHook(
 	hook: unknown,
 	_context: unknown,
-	{ error }: { error?: Error },
+	{
+		error,
+	}: {
+		error?: Error;
+	},
 ): Promise<void> {
 	if (error) await saveFailureScreenshot(hook);
 }

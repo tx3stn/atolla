@@ -9,9 +9,18 @@ import { componentTypeFind } from 'foundation/test/util/componentTypeFind';
 import { valdiIt } from 'valdi_test/test/JSXTestUtils';
 
 const stubTransport = {
-	getAlbums: async () => ({ hasMore: false, items: [] }),
-	getArtists: async () => ({ hasMore: false, items: [] }),
-	getPlaylists: async () => ({ hasMore: false, items: [] }),
+	getAlbums: async () => ({
+		hasMore: false,
+		items: [],
+	}),
+	getArtists: async () => ({
+		hasMore: false,
+		items: [],
+	}),
+	getPlaylists: async () => ({
+		hasMore: false,
+		items: [],
+	}),
 };
 
 const stubDownloadService = {
@@ -25,7 +34,10 @@ async function flushAsyncWork() {
 }
 
 function makePreferences(): Preferences {
-	return new Preferences({ fetchString: async () => '', storeString: async () => {} });
+	return new Preferences({
+		fetchString: async () => '',
+		storeString: async () => {},
+	});
 }
 
 function makeViewModel() {
@@ -37,7 +49,9 @@ function makeViewModel() {
 		playbackStore: new PlaybackStore(),
 		preferences: makePreferences(),
 		preload: false,
-		toastService: { show: () => {} },
+		toastService: {
+			show: () => {},
+		},
 		transport: stubTransport,
 		viewCache: makeTestViewCache(),
 	};
@@ -75,7 +89,11 @@ describe('LibraryView', () => {
 		boundary.onError(new Error('teardown cancel threw'));
 		expect(boundary.state.error).not.toBeNull();
 
-		(component as unknown as { setState: (state: { activeTab: string }) => void }).setState({
+		(
+			component as unknown as {
+				setState: (state: { activeTab: string }) => void;
+			}
+		).setState({
 			activeTab: HeaderTabs.albums,
 		});
 		await flushAsyncWork();

@@ -25,17 +25,37 @@ const BASE_URL = `http://127.0.0.1:${PORT}`;
 const SILENT = 'none';
 
 const TRACKS: Array<Track> = [
-	{ duration: 2, id: 'tone1', name: 'tone one' },
-	{ duration: 2, id: 'tone2', name: 'tone two' },
+	{
+		duration: 2,
+		id: 'tone1',
+		name: 'tone one',
+	},
+	{
+		duration: 2,
+		id: 'tone2',
+		name: 'tone two',
+	},
 ];
 
 // Longer than any window a test watches, so a track ending cannot be mistaken for the state moving
 // on its own.
-const UNHURRIED: Track = { duration: 30, id: 'unhurried', name: 'unhurried' };
+const UNHURRIED: Track = {
+	duration: 30,
+	id: 'unhurried',
+	name: 'unhurried',
+};
 
-const LOOPED: Track = { duration: 4, id: 'looped', name: 'looped' };
+const LOOPED: Track = {
+	duration: 4,
+	id: 'looped',
+	name: 'looped',
+};
 
-const UPLOADED: Track = { duration: 2, id: 'uploaded', name: 'uploaded' };
+const UPLOADED: Track = {
+	duration: 2,
+	id: 'uploaded',
+	name: 'uploaded',
+};
 
 describe('playback', () => {
 	let cli: Cli;
@@ -74,8 +94,12 @@ describe('playback', () => {
 		const dataDir = join(dir, 'data');
 		const configPath = join(dir, 'etc', 'player.json');
 
-		mkdirSync(dirname(configPath), { recursive: true });
-		mkdirSync(dataDir, { mode: 0o700 });
+		mkdirSync(dirname(configPath), {
+			recursive: true,
+		});
+		mkdirSync(dataDir, {
+			mode: 0o700,
+		});
 		mkdirSync(join(dataDir, 'media'));
 
 		for (const track of TRACKS) {
@@ -100,7 +124,9 @@ describe('playback', () => {
 			}),
 		);
 
-		cli = new Cli({ config: configPath });
+		cli = new Cli({
+			config: configPath,
+		});
 		const code = pairingCode(cli.pair().stdout);
 		daemon = await cli.run();
 		client = new PlayerClient(
@@ -115,12 +141,21 @@ describe('playback', () => {
 
 	afterEach(async () => {
 		await daemon.stop();
-		rmSync(dir, { force: true, recursive: true });
+		rmSync(dir, {
+			force: true,
+			recursive: true,
+		});
 	});
 
 	it('plays the queue it is given and reports the position moving', async () => {
-		await client.command(token, { command: 'setQueue', trackIndex: 0, tracks: TRACKS });
-		await client.command(token, { command: 'play' });
+		await client.command(token, {
+			command: 'setQueue',
+			trackIndex: 0,
+			tracks: TRACKS,
+		});
+		await client.command(token, {
+			command: 'play',
+		});
 
 		const playing = await until((state) => state.playback.positionMs > 0, 'the position to move');
 
@@ -131,7 +166,11 @@ describe('playback', () => {
 	it('is no longer assigned after a restart, though it restores the queue it held', async () => {
 		expect((await snapshot()).members[0]?.assigned).toBe(false);
 
-		await client.command(token, { command: 'setQueue', trackIndex: 0, tracks: TRACKS });
+		await client.command(token, {
+			command: 'setQueue',
+			trackIndex: 0,
+			tracks: TRACKS,
+		});
 		expect((await snapshot()).members[0]?.assigned).toBe(true);
 
 		await daemon.stop();
@@ -145,8 +184,14 @@ describe('playback', () => {
 	});
 
 	it('moves to the next track when one finishes', async () => {
-		await client.command(token, { command: 'setQueue', trackIndex: 0, tracks: TRACKS });
-		await client.command(token, { command: 'play' });
+		await client.command(token, {
+			command: 'setQueue',
+			trackIndex: 0,
+			tracks: TRACKS,
+		});
+		await client.command(token, {
+			command: 'play',
+		});
 
 		const advanced = await until((state) => state.queue.trackIndex === 1, 'the track to finish');
 
@@ -154,9 +199,20 @@ describe('playback', () => {
 	});
 
 	it('keeps playing the track again on repeat-one', async () => {
-		await client.command(token, { command: 'setQueue', trackIndex: 0, tracks: [LOOPED] });
-		await client.command(token, { command: 'setLoopMode', loopMode: 'track' });
-		await client.command(token, { command: 'play' });
+		await client.command(token, {
+			command: 'setQueue',
+			trackIndex: 0,
+			tracks: [
+				LOOPED,
+			],
+		});
+		await client.command(token, {
+			command: 'setLoopMode',
+			loopMode: 'track',
+		});
+		await client.command(token, {
+			command: 'play',
+		});
 
 		await until((state) => state.playback.positionMs > 2_000, 'the track to near its end');
 		await until((state) => state.playback.positionMs < 1_000, 'the track to start again');
@@ -175,9 +231,14 @@ describe('playback', () => {
 		await client.command(token, {
 			command: 'setQueue',
 			trackIndex: 0,
-			tracks: [UPLOADED, TRACKS[0]],
+			tracks: [
+				UPLOADED,
+				TRACKS[0],
+			],
 		});
-		await client.command(token, { command: 'play' });
+		await client.command(token, {
+			command: 'play',
+		});
 		await new Promise((resolve) => setTimeout(resolve, 1_000));
 
 		const waiting = await snapshot();
@@ -185,7 +246,12 @@ describe('playback', () => {
 		expect(waiting.queue.trackIndex).toBe(0);
 		expect(waiting.playback.positionMs).toBe(0);
 
-		await putCacheWindow(BASE_URL, token, { trackIds: [UPLOADED.id, TRACKS[0].id] });
+		await putCacheWindow(BASE_URL, token, {
+			trackIds: [
+				UPLOADED.id,
+				TRACKS[0].id,
+			],
+		});
 		await putMedia(BASE_URL, token, UPLOADED.id, new Uint8Array(silence(UPLOADED.duration)));
 
 		const playing = await until((state) => state.playback.positionMs > 0, 'the upload to play');
@@ -194,10 +260,18 @@ describe('playback', () => {
 	});
 
 	it('pauses where it was asked to', async () => {
-		await client.command(token, { command: 'setQueue', trackIndex: 0, tracks: TRACKS });
-		await client.command(token, { command: 'play' });
+		await client.command(token, {
+			command: 'setQueue',
+			trackIndex: 0,
+			tracks: TRACKS,
+		});
+		await client.command(token, {
+			command: 'play',
+		});
 		await until((state) => state.playback.positionMs > 0, 'the position to move');
-		await client.command(token, { command: 'pause' });
+		await client.command(token, {
+			command: 'pause',
+		});
 
 		const paused = await until((state) => !state.playback.isPlaying, 'playback to pause');
 
@@ -205,8 +279,16 @@ describe('playback', () => {
 	});
 
 	it('leaves a long poll waiting while a track plays', async () => {
-		await client.command(token, { command: 'setQueue', trackIndex: 0, tracks: [UNHURRIED] });
-		await client.command(token, { command: 'play' });
+		await client.command(token, {
+			command: 'setQueue',
+			trackIndex: 0,
+			tracks: [
+				UNHURRIED,
+			],
+		});
+		await client.command(token, {
+			command: 'play',
+		});
 
 		const playing = await until((state) => state.playback.positionMs > 0, 'the position to move');
 

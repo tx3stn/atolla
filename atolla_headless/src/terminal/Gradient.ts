@@ -4,19 +4,38 @@ export interface Stop {
 }
 
 export const BELL_STOPS: Array<Stop> = [
-	{ hex: '#12DDB9', offset: 0 },
-	{ hex: '#00A892', offset: 0.5 },
-	{ hex: '#005A57', offset: 1 },
+	{
+		hex: '#12DDB9',
+		offset: 0,
+	},
+	{
+		hex: '#00A892',
+		offset: 0.5,
+	},
+	{
+		hex: '#005A57',
+		offset: 1,
+	},
 ];
 
 export const TENTACLE_STOPS: Array<Stop> = [
-	{ hex: '#00403F', offset: 0 },
-	{ hex: '#00917F', offset: 1 },
+	{
+		hex: '#00403F',
+		offset: 0,
+	},
+	{
+		hex: '#00917F',
+		offset: 1,
+	},
 ];
 
 export function channels(hex: string): Array<number> {
 	const value = Number.parseInt(hex.slice(1), 16);
-	return [(value >> 16) & 0xff, (value >> 8) & 0xff, value & 0xff];
+	return [
+		(value >> 16) & 0xff,
+		(value >> 8) & 0xff,
+		value & 0xff,
+	];
 }
 
 export function sample(stops: Array<Stop>, at: number): string {

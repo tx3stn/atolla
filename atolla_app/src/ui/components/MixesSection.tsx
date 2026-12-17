@@ -145,10 +145,16 @@ export class MixesSection extends Component<MixesSectionViewModel> {
 		fetchPage: (
 			page: number,
 			pageSize: number,
-		) => Promise<{ hasMore: boolean; items: Array<Track> }>,
+		) => Promise<{
+			hasMore: boolean;
+			items: Array<Track>;
+		}>,
 		token: number,
 	): Promise<'played' | 'empty' | 'aborted'> {
-		let result: { hasMore: boolean; items: Array<Track> };
+		let result: {
+			hasMore: boolean;
+			items: Array<Track>;
+		};
 		try {
 			result = await fetchPage(1, SHUFFLE_PAGE_SIZE);
 		} catch {

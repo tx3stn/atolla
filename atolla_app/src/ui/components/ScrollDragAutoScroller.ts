@@ -4,7 +4,12 @@ import { RenderedElementUtils } from 'valdi_core/src/utils/RenderedElementUtils'
 export interface DragAutoScroller {
 	scrollBy(delta: number): number;
 	setScrollEnabled(enabled: boolean): void;
-	viewport(): { bottom: number; top: number } | undefined;
+	viewport():
+		| {
+				bottom: number;
+				top: number;
+		  }
+		| undefined;
 }
 
 export class ScrollDragAutoScroller implements DragAutoScroller {
@@ -25,14 +30,22 @@ export class ScrollDragAutoScroller implements DragAutoScroller {
 		this.scrollRef.setAttribute('scrollEnabled', enabled);
 	}
 
-	viewport(): { bottom: number; top: number } | undefined {
+	viewport():
+		| {
+				bottom: number;
+				top: number;
+		  }
+		| undefined {
 		const element = this.scrollRef.all()[0];
 		const height = element?.frame?.height;
 		if (!element || !height) {
 			return undefined;
 		}
 		const top = RenderedElementUtils.absolutePosition(element).y;
-		return { bottom: top + height, top };
+		return {
+			bottom: top + height,
+			top,
+		};
 	}
 
 	scrollBy(delta: number): number {

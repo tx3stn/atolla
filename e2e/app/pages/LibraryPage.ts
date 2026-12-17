@@ -69,30 +69,43 @@ export class LibraryPage extends BasePage {
 
 	private async tapHeaderTab(tabId: string, tabLabel: string): Promise<void> {
 		const el = this.elementByID(tabId);
-		await el.waitForExist({ timeoutMsg: `Timed out waiting for ${tabLabel} header tab` });
+		await el.waitForExist({
+			timeoutMsg: `Timed out waiting for ${tabLabel} header tab`,
+		});
 
 		const primaryDirection = tabLabel === 'albums' || tabLabel === 'artists' ? 'right' : 'left';
 		const secondaryDirection = primaryDirection === 'left' ? 'right' : 'left';
 
 		try {
-			await el.scrollIntoView({ direction: primaryDirection });
+			await el.scrollIntoView({
+				direction: primaryDirection,
+			});
 		} catch {
 			try {
-				await el.scrollIntoView({ direction: secondaryDirection });
+				await el.scrollIntoView({
+					direction: secondaryDirection,
+				});
 			} catch {
 				// some drivers may not support horizontal scrollIntoView for this node
 			}
 		}
 
-		await el.waitForDisplayed({ timeoutMsg: `Timed out waiting for ${tabLabel} header tab` });
+		await el.waitForDisplayed({
+			timeoutMsg: `Timed out waiting for ${tabLabel} header tab`,
+		});
 		await el.click();
 	}
 
 	private async swipeHeaderLeft(): Promise<void> {
 		const header = this.elementByID(this.headerNav);
-		await header.waitForDisplayed({ timeoutMsg: 'Timed out waiting for library header nav' });
+		await header.waitForDisplayed({
+			timeoutMsg: 'Timed out waiting for library header nav',
+		});
 
-		const rect = { ...(await header.getLocation()), ...(await header.getSize()) };
+		const rect = {
+			...(await header.getLocation()),
+			...(await header.getSize()),
+		};
 		const y = Math.floor(rect.y + rect.height * 0.6);
 		const startX = Math.floor(rect.x + rect.width * 0.9);
 		const endX = Math.floor(rect.x + rect.width * 0.2);
@@ -100,15 +113,39 @@ export class LibraryPage extends BasePage {
 		await this.driver.performActions([
 			{
 				actions: [
-					{ duration: 0, type: 'pointerMove', x: startX, y },
-					{ button: 0, type: 'pointerDown' },
-					{ duration: 80, type: 'pause' },
-					{ duration: 320, type: 'pointerMove', x: endX, y },
-					{ duration: 250, type: 'pause' },
-					{ button: 0, type: 'pointerUp' },
+					{
+						duration: 0,
+						type: 'pointerMove',
+						x: startX,
+						y,
+					},
+					{
+						button: 0,
+						type: 'pointerDown',
+					},
+					{
+						duration: 80,
+						type: 'pause',
+					},
+					{
+						duration: 320,
+						type: 'pointerMove',
+						x: endX,
+						y,
+					},
+					{
+						duration: 250,
+						type: 'pause',
+					},
+					{
+						button: 0,
+						type: 'pointerUp',
+					},
 				],
 				id: 'library-header-custom-swipe-left',
-				parameters: { pointerType: 'touch' },
+				parameters: {
+					pointerType: 'touch',
+				},
 				type: 'pointer',
 			},
 		]);

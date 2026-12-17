@@ -29,7 +29,10 @@ const headers = {
 type JellyfinItem = {
 	AlbumArtist?: string;
 	Id: string;
-	ImageTags?: { Logo?: string; Primary?: string };
+	ImageTags?: {
+		Logo?: string;
+		Primary?: string;
+	};
 	Name: string;
 };
 
@@ -45,10 +48,14 @@ async function searchOne(
 		searchTerm: name,
 		sortBy: 'SortName',
 	});
-	const res = await fetch(`${BASE}/Items?${params}`, { headers });
+	const res = await fetch(`${BASE}/Items?${params}`, {
+		headers,
+	});
 	if (!res.ok) return null;
 
-	const body = (await res.json()) as { Items: Array<JellyfinItem> };
+	const body = (await res.json()) as {
+		Items: Array<JellyfinItem>;
+	};
 	const match = body.Items.find((item) => {
 		if (item.Name.toLowerCase() !== name.toLowerCase()) return false;
 		if (artistName && type === 'MusicAlbum') {
@@ -74,13 +81,17 @@ async function downloadImage(
 ): Promise<boolean> {
 	const params = sizingParams[sizing];
 	const url = `${BASE}/Items/${realId}/Images/${type}?tag=${tag}${params ? `&${params}` : ''}`;
-	const res = await fetch(url, { headers });
+	const res = await fetch(url, {
+		headers,
+	});
 	if (!res.ok) return false;
 	await Bun.write(destPath, res);
 	return true;
 }
 
-mkdirSync(IMAGES_DIR, { recursive: true });
+mkdirSync(IMAGES_DIR, {
+	recursive: true,
+});
 
 const tasks: Array<{
 	artistName?: string;
@@ -94,7 +105,11 @@ const tasks: Array<{
 		name: a.Name,
 		type: 'MusicAlbum' as const,
 	})),
-	...mockJellyfinArtists.map((a) => ({ mockId: a.Id, name: a.Name, type: 'MusicArtist' as const })),
+	...mockJellyfinArtists.map((a) => ({
+		mockId: a.Id,
+		name: a.Name,
+		type: 'MusicArtist' as const,
+	})),
 ];
 
 let ok = 0;

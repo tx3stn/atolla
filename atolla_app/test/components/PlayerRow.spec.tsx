@@ -16,20 +16,38 @@ import { IRenderedElementViewClass } from 'valdi_test/test/IRenderedElementViewC
 import { valdiIt } from 'valdi_test/test/JSXTestUtils';
 import { dragEvent, styleAttribute, touchEvent } from '../util/testEvents';
 
-const KITCHEN_SOURCE = { host: '192.168.1.42', port: 45891, receiving: true };
+const KITCHEN_SOURCE = {
+	host: '192.168.1.42',
+	port: 45891,
+	receiving: true,
+};
 
 const PALETTE: Palette = {
-	accent: { hex: '#e0b23a' },
-	muted_on_surface: { hex: '#c9b27f' },
-	on_surface: { hex: '#f4ecd8' },
-	surface: { hex: '#2a2317' },
+	accent: {
+		hex: '#e0b23a',
+	},
+	muted_on_surface: {
+		hex: '#c9b27f',
+	},
+	on_surface: {
+		hex: '#f4ecd8',
+	},
+	surface: {
+		hex: '#2a2317',
+	},
 };
 
 describe('PlayerRow', () => {
 	valdiIt('shows unreachable when the player did not answer', async (driver) => {
 		const component = driver.renderComponent(
 			PlayerRow,
-			{ onToggle: () => {}, player: makePlayer({ reachable: false }), switching: false },
+			{
+				onToggle: () => {},
+				player: makePlayer({
+					reachable: false,
+				}),
+				switching: false,
+			},
 			undefined,
 		);
 
@@ -39,7 +57,11 @@ describe('PlayerRow', () => {
 	valdiIt('shows connected when nothing is wrong', async (driver) => {
 		const component = driver.renderComponent(
 			PlayerRow,
-			{ onToggle: () => {}, player: makePlayer(), switching: false },
+			{
+				onToggle: () => {},
+				player: makePlayer(),
+				switching: false,
+			},
 			undefined,
 		);
 
@@ -49,7 +71,13 @@ describe('PlayerRow', () => {
 	valdiIt('shows playing while the player plays', async (driver) => {
 		const component = driver.renderComponent(
 			PlayerRow,
-			{ onToggle: () => {}, player: makePlayer({ state: PlayerStates.playing }), switching: false },
+			{
+				onToggle: () => {},
+				player: makePlayer({
+					state: PlayerStates.playing,
+				}),
+				switching: false,
+			},
 			undefined,
 		);
 
@@ -59,7 +87,13 @@ describe('PlayerRow', () => {
 	valdiIt('shows paused while the player holds a paused queue', async (driver) => {
 		const component = driver.renderComponent(
 			PlayerRow,
-			{ onToggle: () => {}, player: makePlayer({ state: PlayerStates.paused }), switching: false },
+			{
+				onToggle: () => {},
+				player: makePlayer({
+					state: PlayerStates.paused,
+				}),
+				switching: false,
+			},
 			undefined,
 		);
 
@@ -71,7 +105,10 @@ describe('PlayerRow', () => {
 			PlayerRow,
 			{
 				onToggle: () => {},
-				player: makePlayer({ source: KITCHEN_SOURCE, state: PlayerStates.paused }),
+				player: makePlayer({
+					source: KITCHEN_SOURCE,
+					state: PlayerStates.paused,
+				}),
 				switching: false,
 			},
 			undefined,
@@ -87,7 +124,10 @@ describe('PlayerRow', () => {
 			{
 				onToggle: () => {},
 				player: makePlayer({
-					source: { ...KITCHEN_SOURCE, receiving: false },
+					source: {
+						...KITCHEN_SOURCE,
+						receiving: false,
+					},
 					state: PlayerStates.paused,
 				}),
 				switching: false,
@@ -104,7 +144,10 @@ describe('PlayerRow', () => {
 			PlayerRow,
 			{
 				onToggle: () => {},
-				player: makePlayer({ reachable: false, source: KITCHEN_SOURCE }),
+				player: makePlayer({
+					reachable: false,
+					source: KITCHEN_SOURCE,
+				}),
 				switching: false,
 			},
 			undefined,
@@ -119,7 +162,10 @@ describe('PlayerRow', () => {
 			PlayerRow,
 			{
 				onToggle: () => {},
-				player: makePlayer({ reachable: false, state: PlayerStates.playing }),
+				player: makePlayer({
+					reachable: false,
+					state: PlayerStates.playing,
+				}),
 				switching: false,
 			},
 			undefined,
@@ -133,7 +179,10 @@ describe('PlayerRow', () => {
 			PlayerRow,
 			{
 				onToggle: () => {},
-				player: makePlayer({ id: 'this-device', isThisDevice: true }),
+				player: makePlayer({
+					id: 'this-device',
+					isThisDevice: true,
+				}),
 				switching: false,
 			},
 			undefined,
@@ -146,7 +195,11 @@ describe('PlayerRow', () => {
 	valdiIt('shows a speaker for a player', async (driver) => {
 		const component = driver.renderComponent(
 			PlayerRow,
-			{ onToggle: () => {}, player: makePlayer(), switching: false },
+			{
+				onToggle: () => {},
+				player: makePlayer(),
+				switching: false,
+			},
 			undefined,
 		);
 
@@ -157,7 +210,11 @@ describe('PlayerRow', () => {
 	valdiIt('shows the status instead of the address while the player is on', async (driver) => {
 		const component = driver.renderComponent(
 			PlayerRow,
-			{ onToggle: () => {}, player: makePlayer(), switching: false },
+			{
+				onToggle: () => {},
+				player: makePlayer(),
+				switching: false,
+			},
 			undefined,
 		);
 
@@ -167,7 +224,13 @@ describe('PlayerRow', () => {
 	valdiIt('shows the address of a player that is off, without its scheme', async (driver) => {
 		const component = driver.renderComponent(
 			PlayerRow,
-			{ onToggle: () => {}, player: makePlayer({ enabled: false }), switching: false },
+			{
+				onToggle: () => {},
+				player: makePlayer({
+					enabled: false,
+				}),
+				switching: false,
+			},
 			undefined,
 		);
 
@@ -180,7 +243,11 @@ describe('PlayerRow', () => {
 			PlayerRow,
 			{
 				onToggle: () => {},
-				player: makePlayer({ baseUrl: null, enabled: false, isThisDevice: true }),
+				player: makePlayer({
+					baseUrl: null,
+					enabled: false,
+					isThisDevice: true,
+				}),
 				switching: false,
 			},
 			undefined,
@@ -197,7 +264,9 @@ describe('PlayerRow', () => {
 				onToggle: (enabled: boolean) => {
 					received = enabled;
 				},
-				player: makePlayer({ enabled: false }),
+				player: makePlayer({
+					enabled: false,
+				}),
 				switching: false,
 			},
 			undefined,
@@ -211,7 +280,13 @@ describe('PlayerRow', () => {
 	valdiIt('shows a spinner in place of the toggle while the player switches on', async (driver) => {
 		const component = driver.renderComponent(
 			PlayerRow,
-			{ onToggle: () => {}, player: makePlayer({ enabled: false }), switching: true },
+			{
+				onToggle: () => {},
+				player: makePlayer({
+					enabled: false,
+				}),
+				switching: true,
+			},
 			undefined,
 		);
 
@@ -222,7 +297,11 @@ describe('PlayerRow', () => {
 	valdiIt('marks a healthy player with the success dot', async (driver) => {
 		const component = driver.renderComponent(
 			PlayerRow,
-			{ onToggle: () => {}, player: makePlayer(), switching: false },
+			{
+				onToggle: () => {},
+				player: makePlayer(),
+				switching: false,
+			},
 			undefined,
 		);
 
@@ -232,7 +311,13 @@ describe('PlayerRow', () => {
 	valdiIt('marks an unreachable player with the destructive dot', async (driver) => {
 		const component = driver.renderComponent(
 			PlayerRow,
-			{ onToggle: () => {}, player: makePlayer({ reachable: false }), switching: false },
+			{
+				onToggle: () => {},
+				player: makePlayer({
+					reachable: false,
+				}),
+				switching: false,
+			},
 			undefined,
 		);
 
@@ -244,7 +329,13 @@ describe('PlayerRow', () => {
 		async (driver) => {
 			const component = driver.renderComponent(
 				PlayerRow,
-				{ onToggle: () => {}, player: makePlayer({ paired: false }), switching: false },
+				{
+					onToggle: () => {},
+					player: makePlayer({
+						paired: false,
+					}),
+					switching: false,
+				},
 				undefined,
 			);
 
@@ -258,7 +349,10 @@ describe('PlayerRow', () => {
 			PlayerRow,
 			{
 				onToggle: () => {},
-				player: makePlayer({ enabled: false, paired: false }),
+				player: makePlayer({
+					enabled: false,
+					paired: false,
+				}),
 				switching: false,
 			},
 			undefined,
@@ -276,7 +370,9 @@ describe('PlayerRow', () => {
 					offered += 1;
 				},
 				onToggle: () => {},
-				player: makePlayer({ paired: false }),
+				player: makePlayer({
+					paired: false,
+				}),
 				switching: false,
 			},
 			undefined,
@@ -290,7 +386,12 @@ describe('PlayerRow', () => {
 	valdiIt('does nothing on a tap while the speaker is paired', async (driver) => {
 		const component = driver.renderComponent(
 			PlayerRow,
-			{ onPairAgain: () => {}, onToggle: () => {}, player: makePlayer(), switching: false },
+			{
+				onPairAgain: () => {},
+				onToggle: () => {},
+				player: makePlayer(),
+				switching: false,
+			},
 			undefined,
 		);
 
@@ -300,7 +401,13 @@ describe('PlayerRow', () => {
 	valdiIt('says nothing about state while the player is switched off', async (driver) => {
 		const component = driver.renderComponent(
 			PlayerRow,
-			{ onToggle: () => {}, player: makePlayer({ enabled: false }), switching: false },
+			{
+				onToggle: () => {},
+				player: makePlayer({
+					enabled: false,
+				}),
+				switching: false,
+			},
 			undefined,
 		);
 
@@ -313,7 +420,10 @@ describe('PlayerRow', () => {
 			PlayerRow,
 			{
 				onToggle: () => {},
-				player: makePlayer({ enabled: false, reachable: false }),
+				player: makePlayer({
+					enabled: false,
+					reachable: false,
+				}),
 				switching: false,
 			},
 			undefined,
@@ -326,7 +436,12 @@ describe('PlayerRow', () => {
 	valdiIt("draws the icon and name in the palette's colours", async (driver) => {
 		const component = driver.renderComponent(
 			PlayerRow,
-			{ onToggle: () => {}, palette: PALETTE, player: makePlayer(), switching: false },
+			{
+				onToggle: () => {},
+				palette: PALETTE,
+				player: makePlayer(),
+				switching: false,
+			},
 			undefined,
 		);
 
@@ -340,7 +455,11 @@ describe('PlayerRow', () => {
 	valdiIt('tints the icon with the accent with no palette', async (driver) => {
 		const component = driver.renderComponent(
 			PlayerRow,
-			{ onToggle: () => {}, player: makePlayer(), switching: false },
+			{
+				onToggle: () => {},
+				player: makePlayer(),
+				switching: false,
+			},
 			undefined,
 		);
 
@@ -365,10 +484,20 @@ describe('PlayerRow', () => {
 
 		const region = elementById(component, 'player-kitchen-swipe');
 		region?.getAttribute('onDrag')?.(
-			dragEvent({ deltaX: -70, deltaY: 0, state: 1, velocityX: -100 }),
+			dragEvent({
+				deltaX: -70,
+				deltaY: 0,
+				state: 1,
+				velocityX: -100,
+			}),
 		);
 		region?.getAttribute('onDrag')?.(
-			dragEvent({ deltaX: -70, deltaY: 0, state: 2, velocityX: -100 }),
+			dragEvent({
+				deltaX: -70,
+				deltaY: 0,
+				state: 2,
+				velocityX: -100,
+			}),
 		);
 
 		expect(forgotten).toBe(1);
@@ -377,7 +506,11 @@ describe('PlayerRow', () => {
 	valdiIt('cannot be swiped away when nothing forgets it', async (driver) => {
 		const component = driver.renderComponent(
 			PlayerRow,
-			{ onToggle: () => {}, player: makePlayer(), switching: false },
+			{
+				onToggle: () => {},
+				player: makePlayer(),
+				switching: false,
+			},
 			undefined,
 		);
 

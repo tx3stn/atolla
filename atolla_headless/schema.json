@@ -59,12 +59,20 @@
 		"language": {
 			"default": "en",
 			"description": "Language for command output.",
-			"enum": ["en", "fr"]
+			"enum": [
+				"en",
+				"fr"
+			]
 		},
 		"logLevel": {
 			"default": "info",
 			"description": "How much detail to log.",
-			"enum": ["debug", "info", "warn", "error"]
+			"enum": [
+				"debug",
+				"info",
+				"warn",
+				"error"
+			]
 		},
 		"mediaCacheDir": {
 			"description": "Directory for cached tracks. `atolla init` sets it to `/var/cache/atolla` on Linux and `/Library/Caches/atolla` on macOS. It can be on a different drive from `dataDir`.",

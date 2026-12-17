@@ -14,7 +14,10 @@ export interface OnThisDayCandidate {
 export function matchOnThisDay(
 	releaseDate: string | undefined,
 	target: Date,
-): { date: Date; year: number } | null {
+): {
+	date: Date;
+	year: number;
+} | null {
 	if (!releaseDate) {
 		return null;
 	}
@@ -36,7 +39,10 @@ export function matchOnThisDay(
 		return null;
 	}
 
-	return { date, year };
+	return {
+		date,
+		year,
+	};
 }
 
 export function selectOnThisDayCandidates(

@@ -22,9 +22,17 @@ export interface Pairing {
 }
 
 export type PairingOutcome =
-	| { kind: 'paired'; token: string }
-	| { kind: 'refused'; problem: Partial<Problem> }
-	| { kind: 'unverified' };
+	| {
+			kind: 'paired';
+			token: string;
+	  }
+	| {
+			kind: 'refused';
+			problem: Partial<Problem>;
+	  }
+	| {
+			kind: 'unverified';
+	  };
 
 export async function pairController(
 	client: PairingClient,
@@ -42,7 +50,10 @@ export async function pairController(
 		share: started.share,
 	});
 	if (startAnswer.status !== 200) {
-		return { kind: 'refused', problem: startAnswer.json as Partial<Problem> };
+		return {
+			kind: 'refused',
+			problem: startAnswer.json as Partial<Problem>,
+		};
 	}
 
 	const { share } = startAnswer.json as Partial<PairStarted>;
@@ -51,7 +62,9 @@ export async function pairController(
 			? crypto.finishPairing(started.secret, started.sessionId, started.share, share)
 			: undefined;
 	if (keys === undefined) {
-		return { kind: 'unverified' };
+		return {
+			kind: 'unverified',
+		};
 	}
 
 	const confirmAnswer = await client.pairConfirm({
@@ -59,13 +72,21 @@ export async function pairController(
 		sessionId: started.sessionId,
 	});
 	if (confirmAnswer.status !== 200) {
-		return { kind: 'refused', problem: confirmAnswer.json as Partial<Problem> };
+		return {
+			kind: 'refused',
+			problem: confirmAnswer.json as Partial<Problem>,
+		};
 	}
 
 	const { confirmation } = confirmAnswer.json as Partial<PairConfirmed>;
 	if (confirmation !== keys.responderConfirmation) {
-		return { kind: 'unverified' };
+		return {
+			kind: 'unverified',
+		};
 	}
 
-	return { kind: 'paired', token: keys.token };
+	return {
+		kind: 'paired',
+		token: keys.token,
+	};
 }

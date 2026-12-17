@@ -45,7 +45,10 @@ export class AppShellStore {
 			return;
 		}
 		this.pushIntoActiveTab((controller, deps) =>
-			pushArtist(controller, deps, { id: artistId, name: '' }),
+			pushArtist(controller, deps, {
+				id: artistId,
+				name: '',
+			}),
 		);
 	};
 
@@ -178,7 +181,9 @@ export class AppShellStore {
 	}
 
 	private notify(): void {
-		for (const listener of [...this.listeners]) {
+		for (const listener of [
+			...this.listeners,
+		]) {
 			listener();
 		}
 	}
@@ -209,7 +214,10 @@ export class AppShellStore {
 			if (!track.artistId) {
 				return null;
 			}
-			return { id: track.artistId, name: track.artistName ?? 'Unknown Artist' } as Artist;
+			return {
+				id: track.artistId,
+				name: track.artistName ?? 'Unknown Artist',
+			} as Artist;
 		}
 		const services = appServices.get();
 		if (!services) {

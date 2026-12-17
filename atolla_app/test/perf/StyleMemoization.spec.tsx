@@ -44,13 +44,21 @@ describe('style factory memoization', () => {
 	valdiIt('Toggle reuses its thumb style across re-renders', async () => {
 		const instrumented = InstrumentedComponentJSX.create(
 			Toggle,
-			{ accessibilityId: 'toggle', enabled: true, onToggle: () => {} },
+			{
+				accessibilityId: 'toggle',
+				enabled: true,
+				onToggle: () => {},
+			},
 			undefined,
 		);
 		const component = instrumented.getComponent();
 
 		const before = viewStyles(component);
-		instrumented.setViewModel({ accessibilityId: 'toggle', enabled: true, onToggle: () => {} });
+		instrumented.setViewModel({
+			accessibilityId: 'toggle',
+			enabled: true,
+			onToggle: () => {},
+		});
 		const after = viewStyles(component);
 
 		expect(before.length).toBe(after.length);
@@ -62,13 +70,21 @@ describe('style factory memoization', () => {
 	valdiIt('Toggle still moves the thumb when it flips', async () => {
 		const instrumented = InstrumentedComponentJSX.create(
 			Toggle,
-			{ accessibilityId: 'toggle', enabled: false, onToggle: () => {} },
+			{
+				accessibilityId: 'toggle',
+				enabled: false,
+				onToggle: () => {},
+			},
 			undefined,
 		);
 		const component = instrumented.getComponent();
 
 		const off = viewStyles(component);
-		instrumented.setViewModel({ accessibilityId: 'toggle', enabled: true, onToggle: () => {} });
+		instrumented.setViewModel({
+			accessibilityId: 'toggle',
+			enabled: true,
+			onToggle: () => {},
+		});
 		const on = viewStyles(component);
 
 		expect(on).not.toEqual(off);
@@ -77,13 +93,19 @@ describe('style factory memoization', () => {
 	valdiIt('FormatBadge reuses its container style across re-renders', async () => {
 		const instrumented = InstrumentedComponentJSX.create(
 			FormatBadge,
-			{ color: '#abcdef', value: 'FLAC' },
+			{
+				color: '#abcdef',
+				value: 'FLAC',
+			},
 			undefined,
 		);
 		const component = instrumented.getComponent();
 
 		const before = viewStyles(component);
-		instrumented.setViewModel({ color: '#abcdef', value: 'ALAC' });
+		instrumented.setViewModel({
+			color: '#abcdef',
+			value: 'ALAC',
+		});
 		const after = viewStyles(component);
 
 		expect(before[0]).toBe(after[0]);
@@ -91,14 +113,32 @@ describe('style factory memoization', () => {
 
 	valdiIt('TrackList reuses its row styles across re-renders', async () => {
 		const tracks = [
-			{ id: 'a', meta: '3:00', title: 'Song One' },
-			{ id: 'b', meta: '2:30', title: 'Song Two' },
+			{
+				id: 'a',
+				meta: '3:00',
+				title: 'Song One',
+			},
+			{
+				id: 'b',
+				meta: '2:30',
+				title: 'Song Two',
+			},
 		];
-		const instrumented = InstrumentedComponentJSX.create(TrackList, { tracks }, undefined);
+		const instrumented = InstrumentedComponentJSX.create(
+			TrackList,
+			{
+				tracks,
+			},
+			undefined,
+		);
 		const component = instrumented.getComponent();
 
 		const before = viewStyles(component);
-		instrumented.setViewModel({ tracks: [...tracks] });
+		instrumented.setViewModel({
+			tracks: [
+				...tracks,
+			],
+		});
 		const after = viewStyles(component);
 
 		expect(before.length).toBe(after.length);
@@ -108,16 +148,28 @@ describe('style factory memoization', () => {
 	});
 
 	valdiIt('TrackList still restyles when the palette changes', async () => {
-		const tracks = [{ id: 'a', meta: '3:00', title: 'Song One' }];
+		const tracks = [
+			{
+				id: 'a',
+				meta: '3:00',
+				title: 'Song One',
+			},
+		];
 		const instrumented = InstrumentedComponentJSX.create(
 			TrackList,
-			{ noRowBackground: false, tracks },
+			{
+				noRowBackground: false,
+				tracks,
+			},
 			undefined,
 		);
 		const component = instrumented.getComponent();
 
 		const before = viewStyles(component);
-		instrumented.setViewModel({ noRowBackground: true, tracks });
+		instrumented.setViewModel({
+			noRowBackground: true,
+			tracks,
+		});
 		const after = viewStyles(component);
 
 		expect(after).not.toEqual(before);
@@ -131,7 +183,11 @@ describe('style factory memoization', () => {
 			playbackStore: {
 				progressSeconds: 10,
 				subscribe: () => () => {},
-				track: { duration: 200, id: 'track-1', name: 'Track' },
+				track: {
+					duration: 200,
+					id: 'track-1',
+					name: 'Track',
+				},
 			} as unknown as ProgressBarWaveformViewModel['playbackStore'],
 			trackColor: '#222222',
 			trackDuration: 200,
@@ -145,7 +201,9 @@ describe('style factory memoization', () => {
 			);
 
 		const before = imageStyles();
-		instrumented.setViewModel({ ...viewModel });
+		instrumented.setViewModel({
+			...viewModel,
+		});
 		const after = imageStyles();
 
 		expect(before.length).toBeGreaterThan(0);
@@ -166,7 +224,10 @@ describe('style factory memoization', () => {
 		const component = instrumented.getComponent();
 
 		const before = viewStyles(component);
-		instrumented.setViewModel({ ...viewModel, progressSeconds: 90 });
+		instrumented.setViewModel({
+			...viewModel,
+			progressSeconds: 90,
+		});
 		const after = viewStyles(component);
 
 		expect(before.length).toBe(after.length);

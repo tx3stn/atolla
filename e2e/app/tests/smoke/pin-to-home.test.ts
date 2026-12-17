@@ -11,8 +11,15 @@ const ARTIST_ID = 'artist-4'; // HEALTH
 const PLAYLIST_ID = 'playlist-2'; // Late Night Heavy
 const GENRE_ID = 'genre-12'; // Shoegaze
 
-const PIN_ORDER = [ARTIST_ID, ALBUM_ID, PLAYLIST_ID, GENRE_ID];
-const HOME_ORDER = [...PIN_ORDER].reverse();
+const PIN_ORDER = [
+	ARTIST_ID,
+	ALBUM_ID,
+	PLAYLIST_ID,
+	GENRE_ID,
+];
+const HOME_ORDER = [
+	...PIN_ORDER,
+].reverse();
 
 const cardId = (id: string): string => `card-${id}`;
 

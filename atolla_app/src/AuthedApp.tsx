@@ -63,7 +63,10 @@ export interface AuthedAppState {
 }
 
 export class AuthedApp extends StatefulComponent<AuthedAppViewModel, AuthedAppState> {
-	state: AuthedAppState = { homeInitialLoadSettled: false, revision: 0 };
+	state: AuthedAppState = {
+		homeInitialLoadSettled: false,
+		revision: 0,
+	};
 
 	private androidBackObserverInstalled = false;
 
@@ -81,7 +84,11 @@ export class AuthedApp extends StatefulComponent<AuthedAppViewModel, AuthedAppSt
 
 	onCreate(): void {
 		this.registerDisposable(
-			appShellStore.subscribe(() => this.setState({ revision: this.state.revision + 1 })),
+			appShellStore.subscribe(() =>
+				this.setState({
+					revision: this.state.revision + 1,
+				}),
+			),
 		);
 		this.registerDisposable(this.viewModel.preferences.subscribe(this.publishTitleHeaders));
 		backNavRouter.setActiveTab(appShellStore.activeFooterTab);
@@ -252,12 +259,17 @@ export class AuthedApp extends StatefulComponent<AuthedAppViewModel, AuthedAppSt
 	private handleAndroidBack = (): boolean => backNavRouter.goBack();
 
 	private handleHomeInitialLoadSettled = (): void => {
-		this.setState({ homeInitialLoadSettled: true });
+		this.setState({
+			homeInitialLoadSettled: true,
+		});
 		this.viewModel.homeViewModel.onInitialLoadSettled();
 	};
 
 	private publishTitleHeaders = (): void => {
-		headerStore.setDescriptor(FooterTabs.home, { kind: 'title', title: Strings.homeTitle() });
+		headerStore.setDescriptor(FooterTabs.home, {
+			kind: 'title',
+			title: Strings.homeTitle(),
+		});
 		headerStore.setDescriptor(FooterTabs.settings, {
 			kind: 'title',
 			title: Strings.settingsTitle(),

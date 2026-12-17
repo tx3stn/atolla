@@ -16,7 +16,9 @@ function environment(variables: Record<string, string>) {
 }
 
 function choose(
-	options: Partial<Parameters<typeof chooseConfig>[0]> & { existing?: Array<string> },
+	options: Partial<Parameters<typeof chooseConfig>[0]> & {
+		existing?: Array<string>;
+	},
 ) {
 	const existing = options.existing ?? [];
 
@@ -33,7 +35,10 @@ function choose(
 
 describe('systemPaths', () => {
 	it('keeps a Linux install under /etc, /var/lib and /var/cache', () => {
-		for (const platform of ['linux-aarch64', 'linux-x86_64']) {
+		for (const platform of [
+			'linux-aarch64',
+			'linux-x86_64',
+		]) {
 			expect(systemPaths(platform)).toEqual({
 				configPath: '/etc/atolla/player.json',
 				dataDir: '/var/lib/atolla',
@@ -53,7 +58,14 @@ describe('systemPaths', () => {
 
 describe('userPaths', () => {
 	it('keeps a Linux install in the XDG directories under the home directory', () => {
-		expect(userPaths('linux-x86_64', environment({ HOME: '/home/kitchen' }))).toEqual(USER);
+		expect(
+			userPaths(
+				'linux-x86_64',
+				environment({
+					HOME: '/home/kitchen',
+				}),
+			),
+		).toEqual(USER);
 	});
 
 	it('follows the XDG variables a Linux user has set', () => {
@@ -90,7 +102,13 @@ describe('userPaths', () => {
 
 	it('keeps a macOS install under the home directory Library', () => {
 		expect(
-			userPaths('macos-aarch64', environment({ HOME: '/Users/kitchen', XDG_DATA_HOME: '/srv' })),
+			userPaths(
+				'macos-aarch64',
+				environment({
+					HOME: '/Users/kitchen',
+					XDG_DATA_HOME: '/srv',
+				}),
+			),
 		).toEqual({
 			configPath: '/Users/kitchen/Library/Application Support/atolla/player.json',
 			dataDir: '/Users/kitchen/Library/Application Support/atolla/data',
@@ -99,7 +117,15 @@ describe('userPaths', () => {
 	});
 
 	it('has no per-user paths without an absolute home directory', () => {
-		const homeless: Array<Record<string, string>> = [{}, { HOME: '' }, { HOME: 'kitchen' }];
+		const homeless: Array<Record<string, string>> = [
+			{},
+			{
+				HOME: '',
+			},
+			{
+				HOME: 'kitchen',
+			},
+		];
 
 		for (const variables of homeless) {
 			expect(userPaths('linux-x86_64', environment(variables))).toBeUndefined();
@@ -109,38 +135,73 @@ describe('userPaths', () => {
 
 describe('chooseConfig', () => {
 	it('creates your own config with your own paths when init is given neither flag', () => {
-		expect(choose({ command: 'init' })).toEqual({
+		expect(
+			choose({
+				command: 'init',
+			}),
+		).toEqual({
 			configPath: USER.configPath,
 			paths: USER,
-			searched: [USER.configPath],
+			searched: [
+				USER.configPath,
+			],
 		});
 	});
 
 	it('creates the system config with the system paths when init is given --system', () => {
-		expect(choose({ command: 'init', systemFlag: true })).toEqual({
+		expect(
+			choose({
+				command: 'init',
+				systemFlag: true,
+			}),
+		).toEqual({
 			configPath: SYSTEM.configPath,
 			paths: SYSTEM,
-			searched: [SYSTEM.configPath],
+			searched: [
+				SYSTEM.configPath,
+			],
 		});
 	});
 
 	it('writes into the file --config names, with the paths --system picks', () => {
-		expect(choose({ command: 'init', configFlag: '/srv/player.json' })).toEqual({
+		expect(
+			choose({
+				command: 'init',
+				configFlag: '/srv/player.json',
+			}),
+		).toEqual({
 			configPath: '/srv/player.json',
 			paths: USER,
-			searched: ['/srv/player.json'],
+			searched: [
+				'/srv/player.json',
+			],
 		});
-		expect(choose({ command: 'init', configFlag: '/srv/player.json', systemFlag: true })).toEqual({
+		expect(
+			choose({
+				command: 'init',
+				configFlag: '/srv/player.json',
+				systemFlag: true,
+			}),
+		).toEqual({
 			configPath: '/srv/player.json',
 			paths: SYSTEM,
-			searched: ['/srv/player.json'],
+			searched: [
+				'/srv/player.json',
+			],
 		});
 	});
 
 	it('refuses to create your own config when there is no home directory to put it in', () => {
-		for (const configFlag of [undefined, '/srv/player.json']) {
+		for (const configFlag of [
+			undefined,
+			'/srv/player.json',
+		]) {
 			try {
-				choose({ command: 'init', configFlag, user: undefined });
+				choose({
+					command: 'init',
+					configFlag,
+					user: undefined,
+				});
 			} catch (error) {
 				expect(isErrorConst(error) && error.err === CLI_ERROR.err).toBe(true);
 				expect(isErrorConst(error) && error.detail).toBe(Strings.errorHomeUnset());
@@ -154,32 +215,57 @@ describe('chooseConfig', () => {
 	it('reads the file --config names, whatever else exists', () => {
 		const choice = choose({
 			configFlag: '/srv/player.json',
-			existing: [USER.configPath, SYSTEM.configPath],
+			existing: [
+				USER.configPath,
+				SYSTEM.configPath,
+			],
 		});
 
 		expect(choice.configPath).toBe('/srv/player.json');
-		expect(choice.searched).toEqual(['/srv/player.json']);
+		expect(choice.searched).toEqual([
+			'/srv/player.json',
+		]);
 	});
 
 	it('reads your own config when you have one', () => {
-		const choice = choose({ existing: [USER.configPath, SYSTEM.configPath] });
+		const choice = choose({
+			existing: [
+				USER.configPath,
+				SYSTEM.configPath,
+			],
+		});
 
 		expect(choice.configPath).toBe(USER.configPath);
 	});
 
 	it('reads the system config when you have none, having looked in both', () => {
-		for (const existing of [[SYSTEM.configPath], []]) {
-			const choice = choose({ existing });
+		for (const existing of [
+			[
+				SYSTEM.configPath,
+			],
+			[],
+		]) {
+			const choice = choose({
+				existing,
+			});
 
 			expect(choice.configPath).toBe(SYSTEM.configPath);
-			expect(choice.searched).toEqual([USER.configPath, SYSTEM.configPath]);
+			expect(choice.searched).toEqual([
+				USER.configPath,
+				SYSTEM.configPath,
+			]);
 		}
 	});
 
 	it('reads only the system config without a home directory', () => {
-		const choice = choose({ existing: [], user: undefined });
+		const choice = choose({
+			existing: [],
+			user: undefined,
+		});
 
 		expect(choice.configPath).toBe(SYSTEM.configPath);
-		expect(choice.searched).toEqual([SYSTEM.configPath]);
+		expect(choice.searched).toEqual([
+			SYSTEM.configPath,
+		]);
 	});
 });

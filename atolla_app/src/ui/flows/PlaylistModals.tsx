@@ -62,7 +62,9 @@ export function openCreatePlaylist(
 					(playlistName) => transport.createPlaylist(playlistName),
 					(playlistId, trackIds) => transport.addItemsToPlaylist(playlistId, trackIds),
 					tracks,
-					{ isCancelled: playlistFlow.isDestroyed },
+					{
+						isCancelled: playlistFlow.isDestroyed,
+					},
 				),
 			);
 			if (!alive) return;

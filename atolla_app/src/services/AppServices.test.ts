@@ -10,7 +10,9 @@ function makeBag(overrides: Partial<AppServicesBag> = {}): AppServicesBag {
 		connectionMode: ConnectionModes.online,
 		downloadingCount: 0,
 		downloadService: stub as AppServicesBag['downloadService'],
-		featureFlags: { multiRoom: false },
+		featureFlags: {
+			multiRoom: false,
+		},
 		lyricsService: stub as AppServicesBag['lyricsService'],
 		modalSlot: stub as AppServicesBag['modalSlot'],
 		networkStatus: stub as AppServicesBag['networkStatus'],
@@ -65,12 +67,20 @@ describe('AppServices', () => {
 
 	it('notifies when a reactive scalar changes', () => {
 		const services = new AppServices();
-		services.set(makeBag({ downloadingCount: 0 }));
+		services.set(
+			makeBag({
+				downloadingCount: 0,
+			}),
+		);
 		let calls = 0;
 		services.subscribe(() => {
 			calls += 1;
 		});
-		services.set(makeBag({ downloadingCount: 1 }));
+		services.set(
+			makeBag({
+				downloadingCount: 1,
+			}),
+		);
 		expect(calls).toBe(1);
 	});
 

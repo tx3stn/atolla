@@ -84,12 +84,17 @@ describe('PUT /media-server', () => {
 	}
 
 	beforeEach(async () => {
-		jellyfin = startJellyfin(['u1', 'u2']);
+		jellyfin = startJellyfin([
+			'u1',
+			'u2',
+		]);
 		dir = mkdtempSync(join(tmpdir(), 'atolla-cli-'));
 		dataDir = join(dir, 'data');
 		const configPath = join(dir, 'etc', 'player.json');
 
-		mkdirSync(dirname(configPath), { recursive: true });
+		mkdirSync(dirname(configPath), {
+			recursive: true,
+		});
 		writeFileSync(
 			configPath,
 			playerConfig({
@@ -104,21 +109,28 @@ describe('PUT /media-server', () => {
 			}),
 		);
 
-		cli = new Cli({ config: configPath });
+		cli = new Cli({
+			config: configPath,
+		});
 		await pair();
 	});
 
 	afterEach(async () => {
 		await daemon.stop();
 		await jellyfin.stop();
-		rmSync(dir, { force: true, recursive: true });
+		rmSync(dir, {
+			force: true,
+			recursive: true,
+		});
 	});
 
 	it('holds a pushed credential and says so in the snapshot', async () => {
 		const answer = await client.mediaServer(token, credential('u1'));
 
 		expect(answer.status).toBe(200);
-		expect(await provisioned()).toEqual(['u1']);
+		expect(await provisioned()).toEqual([
+			'u1',
+		]);
 	});
 
 	// Every field the server identifies a device by, so the speaker is its own entry in the device
@@ -137,7 +149,13 @@ describe('PUT /media-server', () => {
 
 		const answer = await client.mediaServer(token, credential('u1'));
 
-		expect((answer.json as { version: number }).version).toBeGreaterThan(before);
+		expect(
+			(
+				answer.json as {
+					version: number;
+				}
+			).version,
+		).toBeGreaterThan(before);
 	});
 
 	it('lets a second household member provision the same player', async () => {
@@ -145,17 +163,29 @@ describe('PUT /media-server', () => {
 		const answer = await client.mediaServer(token, credential('u2'));
 
 		expect(answer.status).toBe(200);
-		expect(await provisioned()).toEqual(['u1', 'u2']);
+		expect(await provisioned()).toEqual([
+			'u1',
+			'u2',
+		]);
 	});
 
 	it('refuses a push naming a different server', async () => {
 		await client.mediaServer(token, credential('u1'));
 
-		const answer = await client.mediaServer(token, credential('u2', { serverId: 'elsewhere' }));
+		const answer = await client.mediaServer(
+			token,
+			credential('u2', {
+				serverId: 'elsewhere',
+			}),
+		);
 
 		expect(answer.status).toBe(409);
-		expect(answer.json).toMatchObject({ code: 'media_server_id_mismatch' });
-		expect(await provisioned()).toEqual(['u1']);
+		expect(answer.json).toMatchObject({
+			code: 'media_server_id_mismatch',
+		});
+		expect(await provisioned()).toEqual([
+			'u1',
+		]);
 	});
 
 	// Two controllers reach one server by different names, which is why the comparison is on the
@@ -169,7 +199,10 @@ describe('PUT /media-server', () => {
 		});
 
 		expect(answer.status).toBe(200);
-		expect(await provisioned()).toEqual(['u1', 'u2']);
+		expect(await provisioned()).toEqual([
+			'u1',
+			'u2',
+		]);
 	});
 
 	it('refuses a credential whose token belongs to another account', async () => {
@@ -179,7 +212,9 @@ describe('PUT /media-server', () => {
 		});
 
 		expect(answer.status).toBe(422);
-		expect(answer.json).toMatchObject({ code: 'media_server_user_mismatch' });
+		expect(answer.json).toMatchObject({
+			code: 'media_server_user_mismatch',
+		});
 		expect(await provisioned()).toEqual([]);
 	});
 
@@ -190,7 +225,9 @@ describe('PUT /media-server', () => {
 		});
 
 		expect(answer.status).toBe(422);
-		expect(answer.json).toMatchObject({ code: 'media_server_user_mismatch' });
+		expect(answer.json).toMatchObject({
+			code: 'media_server_user_mismatch',
+		});
 		expect(await provisioned()).toEqual([]);
 	});
 
@@ -200,7 +237,9 @@ describe('PUT /media-server', () => {
 		const answer = await client.mediaServer(token, credential('u1'));
 
 		expect(answer.status).toBe(503);
-		expect(answer.json).toMatchObject({ code: 'unavailable' });
+		expect(answer.json).toMatchObject({
+			code: 'unavailable',
+		});
 		expect(await provisioned()).toEqual([]);
 	});
 
@@ -213,7 +252,9 @@ describe('PUT /media-server', () => {
 		});
 
 		expect(answer.status).toBe(422);
-		expect(await provisioned()).toEqual(['u1']);
+		expect(await provisioned()).toEqual([
+			'u1',
+		]);
 	});
 
 	it('refuses a push presenting no controller token', async () => {
@@ -228,7 +269,9 @@ describe('PUT /media-server', () => {
 		const answer = await client.mediaServer(token, incomplete as MediaServer);
 
 		expect(answer.status).toBe(400);
-		expect(answer.json).toMatchObject({ code: 'malformed_body' });
+		expect(answer.json).toMatchObject({
+			code: 'malformed_body',
+		});
 		expect(await provisioned()).toEqual([]);
 	});
 
@@ -240,7 +283,9 @@ describe('PUT /media-server', () => {
 		expect(await provisioned()).toEqual([]);
 
 		await client.mediaServer(token, credential('u1'));
-		expect(await provisioned()).toEqual(['u1']);
+		expect(await provisioned()).toEqual([
+			'u1',
+		]);
 	});
 
 	it('writes no part of the credential to disk or to its log', async () => {
@@ -248,7 +293,13 @@ describe('PUT /media-server', () => {
 		await client.command(token, {
 			command: 'setQueue',
 			trackIndex: 0,
-			tracks: [{ duration: 1, id: 'tone1', name: 'tone one' }],
+			tracks: [
+				{
+					duration: 1,
+					id: 'tone1',
+					name: 'tone one',
+				},
+			],
 			userId: 'u1',
 		});
 		await client.state(token);
@@ -265,7 +316,13 @@ describe('PUT /media-server', () => {
 		await client.command(token, {
 			command: 'setQueue',
 			trackIndex: 0,
-			tracks: [{ duration: 1, id: 'tone1', name: 'tone one' }],
+			tracks: [
+				{
+					duration: 1,
+					id: 'tone1',
+					name: 'tone one',
+				},
+			],
 			userId: 'u1',
 		});
 

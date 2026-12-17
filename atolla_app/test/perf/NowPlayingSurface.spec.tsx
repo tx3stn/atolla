@@ -15,12 +15,17 @@ const album = {
 	releaseDate: '2024-01-01',
 };
 
-const tracks = Array.from({ length: 8 }, (_, index) => ({
-	artistName: 'The Artist',
-	duration: 200 + index,
-	id: `track-${index}`,
-	name: `Track ${index}`,
-}));
+const tracks = Array.from(
+	{
+		length: 8,
+	},
+	(_, index) => ({
+		artistName: 'The Artist',
+		duration: 200 + index,
+		id: `track-${index}`,
+		name: `Track ${index}`,
+	}),
+);
 
 function mockPlaybackStore(): PlaybackStore {
 	return {
@@ -48,13 +53,18 @@ function makeViewModel(isPlaying: boolean) {
 		isPlaying,
 		language: 'en',
 		loopMode: 'off',
-		lyricsService: { get: () => undefined, load: () => Promise.resolve(null) },
+		lyricsService: {
+			get: () => undefined,
+			load: () => Promise.resolve(null),
+		},
 		modalSlot: new DetachedSlot(),
 		onAlbumTap: () => {},
 		onArtistTap: () => {},
 		onOpenPlaylist: () => {},
 		playbackStore: mockPlaybackStore(),
-		toastService: { show: () => {} },
+		toastService: {
+			show: () => {},
+		},
 		track: tracks[3],
 		trackIndex: 3,
 		tracks,
@@ -74,7 +84,9 @@ describe('NowPlayingSurface render identity', () => {
 
 		// the queue only renders while the surface is expanded, so a collapsed surface would
 		// measure a subtree that is not there
-		instrumented.getComponent().setState({ isExpanded: true });
+		instrumented.getComponent().setState({
+			isExpanded: true,
+		});
 
 		const stats = attachRenderStats(instrumented.getComponent());
 		instrumented.setViewModel(makeViewModel(true));

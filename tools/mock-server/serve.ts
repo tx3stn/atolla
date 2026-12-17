@@ -24,9 +24,15 @@ async function removeContainer(): Promise<void> {
 
 async function treeIsLoaded(): Promise<boolean> {
 	try {
-		const res = await fetch(SENTINEL, { signal: AbortSignal.timeout(3000) });
+		const res = await fetch(SENTINEL, {
+			signal: AbortSignal.timeout(3000),
+		});
 		if (!res.ok) return false;
-		const body = (await res.json()) as { Items?: Array<{ AlbumArtist?: unknown }> };
+		const body = (await res.json()) as {
+			Items?: Array<{
+				AlbumArtist?: unknown;
+			}>;
+		};
 		const first = body.Items?.[0];
 		return typeof first?.AlbumArtist === 'string';
 	} catch {
@@ -45,17 +51,35 @@ async function waitUntilReady(): Promise<boolean> {
 console.log('generating fixtures');
 await $`bun ${join(HERE, 'generate.ts')}`;
 
-const media = Bun.spawn(['bun', join(HERE, 'media-server.ts')], {
-	env: { ...process.env, MOCK_MEDIA_PORT: String(MEDIA_PORT) },
-	stderr: 'inherit',
-	stdout: 'inherit',
-});
+const media = Bun.spawn(
+	[
+		'bun',
+		join(HERE, 'media-server.ts'),
+	],
+	{
+		env: {
+			...process.env,
+			MOCK_MEDIA_PORT: String(MEDIA_PORT),
+		},
+		stderr: 'inherit',
+		stdout: 'inherit',
+	},
+);
 
-const lidarr = Bun.spawn(['bun', join(HERE, 'lidarr', 'server.ts')], {
-	env: { ...process.env, MOCK_LIDARR_PORT: String(LIDARR_PORT) },
-	stderr: 'inherit',
-	stdout: 'inherit',
-});
+const lidarr = Bun.spawn(
+	[
+		'bun',
+		join(HERE, 'lidarr', 'server.ts'),
+	],
+	{
+		env: {
+			...process.env,
+			MOCK_LIDARR_PORT: String(LIDARR_PORT),
+		},
+		stderr: 'inherit',
+		stdout: 'inherit',
+	},
+);
 
 await removeContainer();
 console.log('starting wiretap');
@@ -81,7 +105,10 @@ const wiretap = Bun.spawn(
 		`http://host.docker.internal:${MEDIA_PORT}`,
 		'--stream-report',
 	],
-	{ stderr: 'inherit', stdout: 'inherit' },
+	{
+		stderr: 'inherit',
+		stdout: 'inherit',
+	},
 );
 
 let shuttingDown = false;

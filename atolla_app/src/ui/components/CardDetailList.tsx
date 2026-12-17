@@ -43,12 +43,18 @@ export class CardDetailList extends Component<CardDetailListViewModel> {
 								onLongPress={
 									onCardLongPress
 										? createReusableCallback(() => {
-												onCardLongPress({ id: entry.id, kind: entry.kind });
+												onCardLongPress({
+													id: entry.id,
+													kind: entry.kind,
+												});
 											})
 										: undefined
 								}
 								onTap={createReusableCallback(() => {
-									onCardTap({ id: entry.id, kind: entry.kind });
+									onCardTap({
+										id: entry.id,
+										kind: entry.kind,
+									});
 								})}
 							/>
 						</layout>

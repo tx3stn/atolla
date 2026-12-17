@@ -134,7 +134,10 @@ interface QueueEntries {
 	upNextEntries: Array<TrackListEntry>;
 }
 
-const emptyQueueEntries: QueueEntries = { backToEntries: [], upNextEntries: [] };
+const emptyQueueEntries: QueueEntries = {
+	backToEntries: [],
+	upNextEntries: [],
+};
 
 interface NowPlayingSurfaceState {
 	activeQueueTab: QueueTab;
@@ -183,7 +186,10 @@ export class NowPlayingSurface extends StatefulComponent<
 
 	// cached palette-derived styles, rebuilt only when palette or activeTab changes
 	private cachedQueueAlbumImageUrl: string | null = null;
-	private cachedQueueEntries: QueueEntries = { backToEntries: [], upNextEntries: [] };
+	private cachedQueueEntries: QueueEntries = {
+		backToEntries: [],
+		upNextEntries: [],
+	};
 	private cachedQueueTrackIndex = -1;
 	private cachedQueueTracksSource: Array<Track> | null = null;
 	private cachedCompactProgressFillStyle = createCompactProgressFillStyle(paletteDefaults.accent);
@@ -324,7 +330,10 @@ export class NowPlayingSurface extends StatefulComponent<
 		this.artworkSlideRef.setAttribute('left', 0);
 		this.isTransitioning = false;
 		this.transitionTarget = null;
-		this.setState({ artworkPage: 'artwork', isExpanded: false });
+		this.setState({
+			artworkPage: 'artwork',
+			isExpanded: false,
+		});
 	}
 
 	private openSurface = (): void => {
@@ -341,14 +350,20 @@ export class NowPlayingSurface extends StatefulComponent<
 		this.viewModel.barColors.setNavigationBarColor(
 			this.resolvePalette()?.surface.hex ?? paletteDefaults.surface,
 		);
-		this.setState({ isExpanded: true });
+		this.setState({
+			isExpanded: true,
+		});
 		this.expandedScrollRef.setAttribute('contentOffsetY', 0);
 		this.overlayRef.setAttribute('top', 0);
 		this.setCollapsedGeometry();
 		this.transitionArtworkRef.setAttribute('opacity', 1);
 
 		this.runAnimatePromise(
-			{ beginFromCurrentState: true, curve: AnimationCurve.EaseOut, duration: 0.34 },
+			{
+				beginFromCurrentState: true,
+				curve: AnimationCurve.EaseOut,
+				duration: 0.34,
+			},
 			() => {
 				this.compactBarRef.setAttribute('opacity', 0);
 				this.overlayCardRef.setAttribute('bottom', 0);
@@ -370,7 +385,11 @@ export class NowPlayingSurface extends StatefulComponent<
 		)
 			.then(() => {
 				return this.runAnimatePromise(
-					{ beginFromCurrentState: true, curve: AnimationCurve.EaseOut, duration: 0.08 },
+					{
+						beginFromCurrentState: true,
+						curve: AnimationCurve.EaseOut,
+						duration: 0.08,
+					},
 					() => {
 						this.expandedContentRef.setAttribute('opacity', 1);
 						this.transitionArtworkRef.setAttribute('opacity', 1);
@@ -500,7 +519,11 @@ export class NowPlayingSurface extends StatefulComponent<
 		this.transitionArtworkRef.setAttribute('opacity', 1);
 
 		return this.runAnimatePromise(
-			{ beginFromCurrentState: true, curve: AnimationCurve.EaseIn, duration: 0.26 },
+			{
+				beginFromCurrentState: true,
+				curve: AnimationCurve.EaseIn,
+				duration: 0.26,
+			},
 			() => {
 				this.overlayRef.setAttribute('top', 0);
 				this.compactBarRef.setAttribute('opacity', 1);
@@ -583,20 +606,32 @@ export class NowPlayingSurface extends StatefulComponent<
 
 		if (isHorizontal && (hasEnoughDistance || hasEnoughVelocity)) {
 			const offset = event.deltaX > 0 ? COMPACT_SWIPE_OFF_SCREEN : -COMPACT_SWIPE_OFF_SCREEN;
-			this.runAnimatePromise({ damping: 30, stiffness: 300 }, () => {
-				this.compactBarRef.setAttribute('left', COMPACT_SWIPE_BASE + offset);
-				this.compactBarRef.setAttribute('right', COMPACT_SWIPE_BASE - offset);
-			}).then(() => {
+			this.runAnimatePromise(
+				{
+					damping: 30,
+					stiffness: 300,
+				},
+				() => {
+					this.compactBarRef.setAttribute('left', COMPACT_SWIPE_BASE + offset);
+					this.compactBarRef.setAttribute('right', COMPACT_SWIPE_BASE - offset);
+				},
+			).then(() => {
 				if (this.isDestroyed()) return;
 				this.handleDismiss();
 			});
 			return;
 		}
 
-		this.runAnimate({ damping: 18, stiffness: 280 }, () => {
-			this.compactBarRef.setAttribute('left', COMPACT_SWIPE_BASE);
-			this.compactBarRef.setAttribute('right', COMPACT_SWIPE_BASE);
-		});
+		this.runAnimate(
+			{
+				damping: 18,
+				stiffness: 280,
+			},
+			() => {
+				this.compactBarRef.setAttribute('left', COMPACT_SWIPE_BASE);
+				this.compactBarRef.setAttribute('right', COMPACT_SWIPE_BASE);
+			},
+		);
 	};
 
 	private handleExpandedContentSizeChange = (size: ContentSizeChangeEvent): void => {
@@ -633,7 +668,11 @@ export class NowPlayingSurface extends StatefulComponent<
 
 	private handleExpandedDragCancel = (): void => {
 		this.runAnimate(
-			{ beginFromCurrentState: true, curve: AnimationCurve.EaseOut, duration: 0.2 },
+			{
+				beginFromCurrentState: true,
+				curve: AnimationCurve.EaseOut,
+				duration: 0.2,
+			},
 			() => {
 				this.overlayRef.setAttribute('top', 0);
 			},
@@ -723,7 +762,9 @@ export class NowPlayingSurface extends StatefulComponent<
 
 	private slideArtworkTo(page: ArtworkPage): void {
 		if (page !== this.state.artworkPage) {
-			this.setState({ artworkPage: page });
+			this.setState({
+				artworkPage: page,
+			});
 		}
 
 		const targetLeft = page === 'lyrics' ? -(this.artworkPageWidth ?? 0) : 0;
@@ -733,9 +774,15 @@ export class NowPlayingSurface extends StatefulComponent<
 		}
 
 		this.isArtworkSliding = true;
-		this.runAnimatePromise({ curve: AnimationCurve.EaseInOut, duration: 0.28 }, () => {
-			this.artworkSlideRef.setAttribute('left', targetLeft);
-		}).then(() => {
+		this.runAnimatePromise(
+			{
+				curve: AnimationCurve.EaseInOut,
+				duration: 0.28,
+			},
+			() => {
+				this.artworkSlideRef.setAttribute('left', targetLeft);
+			},
+		).then(() => {
 			this.isArtworkSliding = false;
 		});
 	}
@@ -756,23 +803,35 @@ export class NowPlayingSurface extends StatefulComponent<
 
 		const resident = lyricsService.get(track.id);
 		if (resident !== undefined) {
-			this.setState({ lyrics: resident, lyricsStatus: LyricsStatuses.loaded });
+			this.setState({
+				lyrics: resident,
+				lyricsStatus: LyricsStatuses.loaded,
+			});
 			return;
 		}
 
-		this.setState({ lyrics: null, lyricsStatus: LyricsStatuses.loading });
+		this.setState({
+			lyrics: null,
+			lyricsStatus: LyricsStatuses.loading,
+		});
 		lyricsService.load(track).then(
 			(lyrics) => {
 				if (this.isDestroyed() || this.lyricsRequestTrackId !== track.id) {
 					return;
 				}
-				this.setState({ lyrics, lyricsStatus: LyricsStatuses.loaded });
+				this.setState({
+					lyrics,
+					lyricsStatus: LyricsStatuses.loaded,
+				});
 			},
 			() => {
 				if (this.isDestroyed() || this.lyricsRequestTrackId !== track.id) {
 					return;
 				}
-				this.setState({ lyrics: null, lyricsStatus: LyricsStatuses.failed });
+				this.setState({
+					lyrics: null,
+					lyricsStatus: LyricsStatuses.failed,
+				});
 			},
 		);
 	}
@@ -829,7 +888,9 @@ export class NowPlayingSurface extends StatefulComponent<
 			this.resolvePalette()?.muted_on_surface.hex ?? paletteDefaults.mutedOnSurface;
 		this.cachedBackToLabelStyle = getQueueTabLabelStyle(mutedOnSurfaceColor, tab === 'backTo');
 		this.cachedUpNextLabelStyle = getQueueTabLabelStyle(mutedOnSurfaceColor, tab === 'upNext');
-		this.setState({ activeQueueTab: tab });
+		this.setState({
+			activeQueueTab: tab,
+		});
 		// Back To is the left page (left=0), Up Next is the right page (left=-pageWidth)
 		const targetLeft = tab === 'upNext' ? -(this.queueListWidth ?? 0) : 0;
 		if (!this.viewModel.animationsEnabled || this.queueListWidth == null) {
@@ -838,9 +899,15 @@ export class NowPlayingSurface extends StatefulComponent<
 		}
 
 		this.isQueueSliding = true;
-		this.runAnimatePromise({ curve: AnimationCurve.EaseInOut, duration: 0.28 }, () => {
-			this.queueSlideRef.setAttribute('left', targetLeft);
-		}).then(() => {
+		this.runAnimatePromise(
+			{
+				curve: AnimationCurve.EaseInOut,
+				duration: 0.28,
+			},
+			() => {
+				this.queueSlideRef.setAttribute('left', targetLeft);
+			},
+		).then(() => {
 			this.isQueueSliding = false;
 		});
 	};
@@ -937,7 +1004,9 @@ export class NowPlayingSurface extends StatefulComponent<
 					(playlistName) => transport.createPlaylist(playlistName),
 					(playlistId, trackIds) => transport.addItemsToPlaylist(playlistId, trackIds),
 					pagedFromArray(selected),
-					{ isCancelled: () => this.isDestroyed() },
+					{
+						isCancelled: () => this.isDestroyed(),
+					},
 				),
 			);
 			if (!alive) return;

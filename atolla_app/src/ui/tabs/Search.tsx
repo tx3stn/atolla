@@ -75,7 +75,10 @@ export class SearchTab extends Component<SearchTabViewModel> {
 			return;
 		}
 		// best-effort: navigate on the id; ArtistView self-heals the name/image
-		pushArtist(controller, this.detailDeps(), { id: artistId, name: '' });
+		pushArtist(controller, this.detailDeps(), {
+			id: artistId,
+			name: '',
+		});
 	};
 
 	private handleNavigateToLibraryResult = (target: SearchLibraryNavigationTarget): void => {

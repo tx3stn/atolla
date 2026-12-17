@@ -40,7 +40,9 @@ function longPressArtwork(component: Parameters<typeof componentGetElements>[0])
 	jasmine.clock().install();
 	try {
 		findByLabel(component, 'detail-header-artwork')?.getAttribute('onTouch')?.(
-			touchEventWith({ state: 0 }),
+			touchEventWith({
+				state: 0,
+			}),
 		);
 		jasmine.clock().tick(500);
 	} finally {
@@ -72,11 +74,19 @@ const downloadService = {
 	subscribe: () => () => {},
 };
 
-const networkStatus = { getTransport: () => 'wifi', subscribe: () => () => {} };
+const networkStatus = {
+	getTransport: () => 'wifi',
+	subscribe: () => () => {},
+};
 
-const paletteQueue = { enqueuePlaylistTracks: () => {} };
+const paletteQueue = {
+	enqueuePlaylistTracks: () => {},
+};
 
-const preferences = new Preferences({ fetchString: async () => '', storeString: async () => {} });
+const preferences = new Preferences({
+	fetchString: async () => '',
+	storeString: async () => {},
+});
 
 async function flushAsyncWork() {
 	for (let i = 0; i < 10; i += 1) {
@@ -84,7 +94,11 @@ async function flushAsyncWork() {
 	}
 }
 
-const emptyTracksPage = async () => ({ hasMore: false, items: [], totalCount: 0 });
+const emptyTracksPage = async () => ({
+	hasMore: false,
+	items: [],
+	totalCount: 0,
+});
 
 function findByLabel(
 	component: Parameters<typeof componentGetElements>[0],
@@ -107,17 +121,25 @@ function scrollLoadMoreTriggerIntoView(
 
 function makePagedTransport(totalTracks: number, failFromPage?: number) {
 	const pagesRequested: Array<number> = [];
-	const allTracks = Array.from({ length: totalTracks }, (_, index) => ({
-		artistName: 'Fugazi',
-		duration: 100 + index,
-		id: `track-${index}`,
-		name: `Track ${index}`,
-		playlistItemId: `item-${index}`,
-	}));
+	const allTracks = Array.from(
+		{
+			length: totalTracks,
+		},
+		(_, index) => ({
+			artistName: 'Fugazi',
+			duration: 100 + index,
+			id: `track-${index}`,
+			name: `Track ${index}`,
+			playlistItemId: `item-${index}`,
+		}),
+	);
 	return {
 		pagesRequested,
 		transport: {
-			getPlaylist: async () => ({ id: 'playlist-1', name: 'Roadtrip' }),
+			getPlaylist: async () => ({
+				id: 'playlist-1',
+				name: 'Roadtrip',
+			}),
 			getTracksByPlaylist: async (_id: string, page: number, size: number) => {
 				pagesRequested.push(page);
 				if (failFromPage != null && page >= failFromPage) {
@@ -136,12 +158,19 @@ function makePagedTransport(totalTracks: number, failFromPage?: number) {
 
 describe('PlaylistView', () => {
 	valdiIt('self-heals the header image when the playlist has no imageUrl', async (driver) => {
-		const playlist = { id: 'playlist-1', name: 'Roadtrip' };
+		const playlist = {
+			id: 'playlist-1',
+			name: 'Roadtrip',
+		};
 		let getPlaylistCalls = 0;
 		const transport = {
 			getPlaylist: async () => {
 				getPlaylistCalls += 1;
-				return { id: 'playlist-1', imageUrl: 'https://p.png', name: 'Roadtrip' };
+				return {
+					id: 'playlist-1',
+					imageUrl: 'https://p.png',
+					name: 'Roadtrip',
+				};
 			},
 			getTracksByPlaylist: emptyTracksPage,
 		};
@@ -158,9 +187,13 @@ describe('PlaylistView', () => {
 				transport,
 				viewCache: makeTestViewCache(),
 			},
-			{ navigator: mockNavigator },
+			{
+				navigator: mockNavigator,
+			},
 		);
-		component.setState({ isLoading: false });
+		component.setState({
+			isLoading: false,
+		});
 
 		await flushAsyncWork();
 
@@ -169,7 +202,11 @@ describe('PlaylistView', () => {
 	});
 
 	valdiIt('does not fetch the playlist when it already has an image', async (driver) => {
-		const playlist = { id: 'playlist-1', imageUrl: 'https://existing.png', name: 'Roadtrip' };
+		const playlist = {
+			id: 'playlist-1',
+			imageUrl: 'https://existing.png',
+			name: 'Roadtrip',
+		};
 		let getPlaylistCalls = 0;
 		const transport = {
 			getPlaylist: async () => {
@@ -191,9 +228,13 @@ describe('PlaylistView', () => {
 				transport,
 				viewCache: makeTestViewCache(),
 			},
-			{ navigator: mockNavigator },
+			{
+				navigator: mockNavigator,
+			},
 		);
-		component.setState({ isLoading: false });
+		component.setState({
+			isLoading: false,
+		});
 
 		await flushAsyncWork();
 
@@ -202,10 +243,23 @@ describe('PlaylistView', () => {
 	});
 
 	valdiIt('renders track rows from state', async (driver) => {
-		const playlist = { id: 'playlist-1', name: 'Roadtrip' };
+		const playlist = {
+			id: 'playlist-1',
+			name: 'Roadtrip',
+		};
 		const tracks = [
-			{ artistName: 'Artist One', duration: 120, id: 'track-1', name: 'Song One' },
-			{ artistName: 'Artist Two', duration: 90, id: 'track-2', name: 'Song Two' },
+			{
+				artistName: 'Artist One',
+				duration: 120,
+				id: 'track-1',
+				name: 'Song One',
+			},
+			{
+				artistName: 'Artist Two',
+				duration: 90,
+				id: 'track-2',
+				name: 'Song Two',
+			},
 		];
 		const transport = {
 			getTracksByPlaylist: async () => ({
@@ -227,9 +281,14 @@ describe('PlaylistView', () => {
 				transport,
 				viewCache: makeTestViewCache(),
 			},
-			{ navigator: mockNavigator },
+			{
+				navigator: mockNavigator,
+			},
 		);
-		component.setState({ isLoading: false, tracks });
+		component.setState({
+			isLoading: false,
+			tracks,
+		});
 
 		expect(component.state.tracks.length).toBe(2);
 		const labels = elementTypeFind(
@@ -242,13 +301,26 @@ describe('PlaylistView', () => {
 	});
 
 	valdiIt('renders track count and total duration in header', async (driver) => {
-		const playlist = { id: 'playlist-1', name: 'Roadtrip' };
+		const playlist = {
+			id: 'playlist-1',
+			name: 'Roadtrip',
+		};
 		const transport = {
 			getTracksByPlaylist: async () => ({
 				hasMore: false,
 				items: [
-					{ artistName: 'Artist One', duration: 60, id: 'track-1', name: 'Song One' },
-					{ artistName: 'Artist Two', duration: 75, id: 'track-2', name: 'Song Two' },
+					{
+						artistName: 'Artist One',
+						duration: 60,
+						id: 'track-1',
+						name: 'Song One',
+					},
+					{
+						artistName: 'Artist Two',
+						duration: 75,
+						id: 'track-2',
+						name: 'Song Two',
+					},
 				],
 				totalCount: 2,
 			}),
@@ -266,13 +338,25 @@ describe('PlaylistView', () => {
 				transport,
 				viewCache: makeTestViewCache(),
 			},
-			{ navigator: mockNavigator },
+			{
+				navigator: mockNavigator,
+			},
 		);
 		component.setState({
 			isLoading: false,
 			tracks: [
-				{ artistName: 'Artist One', duration: 60, id: 'track-1', name: 'Song One' },
-				{ artistName: 'Artist Two', duration: 75, id: 'track-2', name: 'Song Two' },
+				{
+					artistName: 'Artist One',
+					duration: 60,
+					id: 'track-1',
+					name: 'Song One',
+				},
+				{
+					artistName: 'Artist Two',
+					duration: 75,
+					id: 'track-2',
+					name: 'Song Two',
+				},
 			],
 		});
 
@@ -288,19 +372,37 @@ describe('PlaylistView', () => {
 	// logos are resolved lazily wherever they are displayed, so the view holds none. downloads are
 	// the one consumer that cannot resolve later, and must ask the resolver to fetch them
 	valdiIt('resolves artist logos when downloading rather than holding them', async (driver) => {
-		const tracks = [{ artistId: 'artist-1', duration: 60, id: 'track-1', name: 'Song One' }];
+		const tracks = [
+			{
+				artistId: 'artist-1',
+				duration: 60,
+				id: 'track-1',
+				name: 'Song One',
+			},
+		];
 		const logoCalls: Array<string> = [];
 		const transport = {
-			getArtist: async (id: string) => ({ id, name: 'Artist One' }),
+			getArtist: async (id: string) => ({
+				id,
+				name: 'Artist One',
+			}),
 			getArtistLogoUrl: async (artistId: string) => {
 				logoCalls.push(artistId);
 				return 'https://logo.png';
 			},
 			getGenres: async () => [],
 			getTrackCacheUrl: (id: string) => `https://stream/${id}`,
-			getTracksByPlaylist: async () => ({ hasMore: false, items: tracks, totalCount: 1 }),
+			getTracksByPlaylist: async () => ({
+				hasMore: false,
+				items: tracks,
+				totalCount: 1,
+			}),
 		};
-		type DownloadPayload = { tracks: Array<{ artistLogoUrl: string | null }> };
+		type DownloadPayload = {
+			tracks: Array<{
+				artistLogoUrl: string | null;
+			}>;
+		};
 		const downloaded: Array<DownloadPayload> = [];
 
 		const component = driver.renderComponent(
@@ -315,12 +417,17 @@ describe('PlaylistView', () => {
 				networkStatus,
 				paletteQueue,
 				playbackStore,
-				playlist: { id: 'playlist-1', name: 'Roadtrip' },
+				playlist: {
+					id: 'playlist-1',
+					name: 'Roadtrip',
+				},
 				preferences,
 				transport,
 				viewCache: makeTestViewCache(),
 			},
-			{ navigator: mockNavigator },
+			{
+				navigator: mockNavigator,
+			},
 		);
 		await flushAsyncWork();
 		expect(logoCalls).toEqual([]);
@@ -330,7 +437,9 @@ describe('PlaylistView', () => {
 			await flushAsyncWork();
 		}
 
-		expect(logoCalls).toEqual(['artist-1']);
+		expect(logoCalls).toEqual([
+			'artist-1',
+		]);
 		expect(downloaded.length).toBe(1);
 		expect(downloaded[0].tracks[0].artistLogoUrl).toBe('https://logo.png');
 	});
@@ -338,14 +447,28 @@ describe('PlaylistView', () => {
 	// the spinner has to be up before the tracks are resolved, or an unrelated download's
 	// notify re-reads the service and blips the control back to the download icon
 	valdiIt('marks the download as requested on tap, before resolving', async (driver) => {
-		const tracks = [{ artistId: 'artist-1', duration: 60, id: 'track-1', name: 'Song One' }];
+		const tracks = [
+			{
+				artistId: 'artist-1',
+				duration: 60,
+				id: 'track-1',
+				name: 'Song One',
+			},
+		];
 		let resolveLogo!: (url: string) => void;
 		const transport = {
-			getArtist: async (id: string) => ({ id, name: 'Artist One' }),
+			getArtist: async (id: string) => ({
+				id,
+				name: 'Artist One',
+			}),
 			getArtistLogoUrl: () => new Promise<string>((resolve) => (resolveLogo = resolve)),
 			getGenres: async () => [],
 			getTrackCacheUrl: (id: string) => `https://stream/${id}`,
-			getTracksByPlaylist: async () => ({ hasMore: false, items: tracks, totalCount: 1 }),
+			getTracksByPlaylist: async () => ({
+				hasMore: false,
+				items: tracks,
+				totalCount: 1,
+			}),
 		};
 		const requests: Array<Array<string>> = [];
 
@@ -354,24 +477,38 @@ describe('PlaylistView', () => {
 			{
 				downloadService: {
 					...downloadService,
-					beginDownloadRequest: (kind: string, id: string) => requests.push([kind, id]),
+					beginDownloadRequest: (kind: string, id: string) =>
+						requests.push([
+							kind,
+							id,
+						]),
 				},
 				networkStatus,
 				paletteQueue,
 				playbackStore,
-				playlist: { id: 'playlist-1', name: 'Roadtrip' },
+				playlist: {
+					id: 'playlist-1',
+					name: 'Roadtrip',
+				},
 				preferences,
 				transport,
 				viewCache: makeTestViewCache(),
 			},
-			{ navigator: mockNavigator },
+			{
+				navigator: mockNavigator,
+			},
 		);
 		await flushAsyncWork();
 
 		findByLabel(component, 'detail-header-download-button')?.getAttribute('onTap')?.(touchEvent);
 		await flushAsyncWork();
 
-		expect(requests).toEqual([['playlist', 'playlist-1']]);
+		expect(requests).toEqual([
+			[
+				'playlist',
+				'playlist-1',
+			],
+		]);
 
 		resolveLogo('https://logo.png');
 		await flushAsyncWork();
@@ -410,12 +547,20 @@ describe('PlaylistView', () => {
 							queuedPlaylistIds.push(playlistIds);
 						},
 					},
-					playlist: { id: 'playlist-1', name: 'Roadtrip' },
+					playlist: {
+						id: 'playlist-1',
+						name: 'Roadtrip',
+					},
 					preferences,
-					transport: { ...transport, getTrackCacheUrl: (id: string) => `https://stream/${id}` },
+					transport: {
+						...transport,
+						getTrackCacheUrl: (id: string) => `https://stream/${id}`,
+					},
 					viewCache: makeTestViewCache(),
 				},
-				{ navigator: mockNavigator },
+				{
+					navigator: mockNavigator,
+				},
 			);
 			await flushAsyncWork();
 			expect(component.state.tracks.length).toBe(TRACK_PAGE_SIZE);
@@ -423,25 +568,35 @@ describe('PlaylistView', () => {
 			findByLabel(component, accessibilityLabel)?.getAttribute('onTap')?.(touchEvent);
 			await waitUntil(() => downloaded.length > 0 || queued.length > 0);
 
-			return { downloaded, queued, queuedPlaylistIds };
+			return {
+				downloaded,
+				queued,
+				queuedPlaylistIds,
+			};
 		}
 
 		valdiIt('downloads every track, not just the loaded page', async (driver) => {
 			const { downloaded } = await renderAndTap(driver, 'detail-header-download-button');
 
-			expect(downloaded.map((tracks) => tracks.length)).toEqual([totalTracks]);
+			expect(downloaded.map((tracks) => tracks.length)).toEqual([
+				totalTracks,
+			]);
 		});
 
 		valdiIt('queues every track, not just the loaded page', async (driver) => {
 			const { queued } = await renderAndTap(driver, 'detail-header-add-to-queue-button');
 
-			expect(queued.map((tracks) => tracks.length)).toEqual([totalTracks]);
+			expect(queued.map((tracks) => tracks.length)).toEqual([
+				totalTracks,
+			]);
 		});
 
 		valdiIt('queues every track with the playlist it came from', async (driver) => {
 			const { queuedPlaylistIds } = await renderAndTap(driver, 'detail-header-add-to-queue-button');
 
-			expect(queuedPlaylistIds).toEqual([Array(totalTracks).fill('playlist-1')]);
+			expect(queuedPlaylistIds).toEqual([
+				Array(totalTracks).fill('playlist-1'),
+			]);
 		});
 	});
 
@@ -454,12 +609,17 @@ describe('PlaylistView', () => {
 					networkStatus,
 					paletteQueue,
 					playbackStore,
-					playlist: { id: 'playlist-1', name: 'Roadtrip' },
+					playlist: {
+						id: 'playlist-1',
+						name: 'Roadtrip',
+					},
 					preferences,
 					transport,
 					viewCache: makeTestViewCache(),
 				},
-				{ navigator: mockNavigator },
+				{
+					navigator: mockNavigator,
+				},
 			);
 		}
 
@@ -492,14 +652,22 @@ describe('PlaylistView', () => {
 
 		valdiIt('retrying after a failure loads the page', async (driver) => {
 			let failing = true;
-			const allTracks = Array.from({ length: TRACK_PAGE_SIZE * 3 }, (_, index) => ({
-				artistName: 'Fugazi',
-				duration: 100 + index,
-				id: `track-${index}`,
-				name: `Track ${index}`,
-			}));
+			const allTracks = Array.from(
+				{
+					length: TRACK_PAGE_SIZE * 3,
+				},
+				(_, index) => ({
+					artistName: 'Fugazi',
+					duration: 100 + index,
+					id: `track-${index}`,
+					name: `Track ${index}`,
+				}),
+			);
 			const transport = {
-				getPlaylist: async () => ({ id: 'playlist-1', name: 'Roadtrip' }),
+				getPlaylist: async () => ({
+					id: 'playlist-1',
+					name: 'Roadtrip',
+				}),
 				getTracksByPlaylist: async (_id: string, page: number, size: number) => {
 					if (page > 1 && failing) {
 						failing = false;
@@ -529,7 +697,11 @@ describe('PlaylistView', () => {
 	});
 
 	describe('connection mode changes', () => {
-		const playlist = { id: 'playlist-1', imageUrl: 'https://p.png', name: 'Roadtrip' };
+		const playlist = {
+			id: 'playlist-1',
+			imageUrl: 'https://p.png',
+			name: 'Roadtrip',
+		};
 
 		afterEach(() => {
 			appServices.clear();
@@ -545,19 +717,35 @@ describe('PlaylistView', () => {
 					playbackStore,
 					playlist,
 					preferences,
-					transport: { getPlaylist: async () => null, getTracksByPlaylist: emptyTracksPage },
+					transport: {
+						getPlaylist: async () => null,
+						getTracksByPlaylist: emptyTracksPage,
+					},
 					viewCache: makeTestViewCache(),
 				},
-				{ navigator: mockNavigator },
+				{
+					navigator: mockNavigator,
+				},
 			);
 			await flushAsyncWork();
 			expect(component.state.tracks.length).toBe(0);
 
-			const items = [{ duration: 120, id: 'track-1', name: 'Song One', trackNumber: 1 }];
+			const items = [
+				{
+					duration: 120,
+					id: 'track-1',
+					name: 'Song One',
+					trackNumber: 1,
+				},
+			];
 			setTestAppServices({
 				transport: {
 					getPlaylist: async () => null,
-					getTracksByPlaylist: async () => ({ hasMore: false, items, totalCount: 1 }),
+					getTracksByPlaylist: async () => ({
+						hasMore: false,
+						items,
+						totalCount: 1,
+					}),
 				} as unknown as AppServicesBag['transport'],
 			});
 			await flushAsyncWork();
@@ -577,10 +765,15 @@ describe('PlaylistView', () => {
 					playbackStore,
 					playlist,
 					preferences,
-					transport: { getPlaylist: async () => null, getTracksByPlaylist: emptyTracksPage },
+					transport: {
+						getPlaylist: async () => null,
+						getTracksByPlaylist: emptyTracksPage,
+					},
 					viewCache: makeTestViewCache(),
 				},
-				{ navigator: mockNavigator },
+				{
+					navigator: mockNavigator,
+				},
 			);
 			await flushAsyncWork();
 
@@ -589,14 +782,20 @@ describe('PlaylistView', () => {
 					getPlaylist: async () => null,
 					getTracksByPlaylist: async (_id: string, page: number) => {
 						requestedPages.push(page);
-						return { hasMore: false, items: [], totalCount: 0 };
+						return {
+							hasMore: false,
+							items: [],
+							totalCount: 0,
+						};
 					},
 				} as unknown as AppServicesBag['transport'],
 			});
 			await flushAsyncWork();
 
 			// paging is 1-based, so a reset cursor re-reads page 1 rather than appending page 2
-			expect(requestedPages).toEqual([1]);
+			expect(requestedPages).toEqual([
+				1,
+			]);
 		});
 
 		valdiIt('does not reload when the transport is unchanged', async (driver) => {
@@ -605,7 +804,11 @@ describe('PlaylistView', () => {
 				getPlaylist: async () => null,
 				getTracksByPlaylist: async () => {
 					getTracksByPlaylistCalls += 1;
-					return { hasMore: false, items: [], totalCount: 0 };
+					return {
+						hasMore: false,
+						items: [],
+						totalCount: 0,
+					};
 				},
 			};
 
@@ -621,13 +824,17 @@ describe('PlaylistView', () => {
 					transport,
 					viewCache: makeTestViewCache(),
 				},
-				{ navigator: mockNavigator },
+				{
+					navigator: mockNavigator,
+				},
 			);
 			await flushAsyncWork();
 			expect(getTracksByPlaylistCalls).toBe(1);
 
 			// a download-progress notification carries the same transport, so it must not re-fetch
-			setTestAppServices({ transport: transport as unknown as AppServicesBag['transport'] });
+			setTestAppServices({
+				transport: transport as unknown as AppServicesBag['transport'],
+			});
 			await flushAsyncWork();
 
 			expect(getTracksByPlaylistCalls).toBe(1);
@@ -635,8 +842,18 @@ describe('PlaylistView', () => {
 	});
 	describe('queueing from the playlist', () => {
 		const tracks = [
-			{ duration: 100, id: 'track-a', name: 'Track A', playlistItemId: 'item-a' },
-			{ duration: 100, id: 'track-b', name: 'Track B', playlistItemId: 'item-b' },
+			{
+				duration: 100,
+				id: 'track-a',
+				name: 'Track A',
+				playlistItemId: 'item-a',
+			},
+			{
+				duration: 100,
+				id: 'track-b',
+				name: 'Track B',
+				playlistItemId: 'item-b',
+			},
 		];
 
 		async function render(
@@ -654,17 +871,34 @@ describe('PlaylistView', () => {
 					downloadService,
 					networkStatus,
 					paletteQueue,
-					playbackStore: { ...playbackStore, ...store },
-					playlist: { id: 'playlist-1', name: 'Roadtrip' },
+					playbackStore: {
+						...playbackStore,
+						...store,
+					},
+					playlist: {
+						id: 'playlist-1',
+						name: 'Roadtrip',
+					},
 					preferences: menuPreferences,
-					toastService: { show: () => {} },
+					toastService: {
+						show: () => {},
+					},
 					transport: {
-						getPlaylist: async () => ({ id: 'playlist-1', name: 'Roadtrip' }),
-						getTracksByPlaylist: async () => ({ hasMore: false, items: tracks, totalCount: 2 }),
+						getPlaylist: async () => ({
+							id: 'playlist-1',
+							name: 'Roadtrip',
+						}),
+						getTracksByPlaylist: async () => ({
+							hasMore: false,
+							items: tracks,
+							totalCount: 2,
+						}),
 					},
 					viewCache: makeTestViewCache(),
 				},
-				{ navigator: mockNavigator },
+				{
+					navigator: mockNavigator,
+				},
 			);
 			await waitForLabel(component, 'track-row-swipe-region-playlist-track-track-b-1');
 			return component;
@@ -674,14 +908,25 @@ describe('PlaylistView', () => {
 			const played: Array<unknown> = [];
 			const component = await render(driver, {
 				playTracks: (_: unknown, startIndex: number, playlistIds: unknown) =>
-					played.push({ playlistIds, startIndex }),
+					played.push({
+						playlistIds,
+						startIndex,
+					}),
 			});
 
 			findByLabel(component, 'track-row-swipe-region-playlist-track-track-b-1')?.getAttribute(
 				'onTap',
 			)?.(touchEvent);
 
-			expect(played).toEqual([{ playlistIds: ['playlist-1', 'playlist-1'], startIndex: 1 }]);
+			expect(played).toEqual([
+				{
+					playlistIds: [
+						'playlist-1',
+						'playlist-1',
+					],
+					startIndex: 1,
+				},
+			]);
 		});
 
 		valdiIt('queues from the track menu with the playlist', async (driver) => {
@@ -694,7 +939,11 @@ describe('PlaylistView', () => {
 			try {
 				findByLabel(component, 'track-row-swipe-region-playlist-track-track-a-0')?.getAttribute(
 					'onTouch',
-				)?.(touchEventWith({ state: 0 }));
+				)?.(
+					touchEventWith({
+						state: 0,
+					}),
+				);
 				jasmine.clock().tick(500);
 			} finally {
 				jasmine.clock().uninstall();
@@ -702,12 +951,20 @@ describe('PlaylistView', () => {
 			await waitForLabel(component, 'track-context-play-next');
 			findByLabel(component, 'track-context-play-next')?.getAttribute('onTap')?.(touchEvent);
 
-			expect(queued).toEqual([['playlist-1']]);
+			expect(queued).toEqual([
+				[
+					'playlist-1',
+				],
+			]);
 		});
 	});
 
 	describe('header artwork context menu', () => {
-		const hydrated = { id: 'playlist-1', imageUrl: 'https://p.png', name: 'Roadtrip' };
+		const hydrated = {
+			id: 'playlist-1',
+			imageUrl: 'https://p.png',
+			name: 'Roadtrip',
+		};
 
 		async function renderWithSlot(overrides: Record<string, unknown>, driver: unknown) {
 			const menuPreferences = new Preferences({
@@ -730,18 +987,28 @@ describe('PlaylistView', () => {
 					networkStatus,
 					paletteQueue,
 					playbackStore,
-					playlist: { id: 'playlist-1', name: 'Roadtrip' },
+					playlist: {
+						id: 'playlist-1',
+						name: 'Roadtrip',
+					},
 					preferences: menuPreferences,
-					toastService: { show: () => {} },
+					toastService: {
+						show: () => {},
+					},
 					transport: {
 						getPlaylist: async () => hydrated,
-						getPlaylists: async () => ({ hasMore: false, items: [] }),
+						getPlaylists: async () => ({
+							hasMore: false,
+							items: [],
+						}),
 						getTracksByPlaylist: emptyTracksPage,
 					},
 					viewCache: makeTestViewCache(),
 					...overrides,
 				},
-				{ navigator: mockNavigator },
+				{
+					navigator: mockNavigator,
+				},
 			);
 		}
 
@@ -770,14 +1037,24 @@ describe('PlaylistView', () => {
 				subscribe: () => () => {},
 				unpin: () => Promise.resolve(),
 			};
-			const component = await renderWithSlot({ pinnedItemsStore }, driver);
+			const component = await renderWithSlot(
+				{
+					pinnedItemsStore,
+				},
+				driver,
+			);
 			await waitForLabel(component, 'detail-header-artwork');
 
 			longPressArtwork(component);
 			await waitForLabel(component, 'card-context-pin');
 			findByLabel(component, 'card-context-pin')?.getAttribute('onTap')?.(touchEvent);
 
-			expect(pinned).toEqual([{ kind: 'playlist', playlist: hydrated }]);
+			expect(pinned).toEqual([
+				{
+					kind: 'playlist',
+					playlist: hydrated,
+				},
+			]);
 		});
 	});
 });

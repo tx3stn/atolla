@@ -20,7 +20,9 @@ export class ArtistDetailPage extends BasePage {
 	// in the test environment artist images have no source, so the name renders as the logo fallback text
 	async artistName(): Promise<string> {
 		const el = this.elementByID(this.artistLogoText);
-		await el.waitForExist({ timeoutMsg: 'Timed out waiting for artist name' });
+		await el.waitForExist({
+			timeoutMsg: 'Timed out waiting for artist name',
+		});
 		return (await el.getText()) ?? '';
 	}
 

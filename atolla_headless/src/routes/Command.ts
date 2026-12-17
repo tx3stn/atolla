@@ -41,10 +41,18 @@ export async function handleCommand(deps: CommandDeps, body: string): Promise<An
 	});
 
 	if (status === 400) {
-		return { body: '', status };
+		return {
+			body: '',
+			status,
+		};
 	}
 
-	return { body: JSON.stringify({ version: deps.version.current }), status };
+	return {
+		body: JSON.stringify({
+			version: deps.version.current,
+		}),
+		status,
+	};
 }
 
 // False for a payload the server could not check: the track array is handed across the bridge
@@ -98,7 +106,11 @@ function apply(deps: CommandDeps, command: Command): boolean {
 			}
 
 			playback.setPlaying(false);
-			deps.stream.join({ host: command.host, key: command.key, port: command.port });
+			deps.stream.join({
+				host: command.host,
+				key: command.key,
+				port: command.port,
+			});
 			return true;
 		case 'setQueue': {
 			// Batched so the queue and its owner are announced together. A subscriber resolves the
@@ -157,7 +169,10 @@ function holds(playback: PlaybackStore, index: number, trackId: string | undefin
 		return true;
 	}
 
-	log.info('dropped a command whose track had moved', { index, trackId });
+	log.info('dropped a command whose track had moved', {
+		index,
+		trackId,
+	});
 	return false;
 }
 

@@ -19,7 +19,9 @@ export class AtollaStatsClient {
 	async submitListen(listen: Listen): Promise<void> {
 		const body: SubmitListensRequest = {
 			listen_type: 'single',
-			payload: [listen],
+			payload: [
+				listen,
+			],
 		};
 		const answer = await this.request<SubmitListensResponse>(() =>
 			this.transport.post(

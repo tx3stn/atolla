@@ -61,7 +61,12 @@ describe('SwipeToRemove', () => {
 		expect(styleAttribute(action, 'opacity')).toBe(0);
 
 		elementById(component, 'row-swipe')?.getAttribute('onDrag')?.(
-			dragEvent({ deltaX: -44, deltaY: 0, state: 1, velocityX: -100 }),
+			dragEvent({
+				deltaX: -44,
+				deltaY: 0,
+				state: 1,
+				velocityX: -100,
+			}),
 		);
 
 		expect(action?.getAttribute('opacity')).toBeGreaterThan(0);
@@ -76,7 +81,9 @@ describe('SwipeToRemove', () => {
 	valdiIt('cannot be swiped when nothing removes it', async (driver) => {
 		const component = driver.renderComponent(
 			SwipeToRemove,
-			{ accessibilityId: 'row-swipe' },
+			{
+				accessibilityId: 'row-swipe',
+			},
 			undefined,
 		);
 
@@ -89,8 +96,22 @@ type RenderedComponent = Parameters<typeof componentGetElements>[0];
 
 function drag(component: RenderedComponent, deltaX: number, velocityX: number): void {
 	const region = elementById(component, 'row-swipe');
-	region?.getAttribute('onDrag')?.(dragEvent({ deltaX, deltaY: 0, state: 1, velocityX }));
-	region?.getAttribute('onDrag')?.(dragEvent({ deltaX, deltaY: 0, state: 2, velocityX }));
+	region?.getAttribute('onDrag')?.(
+		dragEvent({
+			deltaX,
+			deltaY: 0,
+			state: 1,
+			velocityX,
+		}),
+	);
+	region?.getAttribute('onDrag')?.(
+		dragEvent({
+			deltaX,
+			deltaY: 0,
+			state: 2,
+			velocityX,
+		}),
+	);
 }
 
 function elementById(component: RenderedComponent, id: string): IRenderedElement | undefined {
@@ -102,7 +123,10 @@ function elementById(component: RenderedComponent, id: string): IRenderedElement
 function render(driver: IComponentTestDriver, onRemove: () => void) {
 	return driver.renderComponent(
 		SwipeToRemove,
-		{ accessibilityId: 'row-swipe', onRemove },
+		{
+			accessibilityId: 'row-swipe',
+			onRemove,
+		},
 		undefined,
 	);
 }

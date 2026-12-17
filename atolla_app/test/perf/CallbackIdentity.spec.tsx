@@ -36,7 +36,10 @@ const playbackStore = {
 	track: null,
 };
 
-const networkStatus = { getTransport: () => 'wifi', subscribe: () => () => {} };
+const networkStatus = {
+	getTransport: () => 'wifi',
+	subscribe: () => () => {},
+};
 
 const paletteQueue = {
 	enqueueAlbums: () => {},
@@ -68,14 +71,19 @@ async function flushAsyncWork() {
 }
 
 function makePreferences(): Preferences {
-	return new Preferences({ fetchString: async () => '', storeString: async () => {} });
+	return new Preferences({
+		fetchString: async () => '',
+		storeString: async () => {},
+	});
 }
 
 function makeLibraryViewModel(transport: Record<string, unknown>) {
 	return {
 		active: true,
 		isOfflineMode: false,
-		navigationController: { push: () => {} },
+		navigationController: {
+			push: () => {},
+		},
 		playbackStore: new PlaybackStore(),
 		preferences: makePreferences(),
 		preload: false,
@@ -102,18 +110,30 @@ function makeDetailViewModel(transport: Record<string, unknown>) {
 describe('library grid callback identity', () => {
 	valdiIt('AlbumsView bypasses the grid while more pages remain', async () => {
 		const albums = [
-			{ artistId: 'artist-1', artistName: 'Converge', id: 'album-1', name: 'Jane Doe' },
+			{
+				artistId: 'artist-1',
+				artistName: 'Converge',
+				id: 'album-1',
+				name: 'Jane Doe',
+			},
 		];
 		const component = InstrumentedComponentJSX.create(
 			AlbumsView,
-			makeLibraryViewModel({ getAlbums: async () => ({ hasMore: true, items: albums }) }),
+			makeLibraryViewModel({
+				getAlbums: async () => ({
+					hasMore: true,
+					items: albums,
+				}),
+			}),
 			undefined,
 		).getComponent();
 		await flushAsyncWork();
 		expect(component.state.hasMore).toBe(true);
 
 		const stats = attachRenderStats(component);
-		component.setState({ revision: component.state.revision + 1 });
+		component.setState({
+			revision: component.state.revision + 1,
+		});
 		await flushAsyncWork();
 
 		expect(stats.visits('CardGrid')).toBe(1);
@@ -121,17 +141,29 @@ describe('library grid callback identity', () => {
 	});
 
 	valdiIt('ArtistsView bypasses the grid while more pages remain', async () => {
-		const artists = [{ id: 'artist-1', name: 'Converge' }];
+		const artists = [
+			{
+				id: 'artist-1',
+				name: 'Converge',
+			},
+		];
 		const component = InstrumentedComponentJSX.create(
 			ArtistsView,
-			makeLibraryViewModel({ getArtists: async () => ({ hasMore: true, items: artists }) }),
+			makeLibraryViewModel({
+				getArtists: async () => ({
+					hasMore: true,
+					items: artists,
+				}),
+			}),
 			undefined,
 		).getComponent();
 		await flushAsyncWork();
 		expect(component.state.hasMore).toBe(true);
 
 		const stats = attachRenderStats(component);
-		component.setState({ revision: component.state.revision + 1 });
+		component.setState({
+			revision: component.state.revision + 1,
+		});
 		await flushAsyncWork();
 
 		expect(stats.visits('CardGrid')).toBe(1);
@@ -139,17 +171,29 @@ describe('library grid callback identity', () => {
 	});
 
 	valdiIt('GenresView bypasses the grid while more pages remain', async () => {
-		const genres = [{ id: 'genre-1', name: 'Hardcore' }];
+		const genres = [
+			{
+				id: 'genre-1',
+				name: 'Hardcore',
+			},
+		];
 		const component = InstrumentedComponentJSX.create(
 			GenresView,
-			makeLibraryViewModel({ getGenres: async () => ({ hasMore: true, items: genres }) }),
+			makeLibraryViewModel({
+				getGenres: async () => ({
+					hasMore: true,
+					items: genres,
+				}),
+			}),
 			undefined,
 		).getComponent();
 		await flushAsyncWork();
 		expect(component.state.hasMore).toBe(true);
 
 		const stats = attachRenderStats(component);
-		component.setState({ revision: component.state.revision + 1 });
+		component.setState({
+			revision: component.state.revision + 1,
+		});
 		await flushAsyncWork();
 
 		expect(stats.visits('CardGrid')).toBe(1);
@@ -157,17 +201,29 @@ describe('library grid callback identity', () => {
 	});
 
 	valdiIt('PlaylistsView bypasses the grid while more pages remain', async () => {
-		const playlists = [{ id: 'playlist-1', name: 'Heavy' }];
+		const playlists = [
+			{
+				id: 'playlist-1',
+				name: 'Heavy',
+			},
+		];
 		const component = InstrumentedComponentJSX.create(
 			PlaylistsView,
-			makeLibraryViewModel({ getPlaylists: async () => ({ hasMore: true, items: playlists }) }),
+			makeLibraryViewModel({
+				getPlaylists: async () => ({
+					hasMore: true,
+					items: playlists,
+				}),
+			}),
 			undefined,
 		).getComponent();
 		await flushAsyncWork();
 		expect(component.state.hasMore).toBe(true);
 
 		const stats = attachRenderStats(component);
-		component.setState({ revision: component.state.revision + 1 });
+		component.setState({
+			revision: component.state.revision + 1,
+		});
 		await flushAsyncWork();
 
 		expect(stats.visits('CardGrid')).toBe(1);
@@ -180,25 +236,39 @@ describe('library grid callback identity', () => {
 // spinner on any unrelated parent setState
 describe('detail view callback identity', () => {
 	valdiIt('AlbumView bypasses the scroll shell on a preference bump', async (driver) => {
-		const album = { artistId: 'artist-1', artistName: 'Converge', id: 'album-1', name: 'Jane Doe' };
+		const album = {
+			artistId: 'artist-1',
+			artistName: 'Converge',
+			id: 'album-1',
+			name: 'Jane Doe',
+		};
 		const component = driver.renderComponent(
 			AlbumView,
 			{
 				...makeDetailViewModel({
-					getAlbumsByIds: async () => [album],
-					getArtist: async () => ({ id: 'artist-1', name: 'Converge' }),
+					getAlbumsByIds: async () => [
+						album,
+					],
+					getArtist: async () => ({
+						id: 'artist-1',
+						name: 'Converge',
+					}),
 					getArtistLogoUrl: async () => null,
 					getTracksByAlbum: async () => tracks,
 				}),
 				album,
 			},
-			{ navigator: mockNavigator },
+			{
+				navigator: mockNavigator,
+			},
 		);
 		await flushAsyncWork();
 		expect(component.state.tracks.length).toBe(2);
 
 		const stats = attachRenderStats(component);
-		component.setState({ revision: component.state.revision + 1 });
+		component.setState({
+			revision: component.state.revision + 1,
+		});
 		await flushAsyncWork();
 
 		expect(stats.visits('RefreshableScroll')).toBe(1);
@@ -206,9 +276,17 @@ describe('detail view callback identity', () => {
 	});
 
 	valdiIt('ArtistView bypasses the scroll shell on a preference bump', async (driver) => {
-		const artist = { id: 'artist-1', name: 'Converge' };
+		const artist = {
+			id: 'artist-1',
+			name: 'Converge',
+		};
 		const albums = [
-			{ artistId: 'artist-1', artistName: 'Converge', id: 'album-1', name: 'Jane Doe' },
+			{
+				artistId: 'artist-1',
+				artistName: 'Converge',
+				id: 'album-1',
+				name: 'Jane Doe',
+			},
 		];
 		const component = driver.renderComponent(
 			ArtistView,
@@ -222,13 +300,17 @@ describe('detail view callback identity', () => {
 				}),
 				artist,
 			},
-			{ navigator: mockNavigator },
+			{
+				navigator: mockNavigator,
+			},
 		);
 		await flushAsyncWork();
 		expect(component.state.albums.length).toBe(1);
 
 		const stats = attachRenderStats(component);
-		component.setState({ revision: component.state.revision + 1 });
+		component.setState({
+			revision: component.state.revision + 1,
+		});
 		await flushAsyncWork();
 
 		expect(stats.visits('RefreshableScroll')).toBe(1);
@@ -240,18 +322,32 @@ describe('detail view callback identity', () => {
 			GenreView,
 			{
 				...makeDetailViewModel({
-					getGenre: async () => ({ id: 'genre-1', name: 'Hardcore' }),
-					getTracksByGenre: async () => ({ hasMore: false, items: tracks, totalCount: 2 }),
+					getGenre: async () => ({
+						id: 'genre-1',
+						name: 'Hardcore',
+					}),
+					getTracksByGenre: async () => ({
+						hasMore: false,
+						items: tracks,
+						totalCount: 2,
+					}),
 				}),
-				genre: { id: 'genre-1', name: 'Hardcore' },
+				genre: {
+					id: 'genre-1',
+					name: 'Hardcore',
+				},
 			},
-			{ navigator: mockNavigator },
+			{
+				navigator: mockNavigator,
+			},
 		);
 		await flushAsyncWork();
 		expect(component.state.tracks.length).toBe(2);
 
 		const stats = attachRenderStats(component);
-		component.setState({ revision: component.state.revision + 1 });
+		component.setState({
+			revision: component.state.revision + 1,
+		});
 		await flushAsyncWork();
 
 		expect(stats.visits('RefreshableScroll')).toBe(1);
@@ -263,18 +359,32 @@ describe('detail view callback identity', () => {
 			PlaylistView,
 			{
 				...makeDetailViewModel({
-					getPlaylist: async () => ({ id: 'playlist-1', name: 'Roadtrip' }),
-					getTracksByPlaylist: async () => ({ hasMore: false, items: tracks, totalCount: 2 }),
+					getPlaylist: async () => ({
+						id: 'playlist-1',
+						name: 'Roadtrip',
+					}),
+					getTracksByPlaylist: async () => ({
+						hasMore: false,
+						items: tracks,
+						totalCount: 2,
+					}),
 				}),
-				playlist: { id: 'playlist-1', name: 'Roadtrip' },
+				playlist: {
+					id: 'playlist-1',
+					name: 'Roadtrip',
+				},
 			},
-			{ navigator: mockNavigator },
+			{
+				navigator: mockNavigator,
+			},
 		);
 		await flushAsyncWork();
 		expect(component.state.tracks.length).toBe(2);
 
 		const stats = attachRenderStats(component);
-		component.setState({ revision: component.state.revision + 1 });
+		component.setState({
+			revision: component.state.revision + 1,
+		});
 		await flushAsyncWork();
 
 		expect(stats.visits('RefreshableScroll')).toBe(1);

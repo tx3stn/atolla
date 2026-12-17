@@ -59,20 +59,32 @@ export async function resolveDownloadTracks(
 
 				const existingLogo = existingLogos?.[index] ?? null;
 				if (existingLogo || !resolveMissingLogos || !track.artistId) {
-					return { artistLogoUrl: existingLogo, streamUrl, track };
+					return {
+						artistLogoUrl: existingLogo,
+						streamUrl,
+						track,
+					};
 				}
 
 				try {
 					const artistLogoUrl = await retryResolve(() =>
 						transport.getArtistLogoUrl(track.artistId as string),
 					);
-					return { artistLogoUrl, streamUrl, track };
+					return {
+						artistLogoUrl,
+						streamUrl,
+						track,
+					};
 				} catch (error) {
 					log.warn('artist logo resolve failed', {
 						artistId: track.artistId,
 						message: messageOf(error),
 					});
-					return { artistLogoUrl: null, streamUrl, track };
+					return {
+						artistLogoUrl: null,
+						streamUrl,
+						track,
+					};
 				}
 			}),
 		)
@@ -109,7 +121,10 @@ export async function resolveDownloadTracks(
 		Promise.all(
 			uniqueArtistIds.map((artistId) =>
 				retryResolve(() => transport.getArtist(artistId)).catch((error: unknown) => {
-					log.warn('artist resolve failed', { artistId, message: messageOf(error) });
+					log.warn('artist resolve failed', {
+						artistId,
+						message: messageOf(error),
+					});
 					return null;
 				}),
 			),

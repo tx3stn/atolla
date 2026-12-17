@@ -30,7 +30,10 @@ function makeManager(over?: {
 	defaultDeviceName?: string;
 	deviceId?: string;
 	deviceName?: string;
-}): { calls: Calls; manager: SessionManager } {
+}): {
+	calls: Calls;
+	manager: SessionManager;
+} {
 	const calls: Calls = {
 		applyState: [],
 		expireSession: 0,
@@ -58,7 +61,11 @@ function makeManager(over?: {
 		setClientDeviceId: (id: string) => calls.setClientDeviceId.push(id),
 		setClientDeviceName: (name: string) => calls.setClientDeviceName.push(name),
 		setMockMode: () => {},
-		startQuickConnect: () => Promise.resolve({ code: 'CODE', secret: 'SECRET' }),
+		startQuickConnect: () =>
+			Promise.resolve({
+				code: 'CODE',
+				secret: 'SECRET',
+			}),
 		validateSession: () => Promise.resolve(true),
 		waitForQuickConnectApproval: () => Promise.resolve(),
 		...over?.authService,
@@ -79,7 +86,10 @@ function makeManager(over?: {
 		showToast: (message) => calls.showToast.push(message),
 	};
 
-	return { calls, manager: new SessionManager(deps) };
+	return {
+		calls,
+		manager: new SessionManager(deps),
+	};
 }
 
 function flush(): Promise<void> {
@@ -113,16 +123,24 @@ describe('SessionManager', () => {
 
 		expect(session.userId).toBe('user-1');
 		expect(manager.getSession()?.userId).toBe('user-1');
-		expect(calls.onSessionChanged).toEqual([session]);
+		expect(calls.onSessionChanged).toEqual([
+			session,
+		]);
 		const codes = calls.applyState.flatMap((s) =>
-			'quickConnectCode' in s ? [s.quickConnectCode] : [],
+			'quickConnectCode' in s
+				? [
+						s.quickConnectCode,
+					]
+				: [],
 		);
 		expect(codes).toContain('CODE');
 	});
 
 	it('login surfaces the error and rethrows without changing the session on failure', async () => {
 		const { calls, manager } = makeManager({
-			authService: { startQuickConnect: () => Promise.reject(AuthErrors.CONNECTION_ERROR) },
+			authService: {
+				startQuickConnect: () => Promise.reject(AuthErrors.CONNECTION_ERROR),
+			},
 		});
 
 		await expect(manager.login('https://server')).rejects.toThrow();
@@ -137,19 +155,25 @@ describe('SessionManager', () => {
 
 	it('clearSession drops the session and emits onSessionChanged(null)', async () => {
 		const { calls, manager } = makeManager({
-			authService: { loadSession: () => Promise.resolve(makeSession()) },
+			authService: {
+				loadSession: () => Promise.resolve(makeSession()),
+			},
 		});
 		await manager.loadSession();
 
 		await manager.clearSession();
 
 		expect(manager.getSession()).toBeNull();
-		expect(calls.onSessionChanged).toEqual([null]);
+		expect(calls.onSessionChanged).toEqual([
+			null,
+		]);
 	});
 
 	it('expireSession drops the session through the store that leaves the expiry mark', async () => {
 		const { calls, manager } = makeManager({
-			authService: { loadSession: () => Promise.resolve(makeSession()) },
+			authService: {
+				loadSession: () => Promise.resolve(makeSession()),
+			},
 		});
 		await manager.loadSession();
 
@@ -157,7 +181,9 @@ describe('SessionManager', () => {
 
 		expect(calls.expireSession).toBe(1);
 		expect(manager.getSession()).toBeNull();
-		expect(calls.onSessionChanged).toEqual([null]);
+		expect(calls.onSessionChanged).toEqual([
+			null,
+		]);
 	});
 
 	it('expireSession still drops the session when the store write fails', async () => {
@@ -172,12 +198,16 @@ describe('SessionManager', () => {
 		await manager.expireSession();
 
 		expect(manager.getSession()).toBeNull();
-		expect(calls.onSessionChanged).toEqual([null]);
+		expect(calls.onSessionChanged).toEqual([
+			null,
+		]);
 	});
 
 	it('remembers across a relaunch that the session expired rather than never existing', async () => {
 		const { manager } = makeManager({
-			authService: { loadSessionExpired: () => Promise.resolve(true) },
+			authService: {
+				loadSessionExpired: () => Promise.resolve(true),
+			},
 		});
 
 		await manager.loadSession();
@@ -187,7 +217,9 @@ describe('SessionManager', () => {
 
 	it('stops reporting an expiry once the user has signed back in', async () => {
 		const { manager } = makeManager({
-			authService: { loadSessionExpired: () => Promise.resolve(true) },
+			authService: {
+				loadSessionExpired: () => Promise.resolve(true),
+			},
 		});
 		await manager.loadSession();
 
@@ -198,7 +230,9 @@ describe('SessionManager', () => {
 
 	it('stops reporting an expiry after a deliberate logout', async () => {
 		const { manager } = makeManager({
-			authService: { loadSessionExpired: () => Promise.resolve(true) },
+			authService: {
+				loadSessionExpired: () => Promise.resolve(true),
+			},
 		});
 		await manager.loadSession();
 
@@ -209,7 +243,9 @@ describe('SessionManager', () => {
 
 	it('applyDeviceName updates the auth client name and reloads on an active session', async () => {
 		const { calls, manager } = makeManager({
-			authService: { loadSession: () => Promise.resolve(makeSession()) },
+			authService: {
+				loadSession: () => Promise.resolve(makeSession()),
+			},
 		});
 		await manager.loadSession();
 		calls.onSessionChanged.length = 0;
@@ -227,7 +263,9 @@ describe('SessionManager', () => {
 	});
 
 	it('getEffectiveDeviceName treats a whitespace-only name as unnamed', () => {
-		const { manager } = makeManager({ deviceName: '   ' });
+		const { manager } = makeManager({
+			deviceName: '   ',
+		});
 		expect(manager.getEffectiveDeviceName()).toBe('Pixel 9 Pro');
 	});
 
@@ -244,7 +282,11 @@ describe('SessionManager', () => {
 		// one partial, not three: an intermediate render with isAuthenticating still true would
 		// leave the connect button disabled while the user is trying to retype the url
 		expect(calls.applyState).toEqual([
-			{ authErrorMessage: null, isAuthenticating: false, quickConnectCode: null },
+			{
+				authErrorMessage: null,
+				isAuthenticating: false,
+				quickConnectCode: null,
+			},
 		]);
 	});
 
@@ -260,7 +302,10 @@ describe('SessionManager', () => {
 		await flush();
 		manager.cancelLogin();
 		const applyCountAtCancel = calls.applyState.length;
-		release({ code: 'CODE', secret: 'SECRET' });
+		release({
+			code: 'CODE',
+			secret: 'SECRET',
+		});
 
 		await expect(pending).rejects.toHaveProperty('err', AuthErrors.LOGIN_CANCELED.err);
 		expect(calls.applyState.length).toBe(applyCountAtCancel);
@@ -318,7 +363,9 @@ describe('SessionManager', () => {
 					_secret: string,
 					_timeoutMs?: number,
 					_pollIntervalMs?: number,
-					options?: { isCancelled?: () => boolean },
+					options?: {
+						isCancelled?: () => boolean;
+					},
 				) => {
 					isCancelled = options?.isCancelled;
 					return new Promise<void>((resolve) => (release = resolve));
@@ -347,7 +394,10 @@ describe('SessionManager', () => {
 						first = false;
 						return new Promise((_resolve, reject) => (failFirst = reject));
 					}
-					return Promise.resolve({ code: 'CODE', secret: 'SECRET' });
+					return Promise.resolve({
+						code: 'CODE',
+						secret: 'SECRET',
+					});
 				},
 			},
 		});
@@ -366,7 +416,9 @@ describe('SessionManager', () => {
 	// as a sentinel rather than reaching the view raw
 	it('login maps an unexpected throw to a renderable error', async () => {
 		const { calls, manager } = makeManager({
-			authService: { rememberServerUrl: () => Promise.reject(new TypeError('store gone')) },
+			authService: {
+				rememberServerUrl: () => Promise.reject(new TypeError('store gone')),
+			},
 		});
 
 		await expect(manager.login('https://server')).rejects.toBeDefined();
@@ -381,13 +433,17 @@ describe('SessionManager', () => {
 		// and probeInitialAlbums already validated the token, and a fresh install has no downloads to
 		// fall back to, so dropping to offline would leave an empty app.
 		const { calls, manager } = makeManager({
-			authService: { validateSession: () => Promise.resolve(false) },
+			authService: {
+				validateSession: () => Promise.resolve(false),
+			},
 		});
 
 		const session = await manager.login('https://server');
 		await flush();
 
 		expect(manager.getSession()?.userId).toBe('user-1');
-		expect(calls.onSessionChanged).toEqual([session]);
+		expect(calls.onSessionChanged).toEqual([
+			session,
+		]);
 	});
 });

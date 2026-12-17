@@ -6,7 +6,13 @@ import type { RandomBytes } from './Random';
 
 function counting(start = 0): RandomBytes {
 	let next = start;
-	return (count) => Uint8Array.from({ length: count }, () => next++ & 0xff);
+	return (count) =>
+		Uint8Array.from(
+			{
+				length: count,
+			},
+			() => next++ & 0xff,
+		);
 }
 
 describe('loadPlayerIdentity', () => {

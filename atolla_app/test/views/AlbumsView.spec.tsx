@@ -44,7 +44,11 @@ async function waitForLabel(component: unknown, label: string): Promise<void> {
 function longPressCard(component: unknown, label: string): void {
 	jasmine.clock().install();
 	try {
-		findByLabel(component, label)?.getAttribute('onTouch')?.(touchEventWith({ state: 0 }));
+		findByLabel(component, label)?.getAttribute('onTouch')?.(
+			touchEventWith({
+				state: 0,
+			}),
+		);
 		jasmine.clock().tick(500);
 	} finally {
 		jasmine.clock().uninstall();
@@ -54,13 +58,18 @@ function longPressCard(component: unknown, label: string): void {
 const pageSize = 24;
 
 function makeAlbums(count: number) {
-	return Array.from({ length: count }, (_, index) => ({
-		artistId: `artist-${index}`,
-		artistName: `Artist ${index}`,
-		id: `album-${index}`,
-		imageUrl: `https://example.com/album-${index}.jpg`,
-		name: `Album ${String(index).padStart(3, '0')}`,
-	}));
+	return Array.from(
+		{
+			length: count,
+		},
+		(_, index) => ({
+			artistId: `artist-${index}`,
+			artistName: `Artist ${index}`,
+			id: `album-${index}`,
+			imageUrl: `https://example.com/album-${index}.jpg`,
+			name: `Album ${String(index).padStart(3, '0')}`,
+		}),
+	);
 }
 
 async function flushAsyncWork() {
@@ -70,19 +79,35 @@ async function flushAsyncWork() {
 
 function makeNavigationController() {
 	let pushedComponent: unknown = null;
-	let pushedViewModel: Record<string, { id?: string }> | null = null;
+	let pushedViewModel: Record<
+		string,
+		{
+			id?: string;
+		}
+	> | null = null;
 	const navigationController = {
-		getPushed: () => ({ component: pushedComponent, viewModel: pushedViewModel }),
+		getPushed: () => ({
+			component: pushedComponent,
+			viewModel: pushedViewModel,
+		}),
 		push: (component: unknown, viewModel: unknown) => {
 			pushedComponent = component;
-			pushedViewModel = viewModel as Record<string, { id?: string }>;
+			pushedViewModel = viewModel as Record<
+				string,
+				{
+					id?: string;
+				}
+			>;
 		},
 	};
 	return navigationController;
 }
 
 function makePreferences(): Preferences {
-	return new Preferences({ fetchString: async () => '', storeString: async () => {} });
+	return new Preferences({
+		fetchString: async () => '',
+		storeString: async () => {},
+	});
 }
 
 // the grid pages in when its prefetch trigger scrolls into view, so drive that signal rather
@@ -132,7 +157,10 @@ describe('AlbumsView', () => {
 		const viewCache = makeTestViewCache();
 		viewCache.store('list:albums:all', cached);
 
-		type Page = { hasMore: boolean; items: ReturnType<typeof makeAlbums> };
+		type Page = {
+			hasMore: boolean;
+			items: ReturnType<typeof makeAlbums>;
+		};
 		let resolveNetwork: ((value: Page) => void) | undefined;
 		const transport = {
 			getAlbums: () =>
@@ -153,7 +181,10 @@ describe('AlbumsView', () => {
 		// the cached page paints synchronously on create, before the network settles
 		expect(component.state.albums.length).toBe(5);
 
-		resolveNetwork?.({ hasMore: false, items: makeAlbums(24) });
+		resolveNetwork?.({
+			hasMore: false,
+			items: makeAlbums(24),
+		});
 		await flushAsyncWork();
 
 		// the fresh network result replaces the cached paint
@@ -211,7 +242,10 @@ describe('AlbumsView', () => {
 		// the online page-1 the app cached before going offline; paints on the toggle back
 		viewCache.store('list:albums:all', allAlbums.slice(0, pageSize));
 
-		type Page = { hasMore: boolean; items: ReturnType<typeof makeAlbums> };
+		type Page = {
+			hasMore: boolean;
+			items: ReturnType<typeof makeAlbums>;
+		};
 		let resolvePageOne: ((value: Page) => void) | undefined;
 		const transport = {
 			getAlbums: (page: number, size: number) => {
@@ -251,7 +285,10 @@ describe('AlbumsView', () => {
 		await flushAsyncWork();
 
 		// page 1 resolves at the same count the seed painted
-		resolvePageOne?.({ hasMore: true, items: allAlbums.slice(0, pageSize) });
+		resolvePageOne?.({
+			hasMore: true,
+			items: allAlbums.slice(0, pageSize),
+		});
 		await flushAsyncWork();
 		expect(component.state.albums.length).toBe(pageSize);
 
@@ -264,7 +301,11 @@ describe('AlbumsView', () => {
 	valdiIt('drops downloaded albums once offline data is invalidated', async () => {
 		let downloadedAlbums = makeAlbums(3);
 		const transport = {
-			getAlbums: () => Promise.resolve({ hasMore: false, items: downloadedAlbums }),
+			getAlbums: () =>
+				Promise.resolve({
+					hasMore: false,
+					items: downloadedAlbums,
+				}),
 		};
 
 		const viewCache = makeTestViewCache(ConnectionModes.offline);
@@ -297,7 +338,10 @@ describe('AlbumsView', () => {
 		const transport = {
 			getAlbums: () => {
 				requestCount += 1;
-				return Promise.resolve({ hasMore: false, items: albums });
+				return Promise.resolve({
+					hasMore: false,
+					items: albums,
+				});
 			},
 		};
 		const viewCache = makeTestViewCache();
@@ -380,9 +424,18 @@ describe('AlbumsView', () => {
 	valdiIt('requests a server-side prefix filter when a letter filter is active', async (driver) => {
 		const requestedStartsWith: Array<string | undefined> = [];
 		const transport = {
-			getAlbums: (_page: number, _size: number, options?: { startsWith?: string }) => {
+			getAlbums: (
+				_page: number,
+				_size: number,
+				options?: {
+					startsWith?: string;
+				},
+			) => {
 				requestedStartsWith.push(options?.startsWith);
-				return Promise.resolve({ hasMore: false, items: makeAlbums(3) });
+				return Promise.resolve({
+					hasMore: false,
+					items: makeAlbums(3),
+				});
 			},
 		};
 
@@ -404,11 +457,24 @@ describe('AlbumsView', () => {
 
 	valdiIt('renders album titles from state', async (driver) => {
 		const albums = [
-			{ artistId: 'artist-1', artistName: 'Artist One', id: 'album-1', name: 'First Album' },
-			{ artistId: 'artist-2', artistName: 'Artist Two', id: 'album-2', name: 'Second Album' },
+			{
+				artistId: 'artist-1',
+				artistName: 'Artist One',
+				id: 'album-1',
+				name: 'First Album',
+			},
+			{
+				artistId: 'artist-2',
+				artistName: 'Artist Two',
+				id: 'album-2',
+				name: 'Second Album',
+			},
 		];
 		const transport = {
-			getAlbums: async () => ({ hasMore: false, items: albums }),
+			getAlbums: async () => ({
+				hasMore: false,
+				items: albums,
+			}),
 		};
 
 		const viewModel = {
@@ -419,7 +485,9 @@ describe('AlbumsView', () => {
 			viewCache: makeTestViewCache(),
 		};
 		const component = driver.renderComponent(AlbumsView, viewModel, undefined);
-		component.setState({ albums });
+		component.setState({
+			albums,
+		});
 
 		expect(component.state.albums.length).toBe(2);
 		const labels = elementTypeFind(
@@ -433,10 +501,18 @@ describe('AlbumsView', () => {
 
 	valdiIt('pushes AlbumView when card is tapped', async (driver) => {
 		const albums = [
-			{ artistId: 'artist-1', artistName: 'Artist One', id: 'album-1', name: 'First Album' },
+			{
+				artistId: 'artist-1',
+				artistName: 'Artist One',
+				id: 'album-1',
+				name: 'First Album',
+			},
 		];
 		const transport = {
-			getAlbums: async () => ({ hasMore: false, items: albums }),
+			getAlbums: async () => ({
+				hasMore: false,
+				items: albums,
+			}),
 		};
 
 		const navigationController = makeNavigationController();
@@ -448,7 +524,9 @@ describe('AlbumsView', () => {
 			viewCache: makeTestViewCache(),
 		};
 		const component = driver.renderComponent(AlbumsView, viewModel, undefined);
-		component.setState({ albums });
+		component.setState({
+			albums,
+		});
 
 		const views = elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View);
 		const firstCard = views.find(
@@ -464,10 +542,18 @@ describe('AlbumsView', () => {
 
 	valdiIt('opens context menu when card is long pressed', async (driver) => {
 		const albums = [
-			{ artistId: 'artist-1', artistName: 'Artist One', id: 'album-1', name: 'First Album' },
+			{
+				artistId: 'artist-1',
+				artistName: 'Artist One',
+				id: 'album-1',
+				name: 'First Album',
+			},
 		];
 		const transport = {
-			getAlbums: async () => ({ hasMore: false, items: albums }),
+			getAlbums: async () => ({
+				hasMore: false,
+				items: albums,
+			}),
 			getArtistLogoUrl: async () => null,
 		};
 
@@ -479,22 +565,47 @@ describe('AlbumsView', () => {
 			viewCache: makeTestViewCache(),
 		};
 		const component = driver.renderComponent(AlbumsView, viewModel, undefined);
-		component.setState({ albums });
+		component.setState({
+			albums,
+		});
 
-		component.handleAlbumCardLongPress({ id: 'album-1', kind: 'album' });
+		component.handleAlbumCardLongPress({
+			id: 'album-1',
+			kind: 'album',
+		});
 
-		expect(component.state.contextMenuCard).toEqual({ album: albums[0], kind: 'album' });
+		expect(component.state.contextMenuCard).toEqual({
+			album: albums[0],
+			kind: 'album',
+		});
 	});
 
 	valdiIt('opens add-to-playlist through the modal slot', async (driver) => {
 		const albums = [
-			{ artistId: 'artist-1', artistName: 'Artist One', id: 'album-1', name: 'First Album' },
+			{
+				artistId: 'artist-1',
+				artistName: 'Artist One',
+				id: 'album-1',
+				name: 'First Album',
+			},
 		];
 		const transport = {
-			getAlbums: async () => ({ hasMore: false, items: albums }),
+			getAlbums: async () => ({
+				hasMore: false,
+				items: albums,
+			}),
 			getArtistLogoUrl: async () => null,
-			getPlaylists: async () => ({ hasMore: false, items: [] }),
-			getTracksByAlbum: async () => [{ duration: 1, id: 'track-1', name: 'Track One' }],
+			getPlaylists: async () => ({
+				hasMore: false,
+				items: [],
+			}),
+			getTracksByAlbum: async () => [
+				{
+					duration: 1,
+					id: 'track-1',
+					name: 'Track One',
+				},
+			],
 			peekArtistLogoUrl: () => undefined,
 		};
 
@@ -504,7 +615,9 @@ describe('AlbumsView', () => {
 			navigationController: makeNavigationController(),
 			playbackStore: new PlaybackStore(),
 			preferences,
-			toastService: { show: () => {} },
+			toastService: {
+				show: () => {},
+			},
 			transport,
 			viewCache: makeTestViewCache(),
 		};
@@ -526,7 +639,10 @@ describe('AlbumsView', () => {
 		'shows the nothing-downloaded empty state when offline with no albums',
 		async (driver) => {
 			const transport = {
-				getAlbums: async () => ({ hasMore: false, items: [] }),
+				getAlbums: async () => ({
+					hasMore: false,
+					items: [],
+				}),
 			};
 
 			const viewModel = {
@@ -558,7 +674,12 @@ describe('AlbumsView', () => {
 			getAlbums: async () => ({
 				hasMore: false,
 				items: [
-					{ artistId: 'artist-1', artistName: 'Artist One', id: 'album-1', name: 'First Album' },
+					{
+						artistId: 'artist-1',
+						artistName: 'Artist One',
+						id: 'album-1',
+						name: 'First Album',
+					},
 				],
 			}),
 		};

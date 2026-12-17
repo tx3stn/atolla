@@ -49,7 +49,12 @@ export interface PlayerConfig {
 // the subset of valdi's file_system this needs, so the store can be tested without the native module
 export interface ConfigFiles {
 	createDirectorySync(path: string, createIntermediates: boolean): boolean;
-	readFileSync(path: string, options?: { encoding?: 'utf8' }): string | ArrayBuffer;
+	readFileSync(
+		path: string,
+		options?: {
+			encoding?: 'utf8';
+		},
+	): string | ArrayBuffer;
 	writeFileSync(path: string, data: string): void;
 }
 
@@ -63,14 +68,18 @@ export interface ConfigStore {
 export function makeConfigStore(
 	files: ConfigFiles,
 	path: string,
-	searched: ReadonlyArray<string> = [path],
+	searched: ReadonlyArray<string> = [
+		path,
+	],
 ): ConfigStore {
 	return {
 		path,
 		read: () => {
 			let raw: string;
 			try {
-				raw = files.readFileSync(path, { encoding: 'utf8' }) as string;
+				raw = files.readFileSync(path, {
+					encoding: 'utf8',
+				}) as string;
 			} catch {
 				return undefined;
 			}
@@ -86,7 +95,14 @@ export function makeConfigStore(
 
 			files.writeFileSync(
 				path,
-				`${JSON.stringify({ $schema: CONFIG_SCHEMA_URL, ...config }, null, '\t')}\n`,
+				`${JSON.stringify(
+					{
+						$schema: CONFIG_SCHEMA_URL,
+						...config,
+					},
+					null,
+					'\t',
+				)}\n`,
 			);
 		},
 	};
@@ -239,7 +255,10 @@ function parse(raw: string, path: string): PlayerConfig {
 
 	if (problems.length > 0) {
 		throw CLI_ERROR.withDetail(
-			[Strings.errorConfigProblems(path), ...problems.map((problem) => `  ${problem}`)].join('\n'),
+			[
+				Strings.errorConfigProblems(path),
+				...problems.map((problem) => `  ${problem}`),
+			].join('\n'),
 		);
 	}
 

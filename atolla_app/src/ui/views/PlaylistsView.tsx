@@ -128,16 +128,27 @@ export class PlaylistsView extends StatefulComponent<PlaylistsViewModel, Playlis
 		const playlist = this.state.playlists.find((candidate) => candidate.id === card.id);
 		if (!playlist) return;
 
-		this.setState({ contextMenuCard: { kind: 'playlist', playlist } });
+		this.setState({
+			contextMenuCard: {
+				kind: 'playlist',
+				playlist,
+			},
+		});
 		openCardContextMenu(this.viewModel.modalSlot, {
 			animationsEnabled: this.viewModel.preferences.animationsEnabled,
-			card: { kind: 'playlist', playlist },
+			card: {
+				kind: 'playlist',
+				playlist,
+			},
 			gridColumns: this.viewModel.preferences.gridColumns,
 			isPinned: this.viewModel.pinnedItemsStore?.isPinned('playlist', playlist.id) ?? false,
 			onDismiss: this.handleContextMenuDismiss,
 			onEntityTap: this.handleContextMenuEntityTap,
 			onPin: () => {
-				void this.viewModel.pinnedItemsStore?.pin({ kind: 'playlist', playlist });
+				void this.viewModel.pinnedItemsStore?.pin({
+					kind: 'playlist',
+					playlist,
+				});
 			},
 			onUnpin: () => {
 				void this.viewModel.pinnedItemsStore?.unpin('playlist', playlist.id);
@@ -168,7 +179,9 @@ export class PlaylistsView extends StatefulComponent<PlaylistsViewModel, Playlis
 	});
 
 	private bump = (): void => {
-		this.setState({ revision: this.state.revision + 1 });
+		this.setState({
+			revision: this.state.revision + 1,
+		});
 	};
 
 	private createPlaylistCards(playlists: Array<Playlist>): Array<Card> {
@@ -217,10 +230,17 @@ export class PlaylistsView extends StatefulComponent<PlaylistsViewModel, Playlis
 		}
 		this.viewModel.viewCache.invalidate(this.cacheKey());
 		this.pagedGridController.reset();
-		this.setState({ hasMore: true, isRefreshing: true, nextPageFailed: false, page: 0 });
+		this.setState({
+			hasMore: true,
+			isRefreshing: true,
+			nextPageFailed: false,
+			page: 0,
+		});
 		void this.pagedGridController.loadNextPage().then(() => {
 			if (!this.isDestroyed()) {
-				this.setState({ isRefreshing: false });
+				this.setState({
+					isRefreshing: false,
+				});
 			}
 		});
 	};
@@ -229,12 +249,16 @@ export class PlaylistsView extends StatefulComponent<PlaylistsViewModel, Playlis
 		const key = this.cacheKey();
 		const cached = this.viewModel.viewCache.get<Array<Playlist>>(key);
 		if (cached && cached.length > 0) {
-			this.setState({ playlists: cached });
+			this.setState({
+				playlists: cached,
+			});
 			return;
 		}
 		void this.viewModel.viewCache.load<Array<Playlist>>(key).then((disk) => {
 			if (disk && disk.length > 0 && !this.isDestroyed() && this.state.playlists.length === 0) {
-				this.setState({ playlists: disk });
+				this.setState({
+					playlists: disk,
+				});
 			}
 		});
 	}
@@ -247,7 +271,11 @@ export class PlaylistsView extends StatefulComponent<PlaylistsViewModel, Playlis
 		try {
 			preloadAtollaImages(
 				items.map((item) =>
-					buildImageSource({ category: 'playlist_image_thumb', id: item.id, url: item.imageUrl }),
+					buildImageSource({
+						category: 'playlist_image_thumb',
+						id: item.id,
+						url: item.imageUrl,
+					}),
 				),
 			);
 		} catch {
@@ -270,7 +298,9 @@ export class PlaylistsView extends StatefulComponent<PlaylistsViewModel, Playlis
 	};
 
 	private handleContextMenuDismiss = (): void => {
-		this.setState({ contextMenuCard: null });
+		this.setState({
+			contextMenuCard: null,
+		});
 	};
 
 	private handlePlaylistCardTap = (card: {

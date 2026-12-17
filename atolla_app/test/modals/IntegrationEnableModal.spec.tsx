@@ -24,7 +24,9 @@ class ModalHost extends Component<IntegrationEnableModalViewModel> {
 
 describe('IntegrationEnableModal', () => {
 	valdiIt('says what the integration needs', async (driver) => {
-		const component = render(driver, { description: 'needs the plugin' });
+		const component = render(driver, {
+			description: 'needs the plugin',
+		});
 
 		expect(labelValues(component)).toContain('needs the plugin');
 	});
@@ -44,7 +46,9 @@ describe('IntegrationEnableModal', () => {
 	});
 
 	valdiIt('spins and keeps enable disabled while it checks', async (driver) => {
-		const component = render(driver, { onEnable: () => new Promise(() => {}) });
+		const component = render(driver, {
+			onEnable: () => new Promise(() => {}),
+		});
 
 		tap(component, 'integration-enable-btn');
 

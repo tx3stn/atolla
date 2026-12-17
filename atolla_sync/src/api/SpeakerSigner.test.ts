@@ -29,11 +29,25 @@ function harness() {
 		finishPairing: () => undefined,
 		seal: () => '',
 		signRequest: (token, method, target, body, boot, timeMs) => {
-			signed.push({ body, boot, method, target, timeMs, token });
+			signed.push({
+				body,
+				boot,
+				method,
+				target,
+				timeMs,
+				token,
+			});
 
-			return { header: `signed ${signed.length}`, nonce: `nonce-${signed.length}` };
+			return {
+				header: `signed ${signed.length}`,
+				nonce: `nonce-${signed.length}`,
+			};
 		},
-		startPairing: () => ({ secret: '', sessionId: '', share: '' }),
+		startPairing: () => ({
+			secret: '',
+			sessionId: '',
+			share: '',
+		}),
 		unseal: () => undefined,
 		verifyStaleRefusal: (_token, boot, timeMs, nonce, mac) => mac === staleMac(nonce, boot, timeMs),
 	};
@@ -43,7 +57,11 @@ function harness() {
 		clock += ms;
 	};
 
-	return { advance, signed, signer };
+	return {
+		advance,
+		signed,
+		signer,
+	};
 }
 
 describe('SpeakerSigner', () => {
@@ -82,7 +100,10 @@ describe('SpeakerSigner', () => {
 		advance(250);
 		signer.sign(KITCHEN, TOKEN, 'GET', '/state', '');
 
-		expect(signed[1]).toMatchObject({ boot: BOOT, timeMs: 500_250 });
+		expect(signed[1]).toMatchObject({
+			boot: BOOT,
+			timeMs: 500_250,
+		});
 	});
 
 	it('keeps a clock for each player', () => {
@@ -99,7 +120,10 @@ describe('SpeakerSigner', () => {
 
 		signer.sign(LOUNGE, TOKEN, 'GET', '/state', '');
 
-		expect(signed[1]).toMatchObject({ boot: UNKNOWN_BOOT, timeMs: 0 });
+		expect(signed[1]).toMatchObject({
+			boot: UNKNOWN_BOOT,
+			timeMs: 0,
+		});
 	});
 
 	it('refuses a stale refusal whose mac it cannot verify, and keeps its clock', () => {
@@ -112,6 +136,9 @@ describe('SpeakerSigner', () => {
 
 		signer.sign(KITCHEN, TOKEN, 'GET', '/state', '');
 
-		expect(signed[1]).toMatchObject({ boot: UNKNOWN_BOOT, timeMs: 0 });
+		expect(signed[1]).toMatchObject({
+			boot: UNKNOWN_BOOT,
+			timeMs: 0,
+		});
 	});
 });

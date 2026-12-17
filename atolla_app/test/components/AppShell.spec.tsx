@@ -24,7 +24,9 @@ function setServices(overrides: Partial<AppServicesBag> = {}): void {
 		connectionMode: 'online',
 		downloadingCount: 0,
 		downloadService: stub as AppServicesBag['downloadService'],
-		featureFlags: { multiRoom: false },
+		featureFlags: {
+			multiRoom: false,
+		},
 		lyricsService: stub as AppServicesBag['lyricsService'],
 		modalSlot: stub as AppServicesBag['modalSlot'],
 		networkStatus: stub as AppServicesBag['networkStatus'],
@@ -42,7 +44,9 @@ function setServices(overrides: Partial<AppServicesBag> = {}): void {
 		sessionModalSlot: stub as AppServicesBag['sessionModalSlot'],
 		toastService: stub as AppServicesBag['toastService'],
 		toastSlot: stub as AppServicesBag['toastSlot'],
-		transport: { getArtist: () => Promise.resolve(null) } as unknown as AppServicesBag['transport'],
+		transport: {
+			getArtist: () => Promise.resolve(null),
+		} as unknown as AppServicesBag['transport'],
 		viewCache: makeTestViewCache(),
 		...overrides,
 	});
@@ -135,7 +139,9 @@ describe('AppShellStore', () => {
 		const home = fakeController();
 		store.registerController(FooterTabs.home, home);
 
-		store.handleNowPlayingOpenPlaylist({ id: 'p1' } as never);
+		store.handleNowPlayingOpenPlaylist({
+			id: 'p1',
+		} as never);
 
 		expect(home.push).toHaveBeenCalled();
 	});
@@ -145,7 +151,9 @@ describe('AppShellStore', () => {
 		store.registerController(FooterTabs.library, library);
 		store.setActiveTab(FooterTabs.settings);
 
-		store.handleNowPlayingOpenPlaylist({ id: 'p1' } as never);
+		store.handleNowPlayingOpenPlaylist({
+			id: 'p1',
+		} as never);
 
 		expect(library.push).toHaveBeenCalled();
 		expect(store.activeFooterTab).toBe(FooterTabs.library);
@@ -156,7 +164,9 @@ describe('AppShellStore', () => {
 		store.registerController(FooterTabs.home, home);
 		setServices({
 			playbackStore: {
-				album: { id: 'a1' } as unknown as Album,
+				album: {
+					id: 'a1',
+				} as unknown as Album,
 				artistLogoUrl: null,
 				track: null,
 			} as unknown as AppServicesBag['playbackStore'],

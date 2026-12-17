@@ -19,7 +19,10 @@ export function fireAndForget(label: string, promise: Promise<unknown>): void {
 // attempt, so callers keep their own fallback
 export async function retryResolve<T>(
 	resolver: () => PromiseLike<T>,
-	options: { attempts?: number; delayMs?: number } = {},
+	options: {
+		attempts?: number;
+		delayMs?: number;
+	} = {},
 ): Promise<T> {
 	const attempts = Math.max(1, options.attempts ?? 3);
 	const delayMs = options.delayMs ?? 300;

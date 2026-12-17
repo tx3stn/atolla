@@ -52,7 +52,10 @@ export async function startDaemon(deps: DaemonDeps): Promise<number> {
 	Logger.setWriter(deps.log);
 
 	const log = getLogger('daemon');
-	log.debug('started', { dataDir: deps.config.dataDir, name: deps.config.name });
+	log.debug('started', {
+		dataDir: deps.config.dataDir,
+		name: deps.config.name,
+	});
 
 	const pairingStore = makeFileKeyValueStore(deps.files, pairingDir(deps.config));
 	const state = stateDir(deps.config);
@@ -79,7 +82,10 @@ export async function startDaemon(deps: DaemonDeps): Promise<number> {
 		}),
 	});
 
-	const stream = makeAudioStream({ audio: deps.audio, version });
+	const stream = makeAudioStream({
+		audio: deps.audio,
+		version,
+	});
 
 	deps.httpServer.setAllowedNetworks(deps.config.allowedNetworks);
 
@@ -89,22 +95,34 @@ export async function startDaemon(deps: DaemonDeps): Promise<number> {
 		// the only thing that can tell it to look again.
 		credentials.subscribe(audioPlayer.refresh);
 		setInterval(audioPlayer.tick, POLL_INTERVAL_MS);
-		log.info('audio ready', { device: deps.config.audioDevice });
+		log.info('audio ready', {
+			device: deps.config.audioDevice,
+		});
 
 		if (deps.audio.provideClock(deps.config.bindAddress, deps.config.clockPort)) {
-			log.info('serving the clock', { port: deps.config.clockPort });
+			log.info('serving the clock', {
+				port: deps.config.clockPort,
+			});
 		} else {
-			log.warn('clock unavailable', { port: deps.config.clockPort });
+			log.warn('clock unavailable', {
+				port: deps.config.clockPort,
+			});
 		}
 
 		setInterval(stream.tick, POLL_INTERVAL_MS);
 		if (stream.serve(deps.config.bindAddress, deps.config.audioPort)) {
-			log.info('streaming audio', { port: deps.config.audioPort });
+			log.info('streaming audio', {
+				port: deps.config.audioPort,
+			});
 		} else {
-			log.warn('audio stream unavailable', { port: deps.config.audioPort });
+			log.warn('audio stream unavailable', {
+				port: deps.config.audioPort,
+			});
 		}
 	} else {
-		log.warn('audio unavailable', { device: deps.config.audioDevice });
+		log.warn('audio unavailable', {
+			device: deps.config.audioDevice,
+		});
 	}
 
 	let mirrored = playbackSignature(playback);
@@ -165,14 +183,20 @@ export async function startDaemon(deps: DaemonDeps): Promise<number> {
 			stream,
 			version,
 		},
-		driver: { driver },
-		media: { fetchList },
+		driver: {
+			driver,
+		},
+		media: {
+			fetchList,
+		},
 		mediaServer: {
 			credentials,
 			transports,
 			version,
 		},
-		pairConfirm: { pairingStore },
+		pairConfirm: {
+			pairingStore,
+		},
 		state: {
 			assignment,
 			credentials,

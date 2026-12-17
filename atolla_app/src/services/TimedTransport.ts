@@ -65,7 +65,11 @@ export class TimedTransport implements HttpTransport {
 			const clearDeadline = this.timer(() => {
 				if (!finish()) return;
 
-				log.warn('request timed out', { method, timeoutMs: this.timeoutMs, url });
+				log.warn('request timed out', {
+					method,
+					timeoutMs: this.timeoutMs,
+					url,
+				});
 				reject(this.timedOut);
 				request.cancel?.();
 			}, this.timeoutMs);
@@ -86,6 +90,8 @@ export class TimedTransport implements HttpTransport {
 			);
 		});
 
-		return Object.assign(answered, { cancel: () => request.cancel?.() });
+		return Object.assign(answered, {
+			cancel: () => request.cancel?.(),
+		});
 	}
 }

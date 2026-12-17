@@ -10,11 +10,20 @@ describe('handlePairConfirm', () => {
 		const pairingStore = new InMemoryKeyValueStore();
 
 		const answer = await handlePairConfirm(
-			{ pairingStore },
-			JSON.stringify({ controllerId: 'c1', controllerName: 'Lounge tablet', token: TOKEN }),
+			{
+				pairingStore,
+			},
+			JSON.stringify({
+				controllerId: 'c1',
+				controllerName: 'Lounge tablet',
+				token: TOKEN,
+			}),
 		);
 
-		expect(answer).toEqual({ body: '', status: 204 });
+		expect(answer).toEqual({
+			body: '',
+			status: 204,
+		});
 		expect(JSON.parse(await pairingStore.fetchString(CONTROLLERS_KEY))).toEqual([
 			{
 				controllerId: 'c1',

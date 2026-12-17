@@ -21,7 +21,12 @@ export async function loadPlayerIdentity(
 	randomBytes: RandomBytes,
 	name: string,
 ): Promise<PlayerIdentity> {
-	return { id: await loadOrCreateId(store, randomBytes), name, tier: 'tight', version };
+	return {
+		id: await loadOrCreateId(store, randomBytes),
+		name,
+		tier: 'tight',
+		version,
+	};
 }
 
 async function loadOrCreateId(store: KeyValueStore, randomBytes: RandomBytes): Promise<string> {
