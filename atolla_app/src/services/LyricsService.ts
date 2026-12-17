@@ -3,6 +3,7 @@ import type { Track } from 'atolla_core/src/models/Track';
 import { TransportErrors } from 'atolla_core/src/transports/Errors';
 import type { Transport } from 'atolla_core/src/transports/Transport';
 import type { LyricsStorage } from '../stores/LyricsStore';
+import { rankLyricsMatches } from './LyricsSearch';
 
 export interface LyricsServiceDeps {
 	getTransport(): Transport;
@@ -22,6 +23,10 @@ export class LyricsService {
 	async clearAll(): Promise<void> {
 		this.cache.clear();
 		await this.deps.store.clearAll();
+	}
+
+	async findPhrase(query: string, limit: number): Promise<Array<string>> {
+		return rankLyricsMatches(await this.deps.store.loadAll(), query, limit);
 	}
 
 	get(trackId: string): Lyrics | null | undefined {

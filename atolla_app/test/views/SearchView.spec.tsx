@@ -14,8 +14,16 @@ import { IRenderedElementViewClass } from 'valdi_test/test/IRenderedElementViewC
 import { InstrumentedComponentJSX, valdiIt } from 'valdi_test/test/JSXTestUtils';
 import { editTextEvent, touchEvent } from '../util/testEvents';
 
-function flushAsyncWork(): Promise<void> {
-	return Promise.resolve().then(() => Promise.resolve());
+async function flushAsyncWork(): Promise<void> {
+	for (let i = 0; i < 10; i++) {
+		await Promise.resolve();
+	}
+}
+
+function makeLyricsService(matches: Array<string> = []): LyricsService {
+	return {
+		findPhrase: () => Promise.resolve(matches),
+	} as unknown as LyricsService;
 }
 
 function makePreferences(): Preferences {
@@ -67,7 +75,7 @@ function clearButtonView(component: SearchView) {
 describe('SearchView', () => {
 	valdiIt('starts with an empty query', async (driver) => {
 		const viewModel = {
-			lyricsService: {} as LyricsService,
+			lyricsService: makeLyricsService(),
 			navigationController: makeNavigationController(),
 			playbackStore: new PlaybackStore(),
 			preferences: makePreferences(),
@@ -89,6 +97,7 @@ describe('SearchView', () => {
 
 	valdiIt('updates query state when textfield changes', async (driver) => {
 		const viewModel = {
+			lyricsService: makeLyricsService(),
 			navigationController: makeNavigationController(),
 			playbackStore: new PlaybackStore(),
 			preferences: makePreferences(),
@@ -116,6 +125,7 @@ describe('SearchView', () => {
 
 	valdiIt('hides the clear button while the query is empty', async (driver) => {
 		const viewModel = {
+			lyricsService: makeLyricsService(),
 			navigationController: makeNavigationController(),
 			playbackStore: new PlaybackStore(),
 			preferences: makePreferences(),
@@ -137,6 +147,7 @@ describe('SearchView', () => {
 
 	valdiIt('shows the clear button once the query has text', async (driver) => {
 		const viewModel = {
+			lyricsService: makeLyricsService(),
 			navigationController: makeNavigationController(),
 			playbackStore: new PlaybackStore(),
 			preferences: makePreferences(),
@@ -167,6 +178,7 @@ describe('SearchView', () => {
 		'clears the query but keeps the results when the clear button is tapped',
 		async (driver) => {
 			const viewModel = {
+				lyricsService: makeLyricsService(),
 				navigationController: makeNavigationController(),
 				playbackStore: new PlaybackStore(),
 				preferences: makePreferences(),
@@ -218,6 +230,7 @@ describe('SearchView', () => {
 			'focusSearchInput',
 		);
 		const viewModel = {
+			lyricsService: makeLyricsService(),
 			navigationController: makeNavigationController(),
 			playbackStore: new PlaybackStore(),
 			preferences: makePreferences(),
@@ -246,6 +259,7 @@ describe('SearchView', () => {
 	valdiIt('does not search when submit is empty and clears results', async (driver) => {
 		let calls = 0;
 		const viewModel = {
+			lyricsService: makeLyricsService(),
 			navigationController: makeNavigationController(),
 			playbackStore: new PlaybackStore(),
 			preferences: makePreferences(),
@@ -294,6 +308,7 @@ describe('SearchView', () => {
 	valdiIt('submits search and stores recent terms', async () => {
 		const searchCalls: Array<string> = [];
 		const viewModel = {
+			lyricsService: makeLyricsService(),
 			navigationController: makeNavigationController(),
 			playbackStore: new PlaybackStore(),
 			preferences: makePreferences(),
@@ -340,9 +355,59 @@ describe('SearchView', () => {
 		expect(component.state.recentSearches[0]).toBe('jane');
 	});
 
+	valdiIt('lists lyrics matches after the name matches', async () => {
+		const viewModel = {
+			lyricsService: makeLyricsService([
+				'lyrics-match',
+			]),
+			navigationController: makeNavigationController(),
+			playbackStore: new PlaybackStore(),
+			preferences: makePreferences(),
+			searchStore: makeSearchStore(),
+			transport: {
+				getTracksByIds: () =>
+					Promise.resolve([
+						{
+							duration: 200,
+							id: 'lyrics-match',
+							name: 'Lyrics Match',
+						},
+					]),
+				search: () =>
+					Promise.resolve({
+						albums: [],
+						artists: [],
+						playlists: [],
+						tracks: [
+							{
+								duration: 123,
+								id: 'title-match',
+								name: 'Title Match',
+							},
+						],
+					}),
+			},
+		};
+		const component = InstrumentedComponentJSX.create(
+			SearchView,
+			viewModel,
+			undefined,
+		).getComponent();
+
+		component.handleSubmitSearch('when I turn the page');
+		await flushAsyncWork();
+
+		expect(component.state.status).toBe('success');
+		expect(component.state.results.tracks.map((track) => track.id)).toEqual([
+			'title-match',
+			'lyrics-match',
+		]);
+	});
+
 	valdiIt('cancels the prior in-flight search when a new query is submitted', async () => {
 		const canceledQueries: Array<string> = [];
 		const viewModel = {
+			lyricsService: makeLyricsService(),
 			navigationController: makeNavigationController(),
 			playbackStore: new PlaybackStore(),
 			preferences: makePreferences(),
@@ -373,6 +438,7 @@ describe('SearchView', () => {
 
 	valdiIt('stays silent when a superseded search rejects on cancel', async () => {
 		const viewModel = {
+			lyricsService: makeLyricsService(),
 			navigationController: makeNavigationController(),
 			playbackStore: new PlaybackStore(),
 			preferences: makePreferences(),
@@ -405,6 +471,7 @@ describe('SearchView', () => {
 	valdiIt('submits search from keyboard return', async () => {
 		const searchCalls: Array<string> = [];
 		const viewModel = {
+			lyricsService: makeLyricsService(),
 			navigationController: makeNavigationController(),
 			playbackStore: new PlaybackStore(),
 			preferences: makePreferences(),
@@ -445,6 +512,7 @@ describe('SearchView', () => {
 	valdiIt('accepts event-shaped submit payloads', async () => {
 		const searchCalls: Array<string> = [];
 		const viewModel = {
+			lyricsService: makeLyricsService(),
 			navigationController: makeNavigationController(),
 			playbackStore: new PlaybackStore(),
 			preferences: makePreferences(),
@@ -483,6 +551,7 @@ describe('SearchView', () => {
 	valdiIt('opens artist/album/playlist views from tapped cards', async (driver) => {
 		const navigationController = makeNavigationController();
 		const viewModel = {
+			lyricsService: makeLyricsService(),
 			navigationController,
 			playbackStore: new PlaybackStore(),
 			preferences: makePreferences(),
@@ -543,6 +612,7 @@ describe('SearchView', () => {
 				kind: string;
 			}> = [];
 			const viewModel = {
+				lyricsService: makeLyricsService(),
 				navigationController: makeNavigationController(),
 				onNavigateToLibraryResult: (target: { kind: string }) => routed.push(target),
 				playbackStore: new PlaybackStore(),
@@ -602,6 +672,7 @@ describe('SearchView', () => {
 	valdiIt('plays only the tapped track from track list results', async (driver) => {
 		const playbackStore = new PlaybackStore();
 		const viewModel = {
+			lyricsService: makeLyricsService(),
 			navigationController: makeNavigationController(),
 			playbackStore,
 			preferences: makePreferences(),
@@ -650,6 +721,7 @@ describe('SearchView', () => {
 
 	valdiIt('addresses track result artwork by album id', async (driver) => {
 		const viewModel = {
+			lyricsService: makeLyricsService(),
 			navigationController: makeNavigationController(),
 			playbackStore: new PlaybackStore(),
 			preferences: makePreferences(),
@@ -708,6 +780,7 @@ describe('SearchView', () => {
 		);
 		const viewModel = {
 			active: false,
+			lyricsService: makeLyricsService(),
 			navigationController: makeNavigationController(),
 			playbackStore: new PlaybackStore(),
 			preferences: makePreferences(),
@@ -738,6 +811,7 @@ describe('SearchView', () => {
 		);
 		const viewModel = {
 			active: true,
+			lyricsService: makeLyricsService(),
 			navigationController: makeNavigationController(),
 			playbackStore: new PlaybackStore(),
 			preferences: makePreferences(),
@@ -770,6 +844,7 @@ describe('SearchView', () => {
 			);
 			const viewModel = {
 				active: false,
+				lyricsService: makeLyricsService(),
 				navigationController: makeNavigationController(),
 				playbackStore: new PlaybackStore(),
 				preferences: makePreferences(),
@@ -806,6 +881,7 @@ describe('SearchView', () => {
 
 	valdiIt('renders search bar with accessibility labels', async (driver) => {
 		const viewModel = {
+			lyricsService: makeLyricsService(),
 			navigationController: makeNavigationController(),
 			playbackStore: new PlaybackStore(),
 			preferences: makePreferences(),

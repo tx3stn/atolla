@@ -42,6 +42,21 @@ function createStorage(initial: Record<string, Lyrics | null> = {}) {
 			calls.count += 1;
 			return Promise.resolve(saved.size);
 		},
+		loadAll: () =>
+			Promise.resolve(
+				[
+					...saved.entries(),
+				].flatMap(([trackId, value]) =>
+					value
+						? [
+								{
+									lyrics: value,
+									trackId,
+								},
+							]
+						: [],
+				),
+			),
 		loadLyrics: (trackId) => {
 			calls.load += 1;
 			return Promise.resolve(saved.has(trackId) ? saved.get(trackId) : undefined);
@@ -466,5 +481,45 @@ describe('LyricsService', () => {
 		});
 
 		expect(await service.cachedCount()).toBe(2);
+	});
+
+	it('finds stored lyrics containing a phrase, most repeats first, up to the limit', async () => {
+		const { storage } = createStorage({
+			chorus: {
+				lines: [
+					{
+						text: 'hold on',
+					},
+					{
+						text: 'hold on',
+					},
+				],
+				synced: false,
+			},
+			instrumental: null,
+			unrelated: lyrics,
+			verse: {
+				lines: [
+					{
+						text: 'just hold on',
+					},
+				],
+				synced: false,
+			},
+		});
+		const { calls, transport } = createTransport();
+		const service = new LyricsService({
+			getTransport: () => transport,
+			store: storage,
+		});
+
+		expect(await service.findPhrase('hold on', 10)).toEqual([
+			'chorus',
+			'verse',
+		]);
+		expect(await service.findPhrase('hold on', 1)).toEqual([
+			'chorus',
+		]);
+		expect(calls).toEqual([]);
 	});
 });

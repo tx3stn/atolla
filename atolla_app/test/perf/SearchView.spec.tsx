@@ -35,12 +35,17 @@ const searchResults = {
 	],
 };
 
-function flushAsyncWork(): Promise<void> {
-	return Promise.resolve().then(() => Promise.resolve());
+async function flushAsyncWork(): Promise<void> {
+	for (let i = 0; i < 10; i++) {
+		await Promise.resolve();
+	}
 }
 
 function makeViewModel() {
 	return {
+		lyricsService: {
+			findPhrase: () => Promise.resolve([]),
+		},
 		navigationController: {
 			push: () => {},
 		},

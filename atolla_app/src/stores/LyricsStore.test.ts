@@ -123,4 +123,70 @@ describe('LyricsStore', () => {
 
 		expect(await new LyricsStore(store).count()).toBe(0);
 	});
+
+	it('loads every cached lyric from an object property list', async () => {
+		const { store } = createBackingStore({
+			'v1:track-1': JSON.stringify(lyrics),
+		});
+
+		expect(await new LyricsStore(store).loadAll()).toEqual([
+			{
+				lyrics,
+				trackId: 'track-1',
+			},
+		]);
+	});
+
+	it('loads every cached lyric from the native flat list of utf-8 byte values', async () => {
+		const accented: Lyrics = {
+			lines: [
+				{
+					text: 'café für señor',
+				},
+			],
+			synced: false,
+		};
+		const { store } = createBackingStore();
+		store.fetchAll = () =>
+			Promise.resolve([
+				'v1:track-1',
+				new TextEncoder().encode(JSON.stringify(lyrics)).buffer,
+				'v1:track-2',
+				new TextEncoder().encode(JSON.stringify(accented)).buffer,
+			]);
+
+		expect(await new LyricsStore(store).loadAll()).toEqual([
+			{
+				lyrics,
+				trackId: 'track-1',
+			},
+			{
+				lyrics: accented,
+				trackId: 'track-2',
+			},
+		]);
+	});
+
+	it('leaves out tracks with no lyrics, corrupt blobs and older versions when loading all', async () => {
+		const { store } = createBackingStore({
+			'v0:track-3': JSON.stringify(lyrics),
+			'v1:track-1': 'null',
+			'v1:track-2': '{not json',
+			'v1:track-4': JSON.stringify(lyrics),
+		});
+
+		expect(await new LyricsStore(store).loadAll()).toEqual([
+			{
+				lyrics,
+				trackId: 'track-4',
+			},
+		]);
+	});
+
+	it('loads nothing when the backing store fails', async () => {
+		const { store } = createBackingStore();
+		store.fetchAll = () => Promise.reject(new Error('unavailable'));
+
+		expect(await new LyricsStore(store).loadAll()).toEqual([]);
+	});
 });

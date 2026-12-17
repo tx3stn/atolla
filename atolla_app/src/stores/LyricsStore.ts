@@ -1,10 +1,18 @@
 import type { Lyrics } from 'atolla_core/src/models/Lyrics';
 
 const version = 'v1';
+const keyPrefix = `${version}:`;
+const utf8 = new TextDecoder();
+
+export interface StoredLyrics {
+	lyrics: Lyrics;
+	trackId: string;
+}
 
 export interface LyricsStorage {
 	clearAll(): Promise<void>;
 	count(): Promise<number>;
+	loadAll(): Promise<Array<StoredLyrics>>;
 	loadLyrics(trackId: string): Promise<Lyrics | null | undefined>;
 	saveLyrics(trackId: string, lyrics: Lyrics | null): Promise<void>;
 }
@@ -36,6 +44,31 @@ export class LyricsStore implements LyricsStorage {
 		}
 	}
 
+	async loadAll(): Promise<Array<StoredLyrics>> {
+		let all: Array<unknown> | Record<string, unknown>;
+		try {
+			all = await this.store.fetchAll();
+		} catch {
+			return [];
+		}
+
+		const stored: Array<StoredLyrics> = [];
+		for (const [entryKey, value] of propertyListEntries(all)) {
+			if (typeof entryKey !== 'string' || !entryKey.startsWith(keyPrefix)) continue;
+			const json = storedText(value);
+			if (json === null) continue;
+			const lyrics = parseLyrics(json);
+			if (lyrics) {
+				stored.push({
+					lyrics,
+					trackId: entryKey.slice(keyPrefix.length),
+				});
+			}
+		}
+
+		return stored;
+	}
+
 	async loadLyrics(trackId: string): Promise<Lyrics | null | undefined> {
 		let json: string;
 		try {
@@ -44,15 +77,7 @@ export class LyricsStore implements LyricsStorage {
 			return undefined;
 		}
 
-		if (!json) return undefined;
-
-		try {
-			const parsed: unknown = JSON.parse(json);
-			if (parsed === null) return null;
-			return isLyrics(parsed) ? parsed : undefined;
-		} catch {
-			return undefined;
-		}
+		return parseLyrics(json);
 	}
 
 	async saveLyrics(trackId: string, lyrics: Lyrics | null): Promise<void> {
@@ -65,7 +90,54 @@ export class LyricsStore implements LyricsStorage {
 }
 
 function key(trackId: string): string {
-	return `${version}:${trackId}`;
+	return `${keyPrefix}${trackId}`;
+}
+
+function parseLyrics(json: string): Lyrics | null | undefined {
+	if (!json) return undefined;
+
+	try {
+		const parsed: unknown = JSON.parse(json);
+		if (parsed === null) return null;
+		return isLyrics(parsed) ? parsed : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+function storedText(value: unknown): string | null {
+	if (typeof value === 'string') {
+		return value;
+	}
+	if (value instanceof ArrayBuffer || ArrayBuffer.isView(value)) {
+		return utf8.decode(value);
+	}
+	return null;
+}
+
+function propertyListEntries(all: Array<unknown> | Record<string, unknown>): Array<
+	[
+		unknown,
+		unknown,
+	]
+> {
+	if (!Array.isArray(all)) {
+		return Object.entries(all);
+	}
+
+	const entries: Array<
+		[
+			unknown,
+			unknown,
+		]
+	> = [];
+	for (let index = 0; index + 1 < all.length; index += 2) {
+		entries.push([
+			all[index],
+			all[index + 1],
+		]);
+	}
+	return entries;
 }
 
 function isLyrics(value: unknown): value is Lyrics {

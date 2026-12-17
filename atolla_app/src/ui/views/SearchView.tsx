@@ -26,6 +26,7 @@ import type {
 import type { LyricsService } from '../../services/LyricsService';
 import type { NetworkStatus } from '../../services/NetworkStatus';
 import type { PaletteGenerationQueue } from '../../services/PaletteGenerationQueue';
+import { runSearch } from '../../services/Search';
 import type { ToastService } from '../../services/ToastService';
 import type { ViewCache } from '../../services/ViewCache';
 import { type PinnedItemsStore, pinnedItemId } from '../../stores/PinnedItems';
@@ -539,7 +540,10 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 			});
 		});
 
-		const search = this.viewModel.transport.search(trimmedQuery);
+		const search = runSearch(trimmedQuery, {
+			lyrics: this.viewModel.lyricsService,
+			transport: this.viewModel.transport,
+		});
 		this.search = search;
 		search.then(
 			(results) => {
