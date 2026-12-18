@@ -5,6 +5,7 @@ import { Style } from 'valdi_core/src/Style';
 import type { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
 import type { Label, View } from 'valdi_tsx/src/NativeTemplateElements';
 import type { AtollaStatsConnection } from '../../integrations/atolla-stats/Connection';
+import type { AudioMuseConnection } from '../../integrations/audiomuse/Connection';
 import type { LidarrConnection } from '../../integrations/lidarr/Connection';
 import type { PlaybackReportingConnection } from '../../integrations/playback-reporting/Connection';
 import { theme } from '../../theme';
@@ -16,6 +17,7 @@ import { Toggle } from './Toggle';
 export interface IntegrationsSectionViewModel {
 	animationsEnabled: boolean;
 	atollaStats: AtollaStatsConnection;
+	audioMuse: AudioMuseConnection;
 	language: LanguageCode;
 	lidarr: LidarrConnection;
 	modalSlot: DetachedSlot;
@@ -36,6 +38,7 @@ export class IntegrationsSection extends StatefulComponent<
 
 	onCreate(): void {
 		this.registerDisposable(this.viewModel.atollaStats.subscribe(this.bump));
+		this.registerDisposable(this.viewModel.audioMuse.subscribe(this.bump));
 		this.registerDisposable(this.viewModel.lidarr.subscribe(this.bump));
 		this.registerDisposable(this.viewModel.playbackReporting.subscribe(this.bump));
 	}
@@ -50,6 +53,14 @@ export class IntegrationsSection extends StatefulComponent<
 						accessibilityId='settings-atolla-stats-toggle'
 						enabled={this.viewModel.atollaStats.connected() !== null}
 						onToggle={this.handleAtollaStatsToggle}
+					/>
+				</view>
+				<view style={styles.settingRow}>
+					<label style={styles.settingLabel} value={Strings.settingsAudiomuse()} />
+					<Toggle
+						accessibilityId='settings-audiomuse-toggle'
+						enabled={this.viewModel.audioMuse.connected() !== null}
+						onToggle={this.handleAudioMuseToggle}
 					/>
 				</view>
 				<view style={styles.settingRow}>
@@ -96,6 +107,28 @@ export class IntegrationsSection extends StatefulComponent<
 				onCancel={this.handleClose}
 				onConnect={this.handleAtollaStatsConnect}
 				url={atollaStats.savedUrl()}
+			/>;
+		});
+	};
+
+	private handleAudioMuseConnect = (url: string, token: string): Promise<void> => {
+		return this.viewModel.audioMuse.connect(url, token);
+	};
+
+	private handleAudioMuseToggle = (enabled: boolean): void => {
+		const { animationsEnabled, audioMuse, modalSlot } = this.viewModel;
+		if (!enabled) {
+			void audioMuse.disconnect();
+			return;
+		}
+
+		openSlot(modalSlot, () => {
+			<IntegrationConnectModal
+				animationsEnabled={animationsEnabled}
+				name={Strings.settingsAudiomuse()}
+				onCancel={this.handleClose}
+				onConnect={this.handleAudioMuseConnect}
+				url={audioMuse.savedUrl()}
 			/>;
 		});
 	};

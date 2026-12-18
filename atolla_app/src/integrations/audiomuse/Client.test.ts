@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'bun:test';
+import type { HttpHeaders, HttpResponse, HttpTransport } from 'atolla_sync/src/api/Transport';
+import { IntegrationErrors } from '../IntegrationErrors';
+import { AudioMuseClient } from './Client';
+
+interface Call {
+	headers?: HttpHeaders;
+	url: string;
+}
+
+function answering(statusCode: number, body: string) {
+	const calls: Array<Call> = [];
+	const response: HttpResponse = {
+		body: new TextEncoder().encode(body),
+		headers: {},
+		statusCode,
+	};
+	const transport: HttpTransport = {
+		get: (url, headers) => {
+			calls.push({
+				headers,
+				url,
+			});
+			return Promise.resolve(response);
+		},
+		post: () => Promise.reject(new Error('unused')),
+		put: () => Promise.reject(new Error('unused')),
+	};
+
+	return {
+		calls,
+		transport,
+	};
+}
+
+function failing(error: unknown): HttpTransport {
+	return {
+		get: () => Promise.reject(error),
+		post: () => Promise.reject(error),
+		put: () => Promise.reject(error),
+	};
+}
+
+describe('AudioMuseClient', () => {
+	describe('version', () => {
+		it('asks the server for its version with the token', async () => {
+			const { calls, transport } = answering(200, '{"app_version":"v1.0.0"}');
+
+			await new AudioMuseClient(transport, 'http://audiomuse.local:8000', 'token-1').version();
+
+			expect(calls).toEqual([
+				{
+					headers: {
+						Accept: 'application/json',
+						Authorization: 'Bearer token-1',
+					},
+					url: 'http://audiomuse.local:8000/api/version',
+				},
+			]);
+		});
+
+		it('answers with the version the server sent', async () => {
+			const { transport } = answering(200, '{"app_version":"v1.0.0"}');
+
+			const version = await new AudioMuseClient(
+				transport,
+				'http://audiomuse.local:8000',
+				'token-1',
+			).version();
+
+			expect(version.app_version).toBe('v1.0.0');
+		});
+
+		it('says the token was refused on a 401', async () => {
+			const { transport } = answering(401, '{"error":"Unauthorized"}');
+
+			await expect(
+				new AudioMuseClient(transport, 'http://audiomuse.local:8000', 'wrong').version(),
+			).rejects.toBe(IntegrationErrors.UNAUTHORIZED);
+		});
+
+		it('says the request failed on any other error status', async () => {
+			const { transport } = answering(403, '{"error":"Setup required"}');
+
+			await expect(
+				new AudioMuseClient(transport, 'http://audiomuse.local:8000', 'token-1').version(),
+			).rejects.toEqual(IntegrationErrors.REQUEST_FAILED.withDetail('403'));
+		});
+
+		it('says it is the wrong service when the answer is not json', async () => {
+			const { transport } = answering(200, '<html>router login</html>');
+
+			await expect(
+				new AudioMuseClient(transport, 'http://audiomuse.local:8000', 'token-1').version(),
+			).rejects.toBe(IntegrationErrors.WRONG_SERVICE);
+		});
+
+		it('says the server is unreachable when the request fails', async () => {
+			const transport = failing(new Error('connection refused'));
+
+			await expect(
+				new AudioMuseClient(transport, 'http://audiomuse.local:8000', 'token-1').version(),
+			).rejects.toEqual(IntegrationErrors.UNREACHABLE.withDetail('Error: connection refused'));
+		});
+
+		it('passes a timeout through as it arrives', async () => {
+			const transport = failing(IntegrationErrors.TIMED_OUT);
+
+			await expect(
+				new AudioMuseClient(transport, 'http://audiomuse.local:8000', 'token-1').version(),
+			).rejects.toBe(IntegrationErrors.TIMED_OUT);
+		});
+	});
+});

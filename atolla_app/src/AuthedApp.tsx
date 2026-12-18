@@ -11,6 +11,7 @@ import type { View } from 'valdi_tsx/src/NativeTemplateElements';
 import type { DevTools } from './dev/DevTools';
 import type { FeatureFlags } from './FeatureFlags';
 import type { AtollaStatsConnection } from './integrations/atolla-stats/Connection';
+import type { AudioMuseConnection } from './integrations/audiomuse/Connection';
 import type { LidarrConnection } from './integrations/lidarr/Connection';
 import type { PlaybackReportingConnection } from './integrations/playback-reporting/Connection';
 import { type ConnectionMode, type FooterTab, FooterTabs } from './models/App';
@@ -37,6 +38,7 @@ import type { SearchViewModel } from './ui/views/SearchView';
 
 export interface AuthedAppViewModel {
 	atollaStats: AtollaStatsConnection;
+	audioMuse: AudioMuseConnection;
 	connectionMode: ConnectionMode;
 	devTools?: DevTools;
 	downloadService: DownloadService;
@@ -201,6 +203,7 @@ export class AuthedApp extends StatefulComponent<AuthedAppViewModel, AuthedAppSt
 					<ErrorBoundary resetKey='settings'>
 						<SettingsTab
 							atollaStats={this.viewModel.atollaStats}
+							audioMuse={this.viewModel.audioMuse}
 							devTools={this.viewModel.devTools}
 							downloadService={this.viewModel.downloadService}
 							lidarr={this.viewModel.lidarr}

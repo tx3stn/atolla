@@ -23,6 +23,7 @@ import {
 	setAtollaImageLoaderDiskCacheMaxBytes,
 } from '../../ImageLoaderBootstrap';
 import type { AtollaStatsConnection } from '../../integrations/atolla-stats/Connection';
+import type { AudioMuseConnection } from '../../integrations/audiomuse/Connection';
 import type { LidarrConnection } from '../../integrations/lidarr/Connection';
 import type { PlaybackReportingConnection } from '../../integrations/playback-reporting/Connection';
 import { type CardSize, CardSizes } from '../../models/App';
@@ -63,6 +64,7 @@ const NATIVE_CACHE_STATS_INTERVAL_MS = 1000;
 
 export interface SettingsViewModel {
 	atollaStats: AtollaStatsConnection;
+	audioMuse: AudioMuseConnection;
 	devTools?: DevTools;
 	downloadService: DownloadService;
 	lidarr: LidarrConnection;
@@ -332,6 +334,7 @@ export class SettingsView extends StatefulComponent<SettingsViewModel, SettingsV
 					<IntegrationsSection
 						animationsEnabled={this.viewModel.preferences.animationsEnabled}
 						atollaStats={this.viewModel.atollaStats}
+						audioMuse={this.viewModel.audioMuse}
 						language={selectedLanguage}
 						lidarr={this.viewModel.lidarr}
 						modalSlot={this.viewModel.modalSlot}

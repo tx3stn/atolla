@@ -52,6 +52,8 @@ import {
 } from './ImageLoaderBootstrap';
 import { AtollaStatsClient } from './integrations/atolla-stats/Client';
 import { AtollaStatsConnection } from './integrations/atolla-stats/Connection';
+import { AudioMuseClient } from './integrations/audiomuse/Client';
+import { AudioMuseConnection } from './integrations/audiomuse/Connection';
 import { IntegrationErrors } from './integrations/IntegrationErrors';
 import { LidarrClient } from './integrations/lidarr/Client';
 import { LidarrConnection } from './integrations/lidarr/Connection';
@@ -224,6 +226,20 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 				variant: ToastTypes.error,
 			}),
 		store: new PersistentStore('atolla/integrations/atolla-stats/auth', {
+			deviceGlobal: true,
+			enableEncryption: true,
+		}),
+	});
+	private readonly audioMuse = new AudioMuseConnection({
+		createClient: (url, token) =>
+			new AudioMuseClient(
+				new TimedTransport(new HTTPClient(), {
+					timedOut: IntegrationErrors.TIMED_OUT,
+				}),
+				url,
+				token,
+			),
+		store: new PersistentStore('atolla/integrations/audiomuse/auth', {
 			deviceGlobal: true,
 			enableEncryption: true,
 		}),
@@ -604,6 +620,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 		<view style={theme.app.root}>
 			<AuthedApp
 				atollaStats={this.atollaStats}
+				audioMuse={this.audioMuse}
 				connectionMode={this.state.connectionMode}
 				devTools={this.viewModel.devTools}
 				downloadService={this.downloadService}
@@ -914,6 +931,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 		await Promise.all([
 			this.preferences.load().then(() => this.logBootPhase('preferences')),
 			this.atollaStats.load().then(() => this.logBootPhase('atolla-stats')),
+			this.audioMuse.load().then(() => this.logBootPhase('audiomuse')),
 			this.lidarr.load().then(() => this.logBootPhase('lidarr')),
 			this.playbackReporting.load().then(() => this.logBootPhase('playback-reporting')),
 		]);

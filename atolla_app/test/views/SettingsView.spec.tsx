@@ -1,6 +1,8 @@
 import 'jasmine/src/jasmine';
 import { AtollaStatsClient } from 'atolla_app/src/integrations/atolla-stats/Client';
 import { AtollaStatsConnection } from 'atolla_app/src/integrations/atolla-stats/Connection';
+import { AudioMuseClient } from 'atolla_app/src/integrations/audiomuse/Client';
+import { AudioMuseConnection } from 'atolla_app/src/integrations/audiomuse/Connection';
 import { LidarrClient } from 'atolla_app/src/integrations/lidarr/Client';
 import { LidarrConnection } from 'atolla_app/src/integrations/lidarr/Connection';
 import { UpcomingService } from 'atolla_app/src/integrations/lidarr/UpcomingService';
@@ -186,9 +188,28 @@ function makeAtollaStats(): AtollaStatsConnection {
 	});
 }
 
+const audioMuseServer: HttpTransport = {
+	get: () =>
+		Promise.resolve({
+			body: new TextEncoder().encode('{"app_version":"v1.0.0"}'),
+			headers: {},
+			statusCode: 200,
+		}),
+	post: () => Promise.reject(new Error('unused')),
+	put: () => Promise.reject(new Error('unused')),
+};
+
+function makeAudioMuse(): AudioMuseConnection {
+	return new AudioMuseConnection({
+		createClient: (url, token) => new AudioMuseClient(audioMuseServer, url, token),
+		store: new InMemoryKeyValueStore(),
+	});
+}
+
 function makeViewModel(overrides?: Partial<SettingsViewModel>): SettingsViewModel {
 	return {
 		atollaStats: makeAtollaStats(),
+		audioMuse: makeAudioMuse(),
 		downloadService: makeDownloadService(),
 		lidarr: makeLidarr(),
 		lyricsService: lyricsServiceStub,
@@ -510,6 +531,38 @@ describe('SettingsView', () => {
 			?.getAttribute('onTap')?.(touchEvent);
 
 		expect(atollaStats.connected()).toBeNull();
+	});
+
+	valdiIt('turning audiomuse on asks for its address and token', async (driver) => {
+		const component = driver.renderComponent(SettingsViewWithSlot, makeViewModel(), undefined);
+
+		elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View)
+			.find((v) => v.getAttribute('accessibilityLabel') === 'settings-audiomuse-toggle')
+			?.getAttribute('onTap')?.(touchEvent);
+
+		expect(
+			elementTypeFind(componentGetElements(component), IRenderedElementViewClass.TextField).some(
+				(field) => field.getAttribute('accessibilityId') === 'integration-api-key-input',
+			),
+		).toBe(true);
+	});
+
+	valdiIt('turning audiomuse off disconnects it', async (driver) => {
+		const audioMuse = makeAudioMuse();
+		await audioMuse.connect('http://audiomuse.local:8000', 'token-1');
+		const component = driver.renderComponent(
+			SettingsViewWithSlot,
+			makeViewModel({
+				audioMuse,
+			}),
+			undefined,
+		);
+
+		elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View)
+			.find((v) => v.getAttribute('accessibilityLabel') === 'settings-audiomuse-toggle')
+			?.getAttribute('onTap')?.(touchEvent);
+
+		expect(audioMuse.connected()).toBeNull();
 	});
 
 	valdiIt('logout confirm routes to the session controller', async (driver) => {

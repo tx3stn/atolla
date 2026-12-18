@@ -567,6 +567,9 @@
 	"settings_atolla_stats": {
 		"defaultMessage": "atolla stats"
 	},
+	"settings_audiomuse": {
+		"defaultMessage": "audiomuse"
+	},
 	"settings_cache_cleared_toast": {
 		"defaultMessage": "cache cleared"
 	},
