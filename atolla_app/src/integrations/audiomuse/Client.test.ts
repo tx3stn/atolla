@@ -50,6 +50,72 @@ function failing(error: unknown): HttpTransport {
 }
 
 describe('AudioMuseClient', () => {
+	describe('searchDescription', () => {
+		it('asks the server for tracks that sound like the description, up to the limit', async () => {
+			const { calls, transport } = answering(200, '{"count":0,"query":"calm piano","results":[]}');
+
+			await new AudioMuseClient(
+				transport,
+				'http://audiomuse.local:8000',
+				'token-1',
+			).searchDescription('calm piano', 200);
+
+			expect(calls).toEqual([
+				{
+					body: {
+						limit: 200,
+						query: 'calm piano',
+					},
+					headers: {
+						Accept: 'application/json',
+						Authorization: 'Bearer token-1',
+						'Content-Type': 'application/json',
+					},
+					url: 'http://audiomuse.local:8000/api/clap/search',
+				},
+			]);
+		});
+
+		it('answers with the matches the server sent', async () => {
+			const { transport } = answering(
+				200,
+				'{"count":1,"query":"calm piano","results":[{"album":"Piano Works","author":"Nils Frahm","item_id":"track-1","similarity":0.62,"title":"Says"}]}',
+			);
+
+			const matches = await new AudioMuseClient(
+				transport,
+				'http://audiomuse.local:8000',
+				'token-1',
+			).searchDescription('calm piano', 200);
+
+			expect(
+				matches.map((match) => [
+					match.item_id,
+					match.similarity,
+				]),
+			).toEqual([
+				[
+					'track-1',
+					0.62,
+				],
+			]);
+		});
+
+		it('says the request failed when descriptive search is turned off', async () => {
+			const { transport } = answering(
+				400,
+				'{"error":"CLAP text search is disabled.","results":[]}',
+			);
+
+			await expect(
+				new AudioMuseClient(transport, 'http://audiomuse.local:8000', 'token-1').searchDescription(
+					'calm piano',
+					200,
+				),
+			).rejects.toEqual(IntegrationErrors.REQUEST_FAILED.withDetail('400'));
+		});
+	});
+
 	describe('searchLyrics', () => {
 		it('asks the server for lyrics matching the text, up to the limit', async () => {
 			const { calls, transport } = answering(200, '{"count":0,"query":"hold on","results":[]}');

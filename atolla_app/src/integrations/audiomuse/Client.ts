@@ -11,6 +11,14 @@ export class AudioMuseClient implements AudioMuseTransport {
 		private readonly token: string,
 	) {}
 
+	async searchDescription(query: string, limit: number): Promise<Array<AudioMuseMatch>> {
+		const response = await this.post('/api/clap/search', {
+			limit,
+			query,
+		});
+		return readJson<AudioMuseMatches>(response).results ?? [];
+	}
+
 	async searchLyrics(query: string, limit: number): Promise<Array<AudioMuseMatch>> {
 		const response = await this.post('/api/lyrics/search/text', {
 			limit,

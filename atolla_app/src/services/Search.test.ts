@@ -36,34 +36,50 @@ function match(id: string, similarity: number): AudioMuseMatch {
 	};
 }
 
+function answer(
+	matches: Array<AudioMuseMatch> | Error | undefined,
+): Promise<Array<AudioMuseMatch>> {
+	return matches instanceof Error ? Promise.reject(matches) : Promise.resolve(matches ?? []);
+}
+
 function createSources(options: {
+	audioMuseDescriptionMatches?: Array<AudioMuseMatch> | Error;
 	audioMuseLyricsMatches?: Array<AudioMuseMatch> | Error;
 	library: Array<Track>;
 	lyricsMatches?: Array<string> | Error;
 	lookupError?: Error;
 	nameMatches?: Array<Track> | Error;
 }) {
-	const audioMuseLyricsSearches: Array<{
+	const audioMuseSearches: Array<{
 		limit: number;
 		query: string;
+		search: string;
 	}> = [];
 	const lookups: Array<Array<string>> = [];
-	const audioMuseLyricsMatches = options.audioMuseLyricsMatches;
+	const connected =
+		options.audioMuseDescriptionMatches !== undefined ||
+		options.audioMuseLyricsMatches !== undefined;
 	const sources: SearchSources = {
-		audioMuse:
-			audioMuseLyricsMatches === undefined
-				? null
-				: {
-						searchLyrics: (query, limit) => {
-							audioMuseLyricsSearches.push({
-								limit,
-								query,
-							});
-							return audioMuseLyricsMatches instanceof Error
-								? Promise.reject(audioMuseLyricsMatches)
-								: Promise.resolve(audioMuseLyricsMatches);
-						},
+		audioMuse: !connected
+			? null
+			: {
+					searchDescription: (query, limit) => {
+						audioMuseSearches.push({
+							limit,
+							query,
+							search: 'description',
+						});
+						return answer(options.audioMuseDescriptionMatches);
 					},
+					searchLyrics: (query, limit) => {
+						audioMuseSearches.push({
+							limit,
+							query,
+							search: 'lyrics',
+						});
+						return answer(options.audioMuseLyricsMatches);
+					},
+				},
 		lyrics: {
 			findPhrase: () =>
 				options.lyricsMatches instanceof Error
@@ -92,7 +108,7 @@ function createSources(options: {
 	};
 
 	return {
-		audioMuseLyricsSearches,
+		audioMuseSearches,
 		lookups,
 		sources,
 	};
@@ -215,18 +231,25 @@ describe('runSearch', () => {
 		]);
 	});
 
-	it('asks audiomuse for up to 10 lyrics matches', async () => {
-		const { audioMuseLyricsSearches, sources } = createSources({
+	it('asks audiomuse for up to 10 lyrics matches and up to 200 descriptive matches', async () => {
+		const { audioMuseSearches, sources } = createSources({
+			audioMuseDescriptionMatches: [],
 			audioMuseLyricsMatches: [],
 			library: [],
 		});
 
-		await runSearch('hold on', sources);
+		await runSearch('calm piano', sources);
 
-		expect(audioMuseLyricsSearches).toEqual([
+		expect(audioMuseSearches).toEqual([
 			{
 				limit: 10,
-				query: 'hold on',
+				query: 'calm piano',
+				search: 'lyrics',
+			},
+			{
+				limit: 200,
+				query: 'calm piano',
+				search: 'description',
 			},
 		]);
 	});
@@ -334,6 +357,84 @@ describe('runSearch', () => {
 		await runSearch('hold on', sources);
 
 		expect(lookups).toEqual([]);
+	});
+
+	it('puts descriptive matches last, in audiomuse rank order', async () => {
+		const { sources } = createSources({
+			audioMuseDescriptionMatches: [
+				match('sounds-first', 0.7),
+				match('sounds-second', 0.6),
+			],
+			audioMuseLyricsMatches: [
+				match('audiomuse-lyrics', 0.9),
+			],
+			library: [
+				track('audiomuse-lyrics'),
+				track('local'),
+				track('sounds-first'),
+				track('sounds-second'),
+			],
+			lyricsMatches: [
+				'local',
+			],
+			nameMatches: [
+				track('title-match'),
+			],
+		});
+
+		const results = await runSearch('calm piano', sources);
+
+		expect(results.tracks.map((found) => found.id)).toEqual([
+			'title-match',
+			'local',
+			'audiomuse-lyrics',
+			'sounds-first',
+			'sounds-second',
+		]);
+	});
+
+	it('shows the first 10 descriptive matches with a similarity of 0.55 or higher', async () => {
+		const close = Array.from(
+			{
+				length: 12,
+			},
+			(_, index) => match(`close-${index}`, 0.9 - index * 0.01),
+		);
+		const { sources } = createSources({
+			audioMuseDescriptionMatches: [
+				close[0],
+				match('too-far', 0.549),
+				...close.slice(1),
+			],
+			library: [
+				...close.map((closeMatch) => track(closeMatch.item_id)),
+				track('too-far'),
+			],
+		});
+
+		const results = await runSearch('calm piano', sources);
+
+		expect(results.tracks.map((found) => found.id)).toEqual(
+			close.slice(0, 10).map((closeMatch) => closeMatch.item_id),
+		);
+	});
+
+	it('leaves descriptive matches out when audiomuse fails, keeping its lyrics matches', async () => {
+		const { sources } = createSources({
+			audioMuseDescriptionMatches: new Error('descriptive search is disabled'),
+			audioMuseLyricsMatches: [
+				match('audiomuse-lyrics', 0.9),
+			],
+			library: [
+				track('audiomuse-lyrics'),
+			],
+		});
+
+		const results = await runSearch('calm piano', sources);
+
+		expect(results.tracks.map((found) => found.id)).toEqual([
+			'audiomuse-lyrics',
+		]);
 	});
 
 	it('fails when the name search fails', async () => {

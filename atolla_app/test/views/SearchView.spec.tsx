@@ -28,6 +28,7 @@ function makeAudioMuse(
 	return lyricsMatches === null
 		? null
 		: {
+				searchDescription: () => Promise.resolve([]),
 				searchLyrics: () => Promise.resolve(lyricsMatches),
 			};
 }

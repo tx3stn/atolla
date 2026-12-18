@@ -161,9 +161,12 @@ describe('AudioMuseConnection', () => {
 			const audioMuseConnection = connection(transport);
 			await audioMuseConnection.connect('http://audiomuse.local:8000', 'token-1');
 
-			const matches = await audioMuseConnection.transport(false)?.searchLyrics('hold on', 10);
+			const offline = audioMuseConnection.transport(false);
+			const lyricsMatches = await offline?.searchLyrics('hold on', 10);
+			const descriptionMatches = await offline?.searchDescription('calm piano', 200);
 
-			expect(matches).toEqual([]);
+			expect(lyricsMatches).toEqual([]);
+			expect(descriptionMatches).toEqual([]);
 			expect(urls).toEqual([
 				'http://audiomuse.local:8000/api/version',
 			]);

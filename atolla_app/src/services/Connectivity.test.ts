@@ -276,9 +276,11 @@ describe('Connectivity.isLive', () => {
 describe('Connectivity.getIntegrations', () => {
 	function integrations() {
 		const live: AudioMuseTransport = {
+			searchDescription: () => Promise.resolve([]),
 			searchLyrics: () => Promise.resolve([]),
 		};
 		const offline: AudioMuseTransport = {
+			searchDescription: () => Promise.resolve([]),
 			searchLyrics: () => Promise.resolve([]),
 		};
 		const listeners: Array<() => void> = [];
