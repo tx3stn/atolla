@@ -3,7 +3,7 @@ import type { SearchResults } from 'atolla_core/src/models/Search';
 import type { Track } from 'atolla_core/src/models/Track';
 import type { CancelablePromise } from 'valdi_core/src/CancelablePromise';
 import type { AudioMuseMatch } from '../integrations/audiomuse/Models';
-import { runSearch, type SearchSources } from './Search';
+import { findTracksInOrder, runSearch, type SearchSources } from './Search';
 
 function track(id: string): Track {
 	return {
@@ -130,7 +130,7 @@ describe('runSearch', () => {
 			],
 		});
 
-		const results = await runSearch('hold on', sources);
+		const { results } = await runSearch('hold on', sources);
 
 		expect(results.tracks.map((found) => found.id)).toEqual([
 			'title-match',
@@ -157,7 +157,7 @@ describe('runSearch', () => {
 			],
 		});
 
-		const results = await runSearch('hold on', sources);
+		const { results } = await runSearch('hold on', sources);
 
 		expect(results.tracks.map((found) => found.id)).toEqual([
 			'both',
@@ -176,7 +176,7 @@ describe('runSearch', () => {
 			],
 		});
 
-		const results = await runSearch('hold on', sources);
+		const { results } = await runSearch('hold on', sources);
 
 		expect(results.tracks.map((found) => found.id)).toEqual([
 			'downloaded',
@@ -205,7 +205,7 @@ describe('runSearch', () => {
 			],
 		});
 
-		const results = await runSearch('hold on', sources);
+		const { results } = await runSearch('hold on', sources);
 
 		expect(results.tracks.map((found) => found.id)).toEqual([
 			'title-match',
@@ -224,7 +224,7 @@ describe('runSearch', () => {
 			],
 		});
 
-		const results = await runSearch('hold on', sources);
+		const { results } = await runSearch('hold on', sources);
 
 		expect(results.tracks.map((found) => found.id)).toEqual([
 			'title-match',
@@ -242,14 +242,14 @@ describe('runSearch', () => {
 
 		expect(audioMuseSearches).toEqual([
 			{
-				limit: 10,
-				query: 'calm piano',
-				search: 'lyrics',
-			},
-			{
 				limit: 200,
 				query: 'calm piano',
 				search: 'description',
+			},
+			{
+				limit: 10,
+				query: 'calm piano',
+				search: 'lyrics',
 			},
 		]);
 	});
@@ -258,7 +258,7 @@ describe('runSearch', () => {
 		const { sources } = createSources({
 			audioMuseLyricsMatches: [
 				match('audiomuse-first', 0.8),
-				match('audiomuse-second', 0.6),
+				match('audiomuse-second', 0.71),
 			],
 			library: [
 				track('audiomuse-first'),
@@ -273,7 +273,7 @@ describe('runSearch', () => {
 			],
 		});
 
-		const results = await runSearch('hold on', sources);
+		const { results } = await runSearch('hold on', sources);
 
 		expect(results.tracks.map((found) => found.id)).toEqual([
 			'title-match',
@@ -283,11 +283,11 @@ describe('runSearch', () => {
 		]);
 	});
 
-	it('keeps audiomuse lyrics matches with a similarity of 0.55 or higher', async () => {
+	it('keeps audiomuse lyrics matches with a similarity of 0.7 or higher', async () => {
 		const { sources } = createSources({
 			audioMuseLyricsMatches: [
-				match('close', 0.55),
-				match('too-far', 0.549),
+				match('close', 0.7),
+				match('too-far', 0.69),
 			],
 			library: [
 				track('close'),
@@ -295,7 +295,7 @@ describe('runSearch', () => {
 			],
 		});
 
-		const results = await runSearch('hold on', sources);
+		const { results } = await runSearch('hold on', sources);
 
 		expect(results.tracks.map((found) => found.id)).toEqual([
 			'close',
@@ -319,7 +319,7 @@ describe('runSearch', () => {
 			],
 		});
 
-		const results = await runSearch('hold on', sources);
+		const { results } = await runSearch('hold on', sources);
 
 		expect(results.tracks.map((found) => found.id)).toEqual([
 			'local-only',
@@ -339,7 +339,7 @@ describe('runSearch', () => {
 			],
 		});
 
-		const results = await runSearch('hold on', sources);
+		const { results } = await runSearch('hold on', sources);
 
 		expect(results.tracks.map((found) => found.id)).toEqual([
 			'local',
@@ -382,7 +382,7 @@ describe('runSearch', () => {
 			],
 		});
 
-		const results = await runSearch('calm piano', sources);
+		const { results } = await runSearch('calm piano', sources);
 
 		expect(results.tracks.map((found) => found.id)).toEqual([
 			'title-match',
@@ -393,7 +393,26 @@ describe('runSearch', () => {
 		]);
 	});
 
-	it('shows the first 10 descriptive matches with a similarity of 0.55 or higher', async () => {
+	it('keeps descriptive matches with a similarity of 0.5 or higher', async () => {
+		const { sources } = createSources({
+			audioMuseDescriptionMatches: [
+				match('close', 0.5),
+				match('too-far', 0.499),
+			],
+			library: [
+				track('close'),
+				track('too-far'),
+			],
+		});
+
+		const { results } = await runSearch('calm piano', sources);
+
+		expect(results.tracks.map((found) => found.id)).toEqual([
+			'close',
+		]);
+	});
+
+	it('shows the first 10 descriptive matches that clear the similarity', async () => {
 		const close = Array.from(
 			{
 				length: 12,
@@ -403,7 +422,7 @@ describe('runSearch', () => {
 		const { sources } = createSources({
 			audioMuseDescriptionMatches: [
 				close[0],
-				match('too-far', 0.549),
+				match('too-far', 0.499),
 				...close.slice(1),
 			],
 			library: [
@@ -412,7 +431,7 @@ describe('runSearch', () => {
 			],
 		});
 
-		const results = await runSearch('calm piano', sources);
+		const { results } = await runSearch('calm piano', sources);
 
 		expect(results.tracks.map((found) => found.id)).toEqual(
 			close.slice(0, 10).map((closeMatch) => closeMatch.item_id),
@@ -430,7 +449,7 @@ describe('runSearch', () => {
 			],
 		});
 
-		const results = await runSearch('calm piano', sources);
+		const { results } = await runSearch('calm piano', sources);
 
 		expect(results.tracks.map((found) => found.id)).toEqual([
 			'audiomuse-lyrics',
@@ -461,5 +480,89 @@ describe('runSearch', () => {
 		runSearch('hold on', sources).cancel?.();
 
 		expect(canceled).toBe(1);
+	});
+
+	describe('descriptive mix', () => {
+		function closeMatches(count: number): Array<AudioMuseMatch> {
+			return Array.from(
+				{
+					length: count,
+				},
+				(_, index) => match(`close-${index}`, 0.9 - index * 0.01),
+			);
+		}
+
+		it('offers no mix when 10 descriptive matches clear the similarity', async () => {
+			const close = closeMatches(10);
+			const { sources } = createSources({
+				audioMuseDescriptionMatches: close,
+				library: close.map((closeMatch) => track(closeMatch.item_id)),
+			});
+
+			const { descriptionMix } = await runSearch('calm piano', sources);
+
+			expect(descriptionMix).toEqual([]);
+		});
+
+		it('offers every match that clears the similarity, in audiomuse rank order, once more than 10 do', async () => {
+			const close = closeMatches(11);
+			const { sources } = createSources({
+				audioMuseDescriptionMatches: [
+					...close,
+					match('too-far', 0.3),
+				],
+				library: [],
+			});
+
+			const { descriptionMix } = await runSearch('calm piano', sources);
+
+			expect(descriptionMix).toEqual(close.map((closeMatch) => closeMatch.item_id));
+		});
+
+		it('offers no mix when audiomuse fails', async () => {
+			const { sources } = createSources({
+				audioMuseDescriptionMatches: new Error('descriptive search is disabled'),
+				library: [],
+			});
+
+			const { descriptionMix } = await runSearch('calm piano', sources);
+
+			expect(descriptionMix).toEqual([]);
+		});
+
+		it('offers no mix without audiomuse', async () => {
+			const { sources } = createSources({
+				library: [],
+			});
+
+			const { descriptionMix } = await runSearch('calm piano', sources);
+
+			expect(descriptionMix).toEqual([]);
+		});
+	});
+});
+
+describe('findTracksInOrder', () => {
+	it('answers with the tracks in the order of the ids, dropping ids the transport does not return', async () => {
+		const { sources } = createSources({
+			library: [
+				track('first'),
+				track('second'),
+				track('third'),
+			],
+		});
+
+		const tracks = await findTracksInOrder(sources.transport, [
+			'third',
+			'missing',
+			'first',
+			'second',
+		]);
+
+		expect(tracks.map((found) => found.id)).toEqual([
+			'third',
+			'first',
+			'second',
+		]);
 	});
 });

@@ -1,7 +1,9 @@
 import 'jasmine/src/jasmine';
 import type { AudioMuseMatch } from 'atolla_app/src/integrations/audiomuse/Models';
 import type { AudioMuseTransport } from 'atolla_app/src/integrations/audiomuse/Transport';
+import Strings from 'atolla_app/src/Strings';
 import type { LyricsService } from 'atolla_app/src/services/LyricsService';
+import { ToastService } from 'atolla_app/src/services/ToastService';
 import { Preferences } from 'atolla_app/src/stores/Preferences';
 import { AlbumView } from 'atolla_app/src/ui/views/AlbumView';
 import { ArtistView } from 'atolla_app/src/ui/views/ArtistView';
@@ -24,13 +26,33 @@ async function flushAsyncWork(): Promise<void> {
 
 function makeAudioMuse(
 	lyricsMatches: Array<AudioMuseMatch> | null = null,
+	descriptionMatches: Array<AudioMuseMatch> = [],
 ): AudioMuseTransport | null {
 	return lyricsMatches === null
 		? null
 		: {
-				searchDescription: () => Promise.resolve([]),
+				searchDescription: () => Promise.resolve(descriptionMatches),
 				searchLyrics: () => Promise.resolve(lyricsMatches),
 			};
+}
+
+function closeMatches(count: number): Array<AudioMuseMatch> {
+	return Array.from(
+		{
+			length: count,
+		},
+		(_, index) => ({
+			item_id: `close-${index}`,
+			similarity: 0.9 - index * 0.01,
+		}),
+	);
+}
+
+function mixCardView(component: SearchView) {
+	return elementTypeFind(
+		component.renderer.getComponentRootElements(component, true),
+		IRenderedElementViewClass.View,
+	).find((view) => view.getAttribute('accessibilityId') === 'card-search-description-mix');
 }
 
 function makeLyricsService(matches: Array<string> = []): LyricsService {
@@ -985,5 +1007,115 @@ describe('SearchView', () => {
 		);
 
 		expect(searchBar).toBeTruthy();
+	});
+
+	describe('descriptive mix card', () => {
+		function makeMixSearch(descriptionMatches: Array<AudioMuseMatch>) {
+			let lookupsFail = false;
+			const playbackStore = new PlaybackStore();
+			const toastService = new ToastService();
+			const viewModel = {
+				audioMuse: makeAudioMuse([], descriptionMatches),
+				lyricsService: makeLyricsService(),
+				navigationController: makeNavigationController(),
+				playbackStore,
+				preferences: makePreferences(),
+				searchStore: makeSearchStore(),
+				toastService,
+				transport: {
+					getTracksByIds: (ids: Array<string>) =>
+						lookupsFail
+							? Promise.reject(new Error('server unreachable'))
+							: Promise.resolve(
+									[
+										...ids,
+									]
+										.reverse()
+										.map((id) => ({
+											duration: 200,
+											id,
+											name: id,
+										})),
+								),
+					search: () =>
+						Promise.resolve({
+							albums: [],
+							artists: [],
+							playlists: [],
+							tracks: [],
+						}),
+				},
+			};
+
+			return {
+				failLookups: () => {
+					lookupsFail = true;
+				},
+				playbackStore,
+				toastService,
+				viewModel,
+			};
+		}
+
+		valdiIt(
+			'shows a card named after the search once more than 10 matches clear the threshold',
+			async (driver) => {
+				const { viewModel } = makeMixSearch(closeMatches(11));
+				const component = driver.renderComponent(SearchView, viewModel, undefined);
+
+				component.handleSubmitSearch('calm piano');
+				await flushAsyncWork();
+
+				expect(mixCardView(component)).toBeTruthy();
+				expect(
+					elementTypeFind(
+						component.renderer.getComponentRootElements(component, true),
+						IRenderedElementViewClass.Label,
+					).some(
+						(label) => label.getAttribute('value') === Strings.searchDescriptionMix('CALM PIANO'),
+					),
+				).toBe(true);
+			},
+		);
+
+		valdiIt('shows no card when only 10 matches clear the threshold', async (driver) => {
+			const { viewModel } = makeMixSearch(closeMatches(10));
+			const component = driver.renderComponent(SearchView, viewModel, undefined);
+
+			component.handleSubmitSearch('calm piano');
+			await flushAsyncWork();
+
+			expect(component.state.status).toBe('success');
+			expect(mixCardView(component)).toBeUndefined();
+		});
+
+		valdiIt('plays every match in similarity order when tapped', async (driver) => {
+			const matches = closeMatches(11);
+			const { playbackStore, viewModel } = makeMixSearch(matches);
+			const component = driver.renderComponent(SearchView, viewModel, undefined);
+			component.handleSubmitSearch('calm piano');
+			await flushAsyncWork();
+
+			mixCardView(component)?.getAttribute('onTap')?.(touchEvent);
+			await flushAsyncWork();
+
+			expect(playbackStore.tracks.map((track) => track.id)).toEqual(
+				matches.map((match) => match.item_id),
+			);
+			expect(playbackStore.track?.id).toBe('close-0');
+		});
+
+		valdiIt('says the mix failed when its tracks cannot be looked up', async (driver) => {
+			const { failLookups, toastService, viewModel } = makeMixSearch(closeMatches(11));
+			const component = driver.renderComponent(SearchView, viewModel, undefined);
+			component.handleSubmitSearch('calm piano');
+			await flushAsyncWork();
+			failLookups();
+
+			mixCardView(component)?.getAttribute('onTap')?.(touchEvent);
+			await new Promise((resolve) => setTimeout(resolve, 0));
+
+			expect(toastService.getCurrent()?.model.message).toBe(Strings.mixFailedToast());
+		});
 	});
 });

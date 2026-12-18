@@ -8,7 +8,8 @@ import type { AudioMuseMatch } from '../integrations/audiomuse/Models';
 import type { AudioMuseTransport } from '../integrations/audiomuse/Transport';
 import type { LyricsService } from './LyricsService';
 
-const AUDIOMUSE_MIN_SIMILARITY = 0.55;
+const DESCRIPTION_MIN_SIMILARITY = 0.5;
+const LYRICS_MIN_SIMILARITY = 0.7;
 const SEARCH_SOURCE_LIMIT = 10;
 
 const log = getLogger('search');
@@ -19,38 +20,59 @@ export interface SearchSources {
 	transport: Pick<Transport, 'getTracksByIds' | 'search'>;
 }
 
-export function runSearch(query: string, sources: SearchSources): CancelablePromise<SearchResults> {
+export interface SearchOutcome {
+	descriptionMix: Array<string>;
+	results: SearchResults;
+}
+
+export async function findTracksInOrder(
+	transport: Pick<Transport, 'getTracksByIds'>,
+	ids: Array<string>,
+): Promise<Array<Track>> {
+	return inIdOrder(await transport.getTracksByIds(ids), ids);
+}
+
+export function runSearch(query: string, sources: SearchSources): CancelablePromise<SearchOutcome> {
 	return cancelable(async (canceler) => {
-		const [results, lyricsTracks, audioMuseLyricsTracks, descriptionTracks] = await Promise.all([
-			tracked(canceler, sources.transport.search(query)),
-			findTracks(canceler, 'lyrics', sources, () =>
-				sources.lyrics.findPhrase(query, SEARCH_SOURCE_LIMIT),
-			),
-			findTracks(canceler, 'audiomuse lyrics', sources, () =>
-				findAudioMuseLyrics(sources.audioMuse, query),
-			),
-			findTracks(canceler, 'audiomuse description', sources, () =>
-				findAudioMuseDescription(sources.audioMuse, query),
-			),
-		]);
+		const descriptionIds = findAudioMuseDescription(sources.audioMuse, query);
+		const [results, lyricsTracks, audioMuseLyricsTracks, descriptionTracks, descriptionMix] =
+			await Promise.all([
+				tracked(canceler, sources.transport.search(query)),
+				findTracks(canceler, 'lyrics', sources, () =>
+					sources.lyrics.findPhrase(query, SEARCH_SOURCE_LIMIT),
+				),
+				findTracks(canceler, 'audiomuse lyrics', sources, () =>
+					findAudioMuseLyrics(sources.audioMuse, query),
+				),
+				findTracks(canceler, 'audiomuse description', sources, async () =>
+					(await descriptionIds).slice(0, SEARCH_SOURCE_LIMIT),
+				),
+				descriptionIds.then(
+					(ids) => (ids.length > SEARCH_SOURCE_LIMIT ? ids : []),
+					(): Array<string> => [],
+				),
+			]);
 
 		return {
-			...results,
-			tracks: firstOfEach([
-				...results.tracks,
-				...lyricsTracks,
-				...audioMuseLyricsTracks,
-				...descriptionTracks,
-			]),
+			descriptionMix,
+			results: {
+				...results,
+				tracks: firstOfEach([
+					...results.tracks,
+					...lyricsTracks,
+					...audioMuseLyricsTracks,
+					...descriptionTracks,
+				]),
+			},
 		};
 	});
 }
 
-function closeMatchIds(matches: ReadonlyArray<AudioMuseMatch>): Array<string> {
-	return matches
-		.filter((match) => match.similarity >= AUDIOMUSE_MIN_SIMILARITY)
-		.slice(0, SEARCH_SOURCE_LIMIT)
-		.map((match) => match.item_id);
+function closeMatchIds(
+	matches: ReadonlyArray<AudioMuseMatch>,
+	minSimilarity: number,
+): Array<string> {
+	return matches.filter((match) => match.similarity >= minSimilarity).map((match) => match.item_id);
 }
 
 async function findAudioMuseDescription(
@@ -61,7 +83,10 @@ async function findAudioMuseDescription(
 		return [];
 	}
 
-	return closeMatchIds(await audioMuse.searchDescription(query, INSTANT_MIX_LIMIT));
+	return closeMatchIds(
+		await audioMuse.searchDescription(query, INSTANT_MIX_LIMIT),
+		DESCRIPTION_MIN_SIMILARITY,
+	);
 }
 
 async function findAudioMuseLyrics(
@@ -72,7 +97,10 @@ async function findAudioMuseLyrics(
 		return [];
 	}
 
-	return closeMatchIds(await audioMuse.searchLyrics(query, SEARCH_SOURCE_LIMIT));
+	return closeMatchIds(
+		await audioMuse.searchLyrics(query, SEARCH_SOURCE_LIMIT),
+		LYRICS_MIN_SIMILARITY,
+	);
 }
 
 async function findTracks(

@@ -292,6 +292,9 @@
 	"lyrics_failed": {
 		"defaultMessage": "failed to load lyrics"
 	},
+	"mix_failed_toast": {
+		"defaultMessage": "mix failed"
+	},
 	"month_april": {
 		"defaultMessage": "April"
 	},
@@ -513,6 +516,10 @@
 	"search_could_not_search": {
 		"defaultMessage": "couldn't search right now"
 	},
+	"search_description_mix": {
+		"defaultMessage": "{query%s} MIX",
+		"example": "CALM PIANO MIX"
+	},
 	"search_empty": {
 		"defaultMessage": "nothing to see here"
 	},
@@ -536,6 +543,9 @@
 	},
 	"search_section_artists": {
 		"defaultMessage": "ARTISTS"
+	},
+	"search_section_mix": {
+		"defaultMessage": "MIX"
 	},
 	"search_section_playlists": {
 		"defaultMessage": "PLAYLISTS"

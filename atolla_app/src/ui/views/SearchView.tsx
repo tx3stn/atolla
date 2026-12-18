@@ -1,5 +1,6 @@
 import res from 'atolla_app/res';
 import Strings from 'atolla_app/src/Strings';
+import type { LanguageCode } from 'atolla_core/src/Language';
 import type { Album } from 'atolla_core/src/models/Album';
 import type { Artist } from 'atolla_core/src/models/Artist';
 import type { Playlist } from 'atolla_core/src/models/Playlist';
@@ -27,8 +28,8 @@ import type { AudioMuseTransport } from '../../integrations/audiomuse/Transport'
 import type { LyricsService } from '../../services/LyricsService';
 import type { NetworkStatus } from '../../services/NetworkStatus';
 import type { PaletteGenerationQueue } from '../../services/PaletteGenerationQueue';
-import { runSearch } from '../../services/Search';
-import type { ToastService } from '../../services/ToastService';
+import { findTracksInOrder, runSearch, type SearchOutcome } from '../../services/Search';
+import { type ToastService, ToastTypes } from '../../services/ToastService';
 import type { ViewCache } from '../../services/ViewCache';
 import { type PinnedItemsStore, pinnedItemId } from '../../stores/PinnedItems';
 import type { Preferences } from '../../stores/Preferences';
@@ -81,8 +82,11 @@ export type SearchLibraryNavigationTarget =
 			playlist: Playlist;
 	  };
 
+const DESCRIPTION_MIX_CARD_ID = 'search-description-mix';
+
 interface SearchState {
 	contextMenuCard: CardContextMenuCard | null;
+	descriptionMix: Array<string>;
 	errorMessage: string | null;
 	lastSubmittedQuery: string;
 	query: string;
@@ -97,6 +101,9 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 	private cachedAlbumCardsSource?: Array<Album>;
 	private cachedArtistCards: Array<Card> = [];
 	private cachedArtistCardsSource?: Array<Artist>;
+	private cachedMixCards: Array<Card> = [];
+	private cachedMixCardsLanguage?: LanguageCode;
+	private cachedMixCardsSource?: Array<string>;
 	private cachedPlaylistCards: Array<Card> = [];
 	private cachedPlaylistCardsSource?: Array<Playlist>;
 	private cachedTrackEntries: Array<TrackListEntry> = [];
@@ -105,11 +112,12 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 	private playlistFlow = new CancelableController(() => this.isDestroyed());
 	private requestVersion = 0;
 	private recentSearchTapHandlers = new Map<string, () => void>();
-	private search?: CancelablePromise<SearchResults>;
+	private search?: CancelablePromise<SearchOutcome>;
 	private searchInputRef = new ElementRef();
 
 	state: SearchState = {
 		contextMenuCard: null,
+		descriptionMix: [],
 		errorMessage: null,
 		lastSubmittedQuery: '',
 		query: '',
@@ -144,7 +152,7 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 	}
 
 	onRender(): void {
-		const { query, recentSearches, results, status } = this.state;
+		const { descriptionMix, query, recentSearches, results, status } = this.state;
 
 		<layout accessibilityLabel='search-view' style={styles.searchRoot}>
 			<scroll style={styles.scroll}>
@@ -221,6 +229,18 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 
 					{status === 'success' && (
 						<layout style={styles.resultsContainer}>
+							{descriptionMix.length > 0 && (
+								<layout style={styles.section}>
+									{this.renderSectionTitle(Strings.searchSectionMix())}
+									<CardGrid
+										accessibilityId='search-mix-grid'
+										cards={this.createMixCards(descriptionMix)}
+										columnCount={this.viewModel.preferences.gridColumns}
+										onCardTap={this.handleMixCardTap}
+									/>
+								</layout>
+							)}
+
 							{results.artists.length > 0 && (
 								<layout style={styles.section}>
 									{this.renderSectionTitle(Strings.searchSectionArtists())}
@@ -355,6 +375,26 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 		}
 
 		return this.cachedArtistCards;
+	}
+
+	private createMixCards(descriptionMix: Array<string>): Array<Card> {
+		const { language } = this.viewModel.preferences;
+		if (descriptionMix !== this.cachedMixCardsSource || language !== this.cachedMixCardsLanguage) {
+			this.cachedMixCardsSource = descriptionMix;
+			this.cachedMixCardsLanguage = language;
+			this.cachedMixCards = [
+				{
+					artworkKey: '',
+					icon: res.descriptionmix,
+					id: DESCRIPTION_MIX_CARD_ID,
+					kind: 'playlist',
+					primaryText: Strings.searchDescriptionMix(this.state.lastSubmittedQuery.toUpperCase()),
+					secondaryText: '',
+				},
+			];
+		}
+
+		return this.cachedMixCards;
 	}
 
 	private createPlaylistCards(playlists: Array<Playlist>): Array<Card> {
@@ -503,6 +543,7 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 			this.requestVersion += 1;
 			this.cancelInFlightSearch();
 			this.setState({
+				descriptionMix: [],
 				errorMessage: null,
 				lastSubmittedQuery: '',
 				results: {
@@ -520,6 +561,7 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 		const currentRequestVersion = this.requestVersion;
 		this.cancelInFlightSearch();
 		this.setState({
+			descriptionMix: [],
 			errorMessage: null,
 			lastSubmittedQuery: trimmedQuery,
 			query: trimmedQuery,
@@ -549,7 +591,7 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 		});
 		this.search = search;
 		search.then(
-			(results) => {
+			({ descriptionMix, results }) => {
 				if (this.isDestroyed() || currentRequestVersion !== this.requestVersion) {
 					return;
 				}
@@ -562,6 +604,7 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 					results.playlists.length > 0;
 
 				this.setState({
+					descriptionMix,
 					results,
 					status: hasResults ? 'success' : 'empty',
 				});
@@ -573,6 +616,7 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 				this.search = undefined;
 
 				this.setState({
+					descriptionMix: [],
 					errorMessage: error instanceof Error ? error.message : 'Could not search right now.',
 					results: {
 						albums: [],
@@ -735,6 +779,25 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 		kind: 'album' | 'artist' | 'genre' | 'playlist';
 	}): void => {
 		this.handleArtistTap(card.id);
+	};
+
+	private handleMixCardTap = (): void => {
+		const { playbackStore, toastService, transport } = this.viewModel;
+		const reportFailure = (): void => {
+			toastService.show({
+				message: Strings.mixFailedToast(),
+				variant: ToastTypes.error,
+			});
+		};
+
+		findTracksInOrder(transport, this.state.descriptionMix).then((mix) => {
+			if (mix.length === 0) {
+				reportFailure();
+				return;
+			}
+
+			playbackStore.playTracks(mix, 0);
+		}, reportFailure);
 	};
 
 	private handlePlaylistCardTap = (card: {
