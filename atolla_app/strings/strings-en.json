@@ -190,6 +190,9 @@
 	"failed_to_load_more": {
 		"defaultMessage": "failed to load more\npull to retry"
 	},
+	"for_you_mix": {
+		"defaultMessage": "FOR YOU"
+	},
 	"header_albums": {
 		"defaultMessage": "ALBUMS"
 	},

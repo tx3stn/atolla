@@ -124,6 +124,7 @@ export class AuthedApp extends StatefulComponent<AuthedAppViewModel, AuthedAppSt
 				<view style={this.tabStyle(FooterTabs.home)}>
 					<ErrorBoundary resetKey='home'>
 						<HomeTab
+							audioMuse={home.audioMuse}
 							connectionMode={home.connectionMode}
 							downloadService={home.downloadService}
 							lidarr={home.lidarr}

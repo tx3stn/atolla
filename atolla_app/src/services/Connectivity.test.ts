@@ -276,10 +276,12 @@ describe('Connectivity.isLive', () => {
 describe('Connectivity.getIntegrations', () => {
 	function integrations() {
 		const live: AudioMuseTransport = {
+			forYouMix: () => Promise.resolve([]),
 			searchDescription: () => Promise.resolve([]),
 			searchLyrics: () => Promise.resolve([]),
 		};
 		const offline: AudioMuseTransport = {
+			forYouMix: () => Promise.resolve([]),
 			searchDescription: () => Promise.resolve([]),
 			searchLyrics: () => Promise.resolve([]),
 		};

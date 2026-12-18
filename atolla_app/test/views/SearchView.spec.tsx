@@ -31,6 +31,7 @@ function makeAudioMuse(
 	return lyricsMatches === null
 		? null
 		: {
+				forYouMix: () => Promise.resolve([]),
 				searchDescription: () => Promise.resolve(descriptionMatches),
 				searchLyrics: () => Promise.resolve(lyricsMatches),
 			};

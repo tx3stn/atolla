@@ -50,6 +50,69 @@ function failing(error: unknown): HttpTransport {
 }
 
 describe('AudioMuseClient', () => {
+	describe('forYouMix', () => {
+		it('asks the server for a mix for the signed-in user, up to the limit, without a jellyfin token', async () => {
+			const { calls, transport } = answering(200, '[]');
+
+			await new AudioMuseClient(
+				transport,
+				'http://audiomuse.local:8000',
+				'token-1',
+				() => 'user-1',
+			).forYouMix(200);
+
+			expect(calls).toEqual([
+				{
+					body: {
+						jellyfin_user_identifier: 'user-1',
+						n: 200,
+					},
+					headers: {
+						Accept: 'application/json',
+						Authorization: 'Bearer token-1',
+						'Content-Type': 'application/json',
+					},
+					url: 'http://audiomuse.local:8000/api/sonic_fingerprint/generate',
+				},
+			]);
+		});
+
+		it('answers with the track ids in the order the server sent them', async () => {
+			const { transport } = answering(
+				200,
+				'[{"album":"The Spiritual Sound","author":"Agriculture","distance":0,"item_id":"seed-1","title":"My Garden"},{"album":"The Spiritual Sound","author":"Agriculture","distance":0.12,"item_id":"near-1","title":"Flea"}]',
+			);
+
+			const ids = await new AudioMuseClient(
+				transport,
+				'http://audiomuse.local:8000',
+				'token-1',
+				() => 'user-1',
+			).forYouMix(200);
+
+			expect(ids).toEqual([
+				'seed-1',
+				'near-1',
+			]);
+		});
+
+		it('says the request failed when the server cannot build the mix', async () => {
+			const { transport } = answering(
+				400,
+				'{"error":"Could not resolve Jellyfin user \'user-1\'."}',
+			);
+
+			await expect(
+				new AudioMuseClient(
+					transport,
+					'http://audiomuse.local:8000',
+					'token-1',
+					() => 'user-1',
+				).forYouMix(200),
+			).rejects.toEqual(IntegrationErrors.REQUEST_FAILED.withDetail('400'));
+		});
+	});
+
 	describe('searchDescription', () => {
 		it('asks the server for tracks that sound like the description, up to the limit', async () => {
 			const { calls, transport } = answering(200, '{"count":0,"query":"calm piano","results":[]}');
@@ -58,6 +121,7 @@ describe('AudioMuseClient', () => {
 				transport,
 				'http://audiomuse.local:8000',
 				'token-1',
+				() => 'user-1',
 			).searchDescription('calm piano', 200);
 
 			expect(calls).toEqual([
@@ -79,13 +143,14 @@ describe('AudioMuseClient', () => {
 		it('answers with the matches the server sent', async () => {
 			const { transport } = answering(
 				200,
-				'{"count":1,"query":"calm piano","results":[{"album":"Piano Works","author":"Nils Frahm","item_id":"track-1","similarity":0.62,"title":"Says"}]}',
+				'{"count":1,"query":"calm piano","results":[{"album":"The Spiritual Sound","author":"Agriculture","item_id":"track-1","similarity":0.62,"title":"Serenity"}]}',
 			);
 
 			const matches = await new AudioMuseClient(
 				transport,
 				'http://audiomuse.local:8000',
 				'token-1',
+				() => 'user-1',
 			).searchDescription('calm piano', 200);
 
 			expect(
@@ -108,10 +173,12 @@ describe('AudioMuseClient', () => {
 			);
 
 			await expect(
-				new AudioMuseClient(transport, 'http://audiomuse.local:8000', 'token-1').searchDescription(
-					'calm piano',
-					200,
-				),
+				new AudioMuseClient(
+					transport,
+					'http://audiomuse.local:8000',
+					'token-1',
+					() => 'user-1',
+				).searchDescription('calm piano', 200),
 			).rejects.toEqual(IntegrationErrors.REQUEST_FAILED.withDetail('400'));
 		});
 	});
@@ -120,10 +187,12 @@ describe('AudioMuseClient', () => {
 		it('asks the server for lyrics matching the text, up to the limit', async () => {
 			const { calls, transport } = answering(200, '{"count":0,"query":"hold on","results":[]}');
 
-			await new AudioMuseClient(transport, 'http://audiomuse.local:8000', 'token-1').searchLyrics(
-				'hold on',
-				10,
-			);
+			await new AudioMuseClient(
+				transport,
+				'http://audiomuse.local:8000',
+				'token-1',
+				() => 'user-1',
+			).searchLyrics('hold on', 10);
 
 			expect(calls).toEqual([
 				{
@@ -151,6 +220,7 @@ describe('AudioMuseClient', () => {
 				transport,
 				'http://audiomuse.local:8000',
 				'token-1',
+				() => 'user-1',
 			).searchLyrics('hold on', 10);
 
 			expect(
@@ -173,6 +243,7 @@ describe('AudioMuseClient', () => {
 				transport,
 				'http://audiomuse.local:8000',
 				'token-1',
+				() => 'user-1',
 			).searchLyrics('hold on', 10);
 
 			expect(matches).toEqual([]);
@@ -182,10 +253,12 @@ describe('AudioMuseClient', () => {
 			const { transport } = answering(400, '{"error":"Lyrics search is disabled.","results":[]}');
 
 			await expect(
-				new AudioMuseClient(transport, 'http://audiomuse.local:8000', 'token-1').searchLyrics(
-					'hold on',
-					10,
-				),
+				new AudioMuseClient(
+					transport,
+					'http://audiomuse.local:8000',
+					'token-1',
+					() => 'user-1',
+				).searchLyrics('hold on', 10),
 			).rejects.toEqual(IntegrationErrors.REQUEST_FAILED.withDetail('400'));
 		});
 	});
@@ -194,7 +267,12 @@ describe('AudioMuseClient', () => {
 		it('asks the server for its version with the token', async () => {
 			const { calls, transport } = answering(200, '{"app_version":"v1.0.0"}');
 
-			await new AudioMuseClient(transport, 'http://audiomuse.local:8000', 'token-1').version();
+			await new AudioMuseClient(
+				transport,
+				'http://audiomuse.local:8000',
+				'token-1',
+				() => 'user-1',
+			).version();
 
 			expect(calls).toEqual([
 				{
@@ -214,6 +292,7 @@ describe('AudioMuseClient', () => {
 				transport,
 				'http://audiomuse.local:8000',
 				'token-1',
+				() => 'user-1',
 			).version();
 
 			expect(version.app_version).toBe('v1.0.0');
@@ -223,7 +302,12 @@ describe('AudioMuseClient', () => {
 			const { transport } = answering(401, '{"error":"Unauthorized"}');
 
 			await expect(
-				new AudioMuseClient(transport, 'http://audiomuse.local:8000', 'wrong').version(),
+				new AudioMuseClient(
+					transport,
+					'http://audiomuse.local:8000',
+					'wrong',
+					() => 'user-1',
+				).version(),
 			).rejects.toBe(IntegrationErrors.UNAUTHORIZED);
 		});
 
@@ -231,7 +315,12 @@ describe('AudioMuseClient', () => {
 			const { transport } = answering(403, '{"error":"Setup required"}');
 
 			await expect(
-				new AudioMuseClient(transport, 'http://audiomuse.local:8000', 'token-1').version(),
+				new AudioMuseClient(
+					transport,
+					'http://audiomuse.local:8000',
+					'token-1',
+					() => 'user-1',
+				).version(),
 			).rejects.toEqual(IntegrationErrors.REQUEST_FAILED.withDetail('403'));
 		});
 
@@ -239,7 +328,12 @@ describe('AudioMuseClient', () => {
 			const { transport } = answering(200, '<html>router login</html>');
 
 			await expect(
-				new AudioMuseClient(transport, 'http://audiomuse.local:8000', 'token-1').version(),
+				new AudioMuseClient(
+					transport,
+					'http://audiomuse.local:8000',
+					'token-1',
+					() => 'user-1',
+				).version(),
 			).rejects.toBe(IntegrationErrors.WRONG_SERVICE);
 		});
 
@@ -247,7 +341,12 @@ describe('AudioMuseClient', () => {
 			const transport = failing(new Error('connection refused'));
 
 			await expect(
-				new AudioMuseClient(transport, 'http://audiomuse.local:8000', 'token-1').version(),
+				new AudioMuseClient(
+					transport,
+					'http://audiomuse.local:8000',
+					'token-1',
+					() => 'user-1',
+				).version(),
 			).rejects.toEqual(IntegrationErrors.UNREACHABLE.withDetail('Error: connection refused'));
 		});
 
@@ -255,7 +354,12 @@ describe('AudioMuseClient', () => {
 			const transport = failing(IntegrationErrors.TIMED_OUT);
 
 			await expect(
-				new AudioMuseClient(transport, 'http://audiomuse.local:8000', 'token-1').version(),
+				new AudioMuseClient(
+					transport,
+					'http://audiomuse.local:8000',
+					'token-1',
+					() => 'user-1',
+				).version(),
 			).rejects.toBe(IntegrationErrors.TIMED_OUT);
 		});
 	});

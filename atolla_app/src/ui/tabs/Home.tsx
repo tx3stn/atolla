@@ -13,6 +13,7 @@ import type { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
 import type { NavigationController } from 'valdi_navigation/src/NavigationController';
 import { NavigationRoot } from 'valdi_navigation/src/NavigationRoot';
 import type { View } from 'valdi_tsx/src/NativeTemplateElements';
+import type { AudioMuseTransport } from '../../integrations/audiomuse/Transport';
 import type { LidarrConnection } from '../../integrations/lidarr/Connection';
 import type { UpcomingService } from '../../integrations/lidarr/UpcomingService';
 import type { ConnectionMode } from '../../models/App';
@@ -35,6 +36,7 @@ import {
 import { HomeView } from '../views/HomeView';
 
 export interface HomeTabViewModel {
+	audioMuse: AudioMuseTransport | null;
 	connectionMode: ConnectionMode;
 	downloadService: DownloadService;
 	lidarr: LidarrConnection;
@@ -68,6 +70,7 @@ export class HomeTab extends Component<HomeTabViewModel> {
 					this.viewModel.onNavigationControllerReady(navigationController);
 
 					<HomeView
+						audioMuse={this.viewModel.audioMuse}
 						connectionMode={this.viewModel.connectionMode}
 						lidarr={this.viewModel.lidarr}
 						lyricsService={this.viewModel.lyricsService}

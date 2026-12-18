@@ -63,6 +63,7 @@ function createSources(options: {
 		audioMuse: !connected
 			? null
 			: {
+					forYouMix: () => Promise.resolve([]),
 					searchDescription: (query, limit) => {
 						audioMuseSearches.push({
 							limit,

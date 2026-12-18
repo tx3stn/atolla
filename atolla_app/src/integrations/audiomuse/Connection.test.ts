@@ -36,7 +36,7 @@ function server(statusCode: number, body: string) {
 
 function connection(transport: HttpTransport, store = new InMemoryKeyValueStore()) {
 	return new AudioMuseConnection({
-		createClient: (url, token) => new AudioMuseClient(transport, url, token),
+		createClient: (url, token) => new AudioMuseClient(transport, url, token, () => 'user-1'),
 		store,
 	});
 }
@@ -164,9 +164,11 @@ describe('AudioMuseConnection', () => {
 			const offline = audioMuseConnection.transport(false);
 			const lyricsMatches = await offline?.searchLyrics('hold on', 10);
 			const descriptionMatches = await offline?.searchDescription('calm piano', 200);
+			const forYouMix = await offline?.forYouMix(200);
 
 			expect(lyricsMatches).toEqual([]);
 			expect(descriptionMatches).toEqual([]);
+			expect(forYouMix).toEqual([]);
 			expect(urls).toEqual([
 				'http://audiomuse.local:8000/api/version',
 			]);

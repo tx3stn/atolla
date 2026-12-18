@@ -14,6 +14,7 @@ import { Style } from 'valdi_core/src/Style';
 import type { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
 import type { Label, Layout, ScrollView } from 'valdi_tsx/src/NativeTemplateElements';
 import { preloadAtollaImages } from '../../ImageLoaderBootstrap';
+import type { AudioMuseTransport } from '../../integrations/audiomuse/Transport';
 import type { LidarrConnection } from '../../integrations/lidarr/Connection';
 import {
 	createUpcomingCardDetails,
@@ -54,6 +55,7 @@ import type { CardContextMenuCard } from '../modals/CardContextMenu';
 const log = getLogger('home');
 
 export interface HomeViewModel {
+	audioMuse: AudioMuseTransport | null;
 	connectionMode: ConnectionMode;
 	lidarr: LidarrConnection;
 	lyricsService: LyricsService;
@@ -204,10 +206,12 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 					</layout>
 
 					<MixesSection
+						audioMuse={this.viewModel.audioMuse}
 						connectionMode={this.viewModel.connectionMode}
 						gridColumns={this.viewModel.preferences.gridColumns}
 						language={this.viewModel.preferences.language}
 						playbackStore={this.viewModel.playbackStore}
+						toastService={this.viewModel.toastService}
 						transport={this.viewModel.transport}
 					/>
 

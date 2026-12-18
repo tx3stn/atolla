@@ -190,6 +190,9 @@
 	"failed_to_load_more": {
 		"defaultMessage": "échec du chargement\nappuyez pour réessayer"
 	},
+	"for_you_mix": {
+		"defaultMessage": "POUR VOUS"
+	},
 	"header_albums": {
 		"defaultMessage": "ALBUMS"
 	},

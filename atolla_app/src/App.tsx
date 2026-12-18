@@ -239,6 +239,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 				}),
 				url,
 				token,
+				() => this.sessionManager.getSession()?.userId ?? '',
 			),
 		store: new PersistentStore('atolla/integrations/audiomuse/auth', {
 			deviceGlobal: true,
@@ -684,6 +685,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 
 	private buildHomeViewModel() {
 		return {
+			audioMuse: this.connectivity.getIntegrations().audioMuse,
 			connectionMode: this.state.connectionMode,
 			downloadService: this.downloadService,
 			lidarr: this.lidarr,

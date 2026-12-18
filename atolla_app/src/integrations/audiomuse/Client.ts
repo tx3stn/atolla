@@ -1,7 +1,12 @@
 import { isErrorConst } from 'atolla_core/src/utils/Errors';
 import type { HttpResponse, HttpTransport, PendingRequest } from 'atolla_sync/src/api/Transport';
 import { IntegrationErrors } from '../IntegrationErrors';
-import type { AudioMuseMatch, AudioMuseMatches, AudioMuseVersion } from './Models';
+import type {
+	AudioMuseMatch,
+	AudioMuseMatches,
+	AudioMuseMixTrack,
+	AudioMuseVersion,
+} from './Models';
 import type { AudioMuseTransport } from './Transport';
 
 export class AudioMuseClient implements AudioMuseTransport {
@@ -9,7 +14,16 @@ export class AudioMuseClient implements AudioMuseTransport {
 		private readonly transport: HttpTransport,
 		private readonly baseUrl: string,
 		private readonly token: string,
+		private readonly userId: () => string,
 	) {}
+
+	async forYouMix(limit: number): Promise<Array<string>> {
+		const response = await this.post('/api/sonic_fingerprint/generate', {
+			jellyfin_user_identifier: this.userId(),
+			n: limit,
+		});
+		return readJson<Array<AudioMuseMixTrack>>(response).map((track) => track.item_id);
+	}
 
 	async searchDescription(query: string, limit: number): Promise<Array<AudioMuseMatch>> {
 		const response = await this.post('/api/clap/search', {

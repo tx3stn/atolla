@@ -126,6 +126,7 @@ function makeRecentlyAddedService() {
 function makeBaseDeps() {
 	const { lidarr, upcoming } = unconnectedLidarr([]);
 	return {
+		audioMuse: null,
 		connectionMode: ConnectionModes.online,
 		lidarr,
 		lyricsService: {} as LyricsService,
