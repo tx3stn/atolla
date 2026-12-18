@@ -239,6 +239,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 				url,
 				token,
 			),
+		isLive: () => this.connectivity.isLive(),
 		store: new PersistentStore('atolla/integrations/audiomuse/auth', {
 			deviceGlobal: true,
 			enableEncryption: true,
@@ -721,6 +722,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 
 	private buildSearchViewModel() {
 		return {
+			audioMuse: this.audioMuse,
 			downloadService: this.downloadService,
 			lyricsService: this.userScope.getLyricsService(),
 			modalSlot: this.modalSlot,

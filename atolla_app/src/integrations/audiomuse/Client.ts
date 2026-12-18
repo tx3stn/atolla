@@ -1,7 +1,7 @@
 import { isErrorConst } from 'atolla_core/src/utils/Errors';
-import type { HttpResponse, HttpTransport } from 'atolla_sync/src/api/Transport';
+import type { HttpResponse, HttpTransport, PendingRequest } from 'atolla_sync/src/api/Transport';
 import { IntegrationErrors } from '../IntegrationErrors';
-import type { AudioMuseVersion } from './Models';
+import type { AudioMuseMatch, AudioMuseMatches, AudioMuseVersion } from './Models';
 
 export class AudioMuseClient {
 	constructor(
@@ -10,35 +10,67 @@ export class AudioMuseClient {
 		private readonly token: string,
 	) {}
 
-	version(): Promise<AudioMuseVersion> {
-		return this.getJson<AudioMuseVersion>('/api/version');
+	async searchLyrics(query: string, limit: number): Promise<Array<AudioMuseMatch>> {
+		const response = await this.post('/api/lyrics/search/text', {
+			limit,
+			query,
+		});
+		if (response.statusCode === 404) {
+			return [];
+		}
+		return readJson<AudioMuseMatches>(response).results ?? [];
 	}
 
-	private async getJson<T>(path: string): Promise<T> {
-		let response: HttpResponse;
-		try {
-			response = await this.transport.get(`${this.baseUrl}${path}`, {
+	async version(): Promise<AudioMuseVersion> {
+		return readJson<AudioMuseVersion>(await this.get('/api/version'));
+	}
+
+	private get(path: string): Promise<HttpResponse> {
+		return this.send(() =>
+			this.transport.get(`${this.baseUrl}${path}`, {
 				Accept: 'application/json',
 				Authorization: `Bearer ${this.token}`,
-			});
+			}),
+		);
+	}
+
+	private post(path: string, body: unknown): Promise<HttpResponse> {
+		return this.send(() =>
+			this.transport.post(
+				`${this.baseUrl}${path}`,
+				new TextEncoder().encode(JSON.stringify(body)),
+				{
+					Accept: 'application/json',
+					Authorization: `Bearer ${this.token}`,
+					'Content-Type': 'application/json',
+				},
+			),
+		);
+	}
+
+	private async send(request: () => PendingRequest<HttpResponse>): Promise<HttpResponse> {
+		try {
+			return await request();
 		} catch (error) {
 			if (isErrorConst(error)) {
 				throw error;
 			}
 			throw IntegrationErrors.UNREACHABLE.withDetail(String(error));
 		}
+	}
+}
 
-		if (response.statusCode === 401) {
-			throw IntegrationErrors.UNAUTHORIZED;
-		}
-		if (response.statusCode < 200 || response.statusCode >= 300) {
-			throw IntegrationErrors.REQUEST_FAILED.withDetail(String(response.statusCode));
-		}
+function readJson<T>(response: HttpResponse): T {
+	if (response.statusCode === 401) {
+		throw IntegrationErrors.UNAUTHORIZED;
+	}
+	if (response.statusCode < 200 || response.statusCode >= 300) {
+		throw IntegrationErrors.REQUEST_FAILED.withDetail(String(response.statusCode));
+	}
 
-		try {
-			return JSON.parse(new TextDecoder().decode(response.body)) as T;
-		} catch {
-			throw IntegrationErrors.WRONG_SERVICE;
-		}
+	try {
+		return JSON.parse(new TextDecoder().decode(response.body)) as T;
+	} catch {
+		throw IntegrationErrors.WRONG_SERVICE;
 	}
 }

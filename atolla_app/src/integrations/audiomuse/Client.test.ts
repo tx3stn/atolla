@@ -4,6 +4,7 @@ import { IntegrationErrors } from '../IntegrationErrors';
 import { AudioMuseClient } from './Client';
 
 interface Call {
+	body?: unknown;
 	headers?: HttpHeaders;
 	url: string;
 }
@@ -23,7 +24,14 @@ function answering(statusCode: number, body: string) {
 			});
 			return Promise.resolve(response);
 		},
-		post: () => Promise.reject(new Error('unused')),
+		post: (url, sent, headers) => {
+			calls.push({
+				body: JSON.parse(new TextDecoder().decode(sent)),
+				headers,
+				url,
+			});
+			return Promise.resolve(response);
+		},
 		put: () => Promise.reject(new Error('unused')),
 	};
 
@@ -42,6 +50,80 @@ function failing(error: unknown): HttpTransport {
 }
 
 describe('AudioMuseClient', () => {
+	describe('searchLyrics', () => {
+		it('asks the server for lyrics matching the text, up to the limit', async () => {
+			const { calls, transport } = answering(200, '{"count":0,"query":"hold on","results":[]}');
+
+			await new AudioMuseClient(transport, 'http://audiomuse.local:8000', 'token-1').searchLyrics(
+				'hold on',
+				10,
+			);
+
+			expect(calls).toEqual([
+				{
+					body: {
+						limit: 10,
+						query: 'hold on',
+					},
+					headers: {
+						Accept: 'application/json',
+						Authorization: 'Bearer token-1',
+						'Content-Type': 'application/json',
+					},
+					url: 'http://audiomuse.local:8000/api/lyrics/search/text',
+				},
+			]);
+		});
+
+		it('answers with the matches the server sent', async () => {
+			const { transport } = answering(
+				200,
+				'{"count":1,"query":"hold on","results":[{"album":"Menos el Oso","author":"Minus the Bear","item_id":"track-1","similarity":0.71,"title":"Hooray"}]}',
+			);
+
+			const matches = await new AudioMuseClient(
+				transport,
+				'http://audiomuse.local:8000',
+				'token-1',
+			).searchLyrics('hold on', 10);
+
+			expect(
+				matches.map((match) => [
+					match.item_id,
+					match.similarity,
+				]),
+			).toEqual([
+				[
+					'track-1',
+					0.71,
+				],
+			]);
+		});
+
+		it('answers with no matches when the server finds no lyrics', async () => {
+			const { transport } = answering(404, '{"error":"No lyrics found.","results":[]}');
+
+			const matches = await new AudioMuseClient(
+				transport,
+				'http://audiomuse.local:8000',
+				'token-1',
+			).searchLyrics('hold on', 10);
+
+			expect(matches).toEqual([]);
+		});
+
+		it('says the request failed when lyrics search is turned off', async () => {
+			const { transport } = answering(400, '{"error":"Lyrics search is disabled.","results":[]}');
+
+			await expect(
+				new AudioMuseClient(transport, 'http://audiomuse.local:8000', 'token-1').searchLyrics(
+					'hold on',
+					10,
+				),
+			).rejects.toEqual(IntegrationErrors.REQUEST_FAILED.withDetail('400'));
+		});
+	});
+
 	describe('version', () => {
 		it('asks the server for its version with the token', async () => {
 			const { calls, transport } = answering(200, '{"app_version":"v1.0.0"}');

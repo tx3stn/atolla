@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { SearchResults } from 'atolla_core/src/models/Search';
 import type { Track } from 'atolla_core/src/models/Track';
 import type { CancelablePromise } from 'valdi_core/src/CancelablePromise';
+import type { AudioMuseMatch } from '../integrations/audiomuse/Models';
 import { runSearch, type SearchSources } from './Search';
 
 function track(id: string): Track {
@@ -28,14 +29,41 @@ function nameResults(tracks: Array<Track>): SearchResults {
 	};
 }
 
+function match(id: string, similarity: number): AudioMuseMatch {
+	return {
+		item_id: id,
+		similarity,
+	};
+}
+
 function createSources(options: {
+	audioMuseLyricsMatches?: Array<AudioMuseMatch> | Error;
 	library: Array<Track>;
 	lyricsMatches?: Array<string> | Error;
 	lookupError?: Error;
 	nameMatches?: Array<Track> | Error;
 }) {
+	const audioMuseLyricsSearches: Array<{
+		limit: number;
+		query: string;
+	}> = [];
 	const lookups: Array<Array<string>> = [];
+	const audioMuseLyricsMatches = options.audioMuseLyricsMatches;
 	const sources: SearchSources = {
+		audioMuse:
+			audioMuseLyricsMatches === undefined
+				? null
+				: {
+						searchLyrics: (query, limit) => {
+							audioMuseLyricsSearches.push({
+								limit,
+								query,
+							});
+							return audioMuseLyricsMatches instanceof Error
+								? Promise.reject(audioMuseLyricsMatches)
+								: Promise.resolve(audioMuseLyricsMatches);
+						},
+					},
 		lyrics: {
 			findPhrase: () =>
 				options.lyricsMatches instanceof Error
@@ -64,6 +92,7 @@ function createSources(options: {
 	};
 
 	return {
+		audioMuseLyricsSearches,
 		lookups,
 		sources,
 	};
@@ -184,6 +213,127 @@ describe('runSearch', () => {
 		expect(results.tracks.map((found) => found.id)).toEqual([
 			'title-match',
 		]);
+	});
+
+	it('asks audiomuse for up to 10 lyrics matches', async () => {
+		const { audioMuseLyricsSearches, sources } = createSources({
+			audioMuseLyricsMatches: [],
+			library: [],
+		});
+
+		await runSearch('hold on', sources);
+
+		expect(audioMuseLyricsSearches).toEqual([
+			{
+				limit: 10,
+				query: 'hold on',
+			},
+		]);
+	});
+
+	it('puts audiomuse lyrics matches after local lyrics matches, in audiomuse rank order', async () => {
+		const { sources } = createSources({
+			audioMuseLyricsMatches: [
+				match('audiomuse-first', 0.8),
+				match('audiomuse-second', 0.6),
+			],
+			library: [
+				track('audiomuse-first'),
+				track('audiomuse-second'),
+				track('local'),
+			],
+			lyricsMatches: [
+				'local',
+			],
+			nameMatches: [
+				track('title-match'),
+			],
+		});
+
+		const results = await runSearch('hold on', sources);
+
+		expect(results.tracks.map((found) => found.id)).toEqual([
+			'title-match',
+			'local',
+			'audiomuse-first',
+			'audiomuse-second',
+		]);
+	});
+
+	it('keeps audiomuse lyrics matches with a similarity of 0.55 or higher', async () => {
+		const { sources } = createSources({
+			audioMuseLyricsMatches: [
+				match('close', 0.55),
+				match('too-far', 0.549),
+			],
+			library: [
+				track('close'),
+				track('too-far'),
+			],
+		});
+
+		const results = await runSearch('hold on', sources);
+
+		expect(results.tracks.map((found) => found.id)).toEqual([
+			'close',
+		]);
+	});
+
+	it('shows a track found by local and audiomuse lyrics once, in its local position', async () => {
+		const { sources } = createSources({
+			audioMuseLyricsMatches: [
+				match('both', 0.9),
+				match('audiomuse-only', 0.7),
+			],
+			library: [
+				track('audiomuse-only'),
+				track('both'),
+				track('local-only'),
+			],
+			lyricsMatches: [
+				'local-only',
+				'both',
+			],
+		});
+
+		const results = await runSearch('hold on', sources);
+
+		expect(results.tracks.map((found) => found.id)).toEqual([
+			'local-only',
+			'both',
+			'audiomuse-only',
+		]);
+	});
+
+	it('leaves audiomuse lyrics matches out when audiomuse fails', async () => {
+		const { sources } = createSources({
+			audioMuseLyricsMatches: new Error('lyrics search is disabled'),
+			library: [
+				track('local'),
+			],
+			lyricsMatches: [
+				'local',
+			],
+		});
+
+		const results = await runSearch('hold on', sources);
+
+		expect(results.tracks.map((found) => found.id)).toEqual([
+			'local',
+		]);
+	});
+
+	it('looks up no tracks for audiomuse when nothing clears the similarity', async () => {
+		const { lookups, sources } = createSources({
+			audioMuseLyricsMatches: [
+				match('too-far', 0.3),
+			],
+			library: [],
+		});
+
+		await runSearch('hold on', sources);
+
+		expect(lookups).toEqual([]);
 	});
 
 	it('fails when the name search fails', async () => {

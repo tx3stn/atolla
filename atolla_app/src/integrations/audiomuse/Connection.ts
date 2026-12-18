@@ -12,6 +12,7 @@ export interface AudioMuseDetails {
 
 interface AudioMuseConnectionDeps {
 	createClient: (url: string, token: string) => AudioMuseClient;
+	isLive: () => boolean;
 	store: KeyValueStore;
 }
 
@@ -21,6 +22,12 @@ export class AudioMuseConnection {
 	private url = '';
 
 	constructor(private readonly deps: AudioMuseConnectionDeps) {}
+
+	client(): AudioMuseClient | null {
+		return this.token === '' || !this.deps.isLive()
+			? null
+			: this.deps.createClient(this.url, this.token);
+	}
 
 	async connect(url: string, token: string): Promise<void> {
 		const normalizedUrl = normalizeServerUrl(url);

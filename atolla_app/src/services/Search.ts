@@ -4,46 +4,65 @@ import { getLogger } from 'atolla_core/src/services/Logger';
 import { cancelable, tracked } from 'atolla_core/src/transports/Cancelable';
 import type { Transport } from 'atolla_core/src/transports/Transport';
 import type { CancelablePromise, PromiseCanceler } from 'valdi_core/src/CancelablePromise';
+import type { AudioMuseClient } from '../integrations/audiomuse/Client';
 import type { LyricsService } from './LyricsService';
 
+const AUDIOMUSE_MIN_SIMILARITY = 0.55;
 const SEARCH_SOURCE_LIMIT = 10;
 
 const log = getLogger('search');
 
 export interface SearchSources {
+	audioMuse: Pick<AudioMuseClient, 'searchLyrics'> | null;
 	lyrics: Pick<LyricsService, 'findPhrase'>;
 	transport: Pick<Transport, 'getTracksByIds' | 'search'>;
 }
 
 export function runSearch(query: string, sources: SearchSources): CancelablePromise<SearchResults> {
 	return cancelable(async (canceler) => {
-		const [results, lyricsTracks] = await Promise.all([
+		const [results, lyricsTracks, audioMuseLyricsTracks] = await Promise.all([
 			tracked(canceler, sources.transport.search(query)),
-			findLyricsTracks(canceler, query, sources),
+			findTracks(canceler, 'lyrics', sources, () =>
+				sources.lyrics.findPhrase(query, SEARCH_SOURCE_LIMIT),
+			),
+			findTracks(canceler, 'audiomuse lyrics', sources, () =>
+				findAudioMuseLyrics(sources.audioMuse, query),
+			),
 		]);
 
 		return {
 			...results,
-			tracks: appendUnseen(results.tracks, lyricsTracks),
+			tracks: firstOfEach([
+				...results.tracks,
+				...lyricsTracks,
+				...audioMuseLyricsTracks,
+			]),
 		};
 	});
 }
 
-function appendUnseen(tracks: ReadonlyArray<Track>, more: ReadonlyArray<Track>): Array<Track> {
-	const seen = new Set(tracks.map((track) => track.id));
-	return [
-		...tracks,
-		...more.filter((track) => !seen.has(track.id)),
-	];
+async function findAudioMuseLyrics(
+	audioMuse: SearchSources['audioMuse'],
+	query: string,
+): Promise<Array<string>> {
+	if (!audioMuse) {
+		return [];
+	}
+
+	const matches = await audioMuse.searchLyrics(query, SEARCH_SOURCE_LIMIT);
+	return matches
+		.filter((match) => match.similarity >= AUDIOMUSE_MIN_SIMILARITY)
+		.map((match) => match.item_id);
 }
 
-async function findLyricsTracks(
+async function findTracks(
 	canceler: PromiseCanceler,
-	query: string,
+	source: string,
 	sources: SearchSources,
+	findIds: () => Promise<Array<string>>,
 ): Promise<Array<Track>> {
 	try {
-		const ids = await sources.lyrics.findPhrase(query, SEARCH_SOURCE_LIMIT);
+		const ids = await findIds();
 		if (ids.length === 0) {
 			return [];
 		}
@@ -52,12 +71,24 @@ async function findLyricsTracks(
 		return inIdOrder(tracks, ids);
 	} catch (error) {
 		if (!canceler.canceled) {
-			log.warn('lyrics matches left out', {
+			log.warn('matches left out', {
 				message: error instanceof Error ? error.message : String(error),
+				source,
 			});
 		}
 		return [];
 	}
+}
+
+function firstOfEach(tracks: ReadonlyArray<Track>): Array<Track> {
+	const seen = new Set<string>();
+	return tracks.filter((track) => {
+		if (seen.has(track.id)) {
+			return false;
+		}
+		seen.add(track.id);
+		return true;
+	});
 }
 
 function inIdOrder(tracks: ReadonlyArray<Track>, ids: ReadonlyArray<string>): Array<Track> {

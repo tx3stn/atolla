@@ -29,6 +29,7 @@ export class SearchTab extends Component<SearchTabViewModel> {
 					this.viewModel.onNavigationControllerReady(navigationController);
 					<SearchView
 						active={this.viewModel.active}
+						audioMuse={search.audioMuse}
 						downloadService={search.downloadService}
 						lyricsService={search.lyricsService}
 						modalSlot={search.modalSlot}
