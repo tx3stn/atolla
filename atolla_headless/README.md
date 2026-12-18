@@ -106,6 +106,35 @@ A user install runs as you, so the player can reach everything your account can.
 
 Use https for your media server. `atolla` encrypts the token on its way from the app to the player, but the app and the player both send their tokens with every request to the media server.
 
+## troubleshooting
+
+### no sound
+
+The `default` output lets GStreamer choose where audio goes.
+When none of its choices work, the player keeps running and plays nothing, and the log shows an `output warned` line.
+This might happen on a fresh service install on a Raspberry Pi.
+
+List the available audio outputs:
+
+```sh
+atolla outputs
+```
+
+The first two lines are always `default` and `none` (silent), the rest are real outputs.
+Set one, restart the player and play something. If you still hear nothing, try the next one.
+
+```sh
+atolla config --audio-device "bcm2835 Headphones"
+```
+
+On a service install, run these as the `atolla` account and restart the service after each change:
+
+```sh
+sudo -u atolla atolla outputs
+sudo -u atolla atolla config --audio-device "bcm2835 Headphones"
+sudo systemctl restart atolla
+```
+
 ## uninstalling
 
 For a user install, delete the `atolla` binary and these directories:
