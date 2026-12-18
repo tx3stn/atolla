@@ -2,6 +2,8 @@ import type { KeyValueStore } from 'atolla_core/src/stores/KeyValueStore';
 import { normalizeServerUrl } from 'atolla_jellyfin/src/services/JellyfinAuthService';
 import { IntegrationErrors } from '../IntegrationErrors';
 import type { AudioMuseClient } from './Client';
+import { OfflineAudioMuseTransport } from './Offline';
+import type { AudioMuseTransport } from './Transport';
 
 const CONNECTION_KEY = 'connection';
 
@@ -12,7 +14,6 @@ export interface AudioMuseDetails {
 
 interface AudioMuseConnectionDeps {
 	createClient: (url: string, token: string) => AudioMuseClient;
-	isLive: () => boolean;
 	store: KeyValueStore;
 }
 
@@ -22,12 +23,6 @@ export class AudioMuseConnection {
 	private url = '';
 
 	constructor(private readonly deps: AudioMuseConnectionDeps) {}
-
-	client(): AudioMuseClient | null {
-		return this.token === '' || !this.deps.isLive()
-			? null
-			: this.deps.createClient(this.url, this.token);
-	}
 
 	async connect(url: string, token: string): Promise<void> {
 		const normalizedUrl = normalizeServerUrl(url);
@@ -72,6 +67,13 @@ export class AudioMuseConnection {
 	subscribe(listener: () => void): () => void {
 		this.listeners.add(listener);
 		return () => this.listeners.delete(listener);
+	}
+
+	transport(live: boolean): AudioMuseTransport | null {
+		if (this.token === '') {
+			return null;
+		}
+		return live ? this.deps.createClient(this.url, this.token) : new OfflineAudioMuseTransport();
 	}
 
 	private notify(): void {

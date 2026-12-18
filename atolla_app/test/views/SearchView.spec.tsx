@@ -1,6 +1,6 @@
 import 'jasmine/src/jasmine';
-import type { AudioMuseConnection } from 'atolla_app/src/integrations/audiomuse/Connection';
 import type { AudioMuseMatch } from 'atolla_app/src/integrations/audiomuse/Models';
+import type { AudioMuseTransport } from 'atolla_app/src/integrations/audiomuse/Transport';
 import type { LyricsService } from 'atolla_app/src/services/LyricsService';
 import { Preferences } from 'atolla_app/src/stores/Preferences';
 import { AlbumView } from 'atolla_app/src/ui/views/AlbumView';
@@ -22,15 +22,14 @@ async function flushAsyncWork(): Promise<void> {
 	}
 }
 
-function makeAudioMuse(lyricsMatches: Array<AudioMuseMatch> | null = null): AudioMuseConnection {
-	return {
-		client: () =>
-			lyricsMatches === null
-				? null
-				: {
-						searchLyrics: () => Promise.resolve(lyricsMatches),
-					},
-	} as unknown as AudioMuseConnection;
+function makeAudioMuse(
+	lyricsMatches: Array<AudioMuseMatch> | null = null,
+): AudioMuseTransport | null {
+	return lyricsMatches === null
+		? null
+		: {
+				searchLyrics: () => Promise.resolve(lyricsMatches),
+			};
 }
 
 function makeLyricsService(matches: Array<string> = []): LyricsService {

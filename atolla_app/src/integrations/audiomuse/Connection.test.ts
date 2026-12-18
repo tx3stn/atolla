@@ -19,7 +19,11 @@ function server(statusCode: number, body: string) {
 			authorizations.push(headers?.Authorization);
 			return Promise.resolve(response);
 		},
-		post: () => Promise.reject(new Error('unused')),
+		post: (url, _body, headers) => {
+			urls.push(url);
+			authorizations.push(headers?.Authorization);
+			return Promise.resolve(response);
+		},
 		put: () => Promise.reject(new Error('unused')),
 	};
 
@@ -30,14 +34,9 @@ function server(statusCode: number, body: string) {
 	};
 }
 
-function connection(
-	transport: HttpTransport,
-	store = new InMemoryKeyValueStore(),
-	isLive = () => true,
-) {
+function connection(transport: HttpTransport, store = new InMemoryKeyValueStore()) {
 	return new AudioMuseConnection({
 		createClient: (url, token) => new AudioMuseClient(transport, url, token),
-		isLive,
 		store,
 	});
 }
@@ -145,16 +144,29 @@ describe('AudioMuseConnection', () => {
 		});
 	});
 
-	describe('client', () => {
-		it('talks to the saved server with the saved token', async () => {
+	describe('transport', () => {
+		it('talks to the saved server with the saved token when live', async () => {
 			const { authorizations, transport, urls } = server(200, audioMuse);
 			const audioMuseConnection = connection(transport);
 			await audioMuseConnection.connect('http://audiomuse.local:8000', 'token-1');
 
-			await audioMuseConnection.client()?.version();
+			await audioMuseConnection.transport(true)?.searchLyrics('hold on', 10);
 
-			expect(urls[1]).toBe('http://audiomuse.local:8000/api/version');
+			expect(urls[1]).toBe('http://audiomuse.local:8000/api/lyrics/search/text');
 			expect(authorizations[1]).toBe('Bearer token-1');
+		});
+
+		it('finds nothing without asking the server when not live', async () => {
+			const { transport, urls } = server(200, audioMuse);
+			const audioMuseConnection = connection(transport);
+			await audioMuseConnection.connect('http://audiomuse.local:8000', 'token-1');
+
+			const matches = await audioMuseConnection.transport(false)?.searchLyrics('hold on', 10);
+
+			expect(matches).toEqual([]);
+			expect(urls).toEqual([
+				'http://audiomuse.local:8000/api/version',
+			]);
 		});
 
 		it('is not there while disconnected', async () => {
@@ -164,18 +176,8 @@ describe('AudioMuseConnection', () => {
 
 			await audioMuseConnection.disconnect();
 
-			expect(audioMuseConnection.client()).toBeNull();
-		});
-
-		it('is not there in offline mode', async () => {
-			const { transport } = server(200, audioMuse);
-			let live = true;
-			const audioMuseConnection = connection(transport, new InMemoryKeyValueStore(), () => live);
-			await audioMuseConnection.connect('http://audiomuse.local:8000', 'token-1');
-
-			live = false;
-
-			expect(audioMuseConnection.client()).toBeNull();
+			expect(audioMuseConnection.transport(true)).toBeNull();
+			expect(audioMuseConnection.transport(false)).toBeNull();
 		});
 	});
 

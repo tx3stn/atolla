@@ -7,6 +7,7 @@ import type { DownloadService } from 'atolla_player/src/services/DownloadService
 import type { PlaylistCreateService } from 'atolla_player/src/services/PlaylistCreateService';
 import type { PlaylistEditService } from 'atolla_player/src/services/PlaylistEditService';
 import { OfflineTransport } from 'atolla_player/src/transports/Offline';
+import type { Integrations, IntegrationTransports } from '../integrations/Integrations';
 import { type ConnectionMode, ConnectionModes } from '../models/App';
 import type { Preferences } from '../stores/Preferences';
 import type { SessionManager } from './SessionManager';
@@ -19,6 +20,8 @@ export interface ConnectivityRenderState {
 export interface ConnectivityDeps {
 	applyState(partial: Partial<ConnectivityRenderState>): void;
 	downloadService: DownloadService;
+	integrations: Pick<Integrations, 'subscribe' | 'transports'>;
+	onIntegrationsChanged(): void;
 	onOnline(): void;
 	onSessionExpired(): void;
 	onUserChanged(userId: string): void;
@@ -40,11 +43,16 @@ export class Connectivity {
 	// connect() is still awaiting setMode — before there is any login to stop — is not discarded
 	private connectAttempt = 0;
 	private expiringSession = false;
+	private integrations: IntegrationTransports;
+	private live = false;
 	private mode: ConnectionMode = ConnectionModes.offline;
 	private transport!: Transport;
 	private transportGeneration = 0;
 
-	constructor(private readonly deps: ConnectivityDeps) {}
+	constructor(private readonly deps: ConnectivityDeps) {
+		this.integrations = deps.integrations.transports(this.live);
+		deps.integrations.subscribe(this.handleIntegrationsChanged);
+	}
 
 	applyDeviceName(value: string): void {
 		this.deps.sessionManager.applyDeviceName(value);
@@ -127,6 +135,10 @@ export class Connectivity {
 
 	getMode(): ConnectionMode {
 		return this.mode;
+	}
+
+	getIntegrations(): IntegrationTransports {
+		return this.integrations;
 	}
 
 	getTransport(): Transport {
@@ -230,6 +242,11 @@ export class Connectivity {
 		})();
 	}
 
+	private handleIntegrationsChanged = (): void => {
+		this.integrations = this.deps.integrations.transports(this.live);
+		this.deps.onIntegrationsChanged();
+	};
+
 	private handleRequestTimedOut(generation: number): void {
 		if (generation !== this.transportGeneration) {
 			return;
@@ -248,6 +265,8 @@ export class Connectivity {
 	private rebuildTransport(session: AuthSession | null): void {
 		const generation = ++this.transportGeneration;
 		const live = this.mode === ConnectionModes.online && session != null;
+		this.live = live;
+		this.integrations = this.deps.integrations.transports(live);
 		this.deps.setNativeAuthHeader(
 			live ? this.deps.sessionManager.getAuthHeader() : '',
 			live ? session.serverUrl : '',

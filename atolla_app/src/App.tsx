@@ -55,6 +55,7 @@ import { AtollaStatsConnection } from './integrations/atolla-stats/Connection';
 import { AudioMuseClient } from './integrations/audiomuse/Client';
 import { AudioMuseConnection } from './integrations/audiomuse/Connection';
 import { IntegrationErrors } from './integrations/IntegrationErrors';
+import { Integrations } from './integrations/Integrations';
 import { LidarrClient } from './integrations/lidarr/Client';
 import { LidarrConnection } from './integrations/lidarr/Connection';
 import { UpcomingService } from './integrations/lidarr/UpcomingService';
@@ -239,11 +240,13 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 				url,
 				token,
 			),
-		isLive: () => this.connectivity.isLive(),
 		store: new PersistentStore('atolla/integrations/audiomuse/auth', {
 			deviceGlobal: true,
 			enableEncryption: true,
 		}),
+	});
+	private readonly integrations = new Integrations({
+		audioMuse: this.audioMuse,
 	});
 	private readonly lidarr = new LidarrConnection({
 		createClient: (url, apiKey) =>
@@ -413,6 +416,8 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 	private connectivity: Connectivity = new Connectivity({
 		applyState: (partial) => this.applyConnectionState(partial),
 		downloadService: this.downloadService,
+		integrations: this.integrations,
+		onIntegrationsChanged: () => this.requestRerender(),
 		onOnline: () => this.startReconnectSync(),
 		onSessionExpired: () => this.handleSessionExpired(),
 		onUserChanged: (userId) => this.userScope.activate(userId),
@@ -722,7 +727,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 
 	private buildSearchViewModel() {
 		return {
-			audioMuse: this.audioMuse,
+			audioMuse: this.connectivity.getIntegrations().audioMuse,
 			downloadService: this.downloadService,
 			lyricsService: this.userScope.getLyricsService(),
 			modalSlot: this.modalSlot,

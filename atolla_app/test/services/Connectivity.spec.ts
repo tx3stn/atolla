@@ -92,6 +92,13 @@ function makeConnectivity(opts?: {
 		downloadService: {
 			ensureLoaded: () => Promise.resolve(),
 		} as unknown as ConnectivityDeps['downloadService'],
+		integrations: {
+			subscribe: () => () => {},
+			transports: () => ({
+				audioMuse: null,
+			}),
+		},
+		onIntegrationsChanged: () => {},
 		onOnline: () => {
 			calls.onOnline += 1;
 		},

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import type { AuthSession } from 'atolla_core/src/models/Auth';
 import type { IHTTPClient } from 'valdi_http/src/IHTTPClient';
+import type { AudioMuseTransport } from '../integrations/audiomuse/Transport';
+import type { Integrations, IntegrationTransports } from '../integrations/Integrations';
 import { type ConnectionMode, ConnectionModes } from '../models/App';
 import type { Preferences } from '../stores/Preferences';
 import { Connectivity, type ConnectivityDeps, type ConnectivityRenderState } from './Connectivity';
@@ -24,6 +26,7 @@ interface Calls {
 	expireSession: number;
 	imageSourcesOffline: Array<boolean>;
 	login: Array<string>;
+	onIntegrationsChanged: number;
 	onOnline: number;
 	onSessionExpired: number;
 	onUserChanged: Array<string>;
@@ -62,6 +65,7 @@ function makeConnectivity(over?: {
 	ensureLoaded?: () => Promise<void>;
 	hasStoredMode?: boolean;
 	httpClient?: IHTTPClient;
+	integrations?: Pick<Integrations, 'subscribe' | 'transports'>;
 	login?: () => Promise<AuthSession>;
 	mode?: ConnectionMode;
 	session?: AuthSession | null;
@@ -79,6 +83,7 @@ function makeConnectivity(over?: {
 		expireSession: 0,
 		imageSourcesOffline: [],
 		login: [],
+		onIntegrationsChanged: 0,
 		onOnline: 0,
 		onSessionExpired: 0,
 		onUserChanged: [],
@@ -135,6 +140,15 @@ function makeConnectivity(over?: {
 				return over?.ensureLoaded?.() ?? Promise.resolve();
 			},
 		} as unknown as ConnectivityDeps['downloadService'],
+		integrations: over?.integrations ?? {
+			subscribe: () => () => {},
+			transports: () => ({
+				audioMuse: null,
+			}),
+		},
+		onIntegrationsChanged: () => {
+			calls.onIntegrationsChanged += 1;
+		},
 		onOnline: () => {
 			calls.onOnline += 1;
 		},
@@ -256,6 +270,171 @@ describe('Connectivity.isLive', () => {
 		});
 
 		expect(connectivity.isLive()).toBe(false);
+	});
+});
+
+describe('Connectivity.getIntegrations', () => {
+	function integrations() {
+		const live: AudioMuseTransport = {
+			searchLyrics: () => Promise.resolve([]),
+		};
+		const offline: AudioMuseTransport = {
+			searchLyrics: () => Promise.resolve([]),
+		};
+		const listeners: Array<() => void> = [];
+		let connected = true;
+
+		return {
+			disconnect: () => {
+				connected = false;
+				for (const listener of listeners) {
+					listener();
+				}
+			},
+			integrations: {
+				subscribe: (listener: () => void) => {
+					listeners.push(listener);
+					return () => {};
+				},
+				transports: (isLive: boolean): IntegrationTransports => ({
+					audioMuse: !connected ? null : isLive ? live : offline,
+				}),
+			},
+			live,
+			offline,
+		};
+	}
+
+	it('hands out the integrations built for online', async () => {
+		const session = makeSession();
+		const { integrations: built, live } = integrations();
+		const { connectivity } = makeConnectivity({
+			integrations: built,
+			mode: ConnectionModes.online,
+			session,
+		});
+
+		await connectivity.bootstrap(session);
+
+		expect(connectivity.getIntegrations().audioMuse).toBe(live);
+	});
+
+	it('hands out the integrations built for offline, even with a session', async () => {
+		const session = makeSession();
+		const { integrations: built, offline } = integrations();
+		const { connectivity } = makeConnectivity({
+			integrations: built,
+			mode: ConnectionModes.offline,
+			session,
+		});
+
+		await connectivity.bootstrap(session);
+
+		expect(connectivity.getIntegrations().audioMuse).toBe(offline);
+	});
+
+	it('hands out the integrations built for offline before bootstrap', () => {
+		const { integrations: built, offline } = integrations();
+		const { connectivity } = makeConnectivity({
+			integrations: built,
+			mode: ConnectionModes.online,
+			session: makeSession(),
+		});
+
+		expect(connectivity.getIntegrations().audioMuse).toBe(offline);
+	});
+
+	it('swaps the integrations when the mode changes', async () => {
+		const session = makeSession();
+		const { integrations: built, offline } = integrations();
+		const { connectivity } = makeConnectivity({
+			integrations: built,
+			mode: ConnectionModes.online,
+			session,
+		});
+		await connectivity.bootstrap(session);
+
+		await connectivity.setMode(ConnectionModes.offline);
+
+		expect(connectivity.getIntegrations().audioMuse).toBe(offline);
+	});
+
+	it('swaps the integrations together with the transport while the download index loads', async () => {
+		let releaseLoad: () => void = () => {};
+		const session = makeSession();
+		const { integrations: built, live, offline } = integrations();
+		const { connectivity } = makeConnectivity({
+			ensureLoaded: () => new Promise<void>((resolve) => (releaseLoad = resolve)),
+			integrations: built,
+			mode: ConnectionModes.online,
+			session,
+		});
+		await connectivity.bootstrap(session);
+		const switching = connectivity.setMode(ConnectionModes.offline);
+		await flush();
+
+		expect(connectivity.getIntegrations().audioMuse).toBe(live);
+
+		releaseLoad();
+		await switching;
+
+		expect(connectivity.getIntegrations().audioMuse).toBe(offline);
+	});
+
+	it('rebuilds the integrations for the current mode when a connection changes', async () => {
+		const session = makeSession();
+		const { disconnect, integrations: built } = integrations();
+		const { calls, connectivity } = makeConnectivity({
+			integrations: built,
+			mode: ConnectionModes.online,
+			session,
+		});
+		await connectivity.bootstrap(session);
+
+		disconnect();
+
+		expect(connectivity.getIntegrations().audioMuse).toBeNull();
+		expect(calls.onIntegrationsChanged).toBe(1);
+	});
+
+	it('keeps the integrations on the mode the transport was built for when a connection changes mid-switch', async () => {
+		let releaseLoad: () => void = () => {};
+		const session = makeSession();
+		const listeners: Array<() => void> = [];
+		const builtFor: Array<boolean> = [];
+		const { connectivity } = makeConnectivity({
+			ensureLoaded: () => new Promise<void>((resolve) => (releaseLoad = resolve)),
+			integrations: {
+				subscribe: (listener) => {
+					listeners.push(listener);
+					return () => {};
+				},
+				transports: (isLive) => {
+					builtFor.push(isLive);
+					return {
+						audioMuse: null,
+					};
+				},
+			},
+			mode: ConnectionModes.online,
+			session,
+		});
+		await connectivity.bootstrap(session);
+		const switching = connectivity.setMode(ConnectionModes.offline);
+		await flush();
+
+		for (const listener of listeners) {
+			listener();
+		}
+		releaseLoad();
+		await switching;
+
+		expect(builtFor).toEqual([
+			false,
+			true,
+			true,
+			false,
+		]);
 	});
 });
 

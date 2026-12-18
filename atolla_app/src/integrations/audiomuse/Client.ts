@@ -2,8 +2,9 @@ import { isErrorConst } from 'atolla_core/src/utils/Errors';
 import type { HttpResponse, HttpTransport, PendingRequest } from 'atolla_sync/src/api/Transport';
 import { IntegrationErrors } from '../IntegrationErrors';
 import type { AudioMuseMatch, AudioMuseMatches, AudioMuseVersion } from './Models';
+import type { AudioMuseTransport } from './Transport';
 
-export class AudioMuseClient {
+export class AudioMuseClient implements AudioMuseTransport {
 	constructor(
 		private readonly transport: HttpTransport,
 		private readonly baseUrl: string,

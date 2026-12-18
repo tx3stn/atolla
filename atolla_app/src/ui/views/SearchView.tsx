@@ -23,7 +23,7 @@ import type {
 	TextField,
 	View,
 } from 'valdi_tsx/src/NativeTemplateElements';
-import type { AudioMuseConnection } from '../../integrations/audiomuse/Connection';
+import type { AudioMuseTransport } from '../../integrations/audiomuse/Transport';
 import type { LyricsService } from '../../services/LyricsService';
 import type { NetworkStatus } from '../../services/NetworkStatus';
 import type { PaletteGenerationQueue } from '../../services/PaletteGenerationQueue';
@@ -49,7 +49,7 @@ type SearchStatus = 'idle' | 'loading' | 'success' | 'empty' | 'error';
 
 export interface SearchViewModel {
 	active: boolean;
-	audioMuse: AudioMuseConnection;
+	audioMuse: AudioMuseTransport | null;
 	downloadService: DownloadService;
 	lyricsService: LyricsService;
 	modalSlot: DetachedSlot;
@@ -543,7 +543,7 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 		});
 
 		const search = runSearch(trimmedQuery, {
-			audioMuse: this.viewModel.audioMuse.client(),
+			audioMuse: this.viewModel.audioMuse,
 			lyrics: this.viewModel.lyricsService,
 			transport: this.viewModel.transport,
 		});

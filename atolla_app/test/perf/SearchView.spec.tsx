@@ -43,9 +43,7 @@ async function flushAsyncWork(): Promise<void> {
 
 function makeViewModel() {
 	return {
-		audioMuse: {
-			client: () => null,
-		},
+		audioMuse: null,
 		lyricsService: {
 			findPhrase: () => Promise.resolve([]),
 		},

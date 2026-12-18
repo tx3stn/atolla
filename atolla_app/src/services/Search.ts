@@ -4,7 +4,7 @@ import { getLogger } from 'atolla_core/src/services/Logger';
 import { cancelable, tracked } from 'atolla_core/src/transports/Cancelable';
 import type { Transport } from 'atolla_core/src/transports/Transport';
 import type { CancelablePromise, PromiseCanceler } from 'valdi_core/src/CancelablePromise';
-import type { AudioMuseClient } from '../integrations/audiomuse/Client';
+import type { AudioMuseTransport } from '../integrations/audiomuse/Transport';
 import type { LyricsService } from './LyricsService';
 
 const AUDIOMUSE_MIN_SIMILARITY = 0.55;
@@ -13,7 +13,7 @@ const SEARCH_SOURCE_LIMIT = 10;
 const log = getLogger('search');
 
 export interface SearchSources {
-	audioMuse: Pick<AudioMuseClient, 'searchLyrics'> | null;
+	audioMuse: Pick<AudioMuseTransport, 'searchLyrics'> | null;
 	lyrics: Pick<LyricsService, 'findPhrase'>;
 	transport: Pick<Transport, 'getTracksByIds' | 'search'>;
 }
