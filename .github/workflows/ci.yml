@@ -87,7 +87,7 @@ jobs:
       # ONE shared repository cache across all jobs (see android-tests for the full
       # rationale). It's the content-addressed download store (llvm, NDK, JDK,
       # skia/hermes sources) — identical across jobs — so it's keyed on the dep-set
-      # alone and only android-tests (a superset fetch) saves it. Restore-only here.
+      # alone and only build.yml's cli-linux-arm64 saves it. Restore-only here.
       - name: restore bazel repository cache
         if: steps.projectsync-cache.outputs.cache-hit != 'true'
         id: restore-bazel-repo
@@ -112,7 +112,7 @@ jobs:
       # Valdi archive/registry from GitHub. Warm a small dedicated repo cache (just this
       # target's fetch set) so the fast path doesn't re-download it every run and flake on
       # GitHub timeouts. The big shared bazel-repo cache stays cold-path-only — it's a
-      # multi-GB superset saved solely by android-tests, too heavy for this fast path.
+      # multi-GB superset saved solely by cli-linux-arm64, too heavy for this fast path.
       - name: restore check:static repo cache
         if: steps.projectsync-cache.outputs.cache-hit == 'true'
         id: restore-checkstatic-repo
@@ -194,7 +194,7 @@ jobs:
         with:
           buildbuddy-api-key: ${{ secrets.BUILDBUDDY_API_KEY }}
           remote-download-minimal: "true"
-      # Restore-only; the shared repo cache is saved by android-tests (see there).
+      # Restore-only; the shared repo cache is saved by build.yml's cli-linux-arm64.
       - name: Restore bazel repository cache
         id: restore-bazel-repo
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -291,11 +291,11 @@ jobs:
       # so there's no reason to partition by job — doing that minted a ~3.7 GiB copy
       # per job (~15 GiB across the jobs) that thrashed the 10 GiB Actions pool and
       # evicted the projectsync-outputs cache every run. Keyed on the
-      # dep-set alone; android-tests is the sole saver (below) because its download
-      # set is a superset (host toolchain + the Android NDK/SDK). Every other job
+      # dep-set alone; build.yml's cli-linux-arm64 is the sole saver because its download
+      # set is the widest: the CLI's host tools and cross toolchain, plus the Java and
+      # Kotlin toolchains it fetches for this job before saving. Every job here
       # restores read-only; a partial hit self-heals as bazel fetches only what's missing.
       - name: restore bazel repository cache
-        id: restore-bazel-repo
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/bazel-repo
@@ -306,14 +306,6 @@ jobs:
         uses: ./.github/actions/wait-for-disk-cleanup
       - run: bun run test:android
         timeout-minutes: 30
-      # Sole saver of the shared repo cache (superset: host toolchain + NDK), on
-      # main only so PR runs restore read-only and never churn the 10 GiB pool.
-      - name: save bazel repository cache
-        if: always() && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.restore-bazel-repo.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/bazel-repo
-          key: bazel-repo-${{ runner.os }}-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', '.bazelversion', 'patches/**') }}
 
   # macos_unit_test targets need Xcode/Apple SDKs — the only tests that can't run on
   # linux, hence the sole macOS job. The Linux-only helpers (free-disk-space,

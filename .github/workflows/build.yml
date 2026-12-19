@@ -86,7 +86,7 @@ jobs:
               echo "build --remote_header=x-buildbuddy-api-key=$BUILDBUDDY_API_KEY"
             fi
           } >> ~/.bazelrc
-      # Restore-only: read the shared repository cache that CI's android-tests job
+      # Restore-only: read the shared repository cache that the cli-linux-arm64 job
       # banks on main (default-branch caches are readable from tag runs). This tag
       # build can't usefully SAVE — a tag-scoped cache isn't visible to main runs —
       # and app-only maven deps not in the test set just partial-hit and re-fetch.
@@ -177,6 +177,7 @@ jobs:
           buildbuddy-api-key: ${{ secrets.BUILDBUDDY_API_KEY }}
           remote-instance-name: debian-bookworm
       - name: restore bazel repository cache
+        id: restore-bazel-repo
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/bazel-repo
@@ -198,6 +199,15 @@ jobs:
           name: cli-linux-arm64
           path: build/atolla_arm64
           if-no-files-found: error
+      - name: fetch the java and kotlin toolchains android-tests needs
+        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.restore-bazel-repo.outputs.cache-hit != 'true'
+        run: bun run linux bazel build --nobuild //atolla_app/native/android/test/...
+      - name: save bazel repository cache
+        if: always() && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.restore-bazel-repo.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/bazel-repo
+          key: bazel-repo-${{ runner.os }}-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', '.bazelversion', 'patches/**') }}
 
   cli-macos-arm64:
     runs-on: macos-latest
