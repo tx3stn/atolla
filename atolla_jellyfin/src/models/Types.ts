@@ -28,6 +28,11 @@ export interface JellyfinNameIdReference {
 	Name: string;
 }
 
+export interface JellyfinUserData {
+	LastPlayedDate?: string;
+	PlayCount?: number;
+}
+
 export interface JellyfinBaseItemIdentity {
 	Id: string;
 	Name: string;
@@ -59,6 +64,7 @@ export interface JellyfinBaseItemDto extends JellyfinBaseItemIdentity {
 	RecursiveItemCount?: number;
 	RunTimeTicks?: number;
 	SortName?: string;
+	UserData?: JellyfinUserData;
 }
 
 export interface JellyfinArtistItem extends JellyfinBaseItemDto {

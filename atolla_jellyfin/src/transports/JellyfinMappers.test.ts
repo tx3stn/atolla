@@ -133,6 +133,26 @@ describe('mapJellyfinTrackToTrack', () => {
 		expect(track.discNumber).toBeUndefined();
 	});
 
+	it('maps the play count and last played date from the user data', () => {
+		const track = mapJellyfinTrackToTrack({
+			Id: 't1',
+			UserData: {
+				LastPlayedDate: '2026-11-30T21:14:05.0000000Z',
+				PlayCount: 12,
+			},
+		} as TrackItem);
+		expect(track.playCount).toBe(12);
+		expect(track.lastPlayedAt).toBe('2026-11-30T21:14:05.0000000Z');
+	});
+
+	it('leaves the play count and last played date undefined without user data', () => {
+		const track = mapJellyfinTrackToTrack({
+			Id: 't1',
+		} as TrackItem);
+		expect(track.playCount).toBeUndefined();
+		expect(track.lastPlayedAt).toBeUndefined();
+	});
+
 	it('does not build an album image url for an empty AlbumId', () => {
 		const calls: Array<string> = [];
 		const track = mapJellyfinTrackToTrack(

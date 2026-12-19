@@ -1494,6 +1494,30 @@ describe('DownloadService', () => {
 			expect(notifications).toBe(1);
 		});
 
+		it('saves a changed play count and last played date', async () => {
+			const { service, store } = await downloadedAlbumTracks([
+				{
+					...makeTrack('track-1'),
+					lastPlayedAt: '2026-10-02T08:00:00.0000000Z',
+					playCount: 3,
+				},
+			]);
+			await settle();
+			const writesBefore = store.writeCounts.get('dl_tracks') ?? 0;
+
+			await service.refreshTracks([
+				{
+					...makeTrack('track-1'),
+					lastPlayedAt: '2026-11-30T21:14:05.0000000Z',
+					playCount: 4,
+				},
+			]);
+
+			expect(store.writeCounts.get('dl_tracks')).toBe(writesBefore + 1);
+			expect(service.getTrack('track-1')?.track.playCount).toBe(4);
+			expect(service.getTrack('track-1')?.track.lastPlayedAt).toBe('2026-11-30T21:14:05.0000000Z');
+		});
+
 		it('drops the track from a genre it lost and deletes the genre once empty', async () => {
 			const { service } = await downloadedAlbumTracks([
 				{

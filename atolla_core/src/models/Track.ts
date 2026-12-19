@@ -23,8 +23,10 @@ export interface Track {
 	genres?: Array<Genre>;
 	hasLyrics?: boolean;
 	id: string;
+	lastPlayedAt?: string;
 	musicBrainz?: MusicBrainzIds;
 	name: string;
+	playCount?: number;
 	playlistItemId?: string;
 	productionYear?: number;
 	releaseDate?: string;
