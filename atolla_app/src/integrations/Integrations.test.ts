@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import { InMemoryKeyValueStore } from 'atolla_core/src/stores/KeyValueStore';
 import type { HttpTransport } from 'atolla_sync/src/api/Transport';
+import { AtollaStatsClient } from './atolla-stats/Client';
+import { AtollaStatsConnection } from './atolla-stats/Connection';
+import { OfflineAtollaStatsTransport } from './atolla-stats/Offline';
 import { AudioMuseClient } from './audiomuse/Client';
 import { AudioMuseConnection } from './audiomuse/Connection';
 import { OfflineAudioMuseTransport } from './audiomuse/Offline';
@@ -8,6 +11,17 @@ import { Integrations } from './Integrations';
 import { PlaybackReportingClient } from './playback-reporting/Client';
 import { PlaybackReportingConnection } from './playback-reporting/Connection';
 import { OfflinePlaybackReportingTransport } from './playback-reporting/Offline';
+
+const atollaStatsServer: HttpTransport = {
+	get: () =>
+		Promise.resolve({
+			body: new TextEncoder().encode('{"code":200,"message":"Token valid.","valid":true}'),
+			headers: {},
+			statusCode: 200,
+		}),
+	post: () => Promise.reject(new Error('unused')),
+	put: () => Promise.reject(new Error('unused')),
+};
 
 const audioMuseServer: HttpTransport = {
 	get: () =>
@@ -32,6 +46,12 @@ const jellyfinServer: HttpTransport = {
 };
 
 function setup() {
+	const atollaStats = new AtollaStatsConnection({
+		createClient: (url, token, onUnauthorized) =>
+			new AtollaStatsClient(atollaStatsServer, url, token, onUnauthorized),
+		showToast: () => {},
+		store: new InMemoryKeyValueStore(),
+	});
 	const audioMuse = new AudioMuseConnection({
 		createClient: (url, token) => new AudioMuseClient(audioMuseServer, url, token, () => 'user-1'),
 		downloadedTracks: () => [],
@@ -44,8 +64,10 @@ function setup() {
 	});
 
 	return {
+		atollaStats,
 		audioMuse,
 		integrations: new Integrations({
+			atollaStats,
 			audioMuse,
 			playbackReporting,
 		}),
@@ -55,6 +77,28 @@ function setup() {
 
 describe('Integrations', () => {
 	describe('transports', () => {
+		it('holds the atolla stats client when live', async () => {
+			const { atollaStats, integrations } = setup();
+			await atollaStats.connect('http://stats.local:9199', 'token-1');
+
+			expect(integrations.transports(true).atollaStats).toBeInstanceOf(AtollaStatsClient);
+		});
+
+		it('holds the offline atolla stats transport when not live', async () => {
+			const { atollaStats, integrations } = setup();
+			await atollaStats.connect('http://stats.local:9199', 'token-1');
+
+			expect(integrations.transports(false).atollaStats).toBeInstanceOf(
+				OfflineAtollaStatsTransport,
+			);
+		});
+
+		it('holds no atolla stats transport while atolla stats is not connected', () => {
+			const { integrations } = setup();
+
+			expect(integrations.transports(true).atollaStats).toBeNull();
+		});
+
 		it('holds the audiomuse client when live', async () => {
 			const { audioMuse, integrations } = setup();
 			await audioMuse.connect('http://audiomuse.local:8000', 'token-1');
@@ -101,6 +145,18 @@ describe('Integrations', () => {
 	});
 
 	describe('subscribe', () => {
+		it('passes on an atolla stats connection change', async () => {
+			const { atollaStats, integrations } = setup();
+			let heard = 0;
+			integrations.subscribe(() => {
+				heard += 1;
+			});
+
+			await atollaStats.connect('http://stats.local:9199', 'token-1');
+
+			expect(heard).toBe(1);
+		});
+
 		it('passes on an audiomuse connection change', async () => {
 			const { audioMuse, integrations } = setup();
 			let heard = 0;
@@ -126,13 +182,14 @@ describe('Integrations', () => {
 		});
 
 		it('stops passing on changes once unsubscribed', async () => {
-			const { audioMuse, integrations, playbackReporting } = setup();
+			const { atollaStats, audioMuse, integrations, playbackReporting } = setup();
 			let heard = 0;
 			const unsubscribe = integrations.subscribe(() => {
 				heard += 1;
 			});
 
 			unsubscribe();
+			await atollaStats.connect('http://stats.local:9199', 'token-1');
 			await audioMuse.connect('http://audiomuse.local:8000', 'token-1');
 			await playbackReporting.connect();
 

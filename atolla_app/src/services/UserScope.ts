@@ -11,7 +11,6 @@ import type { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import { RecentlyPlayedStore } from 'atolla_player/src/stores/RecentlyPlayed';
 import { PersistentStore } from 'persistence/src/PersistentStore';
 import { setAtollaImageCachedObserver } from '../ImageLoaderBootstrap';
-import type { AtollaStatsConnection } from '../integrations/atolla-stats/Connection';
 import type { IntegrationTransports } from '../integrations/Integrations';
 import type { ConnectionMode } from '../models/App';
 import { LyricsStore } from '../stores/LyricsStore';
@@ -47,7 +46,6 @@ import { WaveformService } from './WaveformService';
 
 export interface UserScopeDeps {
 	assetCache: AssetCache;
-	atollaStats: AtollaStatsConnection;
 	downloadService: DownloadService;
 	getConnectionMode(): ConnectionMode;
 	getIntegrations(): IntegrationTransports;
@@ -186,7 +184,8 @@ export class UserScope {
 					.getIntegrations()
 					.playbackReporting?.reportPlay(trackId, startedAtIso, playDurationSeconds) ??
 				Promise.resolve(),
-			submitListen: (entry) => this.deps.atollaStats.submitListen(entry),
+			submitListen: (entry) =>
+				this.deps.getIntegrations().atollaStats?.submitListen(entry) ?? Promise.resolve(),
 		});
 		const waveformService = new WaveformService({
 			clear: clearAtollaWaveforms,

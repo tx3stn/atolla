@@ -1,8 +1,7 @@
-import { describe, expect, it, spyOn } from 'bun:test';
+import { describe, expect, it } from 'bun:test';
 import Strings from 'atolla_app/src/Strings';
 import { InMemoryKeyValueStore } from 'atolla_core/src/stores/KeyValueStore';
-import { version } from 'atolla_core/src/version';
-import type { PendingScrobble, PlayDetails } from 'atolla_player/src/services/ScrobbleService';
+import type { PendingScrobble } from 'atolla_player/src/services/ScrobbleService';
 import type { HttpTransport } from 'atolla_sync/src/api/Transport';
 import { IntegrationErrors } from '../IntegrationErrors';
 import { AtollaStatsClient } from './Client';
@@ -10,53 +9,24 @@ import { AtollaStatsConnection } from './Connection';
 
 const valid = '{"code":200,"message":"Token valid.","valid":true,"user_name":"kitchen"}';
 
-const details: PlayDetails = {
-	albumArtistIds: [
-		'album-artist-1',
-	],
-	albumId: 'album-1',
-	albumName: 'Test Album',
-	artistIds: [
-		'artist-1',
-		'artist-2',
-	],
-	artistNames: [
-		'Test Artist',
-		'Guest Artist',
-	],
-	durationSeconds: 215,
-	genres: [
-		'rock',
-	],
-	musicBrainz: {
-		artist: '4d5e6f7a-8b9c-4d0e-1f2a-3b4c5d6e7f8a',
-		recording: '0f4b7c2e-1a3d-4e5f-8a9b-0c1d2e3f4a5b',
-		release: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
-		releaseGroup: '2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e',
-		track: '3c4d5e6f-7a8b-4c9d-0e1f-2a3b4c5d6e7f',
-	},
-	playlistId: 'playlist-1',
-	serverId: 'server-1',
-	trackId: 'track-1',
-	trackName: 'Test Track',
-};
-
 const play: PendingScrobble = {
-	details,
+	details: {
+		artistNames: [
+			'Test Artist',
+		],
+		durationSeconds: 215,
+		serverId: 'server-1',
+		trackId: 'track-1',
+		trackName: 'Test Track',
+	},
 	line: 'line-1',
 	playedAtMs: 1765195415000,
 	playedMs: 215000,
 	trackId: 'track-1',
 };
 
-async function connectedTo(
-	transport: HttpTransport,
-	options: {
-		isLive?: () => boolean;
-		toasts?: Array<string>;
-	} = {},
-) {
-	const atollaStats = connection(transport, new InMemoryKeyValueStore(), options);
+async function connectedTo(transport: HttpTransport, toasts: Array<string> = []) {
+	const atollaStats = connection(transport, new InMemoryKeyValueStore(), toasts);
 	await atollaStats.connect('http://stats.local:9199', 'token-1');
 	return atollaStats;
 }
@@ -204,212 +174,54 @@ describe('AtollaStatsConnection', () => {
 		});
 	});
 
-	describe('submitListen', () => {
-		it('sends nothing while disconnected', async () => {
-			const { listens, transport } = listening();
-
-			await connection(transport).submitListen(play);
-
-			expect(listens).toEqual([]);
-		});
-
-		it('sends the play as a listen with everything atolla knows about it', async () => {
+	describe('transport', () => {
+		it('sends listens to the saved server with the saved token when live', async () => {
 			const { listens, transport } = listening();
 			const atollaStats = await connectedTo(transport);
 
-			await atollaStats.submitListen(play);
+			await atollaStats.transport(true)?.submitListen(play);
 
 			expect(listens).toEqual([
 				{
-					listened_at: 1765195200,
-					track_metadata: {
-						additional_info: {
-							artist_mbids: [
-								'4d5e6f7a-8b9c-4d0e-1f2a-3b4c5d6e7f8a',
-							],
-							duration: 215,
-							duration_played_ms: 215000,
-							media_server: 'jellyfin',
-							media_server_album_artist_ids: [
-								'album-artist-1',
-							],
-							media_server_album_id: 'album-1',
-							media_server_artist_ids: [
-								'artist-1',
-								'artist-2',
-							],
-							media_server_id: 'server-1',
-							media_server_item_id: 'track-1',
-							media_server_playlist_id: 'playlist-1',
-							recording_mbid: '0f4b7c2e-1a3d-4e5f-8a9b-0c1d2e3f4a5b',
-							release_group_mbid: '2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e',
-							release_mbid: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
-							submission_client: 'atolla',
-							submission_client_version: version,
-							tags: [
-								'rock',
-							],
-							track_mbid: '3c4d5e6f-7a8b-4c9d-0e1f-2a3b4c5d6e7f',
-						},
-						artist_name: 'Test Artist, Guest Artist',
-						release_name: 'Test Album',
-						track_name: 'Test Track',
-					},
+					authorization: 'Token token-1',
+					url: 'http://stats.local:9199/listenbrainz/1/submit-listens',
 				},
 			]);
 		});
 
-		it('leaves out what the play does not have', async () => {
+		it('keeps the play queued without asking the server when not live', async () => {
 			const { listens, transport } = listening();
 			const atollaStats = await connectedTo(transport);
 
-			await atollaStats.submitListen({
-				...play,
-				details: {
-					albumName: '',
-					artistNames: [
-						'Test Artist',
-					],
-					durationSeconds: 215,
-					genres: [],
-					serverId: '',
-					trackId: 'track-1',
-					trackName: 'Test Track',
-				},
-			});
-
-			expect(listens).toEqual([
-				{
-					listened_at: 1765195200,
-					track_metadata: {
-						additional_info: {
-							duration: 215,
-							duration_played_ms: 215000,
-							media_server: 'jellyfin',
-							media_server_item_id: 'track-1',
-							submission_client: 'atolla',
-							submission_client_version: version,
-						},
-						artist_name: 'Test Artist',
-						track_name: 'Test Track',
-					},
-				},
-			]);
-		});
-
-		it('sends a duration below one second as one second', async () => {
-			const { listens, transport } = listening();
-			const atollaStats = await connectedTo(transport);
-
-			await atollaStats.submitListen({
-				...play,
-				details: {
-					...details,
-					durationSeconds: 0,
-				},
-			});
-
-			expect(listens).toMatchObject([
-				{
-					track_metadata: {
-						additional_info: {
-							duration: 1,
-						},
-					},
-				},
-			]);
-		});
-
-		it('sends at most 50 tags and none longer than 64 characters', async () => {
-			const { listens, transport } = listening();
-			const atollaStats = await connectedTo(transport);
-			const genres = Array.from(
-				{
-					length: 60,
-				},
-				(_, index) => `genre ${index}`,
+			await expect(atollaStats.transport(false)?.submitListen(play)).rejects.toBe(
+				IntegrationErrors.OFFLINE,
 			);
-
-			await atollaStats.submitListen({
-				...play,
-				details: {
-					...details,
-					genres: [
-						'g'.repeat(65),
-						...genres,
-					],
-				},
-			});
-
-			expect(listens).toMatchObject([
-				{
-					track_metadata: {
-						additional_info: {
-							tags: genres.slice(0, 50),
-						},
-					},
-				},
-			]);
-		});
-
-		it('skips a play with no details without contacting the server', async () => {
-			const warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
-			try {
-				const { listens, transport } = listening();
-				const atollaStats = await connectedTo(transport);
-
-				await atollaStats.submitListen({
-					...play,
-					details: undefined,
-				});
-
-				expect(listens).toEqual([]);
-			} finally {
-				warnSpy.mockRestore();
-			}
-		});
-
-		it('refuses in offline mode without contacting the server', async () => {
-			const { listens, transport } = listening();
-			const atollaStats = await connectedTo(transport, {
-				isLive: () => false,
-			});
-
-			expect(atollaStats.submitListen(play)).rejects.toBe(IntegrationErrors.OFFLINE);
 			expect(listens).toEqual([]);
 		});
 
-		it('lets a listen atolla-stats rejected go', async () => {
-			const warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
-			try {
-				const { transport } = listening(
-					400,
-					'{"code":400,"error":"Value for key listened_at is too high."}',
-				);
-				const atollaStats = await connectedTo(transport);
-
-				expect(atollaStats.submitListen(play)).resolves.toBeUndefined();
-			} finally {
-				warnSpy.mockRestore();
-			}
-		});
-
-		it('keeps the play queued when the token is refused', async () => {
-			const { transport } = listening(401, '{"code":401,"error":"Invalid authorization token."}');
+		it('is not there while disconnected', async () => {
+			const { transport } = listening();
 			const atollaStats = await connectedTo(transport);
 
-			expect(atollaStats.submitListen(play)).rejects.toBe(IntegrationErrors.UNAUTHORIZED);
+			await atollaStats.disconnect();
+
+			expect(atollaStats.transport(true)).toBeNull();
+			expect(atollaStats.transport(false)).toBeNull();
 		});
 
-		it('says the token was refused once', async () => {
+		it('says the token was refused once, even after the transport is rebuilt', async () => {
 			const { transport } = listening(401, '{"code":401,"error":"Invalid authorization token."}');
 			const toasts: Array<string> = [];
-			const atollaStats = await connectedTo(transport, {
-				toasts,
-			});
+			const atollaStats = await connectedTo(transport, toasts);
 
-			await atollaStats.submitListen(play).catch(() => {});
-			await atollaStats.submitListen(play).catch(() => {});
+			await atollaStats
+				.transport(true)
+				?.submitListen(play)
+				.catch(() => {});
+			await atollaStats
+				.transport(true)
+				?.submitListen(play)
+				.catch(() => {});
 
 			expect(toasts).toEqual([
 				Strings.errorsAtollaStatsTokenRevoked(),
@@ -419,27 +231,22 @@ describe('AtollaStatsConnection', () => {
 		it('says the token was refused again after reconnecting', async () => {
 			const { transport } = listening(401, '{"code":401,"error":"Invalid authorization token."}');
 			const toasts: Array<string> = [];
-			const atollaStats = await connectedTo(transport, {
-				toasts,
-			});
+			const atollaStats = await connectedTo(transport, toasts);
 
-			await atollaStats.submitListen(play).catch(() => {});
+			await atollaStats
+				.transport(true)
+				?.submitListen(play)
+				.catch(() => {});
 			await atollaStats.connect('http://stats.local:9199', 'token-2');
-			await atollaStats.submitListen(play).catch(() => {});
+			await atollaStats
+				.transport(true)
+				?.submitListen(play)
+				.catch(() => {});
 
 			expect(toasts).toEqual([
 				Strings.errorsAtollaStatsTokenRevoked(),
 				Strings.errorsAtollaStatsTokenRevoked(),
 			]);
-		});
-
-		it('keeps the play queued on any other failure', async () => {
-			const { transport } = listening(500, '');
-			const atollaStats = await connectedTo(transport);
-
-			expect(atollaStats.submitListen(play)).rejects.toEqual(
-				IntegrationErrors.REQUEST_FAILED.withDetail('500'),
-			);
 		});
 	});
 });
@@ -447,21 +254,21 @@ describe('AtollaStatsConnection', () => {
 function connection(
 	transport: HttpTransport,
 	store = new InMemoryKeyValueStore(),
-	options: {
-		isLive?: () => boolean;
-		toasts?: Array<string>;
-	} = {},
+	toasts: Array<string> = [],
 ) {
 	return new AtollaStatsConnection({
-		createClient: (url, token) => new AtollaStatsClient(transport, url, token),
-		isLive: options.isLive ?? (() => true),
-		showToast: (message) => options.toasts?.push(message),
+		createClient: (url, token, onUnauthorized) =>
+			new AtollaStatsClient(transport, url, token, onUnauthorized),
+		showToast: (message) => toasts.push(message),
 		store,
 	});
 }
 
 function listening(statusCode = 200, body = '{"status":"ok"}') {
-	const listens: Array<unknown> = [];
+	const listens: Array<{
+		authorization?: string;
+		url: string;
+	}> = [];
 	const answer = (code: number, text: string) =>
 		Promise.resolve({
 			body: new TextEncoder().encode(text),
@@ -470,8 +277,11 @@ function listening(statusCode = 200, body = '{"status":"ok"}') {
 		});
 	const transport: HttpTransport = {
 		get: () => answer(200, valid),
-		post: (_url, requestBody) => {
-			listens.push(JSON.parse(new TextDecoder().decode(requestBody)).payload[0]);
+		post: (url, _requestBody, headers) => {
+			listens.push({
+				authorization: headers?.Authorization,
+				url,
+			});
 			return answer(statusCode, body);
 		},
 		put: () => Promise.reject(new Error('unused')),

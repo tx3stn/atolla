@@ -95,6 +95,7 @@ function makeConnectivity(opts?: {
 		integrations: {
 			subscribe: () => () => {},
 			transports: () => ({
+				atollaStats: null,
 				audioMuse: null,
 				playbackReporting: null,
 			}),

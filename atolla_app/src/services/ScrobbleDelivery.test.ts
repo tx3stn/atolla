@@ -244,12 +244,13 @@ describe('ScrobbleService with playback reporting, atolla-stats and LiveTranspor
 		await playbackReporting.load();
 		const playbackReportingTransport = playbackReporting.transport(true);
 		const atollaStats = new AtollaStatsConnection({
-			createClient: (url, token) => new AtollaStatsClient(stats, url, token),
-			isLive: () => true,
+			createClient: (url, token, onUnauthorized) =>
+				new AtollaStatsClient(stats, url, token, onUnauthorized),
 			showToast: () => {},
 			store: new InMemoryKeyValueStore(),
 		});
 		await atollaStats.connect('http://stats.local:9199', 'token-1');
+		const atollaStatsTransport = atollaStats.transport(true);
 		return new ScrobbleService({
 			deliverScrobble: (trackId, playedAtIso) =>
 				transport.scrobbleTrackPlayed(trackId, playedAtIso),
@@ -258,7 +259,7 @@ describe('ScrobbleService with playback reporting, atolla-stats and LiveTranspor
 			reportPlay: (trackId, startedAtIso, playDurationSeconds) =>
 				playbackReportingTransport?.reportPlay(trackId, startedAtIso, playDurationSeconds) ??
 				Promise.resolve(),
-			submitListen: (entry) => atollaStats.submitListen(entry),
+			submitListen: (entry) => atollaStatsTransport?.submitListen(entry) ?? Promise.resolve(),
 		});
 	}
 

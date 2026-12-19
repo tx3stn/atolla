@@ -51,8 +51,6 @@ import {
 	setAtollaImageLoaderDiskCacheMaxBytes,
 } from './ImageLoaderBootstrap';
 import { createIntegrations } from './Integrations';
-import { AtollaStatsClient } from './integrations/atolla-stats/Client';
-import { AtollaStatsConnection } from './integrations/atolla-stats/Connection';
 import { IntegrationErrors } from './integrations/IntegrationErrors';
 import { LidarrClient } from './integrations/lidarr/Client';
 import { LidarrConnection } from './integrations/lidarr/Connection';
@@ -207,26 +205,6 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 			deviceGlobal: true,
 		}),
 	);
-	private readonly atollaStats = new AtollaStatsConnection({
-		createClient: (url, token) =>
-			new AtollaStatsClient(
-				new TimedTransport(new HTTPClient(), {
-					timedOut: IntegrationErrors.TIMED_OUT,
-				}),
-				url,
-				token,
-			),
-		isLive: () => this.connectivity.isLive(),
-		showToast: (message) =>
-			this.toastService.show({
-				message,
-				variant: ToastTypes.error,
-			}),
-		store: new PersistentStore('atolla/integrations/atolla-stats/auth', {
-			deviceGlobal: true,
-			enableEncryption: true,
-		}),
-	});
 	private readonly lidarr = new LidarrConnection({
 		createClient: (url, apiKey) =>
 			new LidarrClient(
@@ -378,7 +356,11 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 				variant: ToastTypes.error,
 			}),
 	});
-	private readonly integrations = createIntegrations(this.sessionManager, this.downloadService);
+	private readonly integrations = createIntegrations(
+		this.sessionManager,
+		this.downloadService,
+		this.toastService,
+	);
 	private connectivity: Connectivity = new Connectivity({
 		applyState: (partial) => this.applyConnectionState(partial),
 		downloadService: this.downloadService,
@@ -402,7 +384,6 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 	});
 	private userScope: UserScope = new UserScope({
 		assetCache: this.assetCache,
-		atollaStats: this.atollaStats,
 		downloadService: this.downloadService,
 		getConnectionMode: () => this.state.connectionMode,
 		getIntegrations: () => this.connectivity.getIntegrations(),
@@ -591,7 +572,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 		});
 		<view style={theme.app.root}>
 			<AuthedApp
-				atollaStats={this.atollaStats}
+				atollaStats={this.integrations.atollaStats}
 				audioMuse={this.integrations.audioMuse}
 				connectionMode={this.state.connectionMode}
 				devTools={this.viewModel.devTools}
@@ -904,7 +885,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 	private async loadAndConnect(): Promise<void> {
 		await Promise.all([
 			this.preferences.load().then(() => this.logBootPhase('preferences')),
-			this.atollaStats.load().then(() => this.logBootPhase('atolla-stats')),
+			this.integrations.atollaStats.load().then(() => this.logBootPhase('atolla-stats')),
 			this.integrations.audioMuse.load().then(() => this.logBootPhase('audiomuse')),
 			this.lidarr.load().then(() => this.logBootPhase('lidarr')),
 			this.integrations.playbackReporting

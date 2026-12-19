@@ -143,6 +143,7 @@ function makeConnectivity(over?: {
 		integrations: over?.integrations ?? {
 			subscribe: () => () => {},
 			transports: () => ({
+				atollaStats: null,
 				audioMuse: null,
 				playbackReporting: null,
 			}),
@@ -302,6 +303,7 @@ describe('Connectivity.getIntegrations', () => {
 					return () => {};
 				},
 				transports: (isLive: boolean): IntegrationTransports => ({
+					atollaStats: null,
 					audioMuse: !connected ? null : isLive ? live : offline,
 					playbackReporting: null,
 				}),
@@ -418,6 +420,7 @@ describe('Connectivity.getIntegrations', () => {
 				transports: (isLive) => {
 					builtFor.push(isLive);
 					return {
+						atollaStats: null,
 						audioMuse: null,
 						playbackReporting: null,
 					};
