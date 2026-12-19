@@ -14,8 +14,6 @@ on:
       - ".github/ISSUE_TEMPLATE/**"
       - ".github/dependabot.yml"
       - "vrsn.toml"
-  schedule:
-    - cron: "23 4 */2 * *"
   workflow_call:
   workflow_dispatch:
 
@@ -165,7 +163,6 @@ jobs:
           key: projectsync-${{ runner.os }}-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', '.bazelversion', 'patches/**', 'atolla_app/BUILD.bazel', 'atolla_core/BUILD.bazel', 'atolla_jellyfin/BUILD.bazel', 'atolla_player/BUILD.bazel', 'atolla_headless/BUILD.bazel', 'atolla_sync/BUILD.bazel', 'atolla_app/strings/**') }}-res${{ steps.reslist.outputs.hash }}
 
   openapi:
-    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -227,7 +224,6 @@ jobs:
       - run: bun run check:zig
 
   fuzz-zig:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
