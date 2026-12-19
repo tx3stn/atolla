@@ -51,10 +51,6 @@ import {
 	setAtollaImageLoaderDiskCacheMaxBytes,
 } from './ImageLoaderBootstrap';
 import { createIntegrations } from './Integrations';
-import { IntegrationErrors } from './integrations/IntegrationErrors';
-import { LidarrClient } from './integrations/lidarr/Client';
-import { LidarrConnection } from './integrations/lidarr/Connection';
-import { UpcomingService } from './integrations/lidarr/UpcomingService';
 import { reportAtollaFullyDrawn } from './LaunchNative';
 import { clearAtollaLog, shareAtollaLog, writeAtollaLog } from './LoggerNative';
 import { type ConnectionMode, ConnectionModes } from './models/App';
@@ -199,26 +195,6 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 			deviceGlobal: true,
 			enableEncryption: true,
 		}),
-	});
-	private readonly upcoming = new UpcomingService(
-		new PersistentStore('atolla/integrations/lidarr/upcoming', {
-			deviceGlobal: true,
-		}),
-	);
-	private readonly lidarr = new LidarrConnection({
-		createClient: (url, apiKey) =>
-			new LidarrClient(
-				new TimedTransport(new HTTPClient(), {
-					timedOut: IntegrationErrors.TIMED_OUT,
-				}),
-				url,
-				apiKey,
-			),
-		store: new PersistentStore('atolla/integrations/lidarr/auth', {
-			deviceGlobal: true,
-			enableEncryption: true,
-		}),
-		upcoming: this.upcoming,
 	});
 	private sessionController = new SessionController();
 	private toastService = new ToastService();
@@ -580,7 +556,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 				featureFlags={this.featureFlags}
 				homeViewModel={this.buildHomeViewModel()}
 				libraryViewModel={this.buildLibraryViewModel()}
-				lidarr={this.lidarr}
+				lidarr={this.integrations.lidarr}
 				lyricsService={this.userScope.getLyricsService()}
 				modalSlot={this.modalSlot}
 				paletteService={this.userScope.getPaletteService()}
@@ -634,7 +610,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 			audioMuse: this.connectivity.getIntegrations().audioMuse,
 			connectionMode: this.state.connectionMode,
 			downloadService: this.downloadService,
-			lidarr: this.lidarr,
+			lidarr: this.connectivity.getIntegrations().lidarr,
 			lyricsService: this.userScope.getLyricsService(),
 			modalSlot: this.modalSlot,
 			networkStatus: this.networkStatus,
@@ -649,7 +625,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 			recentlyPlayedTracks: this.playbackOrchestrator.getRecentlyPlayedTracks(),
 			toastService: this.toastService,
 			transport: this.connectivity.getTransport(),
-			upcoming: this.upcoming,
+			upcoming: this.integrations.lidarr.upcoming,
 			viewCache: this.userScope.getViewCache(),
 		};
 	}
@@ -887,7 +863,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 			this.preferences.load().then(() => this.logBootPhase('preferences')),
 			this.integrations.atollaStats.load().then(() => this.logBootPhase('atolla-stats')),
 			this.integrations.audioMuse.load().then(() => this.logBootPhase('audiomuse')),
-			this.lidarr.load().then(() => this.logBootPhase('lidarr')),
+			this.integrations.lidarr.load().then(() => this.logBootPhase('lidarr')),
 			this.integrations.playbackReporting
 				.load()
 				.then(() => this.logBootPhase('playback-reporting')),

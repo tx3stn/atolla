@@ -14,7 +14,7 @@ import type { NavigationController } from 'valdi_navigation/src/NavigationContro
 import { NavigationRoot } from 'valdi_navigation/src/NavigationRoot';
 import type { View } from 'valdi_tsx/src/NativeTemplateElements';
 import type { AudioMuseTransport } from '../../integrations/audiomuse/Transport';
-import type { LidarrConnection } from '../../integrations/lidarr/Connection';
+import type { LidarrTransport } from '../../integrations/lidarr/Transport';
 import type { UpcomingService } from '../../integrations/lidarr/UpcomingService';
 import type { ConnectionMode } from '../../models/App';
 import type { LyricsService } from '../../services/LyricsService';
@@ -39,7 +39,7 @@ export interface HomeTabViewModel {
 	audioMuse: AudioMuseTransport | null;
 	connectionMode: ConnectionMode;
 	downloadService: DownloadService;
-	lidarr: LidarrConnection;
+	lidarr: LidarrTransport | null;
 	lyricsService: LyricsService;
 	modalSlot: DetachedSlot;
 	networkStatus: NetworkStatus;

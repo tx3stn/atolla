@@ -112,13 +112,12 @@ describe('LidarrClient', () => {
 		});
 	});
 
-	describe('calendar', () => {
-		it('asks for the albums between two dates with their artists', async () => {
+	describe('upcomingAlbums', () => {
+		it('asks for the next ninety days from the start of today with their artists', async () => {
 			const { calls, transport } = answering(200, '[]');
 
-			await new LidarrClient(transport, 'http://lidarr.local:8686', 'key-1').calendar(
-				'2026-11-19T00:00:00.000Z',
-				'2027-02-17T00:00:00.000Z',
+			await new LidarrClient(transport, 'http://lidarr.local:8686', 'key-1').upcomingAlbums(
+				new Date(2026, 10, 19, 15, 30),
 			);
 
 			expect(calls).toEqual([
@@ -132,19 +131,24 @@ describe('LidarrClient', () => {
 			]);
 		});
 
-		it('answers with the albums the server sent', async () => {
-			const { transport } = answering(200, '[{"id":7,"title":"Upcoming"}]');
+		it('answers with the albums lidarr has coming', async () => {
+			const { transport } = answering(
+				200,
+				'[{"artist":{"artistName":"Converge"},"id":1,"images":[],"releaseDate":"2026-12-05T00:00:00Z","title":"Axe to Fall"}]',
+			);
 
 			const albums = await new LidarrClient(
 				transport,
 				'http://lidarr.local:8686',
 				'key-1',
-			).calendar('2026-11-19T00:00:00.000Z', '2027-02-17T00:00:00.000Z');
+			).upcomingAlbums(new Date(2026, 10, 19, 15, 30));
 
 			expect(albums).toEqual([
 				{
-					id: 7,
-					title: 'Upcoming',
+					artistName: 'Converge',
+					id: '1',
+					releaseDate: '2026-12-05T00:00:00Z',
+					title: 'Axe to Fall',
 				},
 			]);
 		});

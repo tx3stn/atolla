@@ -15,7 +15,7 @@ import type { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
 import type { Label, Layout, ScrollView } from 'valdi_tsx/src/NativeTemplateElements';
 import { preloadAtollaImages } from '../../ImageLoaderBootstrap';
 import type { AudioMuseTransport } from '../../integrations/audiomuse/Transport';
-import type { LidarrConnection } from '../../integrations/lidarr/Connection';
+import type { LidarrTransport } from '../../integrations/lidarr/Transport';
 import {
 	createUpcomingCardDetails,
 	stillUpcoming,
@@ -57,7 +57,7 @@ const log = getLogger('home');
 export interface HomeViewModel {
 	audioMuse: AudioMuseTransport | null;
 	connectionMode: ConnectionMode;
-	lidarr: LidarrConnection;
+	lidarr: LidarrTransport | null;
 	lyricsService: LyricsService;
 	modalSlot?: DetachedSlot;
 	onInitialLoadSettled: () => void;
@@ -123,7 +123,6 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 		this.lastKnownGridColumns = this.viewModel.preferences.gridColumns;
 		this.lastKnownOnThisDayLookahead = this.viewModel.preferences.onThisDayLookaheadDays;
 		this.registerDisposable(this.viewModel.preferences.subscribe(this.handlePreferencesChange));
-		this.registerDisposable(this.viewModel.lidarr.subscribe(this.handleLidarrChange));
 		this.registerDisposable(this.playlistFlow.cancel);
 		void this.loadAlbums().then(() => this.viewModel.onInitialLoadSettled());
 		this.subscribeToPinnedItemsStore();
@@ -231,7 +230,7 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 						)}
 					</layout>
 
-					{this.viewModel.lidarr.connected() !== null && (
+					{this.viewModel.lidarr !== null && (
 						<layout style={styles.section}>
 							<HomeSectionHeader
 								accessibilityId='home-section-upcoming'
@@ -277,6 +276,8 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 				onThisDay: this.state.onThisDayAlbums.length,
 			});
 			void this.loadAlbums();
+		} else if (this.viewModel.lidarr !== prevViewModel.lidarr) {
+			void this.loadUpcoming(this.loadGeneration);
 		}
 	}
 
@@ -479,16 +480,11 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 		return this.cachedUpcomingCards;
 	}
 
-	private handleLidarrChange = (): void => {
-		void this.loadUpcoming(this.loadGeneration);
-	};
-
 	private handleUpcomingCardTap = (): void => {};
 
 	private loadUpcoming(generation: number): Promise<void> {
 		const { lidarr, upcoming } = this.viewModel;
-		const client = lidarr.client();
-		if (client === null) {
+		if (lidarr === null) {
 			this.setState({
 				upcomingAlbums: [],
 			});
@@ -503,12 +499,8 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 				upcomingAlbums: upcoming.albums(new Date()),
 			});
 
-			if (this.viewModel.connectionMode === ConnectionModes.offline) {
-				return undefined;
-			}
-
 			return upcoming
-				.refresh(client, new Date())
+				.refresh(lidarr, new Date())
 				.catch((error: unknown) => {
 					log.warn('could not refresh upcoming albums', {
 						error,

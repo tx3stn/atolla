@@ -8,6 +8,9 @@ import { AudioMuseClient } from './integrations/audiomuse/Client';
 import { AudioMuseConnection } from './integrations/audiomuse/Connection';
 import { IntegrationErrors } from './integrations/IntegrationErrors';
 import { Integrations } from './integrations/Integrations';
+import { LidarrClient } from './integrations/lidarr/Client';
+import { LidarrConnection } from './integrations/lidarr/Connection';
+import { UpcomingService } from './integrations/lidarr/UpcomingService';
 import { PlaybackReportingClient } from './integrations/playback-reporting/Client';
 import { PlaybackReportingConnection } from './integrations/playback-reporting/Connection';
 import type { SessionManager } from './services/SessionManager';
@@ -60,6 +63,26 @@ export function createIntegrations(
 				deviceGlobal: true,
 				enableEncryption: true,
 			}),
+		}),
+
+		lidarr: new LidarrConnection({
+			createClient: (url, apiKey) =>
+				new LidarrClient(
+					new TimedTransport(new HTTPClient(), {
+						timedOut: IntegrationErrors.TIMED_OUT,
+					}),
+					url,
+					apiKey,
+				),
+			store: new PersistentStore('atolla/integrations/lidarr/auth', {
+				deviceGlobal: true,
+				enableEncryption: true,
+			}),
+			upcoming: new UpcomingService(
+				new PersistentStore('atolla/integrations/lidarr/upcoming', {
+					deviceGlobal: true,
+				}),
+			),
 		}),
 
 		playbackReporting: new PlaybackReportingConnection({

@@ -2,6 +2,8 @@ import type { KeyValueStore } from 'atolla_core/src/stores/KeyValueStore';
 import { normalizeServerUrl } from 'atolla_jellyfin/src/services/JellyfinAuthService';
 import { IntegrationErrors } from '../IntegrationErrors';
 import type { LidarrClient } from './Client';
+import { OfflineLidarrTransport } from './Offline';
+import type { LidarrTransport } from './Transport';
 import type { UpcomingService } from './UpcomingService';
 
 const CONNECTION_KEY = 'connection';
@@ -18,14 +20,13 @@ interface LidarrConnectionDeps {
 }
 
 export class LidarrConnection {
+	readonly upcoming: UpcomingService;
 	private apiKey = '';
 	private readonly listeners = new Set<() => void>();
 	private url = '';
 
-	constructor(private readonly deps: LidarrConnectionDeps) {}
-
-	client(): LidarrClient | null {
-		return this.apiKey === '' ? null : this.deps.createClient(this.url, this.apiKey);
+	constructor(private readonly deps: LidarrConnectionDeps) {
+		this.upcoming = deps.upcoming;
 	}
 
 	async connect(url: string, apiKey: string): Promise<void> {
@@ -49,7 +50,7 @@ export class LidarrConnection {
 
 	async disconnect(): Promise<void> {
 		await this.save(this.url, '');
-		await this.deps.upcoming.clear();
+		await this.upcoming.clear();
 	}
 
 	async load(): Promise<void> {
@@ -72,6 +73,16 @@ export class LidarrConnection {
 		return () => this.listeners.delete(listener);
 	}
 
+	transport(live: boolean): LidarrTransport | null {
+		if (this.apiKey === '') {
+			return null;
+		}
+
+		return live
+			? this.deps.createClient(this.url, this.apiKey)
+			: new OfflineLidarrTransport(this.upcoming);
+	}
+
 	private notify(): void {
 		for (const listener of [
 			...this.listeners,
@@ -84,6 +95,7 @@ export class LidarrConnection {
 		this.apiKey = apiKey;
 		this.url = url;
 		this.notify();
+
 		return this.deps.store.storeString(
 			CONNECTION_KEY,
 			JSON.stringify({

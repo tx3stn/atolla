@@ -2,6 +2,7 @@ import 'jasmine/src/jasmine';
 import { LidarrClient } from 'atolla_app/src/integrations/lidarr/Client';
 import { LidarrConnection } from 'atolla_app/src/integrations/lidarr/Connection';
 import type { LidarrAlbum } from 'atolla_app/src/integrations/lidarr/Models';
+import type { LidarrTransport } from 'atolla_app/src/integrations/lidarr/Transport';
 import { UpcomingService } from 'atolla_app/src/integrations/lidarr/UpcomingService';
 import { ConnectionModes } from 'atolla_app/src/models/App';
 import Strings from 'atolla_app/src/Strings';
@@ -124,11 +125,11 @@ function makeRecentlyAddedService() {
 }
 
 function makeBaseDeps() {
-	const { lidarr, upcoming } = unconnectedLidarr([]);
+	const { upcoming } = unconnectedLidarr([]);
 	return {
 		audioMuse: null,
 		connectionMode: ConnectionModes.online,
-		lidarr,
+		lidarr: null as LidarrTransport | null,
 		lyricsService: {} as LyricsService,
 		onInitialLoadSettled: () => {},
 		onOpenAlbum: () => {},
@@ -889,16 +890,15 @@ describe('HomeView upcoming', () => {
 
 	valdiIt('shows the saved list without asking lidarr while offline', async (driver) => {
 		const base = makeBaseDeps();
-		const { calendarCalls, lidarr, upcoming } = await connectedLidarr([
+		const { calendarCalls, connection, lidarr, upcoming } = await connectedLidarr([
 			lidarrAlbum({
 				id: 1,
 			}),
 		]);
-		const client = lidarr.client();
-		if (client === null) {
+		if (lidarr === null) {
 			throw new Error('lidarr should be connected');
 		}
-		await upcoming.refresh(client, new Date());
+		await upcoming.refresh(lidarr, new Date());
 
 		const component = driver.renderComponent(
 			HomeView,
@@ -906,7 +906,7 @@ describe('HomeView upcoming', () => {
 				...buildViewModel(
 					{
 						...base,
-						lidarr,
+						lidarr: connection.transport(false),
 						upcoming,
 					},
 					undefined,
@@ -924,29 +924,30 @@ describe('HomeView upcoming', () => {
 		]);
 	});
 
-	valdiIt('shows the section once lidarr is connected', async (driver) => {
+	valdiIt('shows the section once lidarr is connected', async () => {
 		const base = makeBaseDeps();
-		const { lidarr, upcoming } = unconnectedLidarr([
+		const { connection, upcoming } = unconnectedLidarr([
 			lidarrAlbum({
 				id: 1,
 			}),
 		]);
-		const component = driver.renderComponent(
-			HomeView,
-			buildViewModel(
-				{
-					...base,
-					lidarr,
-					upcoming,
-				},
-				undefined,
-				undefined,
-			),
+		const viewModel = buildViewModel(
+			{
+				...base,
+				upcoming,
+			},
+			undefined,
 			undefined,
 		);
+		const instrumented = InstrumentedComponentJSX.create(HomeView, viewModel, undefined);
+		const component = instrumented.getComponent();
 		await flushAsyncWork();
 
-		await lidarr.connect('http://lidarr.local:8686', 'key-1');
+		await connection.connect('http://lidarr.local:8686', 'key-1');
+		instrumented.setViewModel({
+			...viewModel,
+			lidarr: connection.transport(true),
+		});
 		await flushAsyncWork();
 
 		expect(upcomingCardIds(component)).toEqual([
@@ -954,30 +955,32 @@ describe('HomeView upcoming', () => {
 		]);
 	});
 
-	valdiIt('hides the section once lidarr is disconnected', async (driver) => {
+	valdiIt('hides the section once lidarr is disconnected', async () => {
 		const base = makeBaseDeps();
-		const { lidarr, upcoming } = await connectedLidarr([
+		const { connection, lidarr, upcoming } = await connectedLidarr([
 			lidarrAlbum({
 				id: 1,
 			}),
 		]);
-		const component = driver.renderComponent(
-			HomeView,
-			buildViewModel(
-				{
-					...base,
-					lidarr,
-					upcoming,
-				},
-				undefined,
-				undefined,
-			),
+		const viewModel = buildViewModel(
+			{
+				...base,
+				lidarr,
+				upcoming,
+			},
+			undefined,
 			undefined,
 		);
+		const instrumented = InstrumentedComponentJSX.create(HomeView, viewModel, undefined);
+		const component = instrumented.getComponent();
 		await flushAsyncWork();
 		expect(findByLabel(component, 'home-section-upcoming')).toBeDefined();
 
-		await lidarr.disconnect();
+		await connection.disconnect();
+		instrumented.setViewModel({
+			...viewModel,
+			lidarr: connection.transport(true),
+		});
 		await flushAsyncWork();
 
 		expect(findByLabel(component, 'home-section-upcoming')).toBeUndefined();
@@ -1046,7 +1049,7 @@ function unconnectedLidarr(
 		put: () => Promise.reject(new Error('unused')),
 	};
 	const upcoming = new UpcomingService(upcomingStore);
-	const lidarr = new LidarrConnection({
+	const connection = new LidarrConnection({
 		createClient: (url, apiKey) => new LidarrClient(transport, url, apiKey),
 		store: new InMemoryKeyValueStore(),
 		upcoming,
@@ -1054,7 +1057,7 @@ function unconnectedLidarr(
 
 	return {
 		calendarCalls,
-		lidarr,
+		connection,
 		upcoming,
 	};
 }
@@ -1063,10 +1066,15 @@ async function connectedLidarr(
 	albums: Array<LidarrAlbum>,
 	upcomingStore: KeyValueStore = new InMemoryKeyValueStore(),
 ) {
-	const unconnected = unconnectedLidarr(albums, upcomingStore);
-	await unconnected.lidarr.connect('http://lidarr.local:8686', 'key-1');
+	const { calendarCalls, connection, upcoming } = unconnectedLidarr(albums, upcomingStore);
+	await connection.connect('http://lidarr.local:8686', 'key-1');
 
-	return unconnected;
+	return {
+		calendarCalls,
+		connection,
+		lidarr: connection.transport(true),
+		upcoming,
+	};
 }
 
 function labelValues(component: unknown): Array<unknown> {

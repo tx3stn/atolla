@@ -97,6 +97,7 @@ function makeConnectivity(opts?: {
 			transports: () => ({
 				atollaStats: null,
 				audioMuse: null,
+				lidarr: null,
 				playbackReporting: null,
 			}),
 		},

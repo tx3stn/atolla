@@ -14,11 +14,16 @@ function server(statusCode: number, body: string) {
 		headers: {},
 		statusCode,
 	};
+	const noUpcomingAlbums: HttpResponse = {
+		body: new TextEncoder().encode('[]'),
+		headers: {},
+		statusCode: 200,
+	};
 	const transport: HttpTransport = {
 		get: (url, headers) => {
 			urls.push(url);
 			keys.push(headers?.['X-Api-Key']);
-			return Promise.resolve(response);
+			return Promise.resolve(url.includes('/api/v1/calendar') ? noUpcomingAlbums : response);
 		},
 		post: () => Promise.reject(new Error('unused')),
 		put: () => Promise.reject(new Error('unused')),
@@ -165,16 +170,42 @@ describe('LidarrConnection', () => {
 		});
 	});
 
-	describe('client', () => {
-		it('talks to the saved server with the saved key', async () => {
+	describe('transport', () => {
+		it('asks the saved server with the saved key when live', async () => {
 			const { keys, transport, urls } = server(200, lidarr);
 			const lidarrConnection = connection(transport);
 			await lidarrConnection.connect('http://lidarr.local:8686', 'key-1');
 
-			await lidarrConnection.client()?.status();
+			await lidarrConnection.transport(true)?.upcomingAlbums(new Date(2026, 10, 19));
 
-			expect(urls[1]).toBe('http://lidarr.local:8686/api/v1/system/status');
+			expect(urls[1]).toStartWith('http://lidarr.local:8686/api/v1/calendar');
 			expect(keys[1]).toBe('key-1');
+		});
+
+		it('answers from the saved albums without asking the server when not live', async () => {
+			const { transport, urls } = server(200, lidarr);
+			const upcomingStore = new InMemoryKeyValueStore();
+			await upcomingStore.storeString(
+				'upcoming_v1',
+				'[{"artistName":"Converge","id":"1","releaseDate":"2026-12-05T00:00:00Z","title":"Axe to Fall"}]',
+			);
+			const lidarrConnection = connection(
+				transport,
+				new InMemoryKeyValueStore(),
+				new UpcomingService(upcomingStore),
+			);
+			await lidarrConnection.connect('http://lidarr.local:8686', 'key-1');
+
+			const albums = await lidarrConnection
+				.transport(false)
+				?.upcomingAlbums(new Date(2026, 10, 19));
+
+			expect(albums?.map((album) => album.title)).toEqual([
+				'Axe to Fall',
+			]);
+			expect(urls).toEqual([
+				'http://lidarr.local:8686/api/v1/system/status',
+			]);
 		});
 
 		it('is not there while disconnected', async () => {
@@ -184,7 +215,8 @@ describe('LidarrConnection', () => {
 
 			await lidarrConnection.disconnect();
 
-			expect(lidarrConnection.client()).toBeNull();
+			expect(lidarrConnection.transport(true)).toBeNull();
+			expect(lidarrConnection.transport(false)).toBeNull();
 		});
 	});
 
