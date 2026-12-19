@@ -5,6 +5,9 @@ import { AudioMuseClient } from './audiomuse/Client';
 import { AudioMuseConnection } from './audiomuse/Connection';
 import { OfflineAudioMuseTransport } from './audiomuse/Offline';
 import { Integrations } from './Integrations';
+import { PlaybackReportingClient } from './playback-reporting/Client';
+import { PlaybackReportingConnection } from './playback-reporting/Connection';
+import { OfflinePlaybackReportingTransport } from './playback-reporting/Offline';
 
 const audioMuseServer: HttpTransport = {
 	get: () =>
@@ -17,10 +20,26 @@ const audioMuseServer: HttpTransport = {
 	put: () => Promise.reject(new Error('unused')),
 };
 
+const jellyfinServer: HttpTransport = {
+	get: () => Promise.reject(new Error('unused')),
+	post: () =>
+		Promise.resolve({
+			body: new TextEncoder().encode('[]'),
+			headers: {},
+			statusCode: 200,
+		}),
+	put: () => Promise.reject(new Error('unused')),
+};
+
 function setup() {
 	const audioMuse = new AudioMuseConnection({
 		createClient: (url, token) => new AudioMuseClient(audioMuseServer, url, token, () => 'user-1'),
 		downloadedTracks: () => [],
+		store: new InMemoryKeyValueStore(),
+	});
+	const playbackReporting = new PlaybackReportingConnection({
+		createClient: () =>
+			new PlaybackReportingClient(jellyfinServer, 'http://jellyfin.local:8096', 'auth'),
 		store: new InMemoryKeyValueStore(),
 	});
 
@@ -28,7 +47,9 @@ function setup() {
 		audioMuse,
 		integrations: new Integrations({
 			audioMuse,
+			playbackReporting,
 		}),
+		playbackReporting,
 	};
 }
 
@@ -53,6 +74,30 @@ describe('Integrations', () => {
 
 			expect(integrations.transports(true).audioMuse).toBeNull();
 		});
+
+		it('holds the playback reporting client when live', async () => {
+			const { integrations, playbackReporting } = setup();
+			await playbackReporting.connect();
+
+			expect(integrations.transports(true).playbackReporting).toBeInstanceOf(
+				PlaybackReportingClient,
+			);
+		});
+
+		it('holds the offline playback reporting transport when not live', async () => {
+			const { integrations, playbackReporting } = setup();
+			await playbackReporting.connect();
+
+			expect(integrations.transports(false).playbackReporting).toBeInstanceOf(
+				OfflinePlaybackReportingTransport,
+			);
+		});
+
+		it('holds no playback reporting transport while playback reporting is not enabled', () => {
+			const { integrations } = setup();
+
+			expect(integrations.transports(true).playbackReporting).toBeNull();
+		});
 	});
 
 	describe('subscribe', () => {
@@ -68,8 +113,20 @@ describe('Integrations', () => {
 			expect(heard).toBe(1);
 		});
 
+		it('passes on a playback reporting connection change', async () => {
+			const { integrations, playbackReporting } = setup();
+			let heard = 0;
+			integrations.subscribe(() => {
+				heard += 1;
+			});
+
+			await playbackReporting.connect();
+
+			expect(heard).toBe(1);
+		});
+
 		it('stops passing on changes once unsubscribed', async () => {
-			const { audioMuse, integrations } = setup();
+			const { audioMuse, integrations, playbackReporting } = setup();
 			let heard = 0;
 			const unsubscribe = integrations.subscribe(() => {
 				heard += 1;
@@ -77,6 +134,7 @@ describe('Integrations', () => {
 
 			unsubscribe();
 			await audioMuse.connect('http://audiomuse.local:8000', 'token-1');
+			await playbackReporting.connect();
 
 			expect(heard).toBe(0);
 		});

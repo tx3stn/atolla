@@ -12,7 +12,7 @@ import { RecentlyPlayedStore } from 'atolla_player/src/stores/RecentlyPlayed';
 import { PersistentStore } from 'persistence/src/PersistentStore';
 import { setAtollaImageCachedObserver } from '../ImageLoaderBootstrap';
 import type { AtollaStatsConnection } from '../integrations/atolla-stats/Connection';
-import type { PlaybackReportingConnection } from '../integrations/playback-reporting/Connection';
+import type { IntegrationTransports } from '../integrations/Integrations';
 import type { ConnectionMode } from '../models/App';
 import { LyricsStore } from '../stores/LyricsStore';
 import { PaletteStore } from '../stores/PaletteStore';
@@ -50,9 +50,9 @@ export interface UserScopeDeps {
 	atollaStats: AtollaStatsConnection;
 	downloadService: DownloadService;
 	getConnectionMode(): ConnectionMode;
+	getIntegrations(): IntegrationTransports;
 	getTransport(): Transport;
 	playbackOrchestrator: PlaybackOrchestrator;
-	playbackReporting: PlaybackReportingConnection;
 	playbackStore: PlaybackStore;
 	playlistCreateService: PlaylistCreateService;
 	playlistEditService: PlaylistEditService;
@@ -182,7 +182,10 @@ export class UserScope {
 				read: () => parseNativePendingScrobbles(readAtollaPendingScrobbles()),
 			},
 			reportPlay: (trackId, startedAtIso, playDurationSeconds) =>
-				this.deps.playbackReporting.reportPlay(trackId, startedAtIso, playDurationSeconds),
+				this.deps
+					.getIntegrations()
+					.playbackReporting?.reportPlay(trackId, startedAtIso, playDurationSeconds) ??
+				Promise.resolve(),
 			submitListen: (entry) => this.deps.atollaStats.submitListen(entry),
 		});
 		const waveformService = new WaveformService({

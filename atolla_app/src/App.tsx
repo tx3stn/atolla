@@ -50,17 +50,13 @@ import {
 	setAtollaImageLoaderAuthHeader,
 	setAtollaImageLoaderDiskCacheMaxBytes,
 } from './ImageLoaderBootstrap';
+import { createIntegrations } from './Integrations';
 import { AtollaStatsClient } from './integrations/atolla-stats/Client';
 import { AtollaStatsConnection } from './integrations/atolla-stats/Connection';
-import { AudioMuseClient } from './integrations/audiomuse/Client';
-import { AudioMuseConnection } from './integrations/audiomuse/Connection';
 import { IntegrationErrors } from './integrations/IntegrationErrors';
-import { Integrations } from './integrations/Integrations';
 import { LidarrClient } from './integrations/lidarr/Client';
 import { LidarrConnection } from './integrations/lidarr/Connection';
 import { UpcomingService } from './integrations/lidarr/UpcomingService';
-import { PlaybackReportingClient } from './integrations/playback-reporting/Client';
-import { PlaybackReportingConnection } from './integrations/playback-reporting/Connection';
 import { reportAtollaFullyDrawn } from './LaunchNative';
 import { clearAtollaLog, shareAtollaLog, writeAtollaLog } from './LoggerNative';
 import { type ConnectionMode, ConnectionModes } from './models/App';
@@ -231,29 +227,6 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 			enableEncryption: true,
 		}),
 	});
-	private readonly audioMuse = new AudioMuseConnection({
-		createClient: (url, token) =>
-			new AudioMuseClient(
-				new TimedTransport(new HTTPClient(), {
-					timedOut: IntegrationErrors.TIMED_OUT,
-				}),
-				url,
-				token,
-				() => this.sessionManager.getSession()?.userId ?? '',
-			),
-		downloadedTracks: () =>
-			this.downloadService
-				.getAllTracks()
-				.filter((entry) => entry.complete)
-				.map((entry) => entry.track),
-		store: new PersistentStore('atolla/integrations/audiomuse/auth', {
-			deviceGlobal: true,
-			enableEncryption: true,
-		}),
-	});
-	private readonly integrations = new Integrations({
-		audioMuse: this.audioMuse,
-	});
 	private readonly lidarr = new LidarrConnection({
 		createClient: (url, apiKey) =>
 			new LidarrClient(
@@ -268,20 +241,6 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 			enableEncryption: true,
 		}),
 		upcoming: this.upcoming,
-	});
-	private readonly playbackReporting = new PlaybackReportingConnection({
-		createClient: () =>
-			new PlaybackReportingClient(
-				new TimedTransport(new HTTPClient(), {
-					timedOut: IntegrationErrors.TIMED_OUT,
-				}),
-				this.sessionManager.getSession()?.serverUrl ?? '',
-				this.sessionManager.getAuthHeader(),
-				() => this.connectivity.isLive(),
-			),
-		store: new PersistentStore('atolla/integrations/playback-reporting/connection', {
-			deviceGlobal: true,
-		}),
 	});
 	private sessionController = new SessionController();
 	private toastService = new ToastService();
@@ -419,6 +378,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 				variant: ToastTypes.error,
 			}),
 	});
+	private readonly integrations = createIntegrations(this.sessionManager, this.downloadService);
 	private connectivity: Connectivity = new Connectivity({
 		applyState: (partial) => this.applyConnectionState(partial),
 		downloadService: this.downloadService,
@@ -445,9 +405,9 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 		atollaStats: this.atollaStats,
 		downloadService: this.downloadService,
 		getConnectionMode: () => this.state.connectionMode,
+		getIntegrations: () => this.connectivity.getIntegrations(),
 		getTransport: () => this.connectivity.getTransport(),
 		playbackOrchestrator: this.playbackOrchestrator,
-		playbackReporting: this.playbackReporting,
 		playbackStore: this.playbackStore,
 		playlistCreateService: this.playlistCreateService,
 		playlistEditService: this.playlistEditService,
@@ -632,7 +592,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 		<view style={theme.app.root}>
 			<AuthedApp
 				atollaStats={this.atollaStats}
-				audioMuse={this.audioMuse}
+				audioMuse={this.integrations.audioMuse}
 				connectionMode={this.state.connectionMode}
 				devTools={this.viewModel.devTools}
 				downloadService={this.downloadService}
@@ -644,7 +604,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 				modalSlot={this.modalSlot}
 				paletteService={this.userScope.getPaletteService()}
 				playbackOrchestrator={this.playbackOrchestrator}
-				playbackReporting={this.playbackReporting}
+				playbackReporting={this.integrations.playbackReporting}
 				playbackStore={this.playbackStore}
 				playersStore={this.playersStore}
 				preferences={this.preferences}
@@ -945,9 +905,11 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 		await Promise.all([
 			this.preferences.load().then(() => this.logBootPhase('preferences')),
 			this.atollaStats.load().then(() => this.logBootPhase('atolla-stats')),
-			this.audioMuse.load().then(() => this.logBootPhase('audiomuse')),
+			this.integrations.audioMuse.load().then(() => this.logBootPhase('audiomuse')),
 			this.lidarr.load().then(() => this.logBootPhase('lidarr')),
-			this.playbackReporting.load().then(() => this.logBootPhase('playback-reporting')),
+			this.integrations.playbackReporting
+				.load()
+				.then(() => this.logBootPhase('playback-reporting')),
 		]);
 		this.applyLoadedSettingsEffects();
 		this.logBootPhase('settings');

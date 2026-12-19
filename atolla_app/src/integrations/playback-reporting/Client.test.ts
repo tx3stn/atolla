@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, spyOn } from 'bun:test';
 import type { HttpHeaders, HttpTransport } from 'atolla_sync/src/api/Transport';
 import { IntegrationErrors } from '../IntegrationErrors';
 import { PlaybackReportingClient } from './Client';
@@ -23,7 +23,7 @@ describe('PlaybackReportingClient', () => {
 		it('posts the plays to the plugin with the jellyfin auth header', async () => {
 			const { calls, transport } = answering(200, '[{"Status":"Added"}]');
 
-			await online(transport).reportPlays([
+			await client(transport).reportPlays([
 				play,
 			]);
 
@@ -46,7 +46,7 @@ describe('PlaybackReportingClient', () => {
 				'[{"Status":"Added"},{"Status":"Skipped","Message":"Already reported"},{"Status":"Error","Message":"Item not found : track3"}]',
 			);
 
-			const results = await online(transport).reportPlays([
+			const results = await client(transport).reportPlays([
 				play,
 				{
 					...play,
@@ -77,7 +77,7 @@ describe('PlaybackReportingClient', () => {
 			const { transport } = answering(404, '');
 
 			expect(
-				online(transport).reportPlays([
+				client(transport).reportPlays([
 					play,
 				]),
 			).rejects.toBe(IntegrationErrors.PLUGIN_MISSING);
@@ -87,7 +87,7 @@ describe('PlaybackReportingClient', () => {
 			const { transport } = answering(401, '');
 
 			expect(
-				online(transport).reportPlays([
+				client(transport).reportPlays([
 					play,
 				]),
 			).rejects.toBe(IntegrationErrors.UNAUTHORIZED);
@@ -97,7 +97,7 @@ describe('PlaybackReportingClient', () => {
 			const { transport } = answering(500, '');
 
 			expect(
-				online(transport).reportPlays([
+				client(transport).reportPlays([
 					play,
 				]),
 			).rejects.toEqual(IntegrationErrors.REQUEST_FAILED.withDetail('500'));
@@ -107,7 +107,7 @@ describe('PlaybackReportingClient', () => {
 			const { transport } = answering(200, '<html>router login</html>');
 
 			expect(
-				online(transport).reportPlays([
+				client(transport).reportPlays([
 					play,
 				]),
 			).rejects.toBe(IntegrationErrors.WRONG_SERVICE);
@@ -117,7 +117,7 @@ describe('PlaybackReportingClient', () => {
 			const transport = failing(new Error('connection refused'));
 
 			expect(
-				online(transport).reportPlays([
+				client(transport).reportPlays([
 					play,
 				]),
 			).rejects.toEqual(IntegrationErrors.UNREACHABLE.withDetail('Error: connection refused'));
@@ -127,22 +127,72 @@ describe('PlaybackReportingClient', () => {
 			const transport = failing(IntegrationErrors.TIMED_OUT);
 
 			expect(
-				online(transport).reportPlays([
+				client(transport).reportPlays([
 					play,
 				]),
 			).rejects.toBe(IntegrationErrors.TIMED_OUT);
 		});
+	});
 
-		it('refuses in offline mode without contacting the server', () => {
-			const { calls, transport } = answering(200, '[]');
-			const client = new PlaybackReportingClient(transport, serverUrl, authHeader, () => false);
+	describe('reportPlay', () => {
+		it('reports the play with its date and duration', async () => {
+			const { calls, transport } = answering(200, '[{"Status":"Added"}]');
 
-			expect(
-				client.reportPlays([
-					play,
-				]),
-			).rejects.toBe(IntegrationErrors.OFFLINE);
-			expect(calls).toEqual([]);
+			await client(transport).reportPlay('track-1', '2026-12-01T10:15:30.123Z', 184);
+
+			expect(calls.map((call) => call.body)).toEqual([
+				'[{"Date":"2026-12-01T10:15:30.123Z","ItemId":"track-1","PlayDuration":184}]',
+			]);
+		});
+
+		it('lets a play the plugin already has go through quietly', async () => {
+			const warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
+			try {
+				const { transport } = answering(200, '[{"Status":"Skipped","Message":"Already reported"}]');
+
+				await client(transport).reportPlay('track-1', '2026-12-01T10:15:30.123Z', 184);
+
+				expect(warnSpy).not.toHaveBeenCalled();
+			} finally {
+				warnSpy.mockRestore();
+			}
+		});
+
+		it('logs a play the plugin refused and lets it go through', async () => {
+			const warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
+			try {
+				const { transport } = answering(
+					200,
+					'[{"Status":"Error","Message":"Item not found : track1"}]',
+				);
+
+				await client(transport).reportPlay('track-1', '2026-12-01T10:15:30.123Z', 184);
+
+				expect(warnSpy).toHaveBeenCalled();
+			} finally {
+				warnSpy.mockRestore();
+			}
+		});
+
+		it('logs a missing plugin and lets the play go through', async () => {
+			const warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
+			try {
+				const { transport } = answering(404, '');
+
+				await client(transport).reportPlay('track-1', '2026-12-01T10:15:30.123Z', 184);
+
+				expect(warnSpy).toHaveBeenCalled();
+			} finally {
+				warnSpy.mockRestore();
+			}
+		});
+
+		it('fails on anything else so the play stays queued', async () => {
+			const { transport } = answering(500, '');
+
+			await expect(
+				client(transport).reportPlay('track-1', '2026-12-01T10:15:30.123Z', 184),
+			).rejects.toEqual(IntegrationErrors.REQUEST_FAILED.withDetail('500'));
 		});
 	});
 });
@@ -180,6 +230,6 @@ function failing(error: unknown): HttpTransport {
 	};
 }
 
-function online(transport: HttpTransport): PlaybackReportingClient {
-	return new PlaybackReportingClient(transport, serverUrl, authHeader, () => true);
+function client(transport: HttpTransport): PlaybackReportingClient {
+	return new PlaybackReportingClient(transport, serverUrl, authHeader);
 }

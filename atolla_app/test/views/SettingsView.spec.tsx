@@ -9,6 +9,7 @@ import { UpcomingService } from 'atolla_app/src/integrations/lidarr/UpcomingServ
 import { PlaybackReportingClient } from 'atolla_app/src/integrations/playback-reporting/Client';
 import { PlaybackReportingConnection } from 'atolla_app/src/integrations/playback-reporting/Connection';
 import { CardSizes, type ConnectionMode, ConnectionModes } from 'atolla_app/src/models/App';
+import Strings from 'atolla_app/src/Strings';
 import type { ArtworkPaletteService } from 'atolla_app/src/services/ArtworkPaletteService';
 import type { LyricsService } from 'atolla_app/src/services/LyricsService';
 import type { PlaybackOrchestrator } from 'atolla_app/src/services/PlaybackOrchestrator';
@@ -22,6 +23,7 @@ import type { DownloadService } from 'atolla_player/src/services/DownloadService
 import type { HttpTransport } from 'atolla_sync/src/api/Transport';
 import { componentGetElements } from 'foundation/test/util/componentGetElements';
 import { elementTypeFind } from 'foundation/test/util/elementTypeFind';
+import { untilRenderComplete } from 'foundation/test/util/untilRenderComplete';
 import { Component } from 'valdi_core/src/Component';
 import { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
 import { DetachedSlotRenderer } from 'valdi_core/src/slot/DetachedSlotRenderer';
@@ -158,12 +160,7 @@ const playbackReportingServer: HttpTransport = {
 function makePlaybackReporting(): PlaybackReportingConnection {
 	return new PlaybackReportingConnection({
 		createClient: () =>
-			new PlaybackReportingClient(
-				playbackReportingServer,
-				'http://jellyfin.local:8096',
-				'auth',
-				() => true,
-			),
+			new PlaybackReportingClient(playbackReportingServer, 'http://jellyfin.local:8096', 'auth'),
 		store: new InMemoryKeyValueStore(),
 	});
 }
@@ -211,6 +208,7 @@ function makeViewModel(overrides?: Partial<SettingsViewModel>): SettingsViewMode
 	return {
 		atollaStats: makeAtollaStats(),
 		audioMuse: makeAudioMuse(),
+		connectionMode: ConnectionModes.online,
 		downloadService: makeDownloadService(),
 		lidarr: makeLidarr(),
 		lyricsService: lyricsServiceStub,
@@ -566,6 +564,98 @@ describe('SettingsView', () => {
 		expect(audioMuse.connected()).toBeNull();
 	});
 
+	valdiIt('connecting lidarr online connects it', async (driver) => {
+		const lidarr = makeLidarr();
+		const component = driver.renderComponent(
+			SettingsViewWithSlot,
+			makeViewModel({
+				lidarr,
+			}),
+			undefined,
+		);
+
+		await connectThroughModal(component, 'settings-lidarr-toggle');
+
+		expect(lidarr.connected()).not.toBeNull();
+	});
+
+	valdiIt('connecting atolla stats while offline says so without contacting it', async (driver) => {
+		const atollaStats = makeAtollaStats();
+		const connect = spyOn(atollaStats, 'connect').and.callThrough();
+		const component = driver.renderComponent(
+			SettingsViewWithSlot,
+			makeViewModel({
+				atollaStats,
+				connectionMode: ConnectionModes.offline,
+			}),
+			undefined,
+		);
+
+		await connectThroughModal(component, 'settings-atolla-stats-toggle');
+
+		expect(labelValues(component)).toContain(Strings.errorsIntegrationOffline());
+		expect(connect).not.toHaveBeenCalled();
+	});
+
+	valdiIt('connecting audiomuse while offline says so without contacting it', async (driver) => {
+		const audioMuse = makeAudioMuse();
+		const connect = spyOn(audioMuse, 'connect').and.callThrough();
+		const component = driver.renderComponent(
+			SettingsViewWithSlot,
+			makeViewModel({
+				audioMuse,
+				connectionMode: ConnectionModes.offline,
+			}),
+			undefined,
+		);
+
+		await connectThroughModal(component, 'settings-audiomuse-toggle');
+
+		expect(labelValues(component)).toContain(Strings.errorsIntegrationOffline());
+		expect(connect).not.toHaveBeenCalled();
+	});
+
+	valdiIt('connecting lidarr while offline says so without contacting it', async (driver) => {
+		const lidarr = makeLidarr();
+		const connect = spyOn(lidarr, 'connect').and.callThrough();
+		const component = driver.renderComponent(
+			SettingsViewWithSlot,
+			makeViewModel({
+				connectionMode: ConnectionModes.offline,
+				lidarr,
+			}),
+			undefined,
+		);
+
+		await connectThroughModal(component, 'settings-lidarr-toggle');
+
+		expect(labelValues(component)).toContain(Strings.errorsIntegrationOffline());
+		expect(connect).not.toHaveBeenCalled();
+	});
+
+	valdiIt(
+		'enabling playback reporting while offline says so without contacting jellyfin',
+		async (driver) => {
+			const playbackReporting = makePlaybackReporting();
+			const connect = spyOn(playbackReporting, 'connect').and.callThrough();
+			const component = driver.renderComponent(
+				SettingsViewWithSlot,
+				makeViewModel({
+					connectionMode: ConnectionModes.offline,
+					playbackReporting,
+				}),
+				undefined,
+			);
+
+			tapLabelled(component, 'settings-playback-reporting-toggle');
+			tapView(component, 'integration-enable-btn');
+			await untilRenderComplete(component);
+
+			expect(labelValues(component)).toContain(Strings.errorsIntegrationOffline());
+			expect(connect).not.toHaveBeenCalled();
+		},
+	);
+
 	valdiIt('logout confirm routes to the session controller', async (driver) => {
 		const { calls, controller } = makeSessionController();
 		const viewModel = makeViewModel({
@@ -720,3 +810,38 @@ describe('SettingsView', () => {
 		expect(shareCount).toBe(1);
 	});
 });
+
+type RenderedComponent = Parameters<typeof untilRenderComplete>[0];
+
+async function connectThroughModal(
+	component: RenderedComponent,
+	toggleLabel: string,
+): Promise<void> {
+	tapLabelled(component, toggleLabel);
+	elementTypeFind(componentGetElements(component), IRenderedElementViewClass.TextField)
+		.find((field) => field.getAttribute('accessibilityId') === 'integration-url-input')
+		?.getAttribute('onChange')?.(editTextEvent('http://integration.local:8000'));
+	elementTypeFind(componentGetElements(component), IRenderedElementViewClass.TextField)
+		.find((field) => field.getAttribute('accessibilityId') === 'integration-api-key-input')
+		?.getAttribute('onChange')?.(editTextEvent('key-1'));
+	tapView(component, 'integration-authenticate-btn');
+	await untilRenderComplete(component);
+}
+
+function labelValues(component: RenderedComponent): Array<unknown> {
+	return elementTypeFind(componentGetElements(component), IRenderedElementViewClass.Label).map(
+		(label) => label.getAttribute('value'),
+	);
+}
+
+function tapLabelled(component: RenderedComponent, label: string): void {
+	elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View)
+		.find((v) => v.getAttribute('accessibilityLabel') === label)
+		?.getAttribute('onTap')?.(touchEvent);
+}
+
+function tapView(component: RenderedComponent, id: string): void {
+	elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View)
+		.find((v) => v.getAttribute('accessibilityId') === id)
+		?.getAttribute('onTap')?.(touchEvent);
+}

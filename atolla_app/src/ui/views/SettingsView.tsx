@@ -26,7 +26,7 @@ import type { AtollaStatsConnection } from '../../integrations/atolla-stats/Conn
 import type { AudioMuseConnection } from '../../integrations/audiomuse/Connection';
 import type { LidarrConnection } from '../../integrations/lidarr/Connection';
 import type { PlaybackReportingConnection } from '../../integrations/playback-reporting/Connection';
-import { type CardSize, CardSizes } from '../../models/App';
+import { type CardSize, CardSizes, type ConnectionMode } from '../../models/App';
 import type { ArtworkPaletteService } from '../../services/ArtworkPaletteService';
 import type { LyricsService } from '../../services/LyricsService';
 import type { PlaybackOrchestrator } from '../../services/PlaybackOrchestrator';
@@ -65,6 +65,7 @@ const NATIVE_CACHE_STATS_INTERVAL_MS = 1000;
 export interface SettingsViewModel {
 	atollaStats: AtollaStatsConnection;
 	audioMuse: AudioMuseConnection;
+	connectionMode: ConnectionMode;
 	devTools?: DevTools;
 	downloadService: DownloadService;
 	lidarr: LidarrConnection;
@@ -335,6 +336,7 @@ export class SettingsView extends StatefulComponent<SettingsViewModel, SettingsV
 						animationsEnabled={this.viewModel.preferences.animationsEnabled}
 						atollaStats={this.viewModel.atollaStats}
 						audioMuse={this.viewModel.audioMuse}
+						connectionMode={this.viewModel.connectionMode}
 						language={selectedLanguage}
 						lidarr={this.viewModel.lidarr}
 						modalSlot={this.viewModel.modalSlot}

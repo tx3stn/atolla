@@ -1,4 +1,4 @@
-import { describe, expect, it, spyOn } from 'bun:test';
+import { describe, expect, it } from 'bun:test';
 import { InMemoryKeyValueStore } from 'atolla_core/src/stores/KeyValueStore';
 import type { HttpTransport } from 'atolla_sync/src/api/Transport';
 import { IntegrationErrors } from '../IntegrationErrors';
@@ -114,20 +114,14 @@ describe('PlaybackReportingConnection', () => {
 		});
 	});
 
-	describe('reportPlay', () => {
-		it('sends nothing while disconnected', async () => {
-			const { requests, transport } = server(200, '[]');
-
-			await connection(transport).reportPlay('track-1', '2026-12-01T10:15:30.123Z', 184);
-
-			expect(requests).toEqual([]);
-		});
-
-		it('reports the play with its date and duration', async () => {
+	describe('transport', () => {
+		it('reports plays to the jellyfin server when live', async () => {
 			const { requests, transport } = server(200, '[{"Status":"Added"}]');
 			const playbackReporting = await connected(transport);
 
-			await playbackReporting.reportPlay('track-1', '2026-12-01T10:15:30.123Z', 184);
+			await playbackReporting
+				.transport(true)
+				?.reportPlay('track-1', '2026-12-01T10:15:30.123Z', 184);
 
 			expect(requests).toEqual([
 				{
@@ -137,58 +131,24 @@ describe('PlaybackReportingConnection', () => {
 			]);
 		});
 
-		it('lets a play the plugin already has go through quietly', async () => {
-			const warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
-			try {
-				const { transport } = server(200, '[{"Status":"Skipped","Message":"Already reported"}]');
-				const playbackReporting = await connected(transport);
-
-				await playbackReporting.reportPlay('track-1', '2026-12-01T10:15:30.123Z', 184);
-
-				expect(warnSpy).not.toHaveBeenCalled();
-			} finally {
-				warnSpy.mockRestore();
-			}
-		});
-
-		it('logs a play the plugin refused and lets it go through', async () => {
-			const warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
-			try {
-				const { transport } = server(
-					200,
-					'[{"Status":"Error","Message":"Item not found : track1"}]',
-				);
-				const playbackReporting = await connected(transport);
-
-				await playbackReporting.reportPlay('track-1', '2026-12-01T10:15:30.123Z', 184);
-
-				expect(warnSpy).toHaveBeenCalled();
-			} finally {
-				warnSpy.mockRestore();
-			}
-		});
-
-		it('logs a missing plugin and lets the play go through', async () => {
-			const warnSpy = spyOn(console, 'warn').mockImplementation(() => {});
-			try {
-				const { transport } = server(404, '');
-				const playbackReporting = await connected(transport);
-
-				await playbackReporting.reportPlay('track-1', '2026-12-01T10:15:30.123Z', 184);
-
-				expect(warnSpy).toHaveBeenCalled();
-			} finally {
-				warnSpy.mockRestore();
-			}
-		});
-
-		it('fails on anything else so the play stays queued', async () => {
-			const { transport } = server(500, '');
+		it('keeps the play queued without asking the server when not live', async () => {
+			const { requests, transport } = server(200, '[{"Status":"Added"}]');
 			const playbackReporting = await connected(transport);
 
 			await expect(
-				playbackReporting.reportPlay('track-1', '2026-12-01T10:15:30.123Z', 184),
-			).rejects.toEqual(IntegrationErrors.REQUEST_FAILED.withDetail('500'));
+				playbackReporting.transport(false)?.reportPlay('track-1', '2026-12-01T10:15:30.123Z', 184),
+			).rejects.toBe(IntegrationErrors.OFFLINE);
+			expect(requests).toEqual([]);
+		});
+
+		it('is not there while disabled', async () => {
+			const { transport } = server(200, '[]');
+			const playbackReporting = await connected(transport);
+
+			await playbackReporting.disconnect();
+
+			expect(playbackReporting.transport(true)).toBeNull();
+			expect(playbackReporting.transport(false)).toBeNull();
 		});
 	});
 });
@@ -223,7 +183,7 @@ function server(statusCode: number, body: string) {
 function connection(transport: HttpTransport, store = new InMemoryKeyValueStore()) {
 	return new PlaybackReportingConnection({
 		createClient: () =>
-			new PlaybackReportingClient(transport, 'http://jellyfin.local:8096', 'auth', () => true),
+			new PlaybackReportingClient(transport, 'http://jellyfin.local:8096', 'auth'),
 		store,
 	});
 }

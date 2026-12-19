@@ -86,7 +86,7 @@ describe('IntegrationEnableModal', () => {
 		expect(cancelled).toBe(0);
 	});
 
-	valdiIt('says the plugin cannot be verified while offline', async (driver) => {
+	valdiIt('says it cannot connect while offline', async (driver) => {
 		const component = render(driver, {
 			onEnable: () => Promise.reject(IntegrationErrors.OFFLINE),
 		});

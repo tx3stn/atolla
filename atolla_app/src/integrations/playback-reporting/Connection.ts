@@ -1,12 +1,9 @@
-import { getLogger } from 'atolla_core/src/services/Logger';
 import type { KeyValueStore } from 'atolla_core/src/stores/KeyValueStore';
-import { IntegrationErrors } from '../IntegrationErrors';
 import type { PlaybackReportingClient } from './Client';
-import type { PlayReportResult } from './Models';
+import { OfflinePlaybackReportingTransport } from './Offline';
+import type { PlaybackReportingTransport } from './Transport';
 
 const ENABLED_KEY = 'enabled';
-
-const log = getLogger('playback-reporting');
 
 interface PlaybackReportingConnectionDeps {
 	createClient: () => PlaybackReportingClient;
@@ -41,49 +38,16 @@ export class PlaybackReportingConnection {
 		this.notify();
 	}
 
-	async reportPlay(
-		trackId: string,
-		startedAtIso: string,
-		playDurationSeconds: number,
-	): Promise<void> {
-		if (!this.enabled) {
-			return;
-		}
-
-		let results: Array<PlayReportResult>;
-		try {
-			results = await this.deps.createClient().reportPlays([
-				{
-					date: startedAtIso,
-					itemId: trackId,
-					playDurationSeconds,
-				},
-			]);
-		} catch (error) {
-			if (error === IntegrationErrors.PLUGIN_MISSING) {
-				log.warn('play not reported, plugin missing', {
-					startedAtIso,
-					trackId,
-				});
-				return;
-			}
-			throw error;
-		}
-
-		const [result] = results;
-		if (result?.status !== 'Added' && result?.status !== 'Skipped') {
-			log.warn('play not reported', {
-				message: result?.message,
-				startedAtIso,
-				status: result?.status,
-				trackId,
-			});
-		}
-	}
-
 	subscribe(listener: () => void): () => void {
 		this.listeners.add(listener);
 		return () => this.listeners.delete(listener);
+	}
+
+	transport(live: boolean): PlaybackReportingTransport | null {
+		if (!this.enabled) {
+			return null;
+		}
+		return live ? this.deps.createClient() : new OfflinePlaybackReportingTransport();
 	}
 
 	private notify(): void {

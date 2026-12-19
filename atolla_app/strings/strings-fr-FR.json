@@ -149,7 +149,7 @@
 		"defaultMessage": "session expirée"
 	},
 	"errors_integration_offline": {
-		"defaultMessage": "impossible de vérifier le plugin hors ligne"
+		"defaultMessage": "impossible de se connecter hors ligne"
 	},
 	"errors_integration_plugin_missing": {
 		"defaultMessage": "plugin {name%s} introuvable sur votre serveur",

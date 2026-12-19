@@ -1,7 +1,11 @@
+import { getLogger } from 'atolla_core/src/services/Logger';
 import { isErrorConst } from 'atolla_core/src/utils/Errors';
 import type { HttpResponse, HttpTransport } from 'atolla_sync/src/api/Transport';
 import { IntegrationErrors } from '../IntegrationErrors';
 import type { PlayReport, PlayReportResult } from './Models';
+import type { PlaybackReportingTransport } from './Transport';
+
+const log = getLogger('playback-reporting');
 
 interface PlayReportBody {
 	Date: string;
@@ -14,13 +18,48 @@ interface PlayReportResultBody {
 	Status: PlayReportResult['status'];
 }
 
-export class PlaybackReportingClient {
+export class PlaybackReportingClient implements PlaybackReportingTransport {
 	constructor(
 		private readonly transport: HttpTransport,
 		private readonly serverUrl: string,
 		private readonly authHeader: string,
-		private readonly isLive: () => boolean,
 	) {}
+
+	async reportPlay(
+		trackId: string,
+		startedAtIso: string,
+		playDurationSeconds: number,
+	): Promise<void> {
+		let results: Array<PlayReportResult>;
+		try {
+			results = await this.reportPlays([
+				{
+					date: startedAtIso,
+					itemId: trackId,
+					playDurationSeconds,
+				},
+			]);
+		} catch (error) {
+			if (error === IntegrationErrors.PLUGIN_MISSING) {
+				log.warn('play not reported, plugin missing', {
+					startedAtIso,
+					trackId,
+				});
+				return;
+			}
+			throw error;
+		}
+
+		const [result] = results;
+		if (result?.status !== 'Added' && result?.status !== 'Skipped') {
+			log.warn('play not reported', {
+				message: result?.message,
+				startedAtIso,
+				status: result?.status,
+				trackId,
+			});
+		}
+	}
 
 	async reportPlays(plays: Array<PlayReport>): Promise<Array<PlayReportResult>> {
 		const body: Array<PlayReportBody> = plays.map((play) => ({
@@ -39,10 +78,6 @@ export class PlaybackReportingClient {
 	}
 
 	private async postJson<T>(path: string, body: unknown): Promise<T> {
-		if (!this.isLive()) {
-			throw IntegrationErrors.OFFLINE;
-		}
-
 		let response: HttpResponse;
 		try {
 			response = await this.transport.post(

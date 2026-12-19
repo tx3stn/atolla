@@ -149,7 +149,7 @@
 		"defaultMessage": "session expired"
 	},
 	"errors_integration_offline": {
-		"defaultMessage": "can't verify plugin while offline"
+		"defaultMessage": "can't connect while offline"
 	},
 	"errors_integration_plugin_missing": {
 		"defaultMessage": "couldn't find the {name%s} plugin on your server",

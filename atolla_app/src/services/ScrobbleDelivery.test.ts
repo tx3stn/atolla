@@ -238,10 +238,11 @@ describe('ScrobbleService with playback reporting, atolla-stats and LiveTranspor
 		await store.storeString('enabled', 'true');
 		const playbackReporting = new PlaybackReportingConnection({
 			createClient: () =>
-				new PlaybackReportingClient(plugin, 'https://demo.jellyfin.local', 'auth', () => true),
+				new PlaybackReportingClient(plugin, 'https://demo.jellyfin.local', 'auth'),
 			store,
 		});
 		await playbackReporting.load();
+		const playbackReportingTransport = playbackReporting.transport(true);
 		const atollaStats = new AtollaStatsConnection({
 			createClient: (url, token) => new AtollaStatsClient(stats, url, token),
 			isLive: () => true,
@@ -255,7 +256,8 @@ describe('ScrobbleService with playback reporting, atolla-stats and LiveTranspor
 			now: () => TEST_NOW,
 			queue,
 			reportPlay: (trackId, startedAtIso, playDurationSeconds) =>
-				playbackReporting.reportPlay(trackId, startedAtIso, playDurationSeconds),
+				playbackReportingTransport?.reportPlay(trackId, startedAtIso, playDurationSeconds) ??
+				Promise.resolve(),
 			submitListen: (entry) => atollaStats.submitListen(entry),
 		});
 	}

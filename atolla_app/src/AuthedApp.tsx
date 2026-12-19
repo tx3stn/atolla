@@ -205,6 +205,7 @@ export class AuthedApp extends StatefulComponent<AuthedAppViewModel, AuthedAppSt
 						<SettingsTab
 							atollaStats={this.viewModel.atollaStats}
 							audioMuse={this.viewModel.audioMuse}
+							connectionMode={this.viewModel.connectionMode}
 							devTools={this.viewModel.devTools}
 							downloadService={this.viewModel.downloadService}
 							lidarr={this.viewModel.lidarr}

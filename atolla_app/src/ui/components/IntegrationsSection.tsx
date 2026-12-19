@@ -6,8 +6,10 @@ import type { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
 import type { Label, View } from 'valdi_tsx/src/NativeTemplateElements';
 import type { AtollaStatsConnection } from '../../integrations/atolla-stats/Connection';
 import type { AudioMuseConnection } from '../../integrations/audiomuse/Connection';
+import { IntegrationErrors } from '../../integrations/IntegrationErrors';
 import type { LidarrConnection } from '../../integrations/lidarr/Connection';
 import type { PlaybackReportingConnection } from '../../integrations/playback-reporting/Connection';
+import { type ConnectionMode, ConnectionModes } from '../../models/App';
 import { theme } from '../../theme';
 import { closeSlot, openSlot } from '../flows/ModalSlotFlow';
 import { IntegrationConnectModal } from '../modals/IntegrationConnectModal';
@@ -18,6 +20,7 @@ export interface IntegrationsSectionViewModel {
 	animationsEnabled: boolean;
 	atollaStats: AtollaStatsConnection;
 	audioMuse: AudioMuseConnection;
+	connectionMode: ConnectionMode;
 	language: LanguageCode;
 	lidarr: LidarrConnection;
 	modalSlot: DetachedSlot;
@@ -90,6 +93,9 @@ export class IntegrationsSection extends StatefulComponent<
 	};
 
 	private handleAtollaStatsConnect = (url: string, token: string): Promise<void> => {
+		if (this.viewModel.connectionMode === ConnectionModes.offline) {
+			return Promise.reject(IntegrationErrors.OFFLINE);
+		}
 		return this.viewModel.atollaStats.connect(url, token);
 	};
 
@@ -112,6 +118,9 @@ export class IntegrationsSection extends StatefulComponent<
 	};
 
 	private handleAudioMuseConnect = (url: string, token: string): Promise<void> => {
+		if (this.viewModel.connectionMode === ConnectionModes.offline) {
+			return Promise.reject(IntegrationErrors.OFFLINE);
+		}
 		return this.viewModel.audioMuse.connect(url, token);
 	};
 
@@ -138,6 +147,9 @@ export class IntegrationsSection extends StatefulComponent<
 	};
 
 	private handleLidarrConnect = (url: string, apiKey: string): Promise<void> => {
+		if (this.viewModel.connectionMode === ConnectionModes.offline) {
+			return Promise.reject(IntegrationErrors.OFFLINE);
+		}
 		return this.viewModel.lidarr.connect(url, apiKey);
 	};
 
@@ -160,6 +172,9 @@ export class IntegrationsSection extends StatefulComponent<
 	};
 
 	private handlePlaybackReportingEnable = (): Promise<void> => {
+		if (this.viewModel.connectionMode === ConnectionModes.offline) {
+			return Promise.reject(IntegrationErrors.OFFLINE);
+		}
 		return this.viewModel.playbackReporting.connect();
 	};
 

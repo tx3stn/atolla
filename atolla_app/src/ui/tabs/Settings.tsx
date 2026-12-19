@@ -8,6 +8,7 @@ export class SettingsTab extends Component<SettingsTabViewModel> {
 		<SettingsView
 			atollaStats={this.viewModel.atollaStats}
 			audioMuse={this.viewModel.audioMuse}
+			connectionMode={this.viewModel.connectionMode}
 			devTools={this.viewModel.devTools}
 			downloadService={this.viewModel.downloadService}
 			lidarr={this.viewModel.lidarr}

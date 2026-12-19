@@ -96,6 +96,7 @@ function makeConnectivity(opts?: {
 			subscribe: () => () => {},
 			transports: () => ({
 				audioMuse: null,
+				playbackReporting: null,
 			}),
 		},
 		onIntegrationsChanged: () => {},
