@@ -136,6 +136,17 @@ jobs:
         with:
           buildbuddy-api-key: ${{ secrets.BUILDBUDDY_API_KEY }}
           remote-instance-name: debian-bookworm
+      - name: restore bazel repository cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/bazel-repo
+          key: bazel-repo-${{ runner.os }}-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', '.bazelversion', 'patches/**') }}
+          restore-keys: |
+            bazel-repo-${{ runner.os }}-
+      - name: share the runner's cache directory with the build container
+        run: |
+          mkdir -p "$HOME/.cache"
+          docker volume create --driver local --opt type=none --opt o=bind --opt device="$HOME/.cache" atolla-linux-bazel-cache-amd64
       - uses: ./.github/actions/wait-for-disk-cleanup
       # The build runs in a container with its own home, so CI's cache settings go in the file
       # .bazelrc imports.
@@ -172,6 +183,17 @@ jobs:
         with:
           buildbuddy-api-key: ${{ secrets.BUILDBUDDY_API_KEY }}
           remote-instance-name: debian-bookworm
+      - name: restore bazel repository cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/bazel-repo
+          key: bazel-repo-${{ runner.os }}-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', '.bazelversion', 'patches/**') }}
+          restore-keys: |
+            bazel-repo-${{ runner.os }}-
+      - name: share the runner's cache directory with the build container
+        run: |
+          mkdir -p "$HOME/.cache"
+          docker volume create --driver local --opt type=none --opt o=bind --opt device="$HOME/.cache" atolla-linux-bazel-cache-amd64
       - uses: ./.github/actions/wait-for-disk-cleanup
       # The build runs in a container with its own home, so CI's cache settings go in the file
       # .bazelrc imports.
