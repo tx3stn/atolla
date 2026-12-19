@@ -156,9 +156,9 @@ describe('forUser', () => {
 
 		credentials.push(
 			credential('u1', {
-				accessToken: 'minted-again',
+				accessToken: 'minted-again', // mobsf-ignore: js_hardcoded_secret
 			}),
-		); // mobsf-ignore: js_hardcoded_secret
+		);
 		const second = transports.forUser('u1');
 
 		expect(second).not.toBe(first);

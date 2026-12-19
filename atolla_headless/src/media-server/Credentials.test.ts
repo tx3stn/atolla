@@ -58,9 +58,9 @@ describe('makeMediaServerCredentials', () => {
 		credentials.push(credential('u1'));
 		credentials.push(
 			credential('u1', {
-				accessToken: 'minted-again',
+				accessToken: 'minted-again', // mobsf-ignore: js_hardcoded_secret
 			}),
-		); // mobsf-ignore: js_hardcoded_secret
+		);
 
 		expect(credentials.userIds()).toEqual([
 			'u1',
