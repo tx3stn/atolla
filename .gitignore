@@ -65,3 +65,6 @@ tools/palette-preview/tsconfig.json
 
 # `tsc -b` writes one per referenced project, even under --noEmit
 *.tsbuildinfo
+
+*.csv
+*.gz

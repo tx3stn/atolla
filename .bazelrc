@@ -1,9 +1,10 @@
 # Must track MODULE.bazel's VALDI_REV — a stale registry against a different tree gives confusing
 # module-resolution errors rather than an obvious mismatch.
-common --registry=https://raw.githubusercontent.com/Snapchat/Valdi/f5bc2dcfcb880109c908e0675968cb532231ca71/registry
+common --registry=https://raw.githubusercontent.com/Snapchat/Valdi/85ab7b88f1a8f1cebbfe78528a034fdf839094f1/registry
 common --registry=https://bcr.bazel.build
 
 common --enable_platform_specific_config
+common --noincompatible_disallow_empty_glob
 common --experimental_google_legacy_api=true
 common --experimental_enable_android_migration_apis=true
 common --incompatible_java_common_parameters=false

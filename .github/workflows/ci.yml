@@ -65,14 +65,14 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            bazel-atolla/external/valdi~/modules
-            bazel-atolla/external/valdi~/src/valdi_modules
+            bazel-atolla/external/valdi+/modules
+            bazel-atolla/external/valdi+/src/valdi_modules
             bazel-out/k8-fastbuild/bin/atolla_core/.valdi_build/projectsync/generated_ts
             bazel-out/k8-fastbuild/bin/atolla_jellyfin/.valdi_build/projectsync/generated_ts
             bazel-out/k8-fastbuild/bin/atolla_player/.valdi_build/projectsync/generated_ts
             bazel-out/k8-fastbuild/bin/atolla_app/.valdi_build/projectsync/generated_ts
             bazel-out/k8-fastbuild/bin/atolla_headless/.valdi_build/projectsync/generated_ts
-            bazel-out/k8-fastbuild/bin/external/valdi~/src/valdi_modules/src/valdi/valdi_test/.valdi_build/projectsync/generated_ts
+            bazel-out/k8-fastbuild/bin/external/valdi+/src/valdi_modules/src/valdi/valdi_test/.valdi_build/projectsync/generated_ts
             atolla_core/tsconfig.json
             atolla_jellyfin/tsconfig.json
             atolla_player/tsconfig.json
@@ -148,14 +148,14 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            bazel-atolla/external/valdi~/modules
-            bazel-atolla/external/valdi~/src/valdi_modules
+            bazel-atolla/external/valdi+/modules
+            bazel-atolla/external/valdi+/src/valdi_modules
             bazel-out/k8-fastbuild/bin/atolla_core/.valdi_build/projectsync/generated_ts
             bazel-out/k8-fastbuild/bin/atolla_jellyfin/.valdi_build/projectsync/generated_ts
             bazel-out/k8-fastbuild/bin/atolla_player/.valdi_build/projectsync/generated_ts
             bazel-out/k8-fastbuild/bin/atolla_app/.valdi_build/projectsync/generated_ts
             bazel-out/k8-fastbuild/bin/atolla_headless/.valdi_build/projectsync/generated_ts
-            bazel-out/k8-fastbuild/bin/external/valdi~/src/valdi_modules/src/valdi/valdi_test/.valdi_build/projectsync/generated_ts
+            bazel-out/k8-fastbuild/bin/external/valdi+/src/valdi_modules/src/valdi/valdi_test/.valdi_build/projectsync/generated_ts
             atolla_core/tsconfig.json
             atolla_jellyfin/tsconfig.json
             atolla_player/tsconfig.json
