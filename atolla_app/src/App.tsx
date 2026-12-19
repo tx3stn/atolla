@@ -241,6 +241,11 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 				token,
 				() => this.sessionManager.getSession()?.userId ?? '',
 			),
+		downloadedTracks: () =>
+			this.downloadService
+				.getAllTracks()
+				.filter((entry) => entry.complete)
+				.map((entry) => entry.track),
 		store: new PersistentStore('atolla/integrations/audiomuse/auth', {
 			deviceGlobal: true,
 			enableEncryption: true,

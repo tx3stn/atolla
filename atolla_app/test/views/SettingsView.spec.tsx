@@ -202,6 +202,7 @@ const audioMuseServer: HttpTransport = {
 function makeAudioMuse(): AudioMuseConnection {
 	return new AudioMuseConnection({
 		createClient: (url, token) => new AudioMuseClient(audioMuseServer, url, token, () => 'user-1'),
+		downloadedTracks: () => [],
 		store: new InMemoryKeyValueStore(),
 	});
 }

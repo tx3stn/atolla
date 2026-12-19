@@ -37,6 +37,7 @@ function server(statusCode: number, body: string) {
 function connection(transport: HttpTransport, store = new InMemoryKeyValueStore()) {
 	return new AudioMuseConnection({
 		createClient: (url, token) => new AudioMuseClient(transport, url, token, () => 'user-1'),
+		downloadedTracks: () => [],
 		store,
 	});
 }

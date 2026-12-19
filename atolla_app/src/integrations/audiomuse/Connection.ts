@@ -1,3 +1,4 @@
+import type { Track } from 'atolla_core/src/models/Track';
 import type { KeyValueStore } from 'atolla_core/src/stores/KeyValueStore';
 import { normalizeServerUrl } from 'atolla_jellyfin/src/services/JellyfinAuthService';
 import { IntegrationErrors } from '../IntegrationErrors';
@@ -14,6 +15,7 @@ export interface AudioMuseDetails {
 
 interface AudioMuseConnectionDeps {
 	createClient: (url: string, token: string) => AudioMuseClient;
+	downloadedTracks: () => Array<Track>;
 	store: KeyValueStore;
 }
 
@@ -73,7 +75,9 @@ export class AudioMuseConnection {
 		if (this.token === '') {
 			return null;
 		}
-		return live ? this.deps.createClient(this.url, this.token) : new OfflineAudioMuseTransport();
+		return live
+			? this.deps.createClient(this.url, this.token)
+			: new OfflineAudioMuseTransport(this.deps.downloadedTracks);
 	}
 
 	private notify(): void {

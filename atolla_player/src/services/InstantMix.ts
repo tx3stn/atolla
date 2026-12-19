@@ -279,7 +279,7 @@ function sample<T>(items: Array<T>, count: number, random: () => number): Array<
 	return copy.slice(0, wanted);
 }
 
-function shuffle<T>(items: Array<T>, random: () => number): Array<T> {
+export function shuffle<T>(items: Array<T>, random: () => number): Array<T> {
 	return sample(items, items.length, random);
 }
 
@@ -295,7 +295,7 @@ function sampleTrack(trackIds: Array<string>, context: MixContext): Track | null
 	return sample(candidates, 1, context.random)[0] ?? null;
 }
 
-function spreadAcrossAlbums(
+export function spreadAcrossAlbums(
 	candidates: Array<Track>,
 	needed: number,
 	leadKey: string | null,
