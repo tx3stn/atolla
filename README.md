@@ -35,7 +35,8 @@
 * seamless offline experience, everything that works online also works offline (search, scrobbling, playlist creation and editing, mixes)
 * synchronised multi room audio playback
 * gapless playback
-* integrations with: [Lidarr](https://lidarr.audio/), [Playback Reporting](https://github.com/tx3stn/jellyfin-plugin-playbackreporting), [atolla-stats](https://github.com/tx3stn/atolla-stats)
+* integrations with: [AudioMuse AI](https://github.com/NeptuneHub/AudioMuse-AI), [Lidarr](https://lidarr.audio/), [atolla-stats](https://github.com/tx3stn/atolla-stats), [Playback Reporting](https://github.com/tx3stn/jellyfin-plugin-playbackreporting),
+* lyrics search
 * dynamic colour palettes generated from album artwork
 * local waveform generation for fancy progress bars
 * image focussed UI featuring prominent artwork & artist logos
@@ -162,20 +163,28 @@ For more details about the setup heck the [cli guide](./atolla_headless/README.m
 
 Integrations can be enabled on the settings tab.
 
+### [AudioMuse-AI](https://github.com/NeptuneHub/AudioMuse-AI)
+
+* DCLAP text search
+* Instant mixes from your search results
+* Custom for you mix
+
 ### [atolla-stats](https://github.com/tx3stn/atolla-stats)
 
-A listenbrainz API compatible self hosted scrobble service.
+A [listenbrainz](https://listenbrainz.org/) API compatible self hosted scrobble service.
 
 Currently the integration only records the scrobbles, but more functionality
 to bring your playback data into the app is coming soon...
 
-### Lidarr
+Whilst this integration isn't required, it's **very** much recommended.
 
-View upcoming releases on your home tab powered by [Lidarr](https://lidarr.audio/).
+### [Lidarr](https://lidarr.audio/)
+
+View upcoming releases on your home tab.
 
 ### Playback Reporting
 
-Capture your playback data with the Playback Reporting plugin.
+Capture your playback data with the Jellyfin Playback Reporting plugin.
 
 > [!WARNING]
 > It currently requires my fork of the playback reporting plugin <https://github.com/tx3stn/jellyfin-plugin-playbackreporting>
