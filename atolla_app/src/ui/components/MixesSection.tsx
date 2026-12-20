@@ -175,13 +175,15 @@ export class MixesSection extends Component<MixesSectionViewModel> {
 		this.viewModel.playbackStore.setQueueFiller(null);
 		const token = ++this.shuffleLoadToken;
 
-		const { transport } = this.viewModel;
-
+		this.viewModel.toastService.show({
+			message: Strings.mixSelectingYear(),
+			variant: ToastTypes.progress,
+		});
 		// a randomly picked year can be empty on a mixed-media server, so fetch a few candidates
 		// in one request and fall through to the next if one has no tracks
 		let years: Array<number>;
 		try {
-			years = await transport.getRandomMusicYears(3);
+			years = await this.viewModel.transport.getRandomMusicYears(3);
 		} catch {
 			return;
 		}
@@ -192,7 +194,8 @@ export class MixesSection extends Component<MixesSectionViewModel> {
 
 		for (const year of years) {
 			const fetchPage = (page: number, pageSize: number) =>
-				Promise.resolve(transport.getTracksByYear(year, page, pageSize));
+				Promise.resolve(this.viewModel.transport.getTracksByYear(year, page, pageSize));
+
 			const outcome = await this.startPaginatedMix(fetchPage, token);
 			if (outcome !== 'empty') {
 				return;

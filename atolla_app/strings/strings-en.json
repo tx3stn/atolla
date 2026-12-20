@@ -298,6 +298,9 @@
 	"mix_failed_toast": {
 		"defaultMessage": "mix failed"
 	},
+	"mix_selecting_year": {
+		"defaultMessage": "selecting random year"
+	},
 	"month_april": {
 		"defaultMessage": "April"
 	},
