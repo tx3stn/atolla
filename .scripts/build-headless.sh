@@ -44,7 +44,7 @@ bazel build "${config[@]}" "$TARGET"
 
 # cquery prints a path relative to the execution root, and --symlink_prefix builds have no
 # bazel-out symlink in the workspace to resolve it against.
-root="$(bazel info "${config[@]}" execution_root)"
+root="$(bazel info execution_root)"
 binary="$(bazel cquery "${config[@]}" --output=files "$TARGET" 2>/dev/null | head -1)"
 
 mkdir -p build
