@@ -7,6 +7,7 @@ import {
 	NowPlayingSurface,
 	type NowPlayingSurfaceViewModel,
 } from 'atolla_app/src/ui/components/NowPlayingSurface';
+import type { Artist } from 'atolla_core/src/models/Artist';
 import type { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import { componentGetElements } from 'foundation/test/util/componentGetElements';
 import { elementTypeFind } from 'foundation/test/util/elementTypeFind';
@@ -165,7 +166,7 @@ function createNowPlayingComponent(
 
 	return mountNowPlaying({
 		album: albumOverride,
-		artistLogoUrl: null,
+		artists: [],
 		barColors: new BarColorStore(),
 		collapseSignal: 0,
 		isPlaying: true,
@@ -235,7 +236,7 @@ describe('NowPlayingSurface', () => {
 	valdiIt('renders compact now-playing content by default', async () => {
 		const instrumented = mountNowPlaying({
 			album,
-			artistLogoUrl: null,
+			artists: [],
 			barColors: new BarColorStore(),
 			collapseSignal: 0,
 			isPlaying: true,
@@ -268,7 +269,7 @@ describe('NowPlayingSurface', () => {
 	valdiIt('keeps the compact progress fill width across re-renders', async () => {
 		const instrumented = mountNowPlaying({
 			album,
-			artistLogoUrl: null,
+			artists: [],
 			barColors: new BarColorStore(),
 			collapseSignal: 0,
 			isPlaying: true,
@@ -309,7 +310,7 @@ describe('NowPlayingSurface', () => {
 		// must not reset the imperatively-set width back to 0%
 		instrumented.setViewModel({
 			album,
-			artistLogoUrl: null,
+			artists: [],
 			barColors: new BarColorStore(),
 			collapseSignal: 0,
 			isPlaying: false,
@@ -358,7 +359,7 @@ describe('NowPlayingSurface', () => {
 			};
 			const instrumented = mountNowPlaying({
 				album,
-				artistLogoUrl: null,
+				artists: [],
 				barColors,
 				collapseSignal: 0,
 				isPlaying: true,
@@ -431,7 +432,7 @@ describe('NowPlayingSurface', () => {
 
 			const baseViewModel = {
 				album,
-				artistLogoUrl: null,
+				artists: [],
 				barColors,
 				collapseSignal: 0,
 				isPlaying: true,
@@ -540,7 +541,7 @@ describe('NowPlayingSurface', () => {
 
 			const baseViewModel = {
 				album,
-				artistLogoUrl: null,
+				artists: [],
 				barColors,
 				collapseSignal: 0,
 				isPlaying: true,
@@ -611,7 +612,7 @@ describe('NowPlayingSurface', () => {
 
 			const baseViewModel = {
 				album,
-				artistLogoUrl: null,
+				artists: [],
 				barColors,
 				collapseSignal: 0,
 				isPlaying: true,
@@ -685,7 +686,7 @@ describe('NowPlayingSurface', () => {
 
 			const instrumented = mountNowPlaying({
 				album,
-				artistLogoUrl: null,
+				artists: [],
 				barColors,
 				collapseSignal: 0,
 				isPlaying: true,
@@ -772,7 +773,7 @@ describe('NowPlayingSurface', () => {
 
 			const baseViewModel = {
 				album,
-				artistLogoUrl: null,
+				artists: [],
 				barColors,
 				collapseSignal: 0,
 				isPlaying: true,
@@ -850,7 +851,7 @@ describe('NowPlayingSurface', () => {
 
 		const { instrumented, surface } = mountNowPlayingWithSlot({
 			album,
-			artistLogoUrl: null,
+			artists: [],
 			barColors: new BarColorStore(),
 			collapseSignal: 0,
 			isPlaying: true,
@@ -884,12 +885,7 @@ describe('NowPlayingSurface', () => {
 	});
 
 	valdiIt('context menu artist tap targets the selected track, not the playing one', async () => {
-		let capturedArtistTrack:
-			| {
-					artistId?: string;
-					id?: string;
-			  }
-			| undefined;
+		let capturedArtist: Artist | undefined;
 		const contextTrack = {
 			albumId: 'album-2',
 			albumImageUrl: 'https://example.com/other.jpg',
@@ -907,13 +903,13 @@ describe('NowPlayingSurface', () => {
 
 		const { instrumented, surface } = mountNowPlayingWithSlot({
 			album,
-			artistLogoUrl: null,
+			artists: [],
 			barColors: new BarColorStore(),
 			collapseSignal: 0,
 			isPlaying: true,
 			loopMode: 'none',
-			onArtistTap: (t: { artistId?: string; id?: string }) => {
-				capturedArtistTrack = t;
+			onArtistTap: (artist: Artist) => {
+				capturedArtist = artist;
 			},
 			onDismiss: () => {},
 			onLoopModeToggle: () => {},
@@ -940,8 +936,10 @@ describe('NowPlayingSurface', () => {
 		await Promise.resolve();
 		await Promise.resolve();
 
-		expect(capturedArtistTrack?.id).toBe('track-2');
-		expect(capturedArtistTrack?.artistId).toBe('artist-2');
+		expect(capturedArtist).toEqual({
+			id: 'artist-2',
+			name: 'Other Artist',
+		});
 	});
 
 	valdiIt('context menu album tap targets the selected track album', async () => {
@@ -968,7 +966,7 @@ describe('NowPlayingSurface', () => {
 
 		const { instrumented, surface } = mountNowPlayingWithSlot({
 			album,
-			artistLogoUrl: null,
+			artists: [],
 			barColors: new BarColorStore(),
 			collapseSignal: 0,
 			isPlaying: true,
@@ -1031,7 +1029,7 @@ describe('NowPlayingSurface', () => {
 
 			const instrumented = mountNowPlaying({
 				album,
-				artistLogoUrl: null,
+				artists: [],
 				barColors: new BarColorStore(),
 				collapseSignal: 0,
 				isPlaying: true,
@@ -1124,7 +1122,7 @@ describe('NowPlayingSurface', () => {
 
 		const instrumented = mountNowPlaying({
 			album,
-			artistLogoUrl: null,
+			artists: [],
 			barColors: new BarColorStore(),
 			collapseSignal: 0,
 			isPlaying: true,
@@ -1185,7 +1183,7 @@ describe('NowPlayingSurface', () => {
 
 		const instrumented = mountNowPlaying({
 			album,
-			artistLogoUrl: null,
+			artists: [],
 			barColors: new BarColorStore(),
 			collapseSignal: 0,
 			isPlaying: true,
@@ -1252,7 +1250,7 @@ describe('NowPlayingSurface', () => {
 
 		const instrumented = mountNowPlaying({
 			album,
-			artistLogoUrl: null,
+			artists: [],
 			barColors: new BarColorStore(),
 			collapseSignal: 0,
 			isPlaying: true,
@@ -1324,7 +1322,7 @@ describe('NowPlayingSurface', () => {
 
 		const instrumented = mountNowPlaying({
 			album,
-			artistLogoUrl: null,
+			artists: [],
 			barColors: new BarColorStore(),
 			collapseSignal: 0,
 			isPlaying: true,
@@ -1398,7 +1396,7 @@ describe('NowPlayingSurface', () => {
 
 		const instrumented = mountNowPlaying({
 			album,
-			artistLogoUrl: null,
+			artists: [],
 			barColors: new BarColorStore(),
 			collapseSignal: 0,
 			isPlaying: true,
@@ -1442,7 +1440,7 @@ describe('NowPlayingSurface', () => {
 
 		const instrumented = mountNowPlaying({
 			album,
-			artistLogoUrl: null,
+			artists: [],
 			barColors: new BarColorStore(),
 			collapseSignal: 0,
 			isPlaying: true,
@@ -1479,7 +1477,7 @@ describe('NowPlayingSurface', () => {
 
 		const instrumented = mountNowPlaying({
 			album,
-			artistLogoUrl: null,
+			artists: [],
 			barColors: new BarColorStore(),
 			collapseSignal: 0,
 			isPlaying: true,
@@ -1549,7 +1547,7 @@ describe('NowPlayingSurface', () => {
 		compactBar?.getAttribute('onTap')?.(touchEvent);
 		instrumented.setViewModel({
 			album,
-			artistLogoUrl: null,
+			artists: [],
 			barColors: new BarColorStore(),
 			collapseSignal: 1,
 			isPlaying: true,
@@ -1608,7 +1606,13 @@ describe('NowPlayingSurface', () => {
 	valdiIt('renders artist logo without double-wrapping cache uri', async () => {
 		const instrumented = mountNowPlaying({
 			album,
-			artistLogoUrl: 'https://example.com/logo.png',
+			artists: [
+				{
+					id: 'artist-1',
+					logoUrl: 'https://example.com/logo.png',
+					name: 'The Artist',
+				},
+			],
 			barColors: new BarColorStore(),
 			collapseSignal: 0,
 			isPlaying: true,
@@ -1642,11 +1646,67 @@ describe('NowPlayingSurface', () => {
 		expect(src).not.toContain('u=atolla-cache%3A%2F%2Fimage');
 	});
 
+	valdiIt('shows a slot for each artist and opens the one tapped', async () => {
+		let tappedArtist: Artist | undefined;
+		const secondArtist: Artist = {
+			id: 'artist-2',
+			name: 'Second Artist',
+		};
+		const instrumented = mountNowPlaying({
+			album,
+			artists: [
+				{
+					id: 'artist-1',
+					logoUrl: 'https://example.com/logo.png',
+					name: 'The Artist',
+				},
+				secondArtist,
+			],
+			barColors: new BarColorStore(),
+			collapseSignal: 0,
+			isPlaying: true,
+			loopMode: 'none',
+			onArtistTap: (artist: Artist) => {
+				tappedArtist = artist;
+			},
+			onDismiss: () => {},
+			onLoopModeToggle: () => {},
+			onNext: () => {},
+			onPlayPause: () => {},
+			onPrevious: () => {},
+			playbackStore: mockPlaybackStore(),
+			track,
+			trackIndex: 0,
+			tracks: [
+				track,
+			],
+		});
+		const views = elementTypeFind(
+			componentGetElements(instrumented.getComponent()),
+			IRenderedElementViewClass.View,
+		);
+		const slotLabels = views
+			.map((view) => view.getAttribute('accessibilityLabel'))
+			.filter((label) => typeof label === 'string' && label.startsWith('now-playing-artist-logo'));
+
+		views
+			.find((view) => view.getAttribute('accessibilityLabel') === 'now-playing-artist-logo-2')
+			?.getAttribute('onTap')?.(touchEvent);
+		await Promise.resolve();
+		await Promise.resolve();
+
+		expect(slotLabels).toEqual([
+			'now-playing-artist-logo',
+			'now-playing-artist-logo-2',
+		]);
+		expect(tappedArtist).toEqual(secondArtist);
+	});
+
 	valdiIt('renders injected artwork sources instead of the cache-scheme url', async () => {
 		const instrumented = mountNowPlaying({
 			album,
 			albumArtworkSource: 'preview://artwork',
-			artistLogoUrl: null,
+			artists: [],
 			barColors: new BarColorStore(),
 			blurredArtworkSource: 'preview://artwork-blurred',
 			collapseSignal: 0,
@@ -1702,7 +1762,7 @@ describe('NowPlayingSurface', () => {
 		let calls = 0;
 		const instrumented = mountNowPlaying({
 			album,
-			artistLogoUrl: null,
+			artists: [],
 			barColors: new BarColorStore(),
 			collapseSignal: 0,
 			isPlaying: true,
@@ -1747,7 +1807,7 @@ describe('NowPlayingSurface', () => {
 
 		const instrumented = mountNowPlaying({
 			album,
-			artistLogoUrl: null,
+			artists: [],
 			barColors: new BarColorStore(),
 			collapseSignal: 0,
 			isPlaying: true,
@@ -1797,7 +1857,7 @@ describe('NowPlayingSurface', () => {
 
 		const instrumented = mountNowPlaying({
 			album,
-			artistLogoUrl: null,
+			artists: [],
 			barColors: new BarColorStore(),
 			collapseSignal: 0,
 			isPlaying: true,
@@ -1856,7 +1916,7 @@ describe('NowPlayingSurface', () => {
 
 		const instrumented = mountNowPlaying({
 			album,
-			artistLogoUrl: null,
+			artists: [],
 			barColors: new BarColorStore(),
 			collapseSignal: 0,
 			isPlaying: true,
@@ -1895,7 +1955,7 @@ describe('NowPlayingSurface', () => {
 
 		const instrumented = mountNowPlaying({
 			album,
-			artistLogoUrl: null,
+			artists: [],
 			barColors: new BarColorStore(),
 			collapseSignal: 0,
 			isPlaying: true,
@@ -1918,7 +1978,7 @@ describe('NowPlayingSurface', () => {
 
 		instrumented.setViewModel({
 			album,
-			artistLogoUrl: null,
+			artists: [],
 			barColors: new BarColorStore(),
 			collapseSignal: 0,
 			isPlaying: true,
@@ -1953,7 +2013,7 @@ describe('NowPlayingSurface', () => {
 			const tracks = createQueueTracks(3);
 			const { instrumented } = mountNowPlayingWithSlot({
 				album,
-				artistLogoUrl: null,
+				artists: [],
 				barColors: new BarColorStore(),
 				collapseSignal: 0,
 				isPlaying: true,
@@ -2014,7 +2074,7 @@ describe('NowPlayingSurface', () => {
 			};
 			const { instrumented, surface } = mountNowPlayingWithSlot({
 				album,
-				artistLogoUrl: null,
+				artists: [],
 				barColors: new BarColorStore(),
 				collapseSignal: 0,
 				isPlaying: true,
@@ -2149,7 +2209,7 @@ describe('NowPlayingSurface', () => {
 		const requested: Array<string> = [];
 		const viewModel = {
 			album,
-			artistLogoUrl: null,
+			artists: [],
 			barColors: new BarColorStore(),
 			collapseSignal: 0,
 			isPlaying: true,
@@ -2196,7 +2256,7 @@ describe('NowPlayingSurface', () => {
 		let resolveFirstTrack: (value: unknown) => void = () => {};
 		const viewModel = {
 			album,
-			artistLogoUrl: null,
+			artists: [],
 			barColors: new BarColorStore(),
 			collapseSignal: 0,
 			isPlaying: true,
@@ -2313,7 +2373,7 @@ describe('NowPlayingSurface', () => {
 	valdiIt('collapsing resets the pager back to the artwork', async () => {
 		const viewModel = {
 			album,
-			artistLogoUrl: null,
+			artists: [],
 			barColors: new BarColorStore(),
 			collapseSignal: 0,
 			isPlaying: true,

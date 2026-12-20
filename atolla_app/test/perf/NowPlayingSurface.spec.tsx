@@ -46,7 +46,7 @@ function makeViewModel(isPlaying: boolean) {
 	return {
 		album,
 		animationsEnabled: false,
-		artistLogoUrl: null,
+		artists: [],
 		barColors: new BarColorStore(),
 		collapseSignal: 0,
 		gridColumns: 3,

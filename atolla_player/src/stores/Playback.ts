@@ -1,4 +1,5 @@
 import type { Album } from 'atolla_core/src/models/Album';
+import type { Artist } from 'atolla_core/src/models/Artist';
 import { isTrack, sanitizeTracks, type Track } from 'atolla_core/src/models/Track';
 import { getLogger } from 'atolla_core/src/services/Logger';
 import type { KeyValueStore } from 'atolla_core/src/stores/KeyValueStore';
@@ -13,8 +14,8 @@ interface QueueFiller {
 
 interface PersistedPlaybackQueue {
 	album: Album | null;
-	artistLogoUrls: Array<string | null>;
 	epoch?: string;
+	logoUrlByArtistId?: Record<string, string>;
 	playlistIds?: Array<string | null>;
 	trackIndex: number;
 	tracks: Array<Track>;
@@ -76,7 +77,13 @@ export function shuffleArray<T>(arr: Array<T>): Array<T> {
 
 export class PlaybackStore {
 	private listeners = new Set<PlaybackListener>();
-	private _artistLogoUrls: Array<string | null> = [];
+	private logoUrlByArtistId: Record<string, string> = {};
+	private trackArtistsSource: {
+		album: Album | null;
+		logoUrlByArtistId: Record<string, string>;
+		track: Track | null;
+	} | null = null;
+	private trackArtistsValue: Array<Artist> = [];
 	private _playlistIds: Array<string | null> = [];
 	private _upNext: Array<boolean> = [];
 	private queueFiller: QueueFiller | null = null;
@@ -153,7 +160,7 @@ export class PlaybackStore {
 			this.tracks = sanitizeTracks(parsed.tracks);
 			this.album = parsed.album;
 			this.trackIndex = Math.max(0, Math.min(parsed.trackIndex, parsed.tracks.length - 1));
-			this._artistLogoUrls = parsed.tracks.map((_, index) => parsed.artistLogoUrls[index] ?? null);
+			this.logoUrlByArtistId = parsed.logoUrlByArtistId ?? {};
 			this._playlistIds = parsed.tracks.map((_, index) => parsed.playlistIds?.[index] ?? null);
 			this._upNext = parsed.tracks.map((_, index) => parsed.upNext?.[index] === true);
 			this.persistEpoch = parsed.epoch ?? '';
@@ -223,10 +230,6 @@ export class PlaybackStore {
 		}
 	}
 
-	get artistLogoUrl(): string | null {
-		return this._artistLogoUrls[this.trackIndex] ?? null;
-	}
-
 	get nextTrack(): Track | null {
 		const following = this.tracks[this.trackIndex + 1];
 		if (following !== undefined) {
@@ -238,14 +241,34 @@ export class PlaybackStore {
 		return null;
 	}
 
-	// artist id whose logo is missing for the current track, or null when there's already a logo, no current track, or nothing to resolve from
-	get unresolvedArtistLogoArtistId(): string | null {
-		if (!this.track || this.artistLogoUrl) return null;
-		return this.track.artistId ?? this.album?.artistId ?? null;
-	}
-
 	get track(): Track | null {
 		return this.tracks[this.trackIndex] ?? null;
+	}
+
+	get trackArtists(): Array<Artist> {
+		const track = this.track;
+		const source = this.trackArtistsSource;
+		if (
+			source?.track === track &&
+			source.album === this.album &&
+			source.logoUrlByArtistId === this.logoUrlByArtistId
+		) {
+			return this.trackArtistsValue;
+		}
+
+		this.trackArtistsSource = {
+			album: this.album,
+			logoUrlByArtistId: this.logoUrlByArtistId,
+			track,
+		};
+		this.trackArtistsValue = track ? artistsOf(track, this.album, this.logoUrlByArtistId) : [];
+		return this.trackArtistsValue;
+	}
+
+	get unresolvedArtistLogoIds(): Array<string> {
+		return this.trackArtists
+			.filter((artist) => artist.id !== '' && !artist.logoUrl)
+			.map((artist) => artist.id);
 	}
 
 	playlistIdAt(index: number): string | null {
@@ -274,7 +297,7 @@ export class PlaybackStore {
 		this.isPlaying = true;
 		this.progressSeconds = 0;
 		this.seekTarget = null;
-		this._artistLogoUrls = [];
+		this.logoUrlByArtistId = {};
 		this._playlistIds = sanitizedTracks.map(() => null);
 		this.clearUpNext();
 		this.movePlayhead(PlayheadMoves.jumped);
@@ -594,7 +617,7 @@ export class PlaybackStore {
 		this.queueRestoreSuperseded = true;
 		this.tracks = [];
 		this.album = null;
-		this._artistLogoUrls = [];
+		this.logoUrlByArtistId = {};
 		this._playlistIds = [];
 		this._upNext = [];
 		this.isPlaying = false;
@@ -620,7 +643,7 @@ export class PlaybackStore {
 		this.trackIndex = clampedIndex;
 		this.isPlaying = true;
 		this.progressSeconds = 0;
-		this._artistLogoUrls = [];
+		this.logoUrlByArtistId = {};
 		this._playlistIds = sanitizedTracks.map((_, index) => playlistIds?.[index] ?? null);
 		this.clearUpNext();
 		this.movePlayhead(PlayheadMoves.jumped);
@@ -633,10 +656,6 @@ export class PlaybackStore {
 		this.tracks = [
 			...this.tracks,
 			...sanitizeTracks(tracks),
-		];
-		this._artistLogoUrls = [
-			...this._artistLogoUrls,
-			...tracks.map(() => null),
 		];
 		this._playlistIds = [
 			...this._playlistIds,
@@ -684,10 +703,6 @@ export class PlaybackStore {
 			...this.tracks.slice(0, index),
 			...this.tracks.slice(index + 1),
 		];
-		this._artistLogoUrls = [
-			...this._artistLogoUrls.slice(0, index),
-			...this._artistLogoUrls.slice(index + 1),
-		];
 		this._playlistIds = [
 			...this._playlistIds.slice(0, index),
 			...this._playlistIds.slice(index + 1),
@@ -730,7 +745,6 @@ export class PlaybackStore {
 		}
 
 		const movedTrack = this.tracks[fromIndex];
-		const movedLogoUrl = this._artistLogoUrls[fromIndex] ?? null;
 		const movedPlaylistId = this._playlistIds[fromIndex] ?? null;
 
 		const nextTracks = [
@@ -739,13 +753,6 @@ export class PlaybackStore {
 		nextTracks.splice(fromIndex, 1);
 		nextTracks.splice(toIndex, 0, movedTrack);
 		this.tracks = nextTracks;
-
-		const nextLogoUrls = [
-			...this._artistLogoUrls,
-		];
-		nextLogoUrls.splice(fromIndex, 1);
-		nextLogoUrls.splice(toIndex, 0, movedLogoUrl);
-		this._artistLogoUrls = nextLogoUrls;
 
 		const nextPlaylistIds = [
 			...this._playlistIds,
@@ -786,17 +793,12 @@ export class PlaybackStore {
 	shuffle(): void {
 		const start = this.trackIndex + 1;
 		const tail = this.tracks.slice(start);
-		const tailLogoUrls = this._artistLogoUrls.slice(start);
 		const tailPlaylistIds = this._playlistIds.slice(start);
 		for (let i = tail.length - 1; i > 0; i--) {
 			const j = Math.floor(Math.random() * (i + 1));
 			[tail[i], tail[j]] = [
 				tail[j],
 				tail[i],
-			];
-			[tailLogoUrls[i], tailLogoUrls[j]] = [
-				tailLogoUrls[j],
-				tailLogoUrls[i],
 			];
 			[tailPlaylistIds[i], tailPlaylistIds[j]] = [
 				tailPlaylistIds[j],
@@ -806,10 +808,6 @@ export class PlaybackStore {
 		this.tracks = [
 			...this.tracks.slice(0, start),
 			...tail,
-		];
-		this._artistLogoUrls = [
-			...this._artistLogoUrls.slice(0, start),
-			...tailLogoUrls,
 		];
 		this._playlistIds = [
 			...this._playlistIds.slice(0, start),
@@ -834,11 +832,6 @@ export class PlaybackStore {
 			...this.tracks.slice(0, insertAt),
 			...sanitized,
 			...this.tracks.slice(insertAt),
-		];
-		this._artistLogoUrls = [
-			...this._artistLogoUrls.slice(0, insertAt),
-			...sanitized.map(() => null),
-			...this._artistLogoUrls.slice(insertAt),
 		];
 		this._playlistIds = [
 			...this._playlistIds.slice(0, insertAt),
@@ -901,8 +894,8 @@ export class PlaybackStore {
 		this.persistEpoch = `${Date.now().toString(36)}.${this.persistEpochSequence++}`;
 		const payload: PersistedPlaybackQueue = {
 			album: this.album,
-			artistLogoUrls: this._artistLogoUrls.slice(start, end),
 			epoch: this.persistEpoch,
+			logoUrlByArtistId: this.logoUrlByArtistId,
 			playlistIds: this._playlistIds.slice(start, end),
 			trackIndex: this.trackIndex - start,
 			tracks: this.tracks.slice(start, end),
@@ -915,27 +908,15 @@ export class PlaybackStore {
 		this.persistProgress();
 	}
 
-	setArtistLogoUrl(url: string | null): void {
+	setArtistLogoUrl(artistId: string, url: string): void {
 		if (this.tracks.length === 0) {
-			this._artistLogoUrls = [];
-			this.notify();
 			return;
 		}
 
-		const currentTrack = this.track;
-		const currentArtistId = currentTrack?.artistId ?? this.album?.artistId ?? null;
-
-		this._artistLogoUrls = this.tracks.map((track, index) => {
-			if (index === this.trackIndex) {
-				return url;
-			}
-
-			if (currentArtistId != null && track.artistId === currentArtistId) {
-				return url;
-			}
-
-			return this._artistLogoUrls[index] ?? null;
-		});
+		this.logoUrlByArtistId = {
+			...this.logoUrlByArtistId,
+			[artistId]: url,
+		};
 		this.persistQueue();
 		this.notify();
 	}
@@ -982,6 +963,29 @@ export class PlaybackStore {
 	}
 }
 
+function artistsOf(
+	track: Track,
+	album: Album | null,
+	logoUrlByArtistId: Record<string, string>,
+): Array<Artist> {
+	if (track.artistIds && track.artistIds.length > 0) {
+		return track.artistIds.map((id, index) => ({
+			id,
+			logoUrl: logoUrlByArtistId[id],
+			name: track.artistNames?.[index] ?? '',
+		}));
+	}
+
+	const id = track.artistId ?? album?.artistId ?? '';
+	return [
+		{
+			id,
+			logoUrl: id === '' ? undefined : logoUrlByArtistId[id],
+			name: track.artistName ?? '',
+		},
+	];
+}
+
 function isPersistedPlaybackQueue(value: unknown): value is PersistedPlaybackQueue {
 	if (!value || typeof value !== 'object') {
 		return false;
@@ -989,14 +993,6 @@ function isPersistedPlaybackQueue(value: unknown): value is PersistedPlaybackQue
 
 	const candidate = value as Partial<PersistedPlaybackQueue>;
 	if (!Array.isArray(candidate.tracks) || !candidate.tracks.every(isTrack)) {
-		return false;
-	}
-
-	if (!Array.isArray(candidate.artistLogoUrls)) {
-		return false;
-	}
-
-	if (!candidate.artistLogoUrls.every((entry) => entry == null || typeof entry === 'string')) {
 		return false;
 	}
 

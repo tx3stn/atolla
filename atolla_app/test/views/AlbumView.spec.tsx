@@ -241,14 +241,17 @@ describe('AlbumView', () => {
 
 		let playedTracks: unknown = null;
 		let playedAlbum: unknown = null;
-		let logo = 'unset';
+		let logo: Array<string> = [];
 		const playbackStore = {
 			play: (inputTracks: unknown, inputAlbum: unknown) => {
 				playedTracks = inputTracks;
 				playedAlbum = inputAlbum;
 			},
-			setArtistLogoUrl: (inputLogo: string) => {
-				logo = inputLogo;
+			setArtistLogoUrl: (artistId: string, url: string) => {
+				logo = [
+					artistId,
+					url,
+				];
 			},
 			subscribe: () => () => {},
 			track: null,
@@ -280,7 +283,10 @@ describe('AlbumView', () => {
 
 		expect(playedTracks).toEqual(tracks);
 		expect(playedAlbum).toEqual(album);
-		expect(logo).toBe('https://logo.png');
+		expect(logo).toEqual([
+			'artist-1',
+			'https://logo.png',
+		]);
 	});
 
 	valdiIt('does not call play when tracks are empty', async (driver) => {

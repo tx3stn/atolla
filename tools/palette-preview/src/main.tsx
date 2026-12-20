@@ -143,7 +143,12 @@ function buildViewModel(
 		album,
 		albumArtworkSource: artwork,
 		animationsEnabled: false,
-		artistLogoUrl: null,
+		artists: [
+			{
+				id: album.artistId,
+				name: entry.track.artistName ?? '',
+			},
+		],
 		barColors: new BarColorStore(),
 		blurredArtworkSource: blurred,
 		collapseSignal: 0,

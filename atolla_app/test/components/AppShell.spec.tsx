@@ -36,7 +36,6 @@ function setServices(overrides: Partial<AppServicesBag> = {}): void {
 		playbackOrchestrator: stub as AppServicesBag['playbackOrchestrator'],
 		playbackStore: {
 			album: null,
-			artistLogoUrl: null,
 			track: null,
 		} as unknown as AppServicesBag['playbackStore'],
 		playlistEditService: stub as AppServicesBag['playlistEditService'],
@@ -167,7 +166,6 @@ describe('AppShellStore', () => {
 				album: {
 					id: 'a1',
 				} as unknown as Album,
-				artistLogoUrl: null,
 				track: null,
 			} as unknown as AppServicesBag['playbackStore'],
 		});
@@ -182,6 +180,34 @@ describe('AppShellStore', () => {
 		store.registerController(FooterTabs.home, home);
 
 		store.handleNowPlayingAlbumTap();
+
+		expect(home.push).not.toHaveBeenCalled();
+	});
+
+	it('pushes the tapped now-playing artist', () => {
+		const home = fakeController();
+		store.registerController(FooterTabs.home, home);
+		const artist = {
+			id: 'artist-2',
+			name: 'Artist Two',
+		};
+
+		store.handleNowPlayingArtistTap(artist);
+
+		const pushed = (home.push as jasmine.Spy).calls.mostRecent().args[1] as {
+			artist: unknown;
+		};
+		expect(pushed.artist).toEqual(artist);
+	});
+
+	it('does not push a now-playing artist with no id', () => {
+		const home = fakeController();
+		store.registerController(FooterTabs.home, home);
+
+		store.handleNowPlayingArtistTap({
+			id: '',
+			name: 'Name Only',
+		});
 
 		expect(home.push).not.toHaveBeenCalled();
 	});

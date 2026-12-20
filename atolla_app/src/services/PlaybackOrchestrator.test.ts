@@ -1468,38 +1468,89 @@ describe('PlaybackOrchestrator artwork palette', () => {
 		expect(prewarmed).toEqual([]);
 	});
 
-	it('resolves the current artist logo and rerenders the overlay', async () => {
-		const setLogo: Array<string | null> = [];
-		let overlayRerenders = 0;
-		const store = {
-			setArtistLogoUrl: (url: string | null) => setLogo.push(url),
+	function logoStore(unresolvedArtistLogoIds: Array<string>): {
+		setArtistLogoUrl: (artistId: string, url: string) => void;
+		setLogos: Array<
+			[
+				string,
+				string,
+			]
+		>;
+		track: null;
+		unresolvedArtistLogoIds: Array<string>;
+	} {
+		const setLogos: Array<
+			[
+				string,
+				string,
+			]
+		> = [];
+		return {
+			setArtistLogoUrl: (artistId, url) =>
+				setLogos.push([
+					artistId,
+					url,
+				]),
+			setLogos,
 			track: null,
-			unresolvedArtistLogoArtistId: 'artist-1' as string | null,
+			unresolvedArtistLogoIds,
 		};
+	}
+
+	it('resolves every missing logo for the current track and rerenders the overlay', async () => {
+		let overlayRerenders = 0;
+		const store = logoStore([
+			'artist-1',
+			'artist-2',
+		]);
 		const orchestrator = createOrchestrator(store, () => {}, fakeNotification(), {
 			requestOverlayRerender: () => {
 				overlayRerenders += 1;
 			},
-			resolveArtistLogoUrl: () => Promise.resolve('logo://1'),
+			resolveArtistLogoUrl: (artistId) => Promise.resolve(`logo://${artistId}`),
 		});
 
-		orchestrator.resolveCurrentArtistLogo();
+		orchestrator.resolveCurrentArtistLogos();
 		await flush();
 
-		expect(setLogo).toEqual([
-			'logo://1',
+		expect(store.setLogos).toEqual([
+			[
+				'artist-1',
+				'logo://artist-1',
+			],
+			[
+				'artist-2',
+				'logo://artist-2',
+			],
 		]);
-		expect(overlayRerenders).toBe(1);
+		expect(overlayRerenders).toBe(2);
+	});
+
+	it('keeps an artist without a logo unresolved', async () => {
+		let overlayRerenders = 0;
+		const store = logoStore([
+			'artist-1',
+		]);
+		const orchestrator = createOrchestrator(store, () => {}, fakeNotification(), {
+			requestOverlayRerender: () => {
+				overlayRerenders += 1;
+			},
+			resolveArtistLogoUrl: () => Promise.resolve(null),
+		});
+
+		orchestrator.resolveCurrentArtistLogos();
+		await flush();
+
+		expect(store.setLogos).toEqual([]);
+		expect(overlayRerenders).toBe(0);
 	});
 
 	it('dedupes concurrent resolution of the same artist', () => {
 		let calls = 0;
 		const deferred = createDeferred<string | null>();
-		const store = {
-			setArtistLogoUrl: () => {},
-			track: null,
-			unresolvedArtistLogoArtistId: 'artist-1' as string | null,
-		};
+		const store = logoStore([
+			'artist-1',
+		]);
 		const orchestrator = createOrchestrator(store, () => {}, fakeNotification(), {
 			resolveArtistLogoUrl: () => {
 				calls += 1;
@@ -1507,28 +1558,27 @@ describe('PlaybackOrchestrator artwork palette', () => {
 			},
 		});
 
-		orchestrator.resolveCurrentArtistLogo();
-		orchestrator.resolveCurrentArtistLogo();
+		orchestrator.resolveCurrentArtistLogos();
+		orchestrator.resolveCurrentArtistLogos();
 
 		expect(calls).toBe(1);
 	});
 
-	it('bails when the current track changed during resolution', async () => {
-		const setLogo: Array<string | null> = [];
-		const store = {
-			setArtistLogoUrl: (url: string | null) => setLogo.push(url),
-			track: null,
-			unresolvedArtistLogoArtistId: 'artist-1' as string | null,
-		};
+	it('drops a logo whose artist is no longer unresolved for the current track', async () => {
+		const store = logoStore([
+			'artist-1',
+		]);
 		const orchestrator = createOrchestrator(store, () => {}, fakeNotification(), {
 			resolveArtistLogoUrl: () => Promise.resolve('logo://1'),
 		});
 
-		orchestrator.resolveCurrentArtistLogo();
-		store.unresolvedArtistLogoArtistId = 'artist-2';
+		orchestrator.resolveCurrentArtistLogos();
+		store.unresolvedArtistLogoIds = [
+			'artist-2',
+		];
 		await flush();
 
-		expect(setLogo).toEqual([]);
+		expect(store.setLogos).toEqual([]);
 	});
 });
 
@@ -3182,6 +3232,7 @@ function subscribablePlaybackStore(overrides: Record<string, unknown> = {}): {
 		tracks: [
 			makeTrack('a'),
 		] as Array<Track>,
+		unresolvedArtistLogoIds: [] as Array<string>,
 		...overrides,
 	};
 	const notify = (): void => {

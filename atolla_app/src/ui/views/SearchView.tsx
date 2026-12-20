@@ -760,9 +760,12 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 		this.viewModel.playbackStore.playTracks([
 			track,
 		]);
-		if (track.artistId) {
-			this.viewModel.transport.getArtistLogoUrl(track.artistId).then((logoUrl) => {
-				this.viewModel.playbackStore.setArtistLogoUrl(logoUrl);
+		const artistId = track.artistId;
+		if (artistId) {
+			this.viewModel.transport.getArtistLogoUrl(artistId).then((logoUrl) => {
+				if (logoUrl) {
+					this.viewModel.playbackStore.setArtistLogoUrl(artistId, logoUrl);
+				}
 			});
 		}
 	};

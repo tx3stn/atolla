@@ -141,7 +141,7 @@ describe('PlaybackStore', () => {
 			expect(store.progressSeconds).toBe(0);
 			expect(store.trackIndex).toBe(0);
 			expect(store.tracks).toEqual([]);
-			expect(store.artistLogoUrl).toBeNull();
+			expect(store.trackArtists).toEqual([]);
 		});
 	});
 
@@ -224,11 +224,12 @@ describe('PlaybackStore', () => {
 			expect(store.track?.name).toBe('Unknown');
 		});
 
-		it('resets artistLogoUrl', () => {
+		it('clears the artist logos', () => {
 			const store = new PlaybackStore();
-			store.setArtistLogoUrl('https://example.com/logo.png');
 			store.play(tracks, album);
-			expect(store.artistLogoUrl).toBeNull();
+			store.setArtistLogoUrl('artist-1', 'https://example.com/logo.png');
+			store.play(tracks, album);
+			expect(store.trackArtists[0]?.logoUrl).toBeUndefined();
 		});
 
 		it('resets progress when called again', () => {
@@ -758,7 +759,7 @@ describe('PlaybackStore', () => {
 
 		function readPayload(queueStore: InMemoryQueueStore) {
 			return JSON.parse(queueStore.values.get('queue') ?? '{}') as {
-				artistLogoUrls: Array<string | null>;
+				logoUrlByArtistId: Record<string, string>;
 				trackIndex: number;
 				tracks: Array<Track>;
 			};
@@ -769,7 +770,7 @@ describe('PlaybackStore', () => {
 			const store = new PlaybackStore();
 			await attach(store, queueStore);
 			store.playTracks(makeTracks(250), 200);
-			store.setArtistLogoUrl('http://logo');
+			store.setArtistLogoUrl('artist-1', 'http://logo');
 
 			store.persistNow();
 
@@ -778,7 +779,9 @@ describe('PlaybackStore', () => {
 			// window is [175, 275) clamped to [150, 250); index 200 → 50
 			expect(payload.trackIndex).toBe(50);
 			expect(payload.tracks[50]?.id).toBe('track-200');
-			expect(payload.artistLogoUrls.length).toBe(payload.tracks.length);
+			expect(payload.logoUrlByArtistId).toEqual({
+				'artist-1': 'http://logo',
+			});
 		});
 
 		it('clamps the window to the tail when the current track is near the end', async () => {
@@ -1097,7 +1100,7 @@ describe('PlaybackStore', () => {
 		it('clears all playback state', () => {
 			const store = new PlaybackStore();
 			store.play(tracks, album);
-			store.setArtistLogoUrl('https://example.com/logo.png');
+			store.setArtistLogoUrl('artist-1', 'https://example.com/logo.png');
 			store.stop();
 			expect(store.track).toBeNull();
 			expect(store.album).toBeNull();
@@ -1105,7 +1108,7 @@ describe('PlaybackStore', () => {
 			expect(store.isPlaying).toBe(false);
 			expect(store.progressSeconds).toBe(0);
 			expect(store.trackIndex).toBe(0);
-			expect(store.artistLogoUrl).toBeNull();
+			expect(store.trackArtists).toEqual([]);
 		});
 
 		it('notifies listeners', () => {
@@ -1119,19 +1122,38 @@ describe('PlaybackStore', () => {
 	});
 
 	describe('setArtistLogoUrl()', () => {
-		it('sets the artist logo url for the current track', () => {
+		it('sets the logo for that artist on the current track', () => {
 			const store = new PlaybackStore();
 			store.play(tracks, album);
-			store.setArtistLogoUrl('https://example.com/logo.png');
-			expect(store.artistLogoUrl).toBe('https://example.com/logo.png');
+			store.setArtistLogoUrl('artist-1', 'https://example.com/logo.png');
+			expect(store.trackArtists[0]?.logoUrl).toBe('https://example.com/logo.png');
 		});
 
-		it('accepts null', () => {
+		it('shares the logo with a later track by the same artist', () => {
 			const store = new PlaybackStore();
-			store.play(tracks, album);
-			store.setArtistLogoUrl('https://example.com/logo.png');
-			store.setArtistLogoUrl(null);
-			expect(store.artistLogoUrl).toBeNull();
+			const openingTrack: Track = {
+				artistId: 'artist-1',
+				duration: 120,
+				id: 'track-opening',
+				name: 'Opening Track',
+			};
+			const laterTrack: Track = {
+				...openingTrack,
+				id: 'track-later',
+			};
+
+			store.play(
+				[
+					openingTrack,
+					laterTrack,
+				],
+				album,
+			);
+			store.setArtistLogoUrl('artist-1', 'https://example.com/artist-one-logo.png');
+			store.updateProgress(openingTrack.duration);
+
+			expect(store.track).toBe(laterTrack);
+			expect(store.trackArtists[0]?.logoUrl).toBe('https://example.com/artist-one-logo.png');
 		});
 
 		it('does not leak a logo to play-next tracks from a different artist', () => {
@@ -1157,7 +1179,7 @@ describe('PlaybackStore', () => {
 				],
 				album,
 			);
-			store.setArtistLogoUrl('https://example.com/artist-one-logo.png');
+			store.setArtistLogoUrl('artist-1', 'https://example.com/artist-one-logo.png');
 			store.playNext([
 				queuedTrack,
 			]);
@@ -1165,14 +1187,23 @@ describe('PlaybackStore', () => {
 			store.updateProgress(openingTrack.duration);
 
 			expect(store.track).toBe(queuedTrack);
-			expect(store.artistLogoUrl).toBeNull();
+			expect(store.trackArtists[0]?.logoUrl).toBeUndefined();
+		});
+
+		it('does nothing when the queue is empty', () => {
+			const store = new PlaybackStore();
+			let calls = 0;
+			store.subscribe(() => calls++);
+			store.setArtistLogoUrl('artist-1', 'https://example.com/logo.png');
+			expect(calls).toBe(0);
 		});
 
 		it('notifies listeners', () => {
 			const store = new PlaybackStore();
+			store.play(tracks, album);
 			let calls = 0;
 			store.subscribe(() => calls++);
-			store.setArtistLogoUrl('https://example.com/logo.png');
+			store.setArtistLogoUrl('artist-1', 'https://example.com/logo.png');
 			expect(calls).toBe(1);
 		});
 	});
@@ -1648,11 +1679,16 @@ describe('PlaybackStore', () => {
 			expect(store.track).toBe(track3);
 		});
 
-		it('resets artistLogoUrl', () => {
+		it('clears the artist logos', () => {
 			const store = new PlaybackStore();
-			store.setArtistLogoUrl('https://example.com/logo.png');
-			store.playTracks(tracks);
-			expect(store.artistLogoUrl).toBeNull();
+			const artistTracks = tracks.map((track) => ({
+				...track,
+				artistId: 'artist-1',
+			}));
+			store.playTracks(artistTracks);
+			store.setArtistLogoUrl('artist-1', 'https://example.com/logo.png');
+			store.playTracks(artistTracks);
+			expect(store.trackArtists[0]?.logoUrl).toBeUndefined();
 		});
 
 		it('notifies listeners', () => {
@@ -1738,7 +1774,109 @@ describe('PlaybackStore', () => {
 		});
 	});
 
-	describe('unresolvedArtistLogoArtistId', () => {
+	describe('trackArtists', () => {
+		const collaboration: Track = {
+			artistId: 'artist-1',
+			artistIds: [
+				'artist-1',
+				'artist-2',
+			],
+			artistName: 'Artist One',
+			artistNames: [
+				'Artist One',
+				'Artist Two',
+			],
+			duration: 120,
+			id: 'track-collaboration',
+			name: 'Collaboration',
+		};
+
+		it('is empty when there is no current track', () => {
+			const store = new PlaybackStore();
+			expect(store.trackArtists).toEqual([]);
+		});
+
+		it('lists every artist of the current track in tag order, with their logos', () => {
+			const store = new PlaybackStore();
+			store.play(
+				[
+					collaboration,
+				],
+				album,
+			);
+			store.setArtistLogoUrl('artist-2', 'https://example.com/artist-two.png');
+
+			expect(store.trackArtists).toEqual([
+				{
+					id: 'artist-1',
+					name: 'Artist One',
+				},
+				{
+					id: 'artist-2',
+					logoUrl: 'https://example.com/artist-two.png',
+					name: 'Artist Two',
+				},
+			]);
+		});
+
+		it('falls back to the track artist when the track has no artist list', () => {
+			const store = new PlaybackStore();
+			store.playTracks([
+				{
+					...track1,
+					artistId: 'artist-7',
+					artistName: 'Artist Seven',
+				},
+			]);
+
+			expect(store.trackArtists).toEqual([
+				{
+					id: 'artist-7',
+					name: 'Artist Seven',
+				},
+			]);
+		});
+
+		it('falls back to the album artist id when the track has no artist', () => {
+			const store = new PlaybackStore();
+			store.play(
+				[
+					track1,
+				],
+				album,
+			);
+
+			expect(store.trackArtists).toEqual([
+				{
+					id: album.artistId,
+					name: '',
+				},
+			]);
+		});
+
+		it('returns the same list until the track or a logo changes', () => {
+			const store = new PlaybackStore();
+			store.play(
+				[
+					collaboration,
+					track2,
+				],
+				album,
+			);
+			const initial = store.trackArtists;
+			expect(store.trackArtists).toBe(initial);
+
+			store.setArtistLogoUrl('artist-1', 'https://example.com/artist-one.png');
+			const withLogo = store.trackArtists;
+			expect(withLogo).not.toBe(initial);
+			expect(store.trackArtists).toBe(withLogo);
+
+			store.updateProgress(collaboration.duration);
+			expect(store.trackArtists).not.toBe(withLogo);
+		});
+	});
+
+	describe('unresolvedArtistLogoIds', () => {
 		const artistTrack: Track = {
 			artistId: 'artist-7',
 			duration: 120,
@@ -1746,26 +1884,40 @@ describe('PlaybackStore', () => {
 			name: 'Artist Seven Track',
 		};
 
-		it('is null when there is no current track', () => {
+		it('is empty when there is no current track', () => {
 			const store = new PlaybackStore();
-			expect(store.unresolvedArtistLogoArtistId).toBeNull();
+			expect(store.unresolvedArtistLogoIds).toEqual([]);
 		});
 
-		it('returns the current track artist id when its logo is missing', () => {
+		it('lists the current track artists that have no logo', () => {
+			const store = new PlaybackStore();
+			store.addToQueue([
+				{
+					...artistTrack,
+					artistIds: [
+						'artist-7',
+						'artist-8',
+					],
+					artistNames: [
+						'Artist Seven',
+						'Artist Eight',
+					],
+				},
+			]);
+			store.setArtistLogoUrl('artist-7', 'https://example.com/logo.png');
+
+			expect(store.unresolvedArtistLogoIds).toEqual([
+				'artist-8',
+			]);
+		});
+
+		it('is empty once every artist of the current track has a logo', () => {
 			const store = new PlaybackStore();
 			store.addToQueue([
 				artistTrack,
 			]);
-			expect(store.unresolvedArtistLogoArtistId).toBe('artist-7');
-		});
-
-		it('is null once the current track already has a logo', () => {
-			const store = new PlaybackStore();
-			store.addToQueue([
-				artistTrack,
-			]);
-			store.setArtistLogoUrl('https://example.com/logo.png');
-			expect(store.unresolvedArtistLogoArtistId).toBeNull();
+			store.setArtistLogoUrl('artist-7', 'https://example.com/logo.png');
+			expect(store.unresolvedArtistLogoIds).toEqual([]);
 		});
 
 		it('falls back to the album artist id when the track has none', () => {
@@ -1776,7 +1928,20 @@ describe('PlaybackStore', () => {
 				],
 				album,
 			);
-			expect(store.unresolvedArtistLogoArtistId).toBe(album.artistId);
+			expect(store.unresolvedArtistLogoIds).toEqual([
+				album.artistId,
+			]);
+		});
+
+		it('leaves out an artist with no id', () => {
+			const store = new PlaybackStore();
+			store.playTracks([
+				{
+					...track1,
+					artistName: 'Name Only',
+				},
+			]);
+			expect(store.unresolvedArtistLogoIds).toEqual([]);
 		});
 
 		it('tracks the artist of a queued track once it becomes current', () => {
@@ -1793,17 +1958,19 @@ describe('PlaybackStore', () => {
 				],
 				album,
 			);
-			store.setArtistLogoUrl('https://example.com/artist-one.png');
+			store.setArtistLogoUrl('artist-1', 'https://example.com/artist-one.png');
 			store.addToQueue([
 				artistTrack,
 			]);
 
-			expect(store.unresolvedArtistLogoArtistId).toBeNull();
+			expect(store.unresolvedArtistLogoIds).toEqual([]);
 
 			store.updateProgress(opening.duration);
 
 			expect(store.track).toBe(artistTrack);
-			expect(store.unresolvedArtistLogoArtistId).toBe('artist-7');
+			expect(store.unresolvedArtistLogoIds).toEqual([
+				'artist-7',
+			]);
 		});
 	});
 
@@ -2764,6 +2931,61 @@ describe('PlaybackStore', () => {
 			expect(checkpointIn(progressStore)?.progressSeconds).toBe(0);
 		});
 
+		it('restores the logos saved by artist id', async () => {
+			const queueStore = new InMemoryQueueStore();
+			queueStore.values.set(
+				'queue',
+				JSON.stringify({
+					album,
+					epoch: 'e1',
+					logoUrlByArtistId: {
+						'artist-1': 'https://example.com/artist-one.png',
+					},
+					trackIndex: 0,
+					tracks: [
+						track1,
+					],
+				}),
+			);
+
+			const store = new PlaybackStore();
+			await attach(store, queueStore);
+
+			expect(store.trackArtists).toEqual([
+				{
+					id: 'artist-1',
+					logoUrl: 'https://example.com/artist-one.png',
+					name: '',
+				},
+			]);
+		});
+
+		it('restores a queue saved with per-slot logos, without the logos', async () => {
+			const queueStore = new InMemoryQueueStore();
+			queueStore.values.set(
+				'queue',
+				JSON.stringify({
+					album,
+					artistLogoUrls: [
+						'https://example.com/artist-one.png',
+					],
+					epoch: 'e1',
+					trackIndex: 0,
+					tracks: [
+						track1,
+					],
+				}),
+			);
+
+			const store = new PlaybackStore();
+			await attach(store, queueStore);
+
+			expect(store.tracks).toEqual([
+				track1,
+			]);
+			expect(store.trackArtists[0]?.logoUrl).toBeUndefined();
+		});
+
 		it('restores queue state from cache', async () => {
 			const queueStore = new InMemoryQueueStore();
 			const progressStore = new InMemoryQueueStore();
@@ -2801,7 +3023,7 @@ describe('PlaybackStore', () => {
 			]);
 			expect(store.trackIndex).toBe(1);
 			expect(store.track).toEqual(track2);
-			expect(store.artistLogoUrl).toBeNull();
+			expect(store.trackArtists[0]?.logoUrl).toBeUndefined();
 			expect(store.progressSeconds).toBe(33);
 			expect(store.isPlaying).toBe(false);
 		});

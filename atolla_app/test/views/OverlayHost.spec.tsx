@@ -34,11 +34,11 @@ const track = {
 function playbackStore(overrides: Record<string, unknown> = {}): PlaybackStore {
 	return {
 		album: null,
-		artistLogoUrl: null,
 		isPlaying: false,
 		progressSeconds: 0,
 		subscribe: () => () => {},
 		track: null,
+		trackArtists: [],
 		trackIndex: 0,
 		tracks: [],
 		...overrides,

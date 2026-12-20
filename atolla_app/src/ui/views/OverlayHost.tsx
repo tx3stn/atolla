@@ -120,9 +120,10 @@ export class OverlayHost extends StatefulComponent<Record<string, never>, Overla
 		if (!services) {
 			return;
 		}
-		const { track, album, isPlaying, loopMode, trackIndex, tracks, artistLogoUrl, queueRevision } =
+		const { track, album, isPlaying, loopMode, trackIndex, tracks, trackArtists, queueRevision } =
 			services.playbackStore;
-		const signature = `${track?.id ?? ''}|${album?.id ?? ''}|${isPlaying}|${loopMode}|${trackIndex}|${tracks.length}|${artistLogoUrl ?? ''}|${queueRevision}`;
+		const logoUrls = trackArtists.map((artist) => artist.logoUrl ?? '').join(',');
+		const signature = `${track?.id ?? ''}|${album?.id ?? ''}|${isPlaying}|${loopMode}|${trackIndex}|${tracks.length}|${logoUrls}|${queueRevision}`;
 		if (signature === this.lastPlaybackSignature) {
 			return;
 		}
@@ -133,7 +134,7 @@ export class OverlayHost extends StatefulComponent<Record<string, never>, Overla
 	};
 
 	private overlayBars(services: AppServicesBag): void {
-		const { track, album, isPlaying, loopMode, artistLogoUrl, tracks, trackIndex } =
+		const { track, album, isPlaying, loopMode, trackArtists, tracks, trackIndex } =
 			services.playbackStore;
 		const palette = services.paletteService.getPalette(track?.albumImageUrl ?? album?.imageUrl);
 
@@ -149,7 +150,7 @@ export class OverlayHost extends StatefulComponent<Record<string, never>, Overla
 				<NowPlayingSurface
 					album={album}
 					animationsEnabled={services.preferences.animationsEnabled}
-					artistLogoUrl={artistLogoUrl}
+					artists={trackArtists}
 					barColors={services.barColors}
 					collapseSignal={appShellStore.nowPlayingCollapseSignal}
 					gridColumns={services.preferences.gridColumns}

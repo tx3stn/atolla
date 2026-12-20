@@ -150,7 +150,7 @@ describe('CardContextMenu', () => {
 			(getInternal(component).handlePlay as () => void)();
 			await flush();
 
-			expect(setArtistLogoUrl).toHaveBeenCalledWith('logo.png');
+			expect(setArtistLogoUrl).toHaveBeenCalledWith('artist-1', 'logo.png');
 		});
 
 		valdiIt('swallows a rejected fetch: still dismisses and does not play', async (driver) => {
@@ -324,7 +324,7 @@ describe('CardContextMenu', () => {
 			(getInternal(component).handleShuffle as () => void)();
 			await flush();
 
-			expect(setArtistLogoUrl).toHaveBeenCalledWith('logo.png');
+			expect(setArtistLogoUrl).toHaveBeenCalledWith('artist-1', 'logo.png');
 		});
 
 		valdiIt('swallows a rejected fetch and still dismisses', async (driver) => {

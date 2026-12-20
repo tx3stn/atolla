@@ -269,6 +269,15 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 		}
 	}
 
+	private applyArtistLogo(): void {
+		if (this.viewModel.artist.logoUrl) {
+			this.viewModel.playbackStore.setArtistLogoUrl(
+				this.viewModel.artist.id,
+				this.viewModel.artist.logoUrl,
+			);
+		}
+	}
+
 	private bump = (): void => {
 		this.setState({
 			revision: this.state.revision + 1,
@@ -521,15 +530,13 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 	};
 
 	private handleHeaderPlayTap = (): void => {
-		const { artist, playbackStore } = this.viewModel;
-		playbackStore.playTracks(this.state.allTracks);
-		playbackStore.setArtistLogoUrl(artist.logoUrl || null);
+		this.viewModel.playbackStore.playTracks(this.state.allTracks);
+		this.applyArtistLogo();
 	};
 
 	private handleHeaderShuffleTap = (): void => {
-		const { artist, playbackStore } = this.viewModel;
-		playbackStore.playTracks(shuffleArray(this.state.allTracks));
-		playbackStore.setArtistLogoUrl(artist.logoUrl || null);
+		this.viewModel.playbackStore.playTracks(shuffleArray(this.state.allTracks));
+		this.applyArtistLogo();
 	};
 
 	private handleTrackLongPress = (track: Track): void => {
@@ -568,14 +575,13 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 	};
 
 	private handleTopTrackTap = (trackId: string): void => {
-		const { artist, playbackStore } = this.viewModel;
 		const trackIndex = this.state.topTracks.findIndex((track) => track.id === trackId);
 		if (trackIndex < 0) {
 			return;
 		}
 
-		playbackStore.playTracks(this.state.topTracks, trackIndex);
-		playbackStore.setArtistLogoUrl(artist.logoUrl || null);
+		this.viewModel.playbackStore.playTracks(this.state.topTracks, trackIndex);
+		this.applyArtistLogo();
 	};
 
 	private loadArtistData(): void {

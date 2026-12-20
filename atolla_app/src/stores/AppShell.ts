@@ -90,9 +90,8 @@ export class AppShellStore {
 		this.pushIntoActiveTab((controller, deps) => pushAlbum(controller, deps, resolvedAlbum));
 	};
 
-	handleNowPlayingArtistTap = (track?: Track): void => {
-		const artist = this.resolveNowPlayingArtist(track);
-		if (!artist) {
+	handleNowPlayingArtistTap = (artist: Artist): void => {
+		if (!artist.id) {
 			return;
 		}
 		this.pushIntoActiveTab((controller, deps) => pushArtist(controller, deps, artist));
@@ -207,32 +206,6 @@ export class AppShellStore {
 		}
 		this.setActiveTab(FooterTabs.library);
 		push(libraryController, deps);
-	}
-
-	private resolveNowPlayingArtist(track?: Track): Artist | null {
-		if (track) {
-			if (!track.artistId) {
-				return null;
-			}
-			return {
-				id: track.artistId,
-				name: track.artistName ?? 'Unknown Artist',
-			} as Artist;
-		}
-		const services = appServices.get();
-		if (!services) {
-			return null;
-		}
-		const { album, artistLogoUrl, track: playing } = services.playbackStore;
-		const artistId = playing?.artistId ?? album?.artistId;
-		if (!artistId) {
-			return null;
-		}
-		return {
-			id: artistId,
-			logoUrl: artistLogoUrl ?? undefined,
-			name: playing?.artistName ?? album?.artistName ?? 'Unknown Artist',
-		} as Artist;
 	}
 }
 

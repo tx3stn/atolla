@@ -64,7 +64,7 @@ function nowPlayingViewModel(trackIndex: number) {
 	return {
 		album,
 		animationsEnabled: false,
-		artistLogoUrl: null,
+		artists: [],
 		barColors: new BarColorStore(),
 		collapseSignal: 0,
 		gridColumns: 3,

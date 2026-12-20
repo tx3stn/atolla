@@ -287,8 +287,15 @@ export class AlbumView extends NavigationPageStatefulComponent<AlbumViewModel, A
 		if (this.state.tracks.length === 0) return;
 
 		this.viewModel.playbackStore.play(this.state.tracks, this.viewModel.album);
-		this.viewModel.playbackStore.setArtistLogoUrl(this.state.artistLogoUrl);
+		this.applyArtistLogo();
 	};
+
+	private applyArtistLogo(): void {
+		const { artistLogoUrl } = this.state;
+		if (artistLogoUrl) {
+			this.viewModel.playbackStore.setArtistLogoUrl(this.viewModel.album.artistId, artistLogoUrl);
+		}
+	}
 
 	private bump = (): void => {
 		this.setState({
@@ -414,7 +421,7 @@ export class AlbumView extends NavigationPageStatefulComponent<AlbumViewModel, A
 		const { album, playbackStore } = this.viewModel;
 		const shuffledTracks = shuffleArray(this.state.tracks);
 		playbackStore.play(shuffledTracks, album);
-		playbackStore.setArtistLogoUrl(this.state.artistLogoUrl);
+		this.applyArtistLogo();
 	};
 
 	private getAlbumGenres(genres: Album['genres']): Array<Genre> {
@@ -520,7 +527,7 @@ export class AlbumView extends NavigationPageStatefulComponent<AlbumViewModel, A
 		}
 
 		this.viewModel.playbackStore.play(this.state.tracks, this.viewModel.album, trackIndex);
-		this.viewModel.playbackStore.setArtistLogoUrl(this.state.artistLogoUrl);
+		this.applyArtistLogo();
 	};
 
 	private loadAlbumData(): void {

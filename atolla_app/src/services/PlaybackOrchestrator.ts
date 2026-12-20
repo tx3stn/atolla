@@ -125,7 +125,7 @@ export class PlaybackOrchestrator {
 	private paletteService?: NowPlayingPaletteService;
 	private paletteQueue?: NowPlayingPaletteQueue;
 	private lastArtworkUrl: string | null = null;
-	private resolvingArtistLogoId: string | null = null;
+	private readonly resolvingArtistLogoIds = new Set<string>();
 	private trackPlaybackSourceUrl: string | null = null;
 	private nextTrackSourceUrl: string | null = null;
 	private lastUpcomingQueueKey = '';
@@ -269,7 +269,7 @@ export class PlaybackOrchestrator {
 		this.handleTrackPrefetchQueueChange();
 		this.captureRecentlyPlayedTrack();
 		this.handleWaveformPriority();
-		this.resolveCurrentArtistLogo();
+		this.resolveCurrentArtistLogos();
 	}
 
 	dispose(): void {
@@ -565,27 +565,28 @@ export class PlaybackOrchestrator {
 		);
 	}
 
-	resolveCurrentArtistLogo(): void {
-		const artistId = this.playbackStore.unresolvedArtistLogoArtistId;
-		if (!artistId || this.resolvingArtistLogoId === artistId) {
-			return;
+	resolveCurrentArtistLogos(): void {
+		for (const artistId of this.playbackStore.unresolvedArtistLogoIds) {
+			if (this.resolvingArtistLogoIds.has(artistId)) {
+				continue;
+			}
+			this.resolvingArtistLogoIds.add(artistId);
+			void this.resolveArtistLogoUrl(artistId)
+				.then((logoUrl) => {
+					this.resolvingArtistLogoIds.delete(artistId);
+					if (!logoUrl) {
+						return;
+					}
+					if (!this.playbackStore.unresolvedArtistLogoIds.includes(artistId)) {
+						return;
+					}
+					this.playbackStore.setArtistLogoUrl(artistId, logoUrl);
+					this.requestOverlayRerender();
+				})
+				.catch(() => {
+					this.resolvingArtistLogoIds.delete(artistId);
+				});
 		}
-		this.resolvingArtistLogoId = artistId;
-		void this.resolveArtistLogoUrl(artistId)
-			.then((logoUrl) => {
-				this.resolvingArtistLogoId = null;
-				if (!logoUrl) {
-					return;
-				}
-				if (this.playbackStore.unresolvedArtistLogoArtistId !== artistId) {
-					return;
-				}
-				this.playbackStore.setArtistLogoUrl(logoUrl);
-				this.requestOverlayRerender();
-			})
-			.catch(() => {
-				this.resolvingArtistLogoId = null;
-			});
 	}
 
 	getTrackPlaybackSourceUrl(): string | null {

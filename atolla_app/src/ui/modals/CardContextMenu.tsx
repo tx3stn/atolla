@@ -63,8 +63,7 @@ export class CardContextMenu extends StatefulComponent<
 
 	onCreate(): void {
 		const { card } = this.viewModel;
-		const artistId =
-			card.kind === 'album' ? card.album.artistId : card.kind === 'artist' ? card.artist.id : null;
+		const artistId = this.cardArtistId();
 		if (!artistId) {
 			return;
 		}
@@ -131,10 +130,20 @@ export class CardContextMenu extends StatefulComponent<
 	}
 
 	private applyArtistLogo(): void {
-		const { card, playbackStore } = this.viewModel;
-		if (card.kind === 'album' || card.kind === 'artist') {
-			playbackStore.setArtistLogoUrl(this.state.artistLogoUrl);
+		const artistId = this.cardArtistId();
+		const { artistLogoUrl } = this.state;
+		if (artistId && artistLogoUrl) {
+			this.viewModel.playbackStore.setArtistLogoUrl(artistId, artistLogoUrl);
 		}
+	}
+
+	private cardArtistId(): string | null {
+		const { card } = this.viewModel;
+		return card.kind === 'album'
+			? card.album.artistId
+			: card.kind === 'artist'
+				? card.artist.id
+				: null;
 	}
 
 	private withPagedPage(

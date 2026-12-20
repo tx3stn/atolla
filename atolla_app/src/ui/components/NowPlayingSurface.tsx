@@ -1,6 +1,7 @@
 import res from 'atolla_app/res';
 import Strings from 'atolla_app/src/Strings';
 import type { Album } from 'atolla_core/src/models/Album';
+import type { Artist } from 'atolla_core/src/models/Artist';
 import type { Lyrics } from 'atolla_core/src/models/Lyrics';
 import type { Playlist } from 'atolla_core/src/models/Playlist';
 import type { Track } from 'atolla_core/src/models/Track';
@@ -41,7 +42,7 @@ import {
 	CreatePlaylistFromQueueModal,
 	type QueueTrackSelectionOptions,
 } from '../modals/CreatePlaylistFromQueueModal';
-import { ArtistLogo } from './ArtistLogo';
+import { ArtistLogoRow } from './ArtistLogoRow';
 import { FormatBadge } from './FormatBadge';
 import { LyricsPanel, type LyricsStatus, LyricsStatuses } from './LyricsPanel';
 import { ProgressBarWaveform } from './ProgressBarWaveform';
@@ -102,7 +103,7 @@ export interface NowPlayingSurfaceViewModel {
 	album: Album | null;
 	albumArtworkSource?: string | Asset;
 	animationsEnabled: boolean;
-	artistLogoUrl?: string | null;
+	artists: Array<Artist>;
 	barColors: BarColorStore;
 	blurredArtworkSource?: string | Asset;
 	collapseSignal: number;
@@ -113,7 +114,7 @@ export interface NowPlayingSurfaceViewModel {
 	lyricsService: LyricsService;
 	modalSlot: DetachedSlot;
 	onAlbumTap?: (track?: Track) => void;
-	onArtistTap?: (track?: Track) => void;
+	onArtistTap?: (artist: Artist) => void;
 	onOpenPlaylist?: (playlist: Playlist) => void;
 	palette?: Palette;
 	playbackStore?: PlaybackStore;
@@ -548,9 +549,9 @@ export class NowPlayingSurface extends StatefulComponent<
 		});
 	};
 
-	private handleArtistLogoTap = (): void => {
+	private handleArtistLogoTap = (artist: Artist): void => {
 		this.closeSurface().then(() => {
-			this.viewModel.onArtistTap?.();
+			this.viewModel.onArtistTap?.(artist);
 		});
 	};
 
@@ -935,7 +936,13 @@ export class NowPlayingSurface extends StatefulComponent<
 					: undefined,
 			onArtistTap:
 				track.artistId && onArtistTap
-					? () => void this.closeSurface().then(() => onArtistTap(track))
+					? () =>
+							void this.closeSurface().then(() =>
+								onArtistTap({
+									id: track.artistId ?? '',
+									name: track.artistName ?? 'Unknown Artist',
+								}),
+							)
 					: undefined,
 			onDismiss: () => {},
 			onPlaylistCreated: (playlist) => {
@@ -1066,7 +1073,7 @@ export class NowPlayingSurface extends StatefulComponent<
 
 	onRender(): void {
 		this.hasRendered = true;
-		const { album, artistLogoUrl, isPlaying, track, trackIndex, tracks } = this.viewModel;
+		const { album, artists, isPlaying, track, trackIndex, tracks } = this.viewModel;
 
 		if (!track) return;
 
@@ -1103,7 +1110,6 @@ export class NowPlayingSurface extends StatefulComponent<
 						id: albumArtworkAddress,
 						url: albumImageUrl,
 					}));
-		const artistLogoSource = artistLogoUrl ?? null;
 
 		// ── Palette-derived colours ──────────────────────────────────────────────
 		const accentColor = palette?.accent.hex ?? paletteDefaults.accent;
@@ -1275,16 +1281,15 @@ export class NowPlayingSurface extends StatefulComponent<
 									</view>
 								)}
 								<layout style={styles.expandedInfoSection}>
-									<ArtistLogo
+									<ArtistLogoRow
 										accessibilityId='now-playing-artist-logo'
-										containerStyle={styles.expandedArtistLogoArea}
-										fallbackText={track.artistName ?? ''}
+										artists={artists}
 										fallbackTextContainerStyle={styles.expandedArtistFallbackContainer}
 										fallbackTextStyle={paletteStyles.expandedArtistNameStyle}
-										logoSource={artistLogoSource}
 										logoStyle={styles.expandedArtistLogo}
 										numberOfLines={2}
-										onTap={this.handleArtistLogoTap}
+										onArtistTap={this.handleArtistLogoTap}
+										style={styles.expandedArtistLogoArea}
 									/>
 								</layout>
 								<layout style={styles.expandedBottomSection}>
