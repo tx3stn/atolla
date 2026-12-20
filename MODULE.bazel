@@ -171,7 +171,6 @@ bazel_dep(name = "rules_jvm_external", version = "6.6")
 bazel_dep(name = "rules_android", version = "0.6.5")
 single_version_override(
     module_name = "rules_android",
-    patches = ["//patches/rules_android:aar_import_native_libs_cpu.patch"],
     version = "0.6.5",
 )
 
