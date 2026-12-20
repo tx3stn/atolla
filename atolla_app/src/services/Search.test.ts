@@ -44,7 +44,6 @@ function answer(
 
 function createSources(options: {
 	audioMuseDescriptionMatches?: Array<AudioMuseMatch> | Error;
-	audioMuseLyricsMatches?: Array<AudioMuseMatch> | Error;
 	library: Array<Track>;
 	lyricsMatches?: Array<string> | Error;
 	lookupError?: Error;
@@ -56,31 +55,29 @@ function createSources(options: {
 		search: string;
 	}> = [];
 	const lookups: Array<Array<string>> = [];
-	const connected =
-		options.audioMuseDescriptionMatches !== undefined ||
-		options.audioMuseLyricsMatches !== undefined;
 	const sources: SearchSources = {
-		audioMuse: !connected
-			? null
-			: {
-					forYouMix: () => Promise.resolve([]),
-					searchDescription: (query, limit) => {
-						audioMuseSearches.push({
-							limit,
-							query,
-							search: 'description',
-						});
-						return answer(options.audioMuseDescriptionMatches);
+		audioMuse:
+			options.audioMuseDescriptionMatches === undefined
+				? null
+				: {
+						forYouMix: () => Promise.resolve([]),
+						searchDescription: (query, limit) => {
+							audioMuseSearches.push({
+								limit,
+								query,
+								search: 'description',
+							});
+							return answer(options.audioMuseDescriptionMatches);
+						},
+						searchLyrics: (query, limit) => {
+							audioMuseSearches.push({
+								limit,
+								query,
+								search: 'lyrics',
+							});
+							return answer([]);
+						},
 					},
-					searchLyrics: (query, limit) => {
-						audioMuseSearches.push({
-							limit,
-							query,
-							search: 'lyrics',
-						});
-						return answer(options.audioMuseLyricsMatches);
-					},
-				},
 		lyrics: {
 			findPhrase: () =>
 				options.lyricsMatches instanceof Error
@@ -232,10 +229,9 @@ describe('runSearch', () => {
 		]);
 	});
 
-	it('asks audiomuse for up to 10 lyrics matches and up to 200 descriptive matches', async () => {
+	it('asks audiomuse for up to 200 descriptive matches and no lyrics matches', async () => {
 		const { audioMuseSearches, sources } = createSources({
 			audioMuseDescriptionMatches: [],
-			audioMuseLyricsMatches: [],
 			library: [],
 		});
 
@@ -247,115 +243,18 @@ describe('runSearch', () => {
 				query: 'calm piano',
 				search: 'description',
 			},
-			{
-				limit: 10,
-				query: 'calm piano',
-				search: 'lyrics',
-			},
-		]);
-	});
-
-	it('puts audiomuse lyrics matches after local lyrics matches, in audiomuse rank order', async () => {
-		const { sources } = createSources({
-			audioMuseLyricsMatches: [
-				match('audiomuse-first', 0.8),
-				match('audiomuse-second', 0.71),
-			],
-			library: [
-				track('audiomuse-first'),
-				track('audiomuse-second'),
-				track('local'),
-			],
-			lyricsMatches: [
-				'local',
-			],
-			nameMatches: [
-				track('title-match'),
-			],
-		});
-
-		const { results } = await runSearch('hold on', sources);
-
-		expect(results.tracks.map((found) => found.id)).toEqual([
-			'title-match',
-			'local',
-			'audiomuse-first',
-			'audiomuse-second',
-		]);
-	});
-
-	it('keeps audiomuse lyrics matches with a similarity of 0.7 or higher', async () => {
-		const { sources } = createSources({
-			audioMuseLyricsMatches: [
-				match('close', 0.7),
-				match('too-far', 0.69),
-			],
-			library: [
-				track('close'),
-				track('too-far'),
-			],
-		});
-
-		const { results } = await runSearch('hold on', sources);
-
-		expect(results.tracks.map((found) => found.id)).toEqual([
-			'close',
-		]);
-	});
-
-	it('shows a track found by local and audiomuse lyrics once, in its local position', async () => {
-		const { sources } = createSources({
-			audioMuseLyricsMatches: [
-				match('both', 0.9),
-				match('audiomuse-only', 0.7),
-			],
-			library: [
-				track('audiomuse-only'),
-				track('both'),
-				track('local-only'),
-			],
-			lyricsMatches: [
-				'local-only',
-				'both',
-			],
-		});
-
-		const { results } = await runSearch('hold on', sources);
-
-		expect(results.tracks.map((found) => found.id)).toEqual([
-			'local-only',
-			'both',
-			'audiomuse-only',
-		]);
-	});
-
-	it('leaves audiomuse lyrics matches out when audiomuse fails', async () => {
-		const { sources } = createSources({
-			audioMuseLyricsMatches: new Error('lyrics search is disabled'),
-			library: [
-				track('local'),
-			],
-			lyricsMatches: [
-				'local',
-			],
-		});
-
-		const { results } = await runSearch('hold on', sources);
-
-		expect(results.tracks.map((found) => found.id)).toEqual([
-			'local',
 		]);
 	});
 
 	it('looks up no tracks for audiomuse when nothing clears the similarity', async () => {
 		const { lookups, sources } = createSources({
-			audioMuseLyricsMatches: [
+			audioMuseDescriptionMatches: [
 				match('too-far', 0.3),
 			],
 			library: [],
 		});
 
-		await runSearch('hold on', sources);
+		await runSearch('calm piano', sources);
 
 		expect(lookups).toEqual([]);
 	});
@@ -366,11 +265,7 @@ describe('runSearch', () => {
 				match('sounds-first', 0.7),
 				match('sounds-second', 0.6),
 			],
-			audioMuseLyricsMatches: [
-				match('audiomuse-lyrics', 0.9),
-			],
 			library: [
-				track('audiomuse-lyrics'),
 				track('local'),
 				track('sounds-first'),
 				track('sounds-second'),
@@ -388,7 +283,6 @@ describe('runSearch', () => {
 		expect(results.tracks.map((found) => found.id)).toEqual([
 			'title-match',
 			'local',
-			'audiomuse-lyrics',
 			'sounds-first',
 			'sounds-second',
 		]);
@@ -439,21 +333,21 @@ describe('runSearch', () => {
 		);
 	});
 
-	it('leaves descriptive matches out when audiomuse fails, keeping its lyrics matches', async () => {
+	it('leaves descriptive matches out when audiomuse fails, keeping the lyrics matches', async () => {
 		const { sources } = createSources({
 			audioMuseDescriptionMatches: new Error('descriptive search is disabled'),
-			audioMuseLyricsMatches: [
-				match('audiomuse-lyrics', 0.9),
-			],
 			library: [
-				track('audiomuse-lyrics'),
+				track('local'),
+			],
+			lyricsMatches: [
+				'local',
 			],
 		});
 
 		const { results } = await runSearch('calm piano', sources);
 
 		expect(results.tracks.map((found) => found.id)).toEqual([
-			'audiomuse-lyrics',
+			'local',
 		]);
 	});
 

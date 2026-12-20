@@ -35,23 +35,19 @@ export async function findTracksInOrder(
 export function runSearch(query: string, sources: SearchSources): CancelablePromise<SearchOutcome> {
 	return cancelable(async (canceler) => {
 		const descriptionIds = findAudioMuseDescription(sources.audioMuse, query);
-		const [results, lyricsTracks, audioMuseLyricsTracks, descriptionTracks, descriptionMix] =
-			await Promise.all([
-				tracked(canceler, sources.transport.search(query)),
-				findTracks(canceler, 'lyrics', sources, () =>
-					sources.lyrics.findPhrase(query, SEARCH_SOURCE_LIMIT),
-				),
-				findTracks(canceler, 'audiomuse lyrics', sources, () =>
-					findAudioMuseLyrics(sources.audioMuse, query),
-				),
-				findTracks(canceler, 'audiomuse description', sources, async () =>
-					(await descriptionIds).slice(0, SEARCH_SOURCE_LIMIT),
-				),
-				descriptionIds.then(
-					(ids) => (ids.length > SEARCH_SOURCE_LIMIT ? ids : []),
-					(): Array<string> => [],
-				),
-			]);
+		const [results, lyricsTracks, descriptionTracks, descriptionMix] = await Promise.all([
+			tracked(canceler, sources.transport.search(query)),
+			findTracks(canceler, 'lyrics', sources, () =>
+				sources.lyrics.findPhrase(query, SEARCH_SOURCE_LIMIT),
+			),
+			findTracks(canceler, 'audiomuse description', sources, async () =>
+				(await descriptionIds).slice(0, SEARCH_SOURCE_LIMIT),
+			),
+			descriptionIds.then(
+				(ids) => (ids.length > SEARCH_SOURCE_LIMIT ? ids : []),
+				(): Array<string> => [],
+			),
+		]);
 
 		return {
 			descriptionMix,
@@ -60,7 +56,6 @@ export function runSearch(query: string, sources: SearchSources): CancelableProm
 				tracks: firstOfEach([
 					...results.tracks,
 					...lyricsTracks,
-					...audioMuseLyricsTracks,
 					...descriptionTracks,
 				]),
 			},
@@ -89,7 +84,7 @@ async function findAudioMuseDescription(
 	);
 }
 
-async function findAudioMuseLyrics(
+async function _findAudioMuseLyrics(
 	audioMuse: AudioMuseTransport | null,
 	query: string,
 ): Promise<Array<string>> {

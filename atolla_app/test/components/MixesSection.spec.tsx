@@ -321,6 +321,7 @@ describe('MixesSection', () => {
 				connectionMode: ConnectionModes.online,
 				gridColumns: 3,
 				playbackStore: playback.store,
+				toastService: new ToastService(),
 				transport: mockTransport({
 					getRandomMusicYears: () =>
 						Promise.resolve([

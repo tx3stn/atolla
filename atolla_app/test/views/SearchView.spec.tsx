@@ -449,54 +449,6 @@ describe('SearchView', () => {
 		]);
 	});
 
-	valdiIt('lists audiomuse lyrics matches after the local lyrics matches', async () => {
-		const viewModel = {
-			audioMuse: makeAudioMuse([
-				{
-					item_id: 'audiomuse-match',
-					similarity: 0.7,
-				},
-			]),
-			lyricsService: makeLyricsService([
-				'lyrics-match',
-			]),
-			navigationController: makeNavigationController(),
-			playbackStore: new PlaybackStore(),
-			preferences: makePreferences(),
-			searchStore: makeSearchStore(),
-			transport: {
-				getTracksByIds: (ids: Array<string>) =>
-					Promise.resolve(
-						ids.map((id) => ({
-							duration: 200,
-							id,
-							name: id,
-						})),
-					),
-				search: () =>
-					Promise.resolve({
-						albums: [],
-						artists: [],
-						playlists: [],
-						tracks: [],
-					}),
-			},
-		};
-		const component = InstrumentedComponentJSX.create(
-			SearchView,
-			viewModel,
-			undefined,
-		).getComponent();
-
-		component.handleSubmitSearch('when I turn the page');
-		await flushAsyncWork();
-
-		expect(component.state.results.tracks.map((track) => track.id)).toEqual([
-			'lyrics-match',
-			'audiomuse-match',
-		]);
-	});
-
 	valdiIt('cancels the prior in-flight search when a new query is submitted', async () => {
 		const canceledQueries: Array<string> = [];
 		const viewModel = {
