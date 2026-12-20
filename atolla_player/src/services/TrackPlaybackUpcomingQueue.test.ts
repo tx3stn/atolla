@@ -82,6 +82,23 @@ describe('buildPlaybackQueueWindow', () => {
 		});
 	});
 
+	it('names every artist of a collaboration for the native notification', () => {
+		const store = new PlaybackStore();
+		store.playTracks([
+			makeTrack('a'),
+			makeTrack('b', {
+				artistNames: [
+					'b-artist',
+					'b-guest',
+				],
+			}),
+		]);
+
+		const window = buildPlaybackQueueWindow(store, resolveAll, serverId);
+
+		expect(window.entries[1]?.artistName).toBe('b-artist & b-guest');
+	});
+
 	it('has only the current entry on a single-track queue without looping', () => {
 		const window = buildPlaybackQueueWindow(
 			makeStore([

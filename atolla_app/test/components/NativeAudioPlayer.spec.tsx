@@ -941,4 +941,34 @@ describe('NativeAudioPlayer', () => {
 			).not.toHaveBeenCalled();
 		});
 	});
+
+	describe('resolveNextTrackNotification()', () => {
+		valdiIt('names every artist of a collaboration next track', async (driver) => {
+			const store = mockPlaybackStore({
+				tracks: [
+					mockTrack(),
+					mockTrack({
+						artistName: 'Artist One',
+						artistNames: [
+							'Artist One',
+							'Artist Two',
+						],
+						id: 'track-2',
+					}),
+				],
+			});
+			const component = mountPlayer(driver, {
+				playbackSourceUrl: 'file://test.mp3',
+				playbackStore: store,
+			});
+
+			const notification = (
+				getInternal(component).resolveNextTrackNotification as () => {
+					artistName: string;
+				} | null
+			)();
+
+			expect(notification?.artistName).toBe('Artist One & Artist Two');
+		});
+	});
 });

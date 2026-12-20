@@ -266,6 +266,17 @@ describe('NowPlayingSurface', () => {
 		expect(values).toContain('1:30 / 4:00');
 	});
 
+	valdiIt('names every artist of a collaboration in the compact bar', async () => {
+		const instrumented = createNowPlayingComponent({
+			artistNames: [
+				'The Artist',
+				'Second Artist',
+			],
+		});
+
+		expect(getLabelValues(instrumented.getComponent())).toContain('The Artist & Second Artist');
+	});
+
 	valdiIt('keeps the compact progress fill width across re-renders', async () => {
 		const instrumented = mountNowPlaying({
 			album,

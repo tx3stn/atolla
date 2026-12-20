@@ -34,6 +34,13 @@ export interface Track {
 	trackNumber?: number;
 }
 
+export function trackArtistNames(track: Track): string | undefined {
+	if (track.artistNames && track.artistNames.length > 0) {
+		return track.artistNames.join(' & ');
+	}
+	return track.artistName;
+}
+
 // prefers productionYear, falls back to the leading YYYY of releaseDate; null when undated so callers can skip
 export function trackReleaseYear(track: Track): number | null {
 	if (track.productionYear != null) {

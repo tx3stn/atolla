@@ -1,4 +1,4 @@
-import type { Track } from 'atolla_core/src/models/Track';
+import { type Track, trackArtistNames } from 'atolla_core/src/models/Track';
 import type { PlaybackStore } from '../stores/Playback';
 import type { PlayDetails } from './ScrobbleService';
 
@@ -76,7 +76,7 @@ export function buildPlaybackQueueWindow(
 		const durationSeconds = Number.isFinite(track.duration) ? track.duration : 0;
 		return {
 			albumName: track.albumName ?? '',
-			artistName: track.artistName ?? '',
+			artistName: trackArtistNames(track) ?? '',
 			artworkId: track.albumId ?? '',
 			artworkUrl: track.albumImageUrl ?? '',
 			details: JSON.stringify(

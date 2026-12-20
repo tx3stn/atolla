@@ -4,7 +4,7 @@ import type { Album } from 'atolla_core/src/models/Album';
 import type { Artist } from 'atolla_core/src/models/Artist';
 import type { Lyrics } from 'atolla_core/src/models/Lyrics';
 import type { Playlist } from 'atolla_core/src/models/Playlist';
-import type { Track } from 'atolla_core/src/models/Track';
+import { type Track, trackArtistNames } from 'atolla_core/src/models/Track';
 import { buildImageSource } from 'atolla_core/src/services/ImageSource';
 import type { Transport } from 'atolla_core/src/transports/Transport';
 import { pagedFromArray } from 'atolla_player/src/services/TrackSource';
@@ -1185,7 +1185,7 @@ export class NowPlayingSurface extends StatefulComponent<
 						<label
 							numberOfLines={1}
 							style={paletteStyles.artistNameStyle}
-							value={track.artistName ?? ''}
+							value={trackArtistNames(track) ?? ''}
 						/>
 						<label
 							ref={this.compactTimeLabelRef}

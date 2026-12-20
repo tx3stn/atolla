@@ -1,3 +1,4 @@
+import { trackArtistNames } from 'atolla_core/src/models/Track';
 import type { PlaybackStore } from 'atolla_player/src/stores/Playback';
 
 export interface TrackPlaybackNotificationPayload {
@@ -96,7 +97,7 @@ export function buildTrackPlaybackNotificationPayload(
 	const hasPrevious = playbackStore.trackIndex > 0;
 	const hasNext = playbackStore.trackIndex < playbackStore.tracks.length - 1;
 	const trackName = track.name ?? 'Track';
-	const artistName = track.artistName ?? playbackStore.album?.artistName ?? '';
+	const artistName = trackArtistNames(track) ?? playbackStore.album?.artistName ?? '';
 	const albumName = track.albumName ?? playbackStore.album?.name ?? '';
 	const artworkUrl = track.albumImageUrl ?? playbackStore.album?.imageUrl ?? '';
 	const artworkId = track.albumId ?? playbackStore.album?.id ?? '';

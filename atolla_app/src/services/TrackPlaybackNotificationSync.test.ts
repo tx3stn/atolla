@@ -41,6 +41,24 @@ describe('TrackPlaybackNotificationSync', () => {
 		expect(payload?.positionBucket).toBe(17);
 	});
 
+	it('names every artist of a collaboration', () => {
+		const store = new PlaybackStore();
+		store.playTracks([
+			{
+				artistName: 'Aster',
+				artistNames: [
+					'Aster',
+					'Bramble',
+				],
+				duration: 212,
+				id: 'track-1',
+				name: 'Night Drive',
+			},
+		]);
+
+		expect(buildTrackPlaybackNotificationPayload(store)?.artistName).toBe('Aster & Bramble');
+	});
+
 	it('returns null payload when no active track', () => {
 		const store = new PlaybackStore();
 

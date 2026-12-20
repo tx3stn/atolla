@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { sanitizeTracks, trackReleaseYear } from './Track';
+import { sanitizeTracks, trackArtistNames, trackReleaseYear } from './Track';
 
 const baseTrack = {
 	duration: 180,
@@ -93,6 +93,57 @@ describe('sanitizeTracks', () => {
 		]);
 		expect(result[0]?.albumImageUrl).toBeUndefined();
 		expect(result[0]?.artistName).toBeUndefined();
+	});
+});
+
+describe('trackArtistNames', () => {
+	it('joins two artists with an ampersand', () => {
+		expect(
+			trackArtistNames({
+				...baseTrack,
+				artistName: 'Artist One',
+				artistNames: [
+					'Artist One',
+					'Artist Two',
+				],
+			}),
+		).toBe('Artist One & Artist Two');
+	});
+
+	it('puts an ampersand between every artist', () => {
+		expect(
+			trackArtistNames({
+				...baseTrack,
+				artistNames: [
+					'Artist One',
+					'Artist Two',
+					'Artist Three',
+				],
+			}),
+		).toBe('Artist One & Artist Two & Artist Three');
+	});
+
+	it('falls back to the artist name when the track has no artist list', () => {
+		expect(
+			trackArtistNames({
+				...baseTrack,
+				artistName: 'Artist One',
+			}),
+		).toBe('Artist One');
+	});
+
+	it('falls back to the artist name when the artist list is empty', () => {
+		expect(
+			trackArtistNames({
+				...baseTrack,
+				artistName: 'Artist One',
+				artistNames: [],
+			}),
+		).toBe('Artist One');
+	});
+
+	it('is undefined when the track has no artist', () => {
+		expect(trackArtistNames(baseTrack)).toBeUndefined();
 	});
 });
 

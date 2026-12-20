@@ -1,3 +1,4 @@
+import { trackArtistNames } from 'atolla_core/src/models/Track';
 import { getLogger } from 'atolla_core/src/services/Logger';
 import {
 	applyNativeAudioPlaybackEventAction,
@@ -307,7 +308,7 @@ export class NativeAudioPlayer extends StatefulComponent<
 
 		return {
 			albumName: nextTrack.albumName ?? '',
-			artistName: nextTrack.artistName ?? '',
+			artistName: trackArtistNames(nextTrack) ?? '',
 			artworkId: nextTrack.albumId ?? '',
 			artworkUrl: nextTrack.albumImageUrl ?? '',
 			durationSeconds: Number.isFinite(nextTrack.duration) ? nextTrack.duration : 0,
