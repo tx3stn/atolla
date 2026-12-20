@@ -200,7 +200,7 @@ jobs:
           path: build/atolla_arm64
           if-no-files-found: error
       - name: fetch the java and kotlin toolchains android-tests needs
-        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.restore-bazel-repo.outputs.cache-hit != 'true'
+        if: always() && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.restore-bazel-repo.outputs.cache-hit != 'true'
         run: bun run linux bazel build --nobuild //atolla_app/native/android/test/...
       - name: save bazel repository cache
         if: always() && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.restore-bazel-repo.outputs.cache-hit != 'true'
