@@ -308,25 +308,24 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 		const transport = this.activeTransport;
 		const { animationsEnabled, gridColumns } = this.viewModel.preferences;
 		const modalSlot = this.viewModel.modalSlot;
-		const { albumId, artistId } = track;
 
 		openTrackContextMenu(track, modalSlot, {
 			animationsEnabled,
 			gridColumns,
 			lyricsService: this.viewModel.lyricsService,
-			onAlbumTap: albumId
+			onAlbumTap: track.albumId
 				? () => {
 						const album: Album = {
 							artistId: track.artistId ?? '',
 							artistName: track.artistName ?? '',
-							id: albumId,
+							id: track.albumId as string,
 							imageUrl: track.albumImageUrl,
 							name: track.albumName ?? '',
 						};
 						pushAlbum(this.navigationController, this.detailDeps(), album);
 					}
 				: undefined,
-			onArtistTap: artistId ? () => this.viewModel.onNavigateToArtist(artistId) : undefined,
+			onArtistTap: (artist) => this.viewModel.onNavigateToArtist(artist.id),
 			onDismiss: () => {},
 			onPlaylistCreated: (playlist) => {
 				pushPlaylist(this.navigationController, this.detailDeps(), playlist);
@@ -424,6 +423,7 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 		const { playlist, playlistEditService } = this.viewModel;
 		const trackId = this.state.removedTrackPending?.track.playlistItemId;
 		if (!trackId) return;
+
 		const { removedTrackPending } = this.state;
 
 		closeSlot(this.viewModel.modalSlot);

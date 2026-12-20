@@ -695,10 +695,9 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 							name: track.albumName ?? '',
 						})
 				: undefined,
-			onArtistTap:
-				this.viewModel.onNavigateToArtist && track.artistId
-					? () => this.viewModel.onNavigateToArtist?.(track.artistId as string)
-					: undefined,
+			onArtistTap: this.viewModel.onNavigateToArtist
+				? (artist) => this.viewModel.onNavigateToArtist?.(artist.id)
+				: undefined,
 			onDismiss: () => {
 				this.contextMenuAlbum = null;
 				this.setState({

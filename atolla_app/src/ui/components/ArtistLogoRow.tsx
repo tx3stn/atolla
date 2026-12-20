@@ -10,6 +10,7 @@ export interface ArtistLogoRowViewModel {
 	artists: Array<Artist>;
 	fallbackTextContainerStyle: Style<Layout>;
 	fallbackTextStyle: Style<Label>;
+	logoPendingArtistIds: Array<string>;
 	logoStyle: Style<ImageView>;
 	numberOfLines: number;
 	onArtistTap: (artist: Artist) => void;
@@ -35,6 +36,7 @@ export class ArtistLogoRow extends Component<ArtistLogoRowViewModel> {
 						fallbackTextContainerStyle={this.viewModel.fallbackTextContainerStyle}
 						fallbackTextStyle={this.viewModel.fallbackTextStyle}
 						key={String(index)}
+						logoPending={this.viewModel.logoPendingArtistIds.includes(artist.id)}
 						logoSource={artist.logoUrl ?? null}
 						logoStyle={this.viewModel.logoStyle}
 						numberOfLines={this.viewModel.numberOfLines}

@@ -466,4 +466,93 @@ describe('ArtistView', () => {
 			expect(findByLabel(component, 'card-context-menu-album')).toBeUndefined();
 		});
 	});
+
+	describe('top track menu', () => {
+		const artist = {
+			id: 'artist-1',
+			name: 'Artist One',
+		};
+		const collaborationTrack = {
+			artistId: 'artist-1',
+			artistIds: [
+				'artist-1',
+				'artist-2',
+			],
+			artistName: 'Artist One',
+			artistNames: [
+				'Artist One',
+				'Artist Two',
+			],
+			duration: 180,
+			id: 'track-1',
+			name: 'Top Track',
+		};
+
+		async function openTrackMenu(driver: unknown, navigatedArtistIds: Array<string>) {
+			const menuPreferences = new Preferences({
+				fetchString: async () => '',
+				storeString: async () => {},
+			});
+			await menuPreferences.setAnimationsEnabled(false);
+			const component = (
+				driver as {
+					renderComponent: (c: unknown, vm: unknown, ctx: unknown) => unknown;
+				}
+			).renderComponent(
+				ArtistViewWithSlot,
+				{
+					artist,
+					downloadService,
+					networkStatus,
+					onNavigateToArtist: (artistId: string) => navigatedArtistIds.push(artistId),
+					paletteQueue,
+					playbackStore,
+					preferences: menuPreferences,
+					toastService: {
+						show: () => {},
+					},
+					transport: {
+						...baseTransport(),
+						getArtistLogoUrl: async () => null,
+						getArtistTopTracks: async () => [
+							collaborationTrack,
+						],
+						peekArtistLogoUrl: () => null,
+					},
+					viewCache: makeTestViewCache(),
+				},
+				{
+					navigator: mockNavigator,
+				},
+			);
+			const row = 'track-row-swipe-region-artist-top-track-track-1-0';
+			await waitForLabel(component, row);
+			longPress(component, row);
+			await waitForLabel(component, 'track-context-artist-logo');
+
+			return component;
+		}
+
+		valdiIt('only closes the menu when the page artist is tapped', async (driver) => {
+			const navigatedArtistIds: Array<string> = [];
+			const component = await openTrackMenu(driver, navigatedArtistIds);
+			const pageArtistSlot = findByLabel(component, 'track-context-artist-logo');
+
+			pageArtistSlot?.getAttribute('onTap')?.(touchEvent);
+
+			expect(pageArtistSlot).not.toBeUndefined();
+			expect(navigatedArtistIds).toEqual([]);
+		});
+
+		valdiIt('opens a collaborator tapped in the menu', async (driver) => {
+			const navigatedArtistIds: Array<string> = [];
+			const component = await openTrackMenu(driver, navigatedArtistIds);
+
+			findByLabel(component, 'track-context-artist-logo-2')?.getAttribute('onTap')?.(touchEvent);
+
+			expect(navigatedArtistIds).toEqual([
+				'artist-2',
+			]);
+		});
+	});
 });

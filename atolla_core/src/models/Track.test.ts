@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { sanitizeTracks, trackArtistNames, trackReleaseYear } from './Track';
+import { sanitizeTracks, trackArtistNames, trackCreditedArtists, trackReleaseYear } from './Track';
 
 const baseTrack = {
 	duration: 180,
@@ -144,6 +144,99 @@ describe('trackArtistNames', () => {
 
 	it('is undefined when the track has no artist', () => {
 		expect(trackArtistNames(baseTrack)).toBeUndefined();
+	});
+});
+
+describe('trackCreditedArtists', () => {
+	it('pairs each artist id with its name in tag order', () => {
+		expect(
+			trackCreditedArtists({
+				...baseTrack,
+				artistId: 'artist-1',
+				artistIds: [
+					'artist-1',
+					'artist-2',
+				],
+				artistName: 'Artist One',
+				artistNames: [
+					'Artist One',
+					'Artist Two',
+				],
+			}),
+		).toEqual([
+			{
+				id: 'artist-1',
+				name: 'Artist One',
+			},
+			{
+				id: 'artist-2',
+				name: 'Artist Two',
+			},
+		]);
+	});
+
+	it('gives an empty name when an artist id has no name', () => {
+		expect(
+			trackCreditedArtists({
+				...baseTrack,
+				artistIds: [
+					'artist-1',
+					'artist-2',
+				],
+				artistNames: [
+					'Artist One',
+				],
+			}),
+		).toEqual([
+			{
+				id: 'artist-1',
+				name: 'Artist One',
+			},
+			{
+				id: 'artist-2',
+				name: '',
+			},
+		]);
+	});
+
+	it('falls back to the single artist when the track has no artist list', () => {
+		expect(
+			trackCreditedArtists({
+				...baseTrack,
+				artistId: 'artist-1',
+				artistName: 'Artist One',
+			}),
+		).toEqual([
+			{
+				id: 'artist-1',
+				name: 'Artist One',
+			},
+		]);
+	});
+
+	it('falls back to the single artist when the artist list is empty', () => {
+		expect(
+			trackCreditedArtists({
+				...baseTrack,
+				artistId: 'artist-1',
+				artistIds: [],
+				artistName: 'Artist One',
+			}),
+		).toEqual([
+			{
+				id: 'artist-1',
+				name: 'Artist One',
+			},
+		]);
+	});
+
+	it('gives one entry with an empty id when the track has no artist', () => {
+		expect(trackCreditedArtists(baseTrack)).toEqual([
+			{
+				id: '',
+				name: '',
+			},
+		]);
 	});
 });
 

@@ -636,7 +636,7 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 			gridColumns: this.viewModel.preferences.gridColumns,
 			lyricsService: this.viewModel.lyricsService,
 			onAlbumTap: undefined,
-			onArtistTap: track.artistId ? () => this.handleContextMenuArtistTap(track) : undefined,
+			onArtistTap: (artist) => this.navigateToArtistId(artist.id),
 			onDismiss: () => {},
 			onPlaylistCreated: (playlist) => {
 				pushPlaylist(this.viewModel.navigationController, this.detailDeps(), playlist);
@@ -808,15 +808,6 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 		kind: 'album' | 'artist' | 'genre' | 'playlist';
 	}): void => {
 		this.handlePlaylistTap(card.id);
-	};
-
-	private handleContextMenuArtistTap = (track: Track): void => {
-		const { artistId } = track;
-		if (!artistId) {
-			return;
-		}
-
-		this.navigateToArtistId(artistId);
 	};
 
 	handleAlbumTap = (albumId: string): void => {

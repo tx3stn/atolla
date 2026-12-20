@@ -1,3 +1,4 @@
+import type { Artist } from './Artist';
 import type { Genre } from './Genre';
 
 export interface MusicBrainzIds {
@@ -39,6 +40,21 @@ export function trackArtistNames(track: Track): string | undefined {
 		return track.artistNames.join(' & ');
 	}
 	return track.artistName;
+}
+
+export function trackCreditedArtists(track: Track): Array<Artist> {
+	if (track.artistIds && track.artistIds.length > 0) {
+		return track.artistIds.map((id, index) => ({
+			id,
+			name: track.artistNames?.[index] ?? '',
+		}));
+	}
+	return [
+		{
+			id: track.artistId ?? '',
+			name: track.artistName ?? '',
+		},
+	];
 }
 
 // prefers productionYear, falls back to the leading YYYY of releaseDate; null when undated so callers can skip

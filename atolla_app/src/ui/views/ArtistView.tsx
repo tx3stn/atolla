@@ -560,6 +560,11 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 						pushAlbum(this.navigationController, this.detailDeps(), album);
 					}
 				: undefined,
+			onArtistTap: (tappedArtist) => {
+				if (tappedArtist.id !== this.viewModel.artist.id) {
+					this.viewModel.onNavigateToArtist(tappedArtist.id);
+				}
+			},
 			onDismiss: () => {},
 			onPlaylistCreated: (playlist) => {
 				pushPlaylist(this.navigationController, this.detailDeps(), playlist);

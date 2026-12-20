@@ -25,6 +25,7 @@ function renderRow(
 	driver: IComponentTestDriver,
 	artists: Array<Artist>,
 	onArtistTap: (artist: Artist) => void = () => {},
+	logoPendingArtistIds: Array<string> = [],
 ) {
 	return driver.renderComponent(
 		ArtistLogoRow,
@@ -33,12 +34,22 @@ function renderRow(
 			artists,
 			fallbackTextContainerStyle: new Style<Layout>({}),
 			fallbackTextStyle: new Style<Label>({}),
+			logoPendingArtistIds,
 			logoStyle: new Style<ImageView>({}),
 			numberOfLines: 2,
 			onArtistTap,
 			style: new Style<View>({}),
 		},
 		undefined,
+	);
+}
+
+function nameLabels(component: Parameters<typeof componentGetElements>[0]): Array<unknown> {
+	return elementTypeFind(componentGetElements(component), IRenderedElementViewClass.Label).map(
+		(label) => [
+			label.getAttribute('accessibilityLabel'),
+			label.getAttribute('value'),
+		],
 	);
 }
 
@@ -71,20 +82,38 @@ describe('ArtistLogoRow', () => {
 			componentGetElements(component),
 			IRenderedElementViewClass.Image,
 		).map((image) => String(image.getAttribute('src')));
-		const nameLabels = elementTypeFind(
-			componentGetElements(component),
-			IRenderedElementViewClass.Label,
-		).map((label) => [
-			label.getAttribute('accessibilityLabel'),
-			label.getAttribute('value'),
-		]);
 
 		expect(logoSources.length).toBe(1);
 		expect(logoSources[0]).toContain('u=https%3A%2F%2Fexample.com%2Fartist-one.png');
-		expect(nameLabels).toEqual([
+		expect(nameLabels(component)).toEqual([
 			[
 				'row-logo-2-text',
 				'Artist Two',
+			],
+		]);
+	});
+
+	valdiIt('holds back the name of an artist whose logo is still loading', async (driver) => {
+		const thirdArtist: Artist = {
+			id: 'artist-3',
+			name: 'Artist Three',
+		};
+		const component = renderRow(
+			driver,
+			[
+				secondArtist,
+				thirdArtist,
+			],
+			() => {},
+			[
+				'artist-2',
+			],
+		);
+
+		expect(nameLabels(component)).toEqual([
+			[
+				'row-logo-2-text',
+				'Artist Three',
 			],
 		]);
 	});

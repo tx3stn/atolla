@@ -1,5 +1,6 @@
 import 'jasmine/src/jasmine';
 import { TrackContextMenu } from 'atolla_app/src/ui/modals/TrackContextMenu';
+import type { Artist } from 'atolla_core/src/models/Artist';
 import { elementTypeFind } from 'foundation/test/util/elementTypeFind';
 import { IRenderedElementViewClass } from 'valdi_test/test/IRenderedElementViewClass';
 import { valdiIt } from 'valdi_test/test/JSXTestUtils';
@@ -13,6 +14,18 @@ const track = {
 	duration: 180,
 	id: 'track-1',
 	name: 'The Track',
+};
+
+const collaborationTrack = {
+	...track,
+	artistIds: [
+		'artist-1',
+		'artist-2',
+	],
+	artistNames: [
+		'The Artist',
+		'Second Artist',
+	],
 };
 
 function createViewModel(overrides = {}) {
@@ -70,6 +83,15 @@ function createViewModel(overrides = {}) {
 		toasts,
 		viewModel,
 	};
+}
+
+function labelValue(component: TrackContextMenu, accessibilityLabel: string): unknown {
+	return elementTypeFind(
+		component.renderer.getComponentRootElements(component, true),
+		IRenderedElementViewClass.Label,
+	)
+		.find((label) => label.getAttribute('accessibilityLabel') === accessibilityLabel)
+		?.getAttribute('value');
 }
 
 function tapAction(component: TrackContextMenu, accessibilityLabel: string): void {
@@ -229,10 +251,10 @@ describe('TrackContextMenu', () => {
 	});
 
 	valdiIt('opens the artist and dismisses when the artist logo is tapped', async (driver) => {
-		const artistTaps: Array<string> = [];
+		const artistTaps: Array<Artist> = [];
 		const { callOrder, toasts, viewModel } = createViewModel({
-			onArtistTap: () => {
-				artistTaps.push('artist');
+			onArtistTap: (artist: Artist) => {
+				artistTaps.push(artist);
 			},
 		});
 		const component = driver.renderComponent(TrackContextMenu, viewModel, undefined);
@@ -248,7 +270,10 @@ describe('TrackContextMenu', () => {
 		artistLogo?.getAttribute('onTap')?.(touchEvent);
 
 		expect(artistTaps).toEqual([
-			'artist',
+			{
+				id: 'artist-1',
+				name: 'The Artist',
+			},
 		]);
 		expect(callOrder).toEqual([
 			'dismiss',
@@ -537,5 +562,103 @@ describe('TrackContextMenu', () => {
 		expect(callOrder).toEqual([
 			'lyrics',
 		]);
+	});
+
+	valdiIt('shows each artist of a collaboration with its own logo', async (driver) => {
+		const { viewModel } = createViewModel({
+			track: collaborationTrack,
+			transport: {
+				getArtistLogoUrl: () => Promise.resolve(null),
+				peekArtistLogoUrl: (artistId: string) => `file:///cache/artist_logo_${artistId}`,
+			},
+		});
+		const component = driver.renderComponent(TrackContextMenu, viewModel, undefined);
+
+		const sources = elementTypeFind(
+			component.renderer.getComponentRootElements(component, true),
+			IRenderedElementViewClass.Image,
+		).map((image) => String(image.getAttribute('src')));
+
+		expect(sources.some((src) => src.includes('c=artist_logo&id=artist-1'))).toBe(true);
+		expect(sources.some((src) => src.includes('c=artist_logo&id=artist-2'))).toBe(true);
+	});
+
+	valdiIt('opens the tapped artist of a collaboration and dismisses', async (driver) => {
+		const artistTaps: Array<Artist> = [];
+		const { callOrder, viewModel } = createViewModel({
+			onArtistTap: (artist: Artist) => {
+				artistTaps.push(artist);
+			},
+			track: collaborationTrack,
+		});
+		const component = driver.renderComponent(TrackContextMenu, viewModel, undefined);
+
+		tapAction(component, 'track-context-artist-logo-2');
+
+		expect(artistTaps).toEqual([
+			{
+				id: 'artist-2',
+				name: 'Second Artist',
+			},
+		]);
+		expect(callOrder).toEqual([
+			'dismiss',
+		]);
+	});
+
+	valdiIt('holds each artist name back until that artist logo lookup settles', async (driver) => {
+		const logoLookups = new Map<string, (logoUrl: string | null) => void>();
+		const { viewModel } = createViewModel({
+			track: collaborationTrack,
+			transport: {
+				getArtistLogoUrl: (artistId: string) =>
+					new Promise<string | null>((resolve) => {
+						logoLookups.set(artistId, resolve);
+					}),
+				peekArtistLogoUrl: () => undefined,
+			},
+		});
+		const component = driver.renderComponent(TrackContextMenu, viewModel, undefined);
+
+		logoLookups.get('artist-2')?.(null);
+		await flush();
+
+		expect(labelValue(component, 'track-context-artist-logo-text')).toBeUndefined();
+		expect(labelValue(component, 'track-context-artist-logo-2-text')).toBe('Second Artist');
+	});
+
+	valdiIt('only dismisses when the tapped artist has no id', async (driver) => {
+		const artistTaps: Array<Artist> = [];
+		const { callOrder, viewModel } = createViewModel({
+			onArtistTap: (artist: Artist) => {
+				artistTaps.push(artist);
+			},
+			track: {
+				...track,
+				artistId: undefined,
+			},
+		});
+		const component = driver.renderComponent(TrackContextMenu, viewModel, undefined);
+
+		tapAction(component, 'track-context-artist-logo');
+
+		expect(artistTaps).toEqual([]);
+		expect(callOrder).toEqual([
+			'dismiss',
+		]);
+	});
+
+	valdiIt('names every artist of a collaboration under the track', async (driver) => {
+		const { viewModel } = createViewModel({
+			track: collaborationTrack,
+		});
+		const component = driver.renderComponent(TrackContextMenu, viewModel, undefined);
+
+		const values = elementTypeFind(
+			component.renderer.getComponentRootElements(component, true),
+			IRenderedElementViewClass.Label,
+		).map((label) => label.getAttribute('value'));
+
+		expect(values).toContain('The Artist & Second Artist');
 	});
 });

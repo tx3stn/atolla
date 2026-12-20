@@ -507,7 +507,7 @@ export class AlbumView extends NavigationPageStatefulComponent<AlbumViewModel, A
 			lyricsService: this.viewModel.lyricsService,
 			// tracks belong to the album we're already viewing, so tapping the row preview just closes the menu rather than re-navigating
 			onAlbumTap: () => {},
-			onArtistTap: this.handleArtistLogoTap,
+			onArtistTap: (artist) => pushArtist(this.navigationController, this.detailDeps(), artist),
 			onDismiss: () => {},
 			onPlaylistCreated: (playlist) => {
 				pushPlaylist(this.navigationController, this.detailDeps(), playlist);

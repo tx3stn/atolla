@@ -1,6 +1,11 @@
 import type { Album } from 'atolla_core/src/models/Album';
 import type { Artist } from 'atolla_core/src/models/Artist';
-import { isTrack, sanitizeTracks, type Track } from 'atolla_core/src/models/Track';
+import {
+	isTrack,
+	sanitizeTracks,
+	type Track,
+	trackCreditedArtists,
+} from 'atolla_core/src/models/Track';
 import { getLogger } from 'atolla_core/src/services/Logger';
 import type { KeyValueStore } from 'atolla_core/src/stores/KeyValueStore';
 
@@ -968,22 +973,14 @@ function artistsOf(
 	album: Album | null,
 	logoUrlByArtistId: Record<string, string>,
 ): Array<Artist> {
-	if (track.artistIds && track.artistIds.length > 0) {
-		return track.artistIds.map((id, index) => ({
-			id,
-			logoUrl: logoUrlByArtistId[id],
-			name: track.artistNames?.[index] ?? '',
-		}));
-	}
-
-	const id = track.artistId ?? album?.artistId ?? '';
-	return [
-		{
+	return trackCreditedArtists(track).map((artist) => {
+		const id = artist.id || album?.artistId || '';
+		return {
 			id,
 			logoUrl: id === '' ? undefined : logoUrlByArtistId[id],
-			name: track.artistName ?? '',
-		},
-	];
+			name: artist.name,
+		};
+	});
 }
 
 function isPersistedPlaybackQueue(value: unknown): value is PersistedPlaybackQueue {

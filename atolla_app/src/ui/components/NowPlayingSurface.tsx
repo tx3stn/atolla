@@ -83,6 +83,8 @@ const LYRICS_PAGE_HORIZONTAL_PADDING = theme.scalePlayer(24);
 const LYRICS_PAGE_TOP_PADDING = theme.scalePlayer(20);
 const LYRICS_PAGE_BOTTOM_PADDING = theme.scalePlayer(24);
 
+const NO_PENDING_ARTIST_LOGOS: Array<string> = [];
+
 // transport controls are sized by the thumb rather than by the layout: what is comfortable to hit on
 // a phone is comfortable on a tablet, and growing them made the surface read as oversized
 const playerControlScale = (value: number): number => value;
@@ -934,16 +936,9 @@ export class NowPlayingSurface extends StatefulComponent<
 				track.albumId && onAlbumTap
 					? () => void this.closeSurface().then(() => onAlbumTap(track))
 					: undefined,
-			onArtistTap:
-				track.artistId && onArtistTap
-					? () =>
-							void this.closeSurface().then(() =>
-								onArtistTap({
-									id: track.artistId ?? '',
-									name: track.artistName ?? 'Unknown Artist',
-								}),
-							)
-					: undefined,
+			onArtistTap: onArtistTap
+				? (artist) => void this.closeSurface().then(() => onArtistTap(artist))
+				: undefined,
 			onDismiss: () => {},
 			onPlaylistCreated: (playlist) => {
 				void this.closeSurface().then(() => this.viewModel.onOpenPlaylist?.(playlist));
@@ -1286,6 +1281,7 @@ export class NowPlayingSurface extends StatefulComponent<
 										artists={artists}
 										fallbackTextContainerStyle={styles.expandedArtistFallbackContainer}
 										fallbackTextStyle={paletteStyles.expandedArtistNameStyle}
+										logoPendingArtistIds={NO_PENDING_ARTIST_LOGOS}
 										logoStyle={styles.expandedArtistLogo}
 										numberOfLines={2}
 										onArtistTap={this.handleArtistLogoTap}

@@ -1,14 +1,15 @@
 import res from 'atolla_app/res';
 import Strings from 'atolla_app/src/Strings';
-import type { Track } from 'atolla_core/src/models/Track';
+import type { Artist } from 'atolla_core/src/models/Artist';
+import { type Track, trackArtistNames, trackCreditedArtists } from 'atolla_core/src/models/Track';
 import { INSTANT_MIX_LIMIT, type Transport } from 'atolla_core/src/transports/Transport';
 import type { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import { StatefulComponent } from 'valdi_core/src/Component';
 import { Style } from 'valdi_core/src/Style';
-import type { ImageView, View } from 'valdi_tsx/src/NativeTemplateElements';
+import type { ImageView, Label, Layout, View } from 'valdi_tsx/src/NativeTemplateElements';
 import { type ToastService, ToastTypes } from '../../services/ToastService';
 import { theme } from '../../theme';
-import { ArtistLogo } from '../components/ArtistLogo';
+import { ArtistLogoRow } from '../components/ArtistLogoRow';
 import { TrackList, type TrackListEntry } from '../components/TrackList';
 import { ContextMenuActionRow } from './ContextMenuActionRow';
 import { ModalBase } from './ModalBase';
@@ -17,7 +18,7 @@ export interface TrackContextMenuViewModel {
 	animationsEnabled: boolean;
 	onAddToPlaylist?: () => void;
 	onAlbumTap?: () => void;
-	onArtistTap?: () => void;
+	onArtistTap?: (artist: Artist) => void;
 	onCreatePlaylist?: () => void;
 	onDismiss: () => void;
 	onLyrics: () => void;
@@ -29,8 +30,8 @@ export interface TrackContextMenuViewModel {
 }
 
 interface TrackContextMenuState {
-	artistLogoUrl: string | null;
-	logoPending: boolean;
+	logoPendingArtistIds: Array<string>;
+	logoUrlByArtistId: Record<string, string | null>;
 }
 
 export class TrackContextMenu extends StatefulComponent<
@@ -38,8 +39,8 @@ export class TrackContextMenu extends StatefulComponent<
 	TrackContextMenuState
 > {
 	state: TrackContextMenuState = {
-		artistLogoUrl: null,
-		logoPending: false,
+		logoPendingArtistIds: [],
+		logoUrlByArtistId: {},
 	};
 
 	private cachedPreviewEntry: Array<TrackListEntry> = [];
@@ -47,38 +48,46 @@ export class TrackContextMenu extends StatefulComponent<
 
 	onCreate(): void {
 		const { track, transport } = this.viewModel;
-		if (!track.artistId) {
-			return;
-		}
+		const artistIds = new Set(
+			trackCreditedArtists(track)
+				.map((artist) => artist.id)
+				.filter((artistId) => artistId !== ''),
+		);
+		const logoPendingArtistIds: Array<string> = [];
+		const logoUrlByArtistId: Record<string, string | null> = {};
 
-		const peeked = transport.peekArtistLogoUrl(track.artistId);
-		if (peeked !== undefined) {
-			this.setState({
-				artistLogoUrl: peeked,
-			});
-			return;
+		for (const artistId of artistIds) {
+			const peeked = transport.peekArtistLogoUrl(artistId);
+			if (peeked === undefined) {
+				logoPendingArtistIds.push(artistId);
+			} else {
+				logoUrlByArtistId[artistId] = peeked;
+			}
 		}
 
 		this.setState({
-			logoPending: true,
+			logoPendingArtistIds,
+			logoUrlByArtistId,
 		});
-		transport.getArtistLogoUrl(track.artistId).then(
-			(artistLogoUrl) => {
-				if (!this.isDestroyed()) {
-					this.setState({
-						artistLogoUrl,
-						logoPending: false,
-					});
-				}
-			},
-			() => {
-				if (!this.isDestroyed()) {
-					this.setState({
-						logoPending: false,
-					});
-				}
-			},
-		);
+
+		for (const artistId of logoPendingArtistIds) {
+			transport.getArtistLogoUrl(artistId).then(
+				(logoUrl) => this.settleArtistLogo(artistId, logoUrl),
+				() => this.settleArtistLogo(artistId, null),
+			);
+		}
+	}
+
+	private getArtists(): Array<Artist> {
+		return trackCreditedArtists(this.viewModel.track).map((artist) => {
+			const logoUrl = this.state.logoUrlByArtistId[artist.id];
+			return logoUrl
+				? {
+						...artist,
+						logoUrl,
+					}
+				: artist;
+		});
 	}
 
 	private getPreviewEntry(track: Track): Array<TrackListEntry> {
@@ -89,13 +98,27 @@ export class TrackContextMenu extends StatefulComponent<
 					artworkId: track.albumId ?? null,
 					artworkSource: track.albumImageUrl ?? null,
 					id: track.id,
-					meta: track.artistName ?? track.albumName ?? '',
+					meta: trackArtistNames(track) ?? track.albumName ?? '',
 					title: track.name,
 				},
 			];
 		}
 
 		return this.cachedPreviewEntry;
+	}
+
+	private settleArtistLogo(artistId: string, logoUrl: string | null): void {
+		if (this.isDestroyed()) {
+			return;
+		}
+
+		this.setState({
+			logoPendingArtistIds: this.state.logoPendingArtistIds.filter((id) => id !== artistId),
+			logoUrlByArtistId: {
+				...this.state.logoUrlByArtistId,
+				[artistId]: logoUrl,
+			},
+		});
 	}
 
 	handlePlayNext = (): void => {
@@ -204,9 +227,9 @@ export class TrackContextMenu extends StatefulComponent<
 		}
 	};
 
-	handleArtistTap = (): void => {
-		if (this.viewModel.onArtistTap) {
-			this.viewModel.onArtistTap();
+	handleArtistTap = (artist: Artist): void => {
+		if (artist.id !== '') {
+			this.viewModel.onArtistTap?.(artist);
 		}
 		this.viewModel.onDismiss();
 	};
@@ -222,15 +245,16 @@ export class TrackContextMenu extends StatefulComponent<
 			cardStyle={styles.card}
 			onDismiss={this.handleBackdropTap}
 		>
-			<ArtistLogo
+			<ArtistLogoRow
 				accessibilityId='track-context-artist-logo'
-				artistId={track.artistId ?? null}
-				containerStyle={styles.logoContainer}
-				fallbackText={track.artistName ?? null}
-				logoPending={this.state.logoPending}
-				logoSource={this.state.artistLogoUrl}
+				artists={this.getArtists()}
+				fallbackTextContainerStyle={styles.artistNameContainer}
+				fallbackTextStyle={styles.artistName}
+				logoPendingArtistIds={this.state.logoPendingArtistIds}
 				logoStyle={styles.logoImage}
-				onTap={this.handleArtistTap}
+				numberOfLines={2}
+				onArtistTap={this.handleArtistTap}
+				style={styles.logoContainer}
 			/>
 			<view accessibilityId='track-context-track' accessibilityLabel='track-context-track'>
 				<TrackList
@@ -297,6 +321,15 @@ export class TrackContextMenu extends StatefulComponent<
 }
 
 const styles = {
+	artistName: new Style<Label>({
+		...theme.text.display,
+		textAlign: 'center',
+		width: '100%',
+	}),
+	artistNameContainer: new Style<Layout>({
+		padding: 0,
+		width: '100%',
+	}),
 	card: new Style<View>({
 		backgroundColor: theme.colors.bg,
 		borderColor: theme.colors.separator,
@@ -315,7 +348,7 @@ const styles = {
 	}),
 	logoContainer: new Style<View>({
 		alignItems: 'center' as const,
-		height: theme.scale(60),
+		height: theme.scale(70),
 		marginBottom: theme.scale(12),
 		slowClipping: true,
 		width: '100%',

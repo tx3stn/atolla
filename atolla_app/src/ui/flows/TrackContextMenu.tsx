@@ -1,3 +1,4 @@
+import type { Artist } from 'atolla_core/src/models/Artist';
 import type { Playlist } from 'atolla_core/src/models/Playlist';
 import type { Track } from 'atolla_core/src/models/Track';
 import type { Transport } from 'atolla_core/src/transports/Transport';
@@ -17,7 +18,7 @@ export interface OpenTrackContextMenuOptions {
 	gridColumns: number;
 	lyricsService: LyricsService;
 	onAlbumTap?: () => void;
-	onArtistTap?: () => void;
+	onArtistTap?: (artist: Artist) => void;
 	onDismiss: () => void;
 	onPlaylistCreated?: (playlist: Playlist) => void;
 	playbackStore: PlaybackStore;

@@ -136,7 +136,6 @@ export class GenreView extends NavigationPageStatefulComponent<GenreViewModel, G
 	onRender(): void {
 		const { downloadState, isLoading, isLoadingNextPage, nextPageFailed, totalTrackCount, tracks } =
 			this.state;
-		const { modalSlot } = this.viewModel;
 		const downloadEnabled = !(
 			this.viewModel.preferences.downloadOnWifiOnly &&
 			this.viewModel.networkStatus.getTransport() === 'cellular'
@@ -163,7 +162,7 @@ export class GenreView extends NavigationPageStatefulComponent<GenreViewModel, G
 							downloadEnabled={downloadEnabled}
 							downloadState={downloadState}
 							fallbackText={genre.name}
-							modalSlot={modalSlot}
+							modalSlot={this.viewModel.modalSlot}
 							onAddToQueue={tracks.length > 0 ? this.handleHeaderAddToQueueTap : undefined}
 							onArtworkLongPress={this.handleArtworkLongPress}
 							onDownload={this.handleDownloadTap}
@@ -254,15 +253,12 @@ export class GenreView extends NavigationPageStatefulComponent<GenreViewModel, G
 	}
 
 	private fetchPage(page: number): CancelablePromise<GenreTracksPage> {
-		const { genre } = this.viewModel;
-		const transport = this.activeTransport;
-		return transport.getTracksByGenre(genre.id, page, TRACK_PAGE_SIZE);
+		return this.activeTransport.getTracksByGenre(this.viewModel.genre.id, page, TRACK_PAGE_SIZE);
 	}
 
 	private trackSource(options?: { sort?: TrackPageSort }): TrackSource {
-		const { genre } = this.viewModel;
-		const transport = this.activeTransport;
-		return (page, pageSize) => transport.getTracksByGenre(genre.id, page, pageSize, options);
+		return (page, pageSize) =>
+			this.activeTransport.getTracksByGenre(this.viewModel.genre.id, page, pageSize, options);
 	}
 
 	private handleArtworkLongPress = (): void => {
@@ -397,7 +393,7 @@ export class GenreView extends NavigationPageStatefulComponent<GenreViewModel, G
 		const { modalSlot, playbackStore } = this.viewModel;
 		const transport = this.activeTransport;
 		const { animationsEnabled, gridColumns } = this.viewModel.preferences;
-		const { albumId, artistId } = track;
+		const { albumId } = track;
 
 		openTrackContextMenu(track, modalSlot, {
 			animationsEnabled,
@@ -415,7 +411,7 @@ export class GenreView extends NavigationPageStatefulComponent<GenreViewModel, G
 						pushAlbum(this.navigationController, this.detailDeps(), album);
 					}
 				: undefined,
-			onArtistTap: artistId ? () => this.viewModel.onNavigateToArtist(artistId) : undefined,
+			onArtistTap: (artist) => this.viewModel.onNavigateToArtist(artist.id),
 			onDismiss: () => {},
 			onPlaylistCreated: (playlist) => {
 				pushPlaylist(this.navigationController, this.detailDeps(), playlist);
