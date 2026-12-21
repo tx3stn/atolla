@@ -143,12 +143,15 @@ export function mapJellyfinAlbumToAlbum(
 	imageResolvers: JellyfinImageResolvers = {},
 ): Album {
 	const primaryArtist = resolveAlbumArtist(item);
+	const albumArtists = namedReferences(item.AlbumArtists);
 	const primaryTag = item.ImageTags?.Primary;
 
 	return {
 		addedDate: item.DateCreated,
 		artistId: primaryArtist?.Id ?? '',
+		artistIds: albumArtists?.map((artist) => artist.Id),
 		artistName: primaryArtist?.Name ?? '',
+		artistNames: albumArtists?.map((artist) => artist.Name),
 		bio: item.Overview,
 		genres: mapGenreReferences(item),
 		id: item.Id,

@@ -3230,4 +3230,341 @@ describe('DownloadService', () => {
 			expect(service.getAllArtists()).toHaveLength(1);
 		});
 	});
+
+	describe('collaborations', () => {
+		const firstBand: Artist = {
+			id: 'band-1',
+			imageUrl: 'http://image/band-1',
+			logoUrl: 'http://logo/band-1?tag=1',
+			name: 'First Band',
+		};
+		const secondBand: Artist = {
+			id: 'band-2',
+			imageUrl: 'http://image/band-2',
+			logoUrl: 'http://logo/band-2?tag=1',
+			name: 'Second Band',
+		};
+		const guest: Artist = {
+			id: 'guest',
+			logoUrl: 'http://logo/guest',
+			name: 'Guest',
+		};
+
+		function splitAlbum(overrides: Partial<Album> = {}): Album {
+			return makeAlbum('split', {
+				artistId: firstBand.id,
+				artistIds: [
+					firstBand.id,
+					secondBand.id,
+				],
+				artistName: firstBand.name,
+				artistNames: [
+					firstBand.name,
+					secondBand.name,
+				],
+				...overrides,
+			});
+		}
+
+		function splitTrack(id: string, overrides: Partial<Track> = {}): Track {
+			return {
+				...makeTrack(id, 'split'),
+				albumArtistIds: [
+					firstBand.id,
+				],
+				artistId: firstBand.id,
+				artistIds: [
+					firstBand.id,
+					secondBand.id,
+				],
+				artistName: firstBand.name,
+				artistNames: [
+					firstBand.name,
+					secondBand.name,
+				],
+				...overrides,
+			};
+		}
+
+		function downloadSplit(
+			service: DownloadService,
+			album: Album = splitAlbum(),
+			tracks: Array<Track> = [
+				splitTrack('split-1'),
+			],
+			creditedArtists: Array<Artist> = [
+				secondBand,
+			],
+		): void {
+			service.downloadAlbum({
+				album,
+				artist: firstBand,
+				artistLogoUrl: firstBand.logoUrl ?? null,
+				creditedArtists,
+				tracks: tracks.map((track) => ({
+					streamUrl: `http://s/${track.id}`,
+					track,
+				})),
+			});
+		}
+
+		it('lists the album on every album artist, even when the tracks name only the first', async () => {
+			const { service } = createService();
+
+			downloadSplit(service);
+			await flush();
+
+			expect(service.getArtist(secondBand.id)?.albumIds).toEqual([
+				'split',
+			]);
+			expect(service.getArtist(secondBand.id)?.artist.logoUrl).toBe(secondBand.logoUrl);
+			expect(service.getArtistDownloadState(secondBand.id)).toBe('downloaded');
+		});
+
+		it('gives an artist credited only on a track a record without the album', async () => {
+			const { service } = createService();
+
+			downloadSplit(
+				service,
+				splitAlbum(),
+				[
+					splitTrack('split-1', {
+						artistIds: [
+							firstBand.id,
+							guest.id,
+						],
+					}),
+				],
+				[
+					secondBand,
+					guest,
+				],
+			);
+			await flush();
+
+			expect(service.getArtist(guest.id)?.albumIds).toEqual([]);
+			expect(service.getArtist(guest.id)?.artist.logoUrl).toBe(guest.logoUrl);
+			expect(service.getArtistDownloadState(guest.id)).toBe('not_downloaded');
+		});
+
+		it('lists the album only on its first artist when the album has no artist list', async () => {
+			const { service } = createService();
+
+			downloadSplit(
+				service,
+				splitAlbum({
+					artistIds: undefined,
+					artistNames: undefined,
+				}),
+			);
+			await flush();
+
+			expect(service.getArtist(firstBand.id)?.albumIds).toEqual([
+				'split',
+			]);
+			expect(service.getArtist(secondBand.id)?.albumIds).toEqual([]);
+		});
+
+		it('downloads every credited artist logo and image with the album', async () => {
+			const { imageCalls, service } = createService();
+
+			downloadSplit(service);
+			await flush();
+
+			expect(imageCalls).toContainEqual({
+				category: 'artist_logo',
+				url: 'http://logo/band-2?tag=1',
+			});
+			expect(imageCalls).toContainEqual({
+				category: 'artist_image',
+				url: 'http://image/band-2',
+			});
+		});
+
+		it('keeps each album own artist logo when downloading from a collaborator page', async () => {
+			const { service } = createService();
+
+			service.downloadArtistAlbums({
+				albumEntries: [
+					{
+						album: splitAlbum(),
+						tracks: [
+							{
+								streamUrl: 'http://s/split-1',
+								track: splitTrack('split-1'),
+							},
+						],
+					},
+				],
+				artist: secondBand,
+				artistLogoUrl: secondBand.logoUrl ?? null,
+				creditedArtists: [
+					firstBand,
+				],
+			});
+			await flush();
+
+			expect(service.getAlbum('split')?.artistLogoUrl).toBe(firstBand.logoUrl);
+			expect(service.getArtist(firstBand.id)?.albumIds).toEqual([
+				'split',
+			]);
+			expect(service.getArtist(secondBand.id)?.albumIds).toEqual([
+				'split',
+			]);
+		});
+
+		it('downloads each artist logo with a playlist', async () => {
+			const { imageCalls, service } = createService();
+
+			service.downloadPlaylist({
+				artists: [
+					firstBand,
+					secondBand,
+				],
+				playlist: makePlaylist('playlist-1'),
+				tracks: [
+					{
+						artistLogoUrl: firstBand.logoUrl ?? null,
+						streamUrl: 'http://s/split-1',
+						track: splitTrack('split-1'),
+					},
+				],
+			});
+			await flush();
+
+			expect(imageCalls).toContainEqual({
+				category: 'artist_logo',
+				url: 'http://logo/band-2?tag=1',
+			});
+		});
+
+		it('downloads each artist logo with a genre', async () => {
+			const { imageCalls, service } = createService();
+
+			service.downloadGenre({
+				artists: [
+					firstBand,
+					secondBand,
+				],
+				genre: makeGenre('genre-1'),
+				tracks: [
+					{
+						artistLogoUrl: firstBand.logoUrl ?? null,
+						streamUrl: 'http://s/split-1',
+						track: splitTrack('split-1'),
+					},
+				],
+			});
+			await flush();
+
+			expect(imageCalls).toContainEqual({
+				category: 'artist_logo',
+				url: 'http://logo/band-2?tag=1',
+			});
+		});
+
+		it('keeps the record of an artist a remaining track credits', async () => {
+			const { service } = createService();
+			service.downloadPlaylist({
+				artists: [
+					firstBand,
+					secondBand,
+				],
+				playlist: makePlaylist('playlist-1'),
+				tracks: [
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/split-1',
+						track: splitTrack('split-1'),
+					},
+				],
+			});
+			service.downloadPlaylist({
+				playlist: makePlaylist('playlist-2'),
+				tracks: [
+					{
+						artistLogoUrl: null,
+						streamUrl: 'http://s/track-2',
+						track: makeTrack('track-2'),
+					},
+				],
+			});
+			await flush();
+
+			service.removePlaylistDownload('playlist-2');
+			await flush();
+
+			expect(service.getArtist(secondBand.id)).toBeDefined();
+		});
+
+		it('takes an album removed from a collaborator page off the other album artists', async () => {
+			const { service } = createService();
+			downloadSplit(service);
+			await flush();
+
+			service.removeArtistDownload(secondBand.id);
+			await flush();
+
+			expect(service.getAlbum('split')).toBeUndefined();
+			expect(service.getArtist(firstBand.id)).toBeUndefined();
+			expect(service.getArtistDownloadState(firstBand.id)).toBe('not_downloaded');
+		});
+
+		it('downloads a collaborator new logo for the tracks that credit them', async () => {
+			const { imageCalls, service } = createService();
+			downloadSplit(service);
+			await flush();
+			imageCalls.length = 0;
+
+			service.refreshArtwork({
+				artists: [
+					{
+						...secondBand,
+						logoUrl: 'http://logo/band-2?tag=2',
+					},
+				],
+			});
+			await flush();
+
+			expect(service.getArtist(secondBand.id)?.artist.logoUrl).toBe('http://logo/band-2?tag=2');
+			expect(imageCalls).toContainEqual({
+				category: 'artist_logo',
+				url: 'http://logo/band-2?tag=2',
+			});
+			expect(service.getAlbumDownloadState('split')).toBe('downloaded');
+		});
+
+		it('leaves a playlist first artist logo alone when a collaborator logo changes', async () => {
+			const { service } = createService();
+			service.downloadPlaylist({
+				artists: [
+					firstBand,
+					secondBand,
+				],
+				playlist: makePlaylist('playlist-1'),
+				tracks: [
+					{
+						artistLogoUrl: firstBand.logoUrl ?? null,
+						streamUrl: 'http://s/split-1',
+						track: splitTrack('split-1'),
+					},
+				],
+			});
+			await flush();
+
+			service.refreshArtwork({
+				artists: [
+					{
+						...secondBand,
+						logoUrl: 'http://logo/band-2?tag=2',
+					},
+				],
+			});
+			await flush();
+
+			expect(service.getPlaylist('playlist-1')?.trackArtistLogoUrls['split-1']).toBe(
+				firstBand.logoUrl,
+			);
+		});
+	});
 });

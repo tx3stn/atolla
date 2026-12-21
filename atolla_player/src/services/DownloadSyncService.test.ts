@@ -119,7 +119,6 @@ function createTarget(config: {
 function baseTransport(overrides: Partial<DownloadSyncTransport> = {}): DownloadSyncTransport {
 	return {
 		getAlbumsByIds: () => Promise.resolve([]),
-		getArtist: () => Promise.resolve(null),
 		getArtistLogoUrl: () => Promise.resolve(null),
 		getArtistsByIds: () => Promise.resolve([]),
 		getGenre: () => Promise.resolve(null),
@@ -593,15 +592,7 @@ describe('DownloadSyncService', () => {
 				downloadService: target,
 			});
 			const batches: Array<Array<string>> = [];
-			let perArtistCalls = 0;
 			const transport = baseTransport({
-				getArtist: (id) => {
-					perArtistCalls += 1;
-					return Promise.resolve({
-						id,
-						name: id,
-					});
-				},
 				getArtistsByIds: (ids) => {
 					batches.push(ids);
 					return Promise.resolve(
@@ -622,7 +613,6 @@ describe('DownloadSyncService', () => {
 					'a3',
 				],
 			]);
-			expect(perArtistCalls).toBe(0);
 		});
 
 		it('holds off while a download is still in flight', async () => {

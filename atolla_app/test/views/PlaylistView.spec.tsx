@@ -382,14 +382,15 @@ describe('PlaylistView', () => {
 		];
 		const logoCalls: Array<string> = [];
 		const transport = {
-			getArtist: async (id: string) => ({
-				id,
-				name: 'Artist One',
-			}),
 			getArtistLogoUrl: async (artistId: string) => {
 				logoCalls.push(artistId);
 				return 'https://logo.png';
 			},
+			getArtistsByIds: async (ids: Array<string>) =>
+				ids.map((id) => ({
+					id,
+					name: 'Artist One',
+				})),
 			getGenres: async () => [],
 			getTrackCacheUrl: (id: string) => `https://stream/${id}`,
 			getTracksByPlaylist: async () => ({
@@ -457,11 +458,12 @@ describe('PlaylistView', () => {
 		];
 		let resolveLogo!: (url: string) => void;
 		const transport = {
-			getArtist: async (id: string) => ({
-				id,
-				name: 'Artist One',
-			}),
 			getArtistLogoUrl: () => new Promise<string>((resolve) => (resolveLogo = resolve)),
+			getArtistsByIds: async (ids: Array<string>) =>
+				ids.map((id) => ({
+					id,
+					name: 'Artist One',
+				})),
 			getGenres: async () => [],
 			getTrackCacheUrl: (id: string) => `https://stream/${id}`,
 			getTracksByPlaylist: async () => ({

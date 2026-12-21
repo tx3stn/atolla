@@ -2,7 +2,7 @@ import Strings from 'atolla_app/src/Strings';
 import type { Album } from 'atolla_core/src/models/Album';
 import type { Artist } from 'atolla_core/src/models/Artist';
 import type { Genre } from 'atolla_core/src/models/Genre';
-import type { Track } from 'atolla_core/src/models/Track';
+import { type Track, trackAndAlbumArtistIds } from 'atolla_core/src/models/Track';
 import type { Transport } from 'atolla_core/src/transports/Transport';
 import { fireAndForget, retryResolve } from 'atolla_core/src/utils/Async';
 import {
@@ -11,6 +11,7 @@ import {
 	resolveGenreImageUrls,
 } from 'atolla_core/src/utils/Genres';
 import type { DownloadService, DownloadState } from 'atolla_player/src/services/DownloadService';
+import { resolveDownloadArtists } from 'atolla_player/src/services/DownloadTrackResolver';
 import type { PlaylistEditService } from 'atolla_player/src/services/PlaylistEditService';
 import { type PlaybackStore, shuffleArray } from 'atolla_player/src/stores/Playback';
 import { Style } from 'valdi_core/src/Style';
@@ -346,7 +347,7 @@ export class AlbumView extends NavigationPageStatefulComponent<AlbumViewModel, A
 	};
 
 	private handleDownloadTap = (): void => {
-		const { album, downloadService } = this.viewModel;
+		const album = this.resolvedAlbum();
 		const transport = this.activeTransport;
 		const tracks = this.state.tracks
 			.map((track) => {
@@ -379,29 +380,35 @@ export class AlbumView extends NavigationPageStatefulComponent<AlbumViewModel, A
 			...(album.genres ?? []),
 			...tracks.flatMap(({ track }) => track.genres ?? []),
 		];
+		const creditedArtistIds = [
+			...(album.artistIds ?? []),
+			...tracks.flatMap(({ track }) => trackAndAlbumArtistIds(track)),
+		].filter((artistId) => artistId !== album.artistId);
 
-		downloadService.beginDownloadRequest('album', album.id);
+		this.viewModel.downloadService.beginDownloadRequest('album', album.id);
 		fireAndForget(
 			'album-download',
 			Promise.all([
 				artistLogoUrlPromise,
+				resolveDownloadArtists(transport, creditedArtistIds),
 				resolveGenreImageUrls(transport, allGenres),
 			]).then(
-				([artistLogoUrl, resolvedGenres]) => {
+				([artistLogoUrl, creditedArtists, resolvedGenres]) => {
 					if (artistLogoUrl && !this.state.artistLogoUrl) {
 						this.setState({
 							artistLogoUrl,
 						});
 					}
-					downloadService.downloadAlbum({
+					this.viewModel.downloadService.downloadAlbum({
 						album,
 						artist: this.state.artist,
 						artistLogoUrl,
+						creditedArtists,
 						resolvedGenres,
 						tracks,
 					});
 				},
-				() => downloadService.cancelDownloadRequest('album', album.id),
+				() => this.viewModel.downloadService.cancelDownloadRequest('album', album.id),
 			),
 		);
 	};

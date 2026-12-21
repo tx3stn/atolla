@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { sanitizeTracks, trackArtistNames, trackCreditedArtists, trackReleaseYear } from './Track';
+import {
+	sanitizeTracks,
+	trackAndAlbumArtistIds,
+	trackArtistNames,
+	trackCreditedArtists,
+	trackReleaseYear,
+} from './Track';
 
 const baseTrack = {
 	duration: 180,
@@ -93,6 +99,69 @@ describe('sanitizeTracks', () => {
 		]);
 		expect(result[0]?.albumImageUrl).toBeUndefined();
 		expect(result[0]?.artistName).toBeUndefined();
+	});
+});
+
+describe('trackAndAlbumArtistIds', () => {
+	it('lists the track artists, then any album artist not already listed', () => {
+		expect(
+			trackAndAlbumArtistIds({
+				...baseTrack,
+				albumArtistIds: [
+					'artist-1',
+					'artist-3',
+				],
+				artistIds: [
+					'artist-1',
+					'artist-2',
+				],
+			}),
+		).toEqual([
+			'artist-1',
+			'artist-2',
+			'artist-3',
+		]);
+	});
+
+	it('falls back to the single artist when the track has no artist list', () => {
+		expect(
+			trackAndAlbumArtistIds({
+				...baseTrack,
+				albumArtistIds: [
+					'artist-2',
+				],
+				artistId: 'artist-1',
+			}),
+		).toEqual([
+			'artist-1',
+			'artist-2',
+		]);
+	});
+
+	it('keeps the track artist when the artist list leaves it out', () => {
+		expect(
+			trackAndAlbumArtistIds({
+				...baseTrack,
+				artistId: 'original-band',
+				artistIds: [
+					'covering-band',
+				],
+			}),
+		).toEqual([
+			'covering-band',
+			'original-band',
+		]);
+	});
+
+	it('drops empty ids', () => {
+		expect(
+			trackAndAlbumArtistIds({
+				...baseTrack,
+				albumArtistIds: [
+					'',
+				],
+			}),
+		).toEqual([]);
 	});
 });
 

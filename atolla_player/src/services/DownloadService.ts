@@ -2,7 +2,7 @@ import type { Album } from 'atolla_core/src/models/Album';
 import type { Artist } from 'atolla_core/src/models/Artist';
 import type { Genre } from 'atolla_core/src/models/Genre';
 import type { Playlist } from 'atolla_core/src/models/Playlist';
-import type { Track } from 'atolla_core/src/models/Track';
+import { type Track, trackAndAlbumArtistIds } from 'atolla_core/src/models/Track';
 import type { ImageCategory } from 'atolla_core/src/services/ImageCache';
 import { extractImageTag, imageCacheKey } from 'atolla_core/src/services/ImageSource';
 
@@ -452,10 +452,27 @@ export class DownloadService {
 		}>;
 		artist?: Artist | null;
 		artistLogoUrl: string | null;
+		creditedArtists?: Array<Artist>;
 		resolvedGenres?: Array<Genre>;
 	}): void {
-		const { album, artist, tracks, artistLogoUrl, resolvedGenres = [] } = params;
+		const {
+			album,
+			artist,
+			tracks,
+			artistLogoUrl,
+			creditedArtists = [],
+			resolvedGenres = [],
+		} = params;
 		const artistImageUrl = artist?.imageUrl ?? null;
+		const albumArtistIds = album.artistIds ?? [
+			album.artistId,
+		];
+		const creditedArtistsById = new Map(
+			creditedArtists.map((credited) => [
+				credited.id,
+				credited,
+			]),
+		);
 		this.enqueueOperation(async () => {
 			await this.ensureLoaded();
 
@@ -474,6 +491,9 @@ export class DownloadService {
 					sortName: artist?.sortName,
 				},
 			});
+			this.upsertCreditedArtists(creditedArtists, album.artistId, [
+				album,
+			]);
 
 			this.albums[album.id] = {
 				album,
@@ -495,6 +515,7 @@ export class DownloadService {
 					...this.albumArtReqs(track.albumId, track.albumImageUrl),
 					...this.albumArtReqs(album.id, album.imageUrl),
 					...this.artistReqs(album.artistId, artistImageUrl, artistLogoUrl),
+					...this.creditedArtistReqs(track, albumArtistIds, creditedArtistsById),
 					...this.genreArtReqs(trackGenres),
 				]);
 			}
@@ -548,7 +569,7 @@ export class DownloadService {
 			// playlist's artist images for offline browsing, so attach them to each
 			const sharedReqs = [
 				...this.playlistImageReqs(playlist.id, playlist.imageUrl),
-				...artists.flatMap((artist) => this.artistReqs(artist.id, artist.imageUrl, null)),
+				...artists.flatMap((artist) => this.artistReqs(artist.id, artist.imageUrl, artist.logoUrl)),
 			];
 			// resolvedGenres is the union of every track's genres (with image urls
 			// resolved); use it only to enrich each track's own genres, never to assign
@@ -618,7 +639,7 @@ export class DownloadService {
 				...this.genreArtReqs([
 					genre,
 				]),
-				...artists.flatMap((artist) => this.artistReqs(artist.id, artist.imageUrl, null)),
+				...artists.flatMap((artist) => this.artistReqs(artist.id, artist.imageUrl, artist.logoUrl)),
 			];
 			// each track belongs to the genre being downloaded plus its own genres; the
 			// resolvedGenres union only enriches a track's own genres with image urls
@@ -659,9 +680,22 @@ export class DownloadService {
 			}>;
 		}>;
 		artistLogoUrl: string | null;
+		creditedArtists?: Array<Artist>;
 		resolvedGenres?: Array<Genre>;
 	}): void {
-		const { artist, albumEntries, artistLogoUrl, resolvedGenres = [] } = params;
+		const {
+			artist,
+			albumEntries,
+			artistLogoUrl,
+			creditedArtists = [],
+			resolvedGenres = [],
+		} = params;
+		const creditedArtistsById = new Map(
+			creditedArtists.map((credited) => [
+				credited.id,
+				credited,
+			]),
+		);
 		this.enqueueOperation(async () => {
 			await this.ensureLoaded();
 
@@ -669,11 +703,23 @@ export class DownloadService {
 				albumIds: albumEntries.map((a) => a.album.id),
 				artist,
 			});
+			this.upsertCreditedArtists(
+				creditedArtists,
+				artist.id,
+				albumEntries.map(({ album }) => album),
+			);
 			for (const { album, tracks } of albumEntries) {
+				const albumArtistIds = album.artistIds ?? [
+					album.artistId,
+				];
+				const albumLogoUrl =
+					album.artistId === artist.id
+						? artistLogoUrl
+						: (creditedArtistsById.get(album.artistId)?.logoUrl ?? null);
 				this.upsertAlbumMetadata(album);
 				this.albums[album.id] = {
 					album,
-					artistLogoUrl,
+					artistLogoUrl: albumLogoUrl,
 					trackIds: tracks.map((t) => t.track.id),
 				};
 				const albumGenres = [
@@ -682,11 +728,12 @@ export class DownloadService {
 				];
 				for (const { track, streamUrl } of tracks) {
 					const normalized = this.normalizeTrackArtist(track, album);
-					this.addTrackRef(normalized, streamUrl, album.id, null, null, albumGenres, artistLogoUrl);
+					this.addTrackRef(normalized, streamUrl, album.id, null, null, albumGenres, albumLogoUrl);
 					this.addTrackImageRequirements(normalized.id, [
 						...this.albumArtReqs(track.albumId, track.albumImageUrl),
 						...this.albumArtReqs(album.id, album.imageUrl),
 						...this.artistReqs(artist.id, artist.imageUrl, artistLogoUrl),
+						...this.creditedArtistReqs(track, albumArtistIds, creditedArtistsById),
 						...this.genreArtReqs([
 							...albumGenres,
 							...(track.genres ?? []),
@@ -744,7 +791,7 @@ export class DownloadService {
 
 			const sharedReqs = [
 				...this.playlistImageReqs(playlist.id, playlist.imageUrl),
-				...artists.flatMap((artist) => this.artistReqs(artist.id, artist.imageUrl, null)),
+				...artists.flatMap((artist) => this.artistReqs(artist.id, artist.imageUrl, artist.logoUrl)),
 			];
 			const enrichGenres = this.genreEnricher(resolvedGenres);
 			for (const { artistLogoUrl, streamUrl, track } of newTracks) {
@@ -893,9 +940,14 @@ export class DownloadService {
 			if (!artistEntry) return false;
 			delete this.artists[artistId];
 			for (const albumId of artistEntry.albumIds) {
-				await this.removeEntry(this.albums, albumId, {
+				await this.removeEntry(
+					this.albums,
 					albumId,
-				});
+					{
+						albumId,
+					},
+					() => this.removeAlbumReferenceFromArtists(albumId),
+				);
 			}
 			return true;
 		});
@@ -1241,6 +1293,21 @@ export class DownloadService {
 		];
 	}
 
+	private creditedArtistReqs(
+		track: Track,
+		albumArtistIds: ReadonlyArray<string>,
+		creditedArtistsById: ReadonlyMap<string, Artist>,
+	): Array<ImageReq> {
+		const artistIds = new Set([
+			...trackAndAlbumArtistIds(track),
+			...albumArtistIds,
+		]);
+		return Array.from(artistIds).flatMap((artistId) => {
+			const credited = creditedArtistsById.get(artistId);
+			return credited ? this.artistReqs(credited.id, credited.imageUrl, credited.logoUrl) : [];
+		});
+	}
+
 	private playlistImageReqs(
 		id: string | null | undefined,
 		url: string | null | undefined,
@@ -1355,16 +1422,15 @@ export class DownloadService {
 	private buildTrackIdsByArtist(): Map<string, Array<string>> {
 		const byArtist = new Map<string, Array<string>>();
 		for (const entry of Object.values(this.tracks)) {
-			const artistId = entry.track.artistId;
-			if (!artistId) continue;
-
-			const existing = byArtist.get(artistId);
-			if (existing) {
-				existing.push(entry.track.id);
-			} else {
-				byArtist.set(artistId, [
-					entry.track.id,
-				]);
+			for (const artistId of trackAndAlbumArtistIds(entry.track)) {
+				const existing = byArtist.get(artistId);
+				if (existing) {
+					existing.push(entry.track.id);
+				} else {
+					byArtist.set(artistId, [
+						entry.track.id,
+					]);
+				}
 			}
 		}
 		return byArtist;
@@ -1416,13 +1482,16 @@ export class DownloadService {
 
 		const trackIds = trackIdsByArtist.get(artist.id) ?? [];
 
-		// peekArtistLogoUrl reads the logo off album and collection entries before it ever looks at
-		// the artist, so they have to move together or offline keeps serving the old one
+		// peekArtistLogoUrl falls back to the logo on album and collection entries when the artist
+		// has none, so they have to move together or offline can serve the old one
 		if (logoReplaced) {
 			for (const albumEntry of albumsByArtist.get(artist.id) ?? []) {
 				albumEntry.artistLogoUrl = logoUrl ?? null;
 			}
 			for (const trackId of trackIds) {
+				if (this.tracks[trackId]?.track.artistId !== artist.id) {
+					continue;
+				}
 				for (const collection of Object.values(this.playlists)) {
 					if (trackId in collection.trackArtistLogoUrls) {
 						collection.trackArtistLogoUrls[trackId] = logoUrl ?? null;
@@ -1546,6 +1615,31 @@ export class DownloadService {
 		};
 	}
 
+	private upsertCreditedArtists(
+		creditedArtists: ReadonlyArray<Artist>,
+		downloadedArtistId: string,
+		albums: ReadonlyArray<Album>,
+	): void {
+		for (const credited of creditedArtists) {
+			if (credited.id === downloadedArtistId) {
+				continue;
+			}
+
+			this.upsertArtistEntry({
+				albumIds: albums
+					.filter((album) =>
+						(
+							album.artistIds ?? [
+								album.artistId,
+							]
+						).includes(credited.id),
+					)
+					.map((album) => album.id),
+				artist: credited,
+			});
+		}
+	}
+
 	private removeAlbumReferenceFromArtists(albumId: string): void {
 		for (const artistEntry of Object.values(this.artists)) {
 			artistEntry.albumIds = artistEntry.albumIds.filter((id) => id !== albumId);
@@ -1571,15 +1665,11 @@ export class DownloadService {
 	}
 
 	private pruneOrphanArtists(): void {
+		const trackArtistIds = new Set(
+			Object.values(this.tracks).flatMap((trackEntry) => trackAndAlbumArtistIds(trackEntry.track)),
+		);
 		for (const [artistId, artistEntry] of Object.entries(this.artists)) {
-			if (artistEntry.albumIds.length > 0) {
-				continue;
-			}
-
-			const hasTrackReference = Object.values(this.tracks).some(
-				(trackEntry) => trackEntry.track.artistId === artistId,
-			);
-			if (!hasTrackReference) {
+			if (artistEntry.albumIds.length === 0 && !trackArtistIds.has(artistId)) {
 				delete this.artists[artistId];
 			}
 		}

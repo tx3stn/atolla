@@ -1003,4 +1003,186 @@ describe('AlbumView', () => {
 			]);
 		});
 	});
+
+	describe('collaboration download', () => {
+		valdiIt('downloads every other artist the album and its tracks credit', async (driver) => {
+			const album = {
+				artistId: 'band-1',
+				artistIds: [
+					'band-1',
+					'band-2',
+				],
+				artistName: 'First Band',
+				artistNames: [
+					'First Band',
+					'Second Band',
+				],
+				genres: [],
+				id: 'split',
+				name: 'Split',
+			};
+			const requestedArtistIds: Array<Array<string>> = [];
+			const downloads: Array<{
+				creditedArtists?: Array<{
+					id: string;
+				}>;
+			}> = [];
+			const component = driver.renderComponent(
+				AlbumView,
+				{
+					album,
+					downloadService: {
+						...downloadService,
+						beginDownloadRequest: () => {},
+						cancelDownloadRequest: () => {},
+						downloadAlbum: (payload: (typeof downloads)[number]) => {
+							downloads.push(payload);
+						},
+					},
+					networkStatus,
+					paletteQueue,
+					playbackStore: {
+						play: () => {},
+						setArtistLogoUrl: () => {},
+						subscribe: () => () => {},
+						track: null,
+					},
+					preferences,
+					transport: {
+						getAlbumsByIds: async () => [],
+						getArtist: async () => null,
+						getArtistLogoUrl: async () => null,
+						getArtistsByIds: async (ids: Array<string>) => {
+							requestedArtistIds.push(ids);
+							return ids.map((id) => ({
+								id,
+								name: id,
+							}));
+						},
+						getGenres: async () => [],
+						getTrackCacheUrl: (id: string) => `https://stream/${id}`,
+						getTracksByAlbum: async () => [
+							{
+								albumArtistIds: [
+									'band-1',
+								],
+								artistId: 'band-1',
+								artistIds: [
+									'band-1',
+									'guest',
+								],
+								duration: 60,
+								id: 'split-1',
+								name: 'Song One',
+							},
+						],
+					},
+					viewCache: makeTestViewCache(),
+				},
+				{
+					navigator: mockNavigator,
+				},
+			);
+			await flushAsyncWork();
+
+			findByLabel(component, 'detail-header-download-button')?.getAttribute('onTap')?.(touchEvent);
+			for (let i = 0; i < 50 && downloads.length === 0; i += 1) {
+				await flushAsyncWork();
+			}
+
+			expect(requestedArtistIds).toEqual([
+				[
+					'band-2',
+					'guest',
+				],
+			]);
+			expect(downloads[0]?.creditedArtists?.map((artist) => artist.id)).toEqual([
+				'band-2',
+				'guest',
+			]);
+		});
+
+		valdiIt('downloads the full album when the page was opened from a track', async (driver) => {
+			const albumFromTrack = {
+				artistId: 'band-1',
+				artistName: 'First Band',
+				id: 'split',
+				name: 'Split',
+			};
+			const fullAlbum = {
+				...albumFromTrack,
+				artistIds: [
+					'band-1',
+					'band-2',
+				],
+				artistNames: [
+					'First Band',
+					'Second Band',
+				],
+				genres: [],
+				imageUrl: 'https://art.png',
+			};
+			const downloads: Array<{
+				album: {
+					artistIds?: Array<string>;
+				};
+			}> = [];
+			const component = driver.renderComponent(
+				AlbumView,
+				{
+					album: albumFromTrack,
+					downloadService: {
+						...downloadService,
+						beginDownloadRequest: () => {},
+						cancelDownloadRequest: () => {},
+						downloadAlbum: (payload: (typeof downloads)[number]) => {
+							downloads.push(payload);
+						},
+					},
+					networkStatus,
+					paletteQueue,
+					playbackStore: {
+						play: () => {},
+						setArtistLogoUrl: () => {},
+						subscribe: () => () => {},
+						track: null,
+					},
+					preferences,
+					transport: {
+						getAlbumsByIds: async () => [
+							fullAlbum,
+						],
+						getArtist: async () => null,
+						getArtistLogoUrl: async () => null,
+						getArtistsByIds: async () => [],
+						getGenres: async () => [],
+						getTrackCacheUrl: (id: string) => `https://stream/${id}`,
+						getTracksByAlbum: async () => [
+							{
+								artistId: 'band-1',
+								duration: 60,
+								id: 'split-1',
+								name: 'Song One',
+							},
+						],
+					},
+					viewCache: makeTestViewCache(),
+				},
+				{
+					navigator: mockNavigator,
+				},
+			);
+			await flushAsyncWork();
+
+			findByLabel(component, 'detail-header-download-button')?.getAttribute('onTap')?.(touchEvent);
+			for (let i = 0; i < 50 && downloads.length === 0; i += 1) {
+				await flushAsyncWork();
+			}
+
+			expect(downloads[0]?.album.artistIds).toEqual([
+				'band-1',
+				'band-2',
+			]);
+		});
+	});
 });

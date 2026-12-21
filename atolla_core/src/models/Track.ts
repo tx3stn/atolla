@@ -35,6 +35,16 @@ export interface Track {
 	trackNumber?: number;
 }
 
+export function trackAndAlbumArtistIds(track: Track): Array<string> {
+	return Array.from(
+		new Set([
+			...trackCreditedArtists(track).map((artist) => artist.id),
+			track.artistId ?? '',
+			...(track.albumArtistIds ?? []),
+		]),
+	).filter((artistId) => artistId !== '');
+}
+
 export function trackArtistNames(track: Track): string | undefined {
 	if (track.artistNames && track.artistNames.length > 0) {
 		return track.artistNames.join(' & ');

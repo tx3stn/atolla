@@ -5,6 +5,7 @@ import type { Genre } from 'atolla_core/src/models/Genre';
 import type { Track } from 'atolla_core/src/models/Track';
 import {
 	type DownloadTrackResolverTransport,
+	resolveDownloadArtists,
 	resolveDownloadTracks,
 } from './DownloadTrackResolver';
 
@@ -33,7 +34,9 @@ interface StubOptions {
 	noCacheUrlFor?: ReadonlyArray<string>;
 	onGetAlbumsByIds?: (ids: Array<string>) => void;
 	onGetArtistLogoUrl?: (artistId: string) => void;
+	onGetArtistsByIds?: (ids: Array<string>) => void;
 	rejectAlbums?: boolean;
+	rejectArtists?: boolean;
 	rejectLogoFor?: ReadonlyArray<string>;
 }
 
@@ -50,13 +53,23 @@ function createTransport(options: StubOptions = {}): DownloadTrackResolverTransp
 					.filter((album): album is Album => album !== undefined),
 			);
 		},
-		getArtist: (artistId) => Promise.resolve(options.artists?.[artistId] ?? null),
 		getArtistLogoUrl: (artistId) => {
 			options.onGetArtistLogoUrl?.(artistId);
 			if (options.rejectLogoFor?.includes(artistId)) {
 				return Promise.reject(new Error('logo failed'));
 			}
 			return Promise.resolve(options.logos?.[artistId] ?? null);
+		},
+		getArtistsByIds: (ids) => {
+			options.onGetArtistsByIds?.(ids);
+			if (options.rejectArtists) {
+				return Promise.reject(new Error('artists failed'));
+			}
+			return Promise.resolve(
+				ids
+					.map((id) => options.artists?.[id])
+					.filter((artist): artist is Artist => artist !== undefined),
+			);
 		},
 		getGenres: (page) =>
 			Promise.resolve(
@@ -155,21 +168,38 @@ describe('resolveDownloadTracks', () => {
 		]);
 	});
 
-	it('resolves unique artists and swallows artist lookup failures', async () => {
+	it('resolves every credited artist in one lookup, skipping ones the server lacks', async () => {
+		const requested: Array<Array<string>> = [];
 		const transport = createTransport({
 			artists: {
 				'artist-1': {
 					id: 'artist-1',
 					name: 'Artist One',
 				},
+				'artist-2': {
+					id: 'artist-2',
+					name: 'Artist Two',
+				},
+				'artist-3': {
+					id: 'artist-3',
+					name: 'Artist Three',
+				},
 			},
+			onGetArtistsByIds: (ids) => requested.push(ids),
 		});
 
 		const result = await resolveDownloadTracks(transport, [
 			makeTrack('track-1', {
 				artistId: 'artist-1',
+				artistIds: [
+					'artist-1',
+					'artist-2',
+				],
 			}),
 			makeTrack('track-2', {
+				albumArtistIds: [
+					'artist-3',
+				],
 				artistId: 'artist-1',
 			}),
 			makeTrack('track-3', {
@@ -177,11 +207,42 @@ describe('resolveDownloadTracks', () => {
 			}),
 		]);
 
+		expect(requested).toEqual([
+			[
+				'artist-1',
+				'artist-2',
+				'artist-3',
+				'artist-missing',
+			],
+		]);
 		expect(result.artists).toEqual([
 			{
 				id: 'artist-1',
 				name: 'Artist One',
 			},
+			{
+				id: 'artist-2',
+				name: 'Artist Two',
+			},
+			{
+				id: 'artist-3',
+				name: 'Artist Three',
+			},
+		]);
+	});
+
+	it('resolves no artists when the artist lookup fails', async () => {
+		const transport = createTransport({
+			rejectArtists: true,
+		});
+
+		const result = await resolveDownloadTracks(transport, [
+			makeTrack('track-1'),
+		]);
+
+		expect(result.artists).toEqual([]);
+		expect(result.tracks.map((t) => t.track.id)).toEqual([
+			'track-1',
 		]);
 	});
 
@@ -308,5 +369,64 @@ describe('resolveDownloadTracks', () => {
 		);
 
 		expect(result.tracks[0].artistLogoUrl).toBeNull();
+	});
+});
+
+describe('resolveDownloadArtists', () => {
+	it('looks every artist up once, dropping duplicates and empty ids', async () => {
+		const requested: Array<Array<string>> = [];
+		const transport = createTransport({
+			artists: {
+				'artist-1': {
+					id: 'artist-1',
+					logoUrl: 'https://logo/artist-1.png',
+					name: 'Artist One',
+				},
+			},
+			onGetArtistsByIds: (ids) => requested.push(ids),
+		});
+
+		const artists = await resolveDownloadArtists(transport, [
+			'artist-1',
+			'',
+			'artist-1',
+			'artist-2',
+		]);
+
+		expect(requested).toEqual([
+			[
+				'artist-1',
+				'artist-2',
+			],
+		]);
+		expect(artists).toEqual([
+			{
+				id: 'artist-1',
+				logoUrl: 'https://logo/artist-1.png',
+				name: 'Artist One',
+			},
+		]);
+	});
+
+	it('makes no lookup when there are no ids', async () => {
+		const requested: Array<Array<string>> = [];
+		const transport = createTransport({
+			onGetArtistsByIds: (ids) => requested.push(ids),
+		});
+
+		expect(await resolveDownloadArtists(transport, [])).toEqual([]);
+		expect(requested).toEqual([]);
+	});
+
+	it('resolves no artists when the lookup fails', async () => {
+		const transport = createTransport({
+			rejectArtists: true,
+		});
+
+		expect(
+			await resolveDownloadArtists(transport, [
+				'artist-1',
+			]),
+		).toEqual([]);
 	});
 });

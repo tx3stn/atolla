@@ -44,6 +44,44 @@ describe('mapJellyfinAlbumToAlbum', () => {
 		} as AlbumItem);
 		expect(album.sortName).toBeUndefined();
 	});
+
+	it('lists every album artist, keeping the first as the album artist', () => {
+		const album = mapJellyfinAlbumToAlbum({
+			AlbumArtists: [
+				{
+					Id: 'ar1',
+					Name: 'First Band',
+				},
+				{
+					Id: 'ar2',
+					Name: 'Second Band',
+				},
+			],
+			Id: 'a1',
+			Name: 'Split',
+		} as AlbumItem);
+
+		expect(album.artistId).toBe('ar1');
+		expect(album.artistName).toBe('First Band');
+		expect(album.artistIds).toEqual([
+			'ar1',
+			'ar2',
+		]);
+		expect(album.artistNames).toEqual([
+			'First Band',
+			'Second Band',
+		]);
+	});
+
+	it('leaves the artist lists unset when the album has no album artists', () => {
+		const album = mapJellyfinAlbumToAlbum({
+			Id: 'a1',
+			Name: 'Discovery',
+		} as AlbumItem);
+
+		expect(album.artistIds).toBeUndefined();
+		expect(album.artistNames).toBeUndefined();
+	});
 });
 
 describe('mapJellyfinArtistToArtist', () => {

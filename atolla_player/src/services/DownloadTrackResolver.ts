@@ -1,7 +1,7 @@
 import type { Album } from 'atolla_core/src/models/Album';
 import type { Artist } from 'atolla_core/src/models/Artist';
 import type { Genre } from 'atolla_core/src/models/Genre';
-import type { Track } from 'atolla_core/src/models/Track';
+import { type Track, trackAndAlbumArtistIds } from 'atolla_core/src/models/Track';
 import { getLogger } from 'atolla_core/src/services/Logger';
 import type { Transport } from 'atolla_core/src/transports/Transport';
 import { retryResolve } from 'atolla_core/src/utils/Async';
@@ -28,8 +28,8 @@ export interface ResolvedDownloadInputs {
 
 export interface DownloadTrackResolverTransport {
 	getAlbumsByIds: Transport['getAlbumsByIds'];
-	getArtist: Transport['getArtist'];
 	getArtistLogoUrl: Transport['getArtistLogoUrl'];
+	getArtistsByIds: Transport['getArtistsByIds'];
 	getGenres: Transport['getGenres'];
 	getTrackCacheUrl: Transport['getTrackCacheUrl'];
 }
@@ -90,13 +90,6 @@ export async function resolveDownloadTracks(
 		)
 	).filter((entry): entry is ResolvedDownloadTrack => entry !== null);
 
-	const uniqueArtistIds = Array.from(
-		new Set(
-			resolvedTracks
-				.map(({ track }) => track.artistId)
-				.filter((artistId): artistId is string => artistId != null && artistId.length > 0),
-		),
-	);
 	const uniqueAlbumIds = Array.from(
 		new Set(
 			resolvedTracks
@@ -106,7 +99,7 @@ export async function resolveDownloadTracks(
 	);
 	const allGenres = resolvedTracks.flatMap(({ track }) => track.genres ?? []);
 
-	const [albums, artistResults, resolvedGenres] = await Promise.all([
+	const [albums, artists, resolvedGenres] = await Promise.all([
 		uniqueAlbumIds.length > 0
 			? retryResolve(() => transport.getAlbumsByIds(uniqueAlbumIds)).catch(
 					(error: unknown): Array<Album> => {
@@ -114,28 +107,43 @@ export async function resolveDownloadTracks(
 							count: uniqueAlbumIds.length,
 							message: messageOf(error),
 						});
+
 						return [];
 					},
 				)
 			: Promise.resolve<Array<Album>>([]),
-		Promise.all(
-			uniqueArtistIds.map((artistId) =>
-				retryResolve(() => transport.getArtist(artistId)).catch((error: unknown) => {
-					log.warn('artist resolve failed', {
-						artistId,
-						message: messageOf(error),
-					});
-					return null;
-				}),
-			),
+		resolveDownloadArtists(
+			transport,
+			resolvedTracks.flatMap(({ track }) => trackAndAlbumArtistIds(track)),
 		),
 		resolveGenreImageUrls(transport, allGenres),
 	]);
 
 	return {
 		albums,
-		artists: artistResults.filter((artist): artist is Artist => artist != null),
+		artists,
 		resolvedGenres,
 		tracks: resolvedTracks,
 	};
+}
+
+export async function resolveDownloadArtists(
+	transport: Pick<DownloadTrackResolverTransport, 'getArtistsByIds'>,
+	artistIds: ReadonlyArray<string>,
+): Promise<Array<Artist>> {
+	const uniqueArtistIds = Array.from(new Set(artistIds)).filter((artistId) => artistId !== '');
+
+	if (uniqueArtistIds.length === 0) {
+		return [];
+	}
+
+	try {
+		return await retryResolve(() => transport.getArtistsByIds(uniqueArtistIds));
+	} catch (error) {
+		log.warn('artist resolve failed', {
+			count: uniqueArtistIds.length,
+			message: messageOf(error),
+		});
+		return [];
+	}
 }

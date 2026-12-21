@@ -555,4 +555,99 @@ describe('ArtistView', () => {
 			]);
 		});
 	});
+
+	describe('collaboration download', () => {
+		valdiIt('downloads the other artists credited on the page artist albums', async (driver) => {
+			const splitAlbum = {
+				artistId: 'band-1',
+				artistIds: [
+					'band-1',
+					'band-2',
+				],
+				artistName: 'First Band',
+				genres: [],
+				id: 'split',
+				imageUrl: 'https://art.png',
+				name: 'Split',
+			};
+			const requestedArtistIds: Array<Array<string>> = [];
+			const downloads: Array<{
+				creditedArtists?: Array<{
+					id: string;
+				}>;
+			}> = [];
+			const component = driver.renderComponent(
+				ArtistView,
+				{
+					artist: {
+						id: 'band-2',
+						logoUrl: 'https://logo/band-2.png',
+						name: 'Second Band',
+					},
+					downloadService: {
+						...downloadService,
+						beginDownloadRequest: () => {},
+						cancelDownloadRequest: () => {},
+						downloadArtistAlbums: (payload: (typeof downloads)[number]) => {
+							downloads.push(payload);
+						},
+					},
+					networkStatus,
+					paletteQueue,
+					playbackStore,
+					preferences,
+					transport: {
+						...baseTransport(),
+						getAlbumsByArtist: async () => [
+							splitAlbum,
+						],
+						getArtistsByIds: async (ids: Array<string>) => {
+							requestedArtistIds.push(ids);
+							return ids.map((id) => ({
+								id,
+								name: id,
+							}));
+						},
+						getGenres: async () => [],
+						getTrackCacheUrl: (id: string) => `https://stream/${id}`,
+						getTracksByAlbum: async () => [
+							{
+								albumArtistIds: [
+									'band-1',
+									'band-2',
+								],
+								artistId: 'band-1',
+								artistIds: [
+									'band-1',
+									'band-2',
+								],
+								duration: 60,
+								id: 'split-1',
+								name: 'Song One',
+							},
+						],
+					},
+					viewCache: makeTestViewCache(),
+				},
+				{
+					navigator: mockNavigator,
+				},
+			);
+			await flushAsyncWork();
+
+			findByLabel(component, 'detail-header-download-button')?.getAttribute('onTap')?.(touchEvent);
+			for (let i = 0; i < 50 && downloads.length === 0; i += 1) {
+				await flushAsyncWork();
+			}
+
+			expect(requestedArtistIds).toEqual([
+				[
+					'band-1',
+				],
+			]);
+			expect(downloads[0]?.creditedArtists?.map((artist) => artist.id)).toEqual([
+				'band-1',
+			]);
+		});
+	});
 });

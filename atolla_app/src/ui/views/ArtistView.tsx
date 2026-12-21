@@ -2,7 +2,7 @@ import Strings from 'atolla_app/src/Strings';
 import type { Album } from 'atolla_core/src/models/Album';
 import type { Artist } from 'atolla_core/src/models/Artist';
 import type { Genre } from 'atolla_core/src/models/Genre';
-import type { Track } from 'atolla_core/src/models/Track';
+import { type Track, trackAndAlbumArtistIds } from 'atolla_core/src/models/Track';
 import type { Transport } from 'atolla_core/src/transports/Transport';
 import { fireAndForget, retryResolve } from 'atolla_core/src/utils/Async';
 import {
@@ -11,6 +11,7 @@ import {
 	resolveGenreImageUrls,
 } from 'atolla_core/src/utils/Genres';
 import type { DownloadService, DownloadState } from 'atolla_player/src/services/DownloadService';
+import { resolveDownloadArtists } from 'atolla_player/src/services/DownloadTrackResolver';
 import type { PlaylistEditService } from 'atolla_player/src/services/PlaylistEditService';
 import { type PlaybackStore, shuffleArray } from 'atolla_player/src/stores/Playback';
 import { Style } from 'valdi_core/src/Style';
@@ -500,18 +501,30 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 						...(album.genres ?? []),
 						...tracks.flatMap(({ track }) => track.genres ?? []),
 					]);
-					return resolveGenreImageUrls(transport, allGenres).then((resolvedGenres) => ({
+					const creditedArtistIds = albumEntries
+						.flatMap(({ album, tracks }) => [
+							album.artistId,
+							...(album.artistIds ?? []),
+							...tracks.flatMap(({ track }) => trackAndAlbumArtistIds(track)),
+						])
+						.filter((artistId) => artistId !== artist.id);
+					return Promise.all([
+						resolveDownloadArtists(transport, creditedArtistIds),
+						resolveGenreImageUrls(transport, allGenres),
+					]).then(([creditedArtists, resolvedGenres]) => ({
 						albumEntries,
 						artistLogoUrl,
+						creditedArtists,
 						resolvedGenres,
 					}));
 				})
 				.then(
-					({ albumEntries, artistLogoUrl, resolvedGenres }) => {
+					({ albumEntries, artistLogoUrl, creditedArtists, resolvedGenres }) => {
 						downloadService.downloadArtistAlbums({
 							albumEntries,
 							artist,
 							artistLogoUrl,
+							creditedArtists,
 							resolvedGenres,
 						});
 					},

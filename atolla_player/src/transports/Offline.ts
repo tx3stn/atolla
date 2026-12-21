@@ -425,12 +425,9 @@ export class OfflineTransport implements Transport {
 	}
 
 	peekArtistLogoUrl(artistId: string): string | null {
-		const artistEntry = this.downloads.getArtist(artistId);
-		if (artistEntry) {
-			for (const albumId of artistEntry.albumIds) {
-				const albumEntry = this.downloads.getAlbum(albumId);
-				if (albumEntry?.artistLogoUrl) return albumEntry.artistLogoUrl;
-			}
+		const recordLogoUrl = this.downloads.getArtist(artistId)?.artist.logoUrl;
+		if (recordLogoUrl) {
+			return recordLogoUrl;
 		}
 
 		for (const albumEntry of this.downloads.getAllAlbums()) {

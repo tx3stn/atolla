@@ -264,6 +264,60 @@ describe('OfflineTransport', () => {
 		expect(await transport.getArtistLogoUrl('artist-1')).toBe('https://img/logo-artist-1.png');
 	});
 
+	describe('collaboration logos', () => {
+		const splitAlbum: DownloadedAlbumEntry = {
+			album: {
+				artistId: 'band-1',
+				artistIds: [
+					'band-1',
+					'band-2',
+				],
+				artistName: 'First Band',
+				id: 'split',
+				name: 'Split',
+			},
+			artistLogoUrl: 'https://img/logo-band-1.png',
+			trackIds: [],
+		};
+
+		function transportWithSecondBand(logoUrl?: string): OfflineTransport {
+			return new OfflineTransport(
+				createDownloadsMock({
+					albums: [
+						splitAlbum,
+					],
+					artists: [
+						{
+							albumIds: [
+								'split',
+							],
+							artist: {
+								id: 'band-2',
+								logoUrl,
+								name: 'Second Band',
+							},
+						},
+					],
+				}) as never,
+				playlistCreateService,
+				new PlaylistEditService(createNullStore()),
+				() => null,
+			);
+		}
+
+		it('reads a collaborator logo from their own record', () => {
+			const transport = transportWithSecondBand('https://img/logo-band-2.png');
+
+			expect(transport.peekArtistLogoUrl('band-2')).toBe('https://img/logo-band-2.png');
+		});
+
+		it('never gives a collaborator the album artist logo', () => {
+			const transport = transportWithSecondBand();
+
+			expect(transport.peekArtistLogoUrl('band-2')).toBeNull();
+		});
+	});
+
 	it('returns an artist carrying the cached logo when nothing is downloaded', async () => {
 		const transport = new OfflineTransport(
 			createDownloadsMock({}) as never,
