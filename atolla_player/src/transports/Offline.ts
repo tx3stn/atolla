@@ -7,7 +7,7 @@ import type { Lyrics } from 'atolla_core/src/models/Lyrics';
 import type { Playlist } from 'atolla_core/src/models/Playlist';
 import type { SearchResults } from 'atolla_core/src/models/Search';
 import type { Track } from 'atolla_core/src/models/Track';
-import { trackReleaseYear } from 'atolla_core/src/models/Track';
+import { trackAndAlbumArtistIds, trackReleaseYear } from 'atolla_core/src/models/Track';
 import type { User } from 'atolla_core/src/models/User';
 import type { ResolveCachedImage } from 'atolla_core/src/services/ImageCache';
 import { TransportErrors } from 'atolla_core/src/transports/Errors';
@@ -83,7 +83,10 @@ export class OfflineTransport implements Transport {
 		const albumsById = new Map<string, Album>();
 
 		for (const album of this.collectAllAlbums()) {
-			if (album.artistId === artistId) {
+			const albumArtistIds = album.artistIds ?? [
+				album.artistId,
+			];
+			if (albumArtistIds.includes(artistId)) {
 				albumsById.set(album.id, album);
 			}
 		}
@@ -190,7 +193,7 @@ export class OfflineTransport implements Transport {
 	async getArtistTopTracks(artistId: string): Promise<Array<Track>> {
 		return this.downloads
 			.getAllTracks()
-			.filter((e) => e.track.artistId === artistId && e.complete)
+			.filter((e) => e.complete && trackAndAlbumArtistIds(e.track).includes(artistId))
 			.map((e) => e.track);
 	}
 
@@ -331,7 +334,7 @@ export class OfflineTransport implements Transport {
 		);
 
 		for (const entry of this.downloads.getAllTracks()) {
-			if (entry.track.artistId === artistId) {
+			if (trackAndAlbumArtistIds(entry.track).includes(artistId)) {
 				trackIds.add(entry.track.id);
 			}
 		}
@@ -549,6 +552,7 @@ export class OfflineTransport implements Transport {
 
 			albumsById.set(albumId, {
 				artistId: trackEntry.track.artistId ?? '',
+				artistIds: trackEntry.track.albumArtistIds,
 				artistName: trackEntry.track.artistName ?? '',
 				genres: genresByAlbumId.get(albumId),
 				id: albumId,

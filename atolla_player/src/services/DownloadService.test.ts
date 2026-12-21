@@ -1289,6 +1289,45 @@ describe('DownloadService', () => {
 			});
 		});
 
+		it('downloads an album artist new logo for album tracks that list only their own artist', async () => {
+			const { service, imageCalls } = createService();
+			service.downloadAlbum({
+				album: makeAlbum('album-1'),
+				artist: makeArtist('artist-1'),
+				artistLogoUrl: null,
+				tracks: [
+					{
+						streamUrl: 'http://s/track-1',
+						track: {
+							...makeTrack('track-1'),
+							artistId: 'covering-band',
+							artistIds: [
+								'covering-band',
+							],
+						},
+					},
+				],
+			});
+			await flush();
+			imageCalls.length = 0;
+
+			service.refreshArtwork({
+				artists: [
+					{
+						id: 'artist-1',
+						logoUrl: 'http://logo/v1?tag=l1',
+						name: 'Artist artist-1',
+					},
+				],
+			});
+			await flush();
+
+			expect(imageCalls).toContainEqual({
+				category: 'artist_logo',
+				url: 'http://logo/v1?tag=l1',
+			});
+		});
+
 		it('stores replaced album art and keeps the download complete', async () => {
 			const { service, imageCalls } = await downloadedAlbum({
 				imageUrl: 'http://art/v1?tag=a1',
@@ -1424,8 +1463,8 @@ describe('DownloadService', () => {
 				albumId: 'album-1',
 				albumImageUrl: 'http://art/v1?tag=a1',
 				albumName: 'New album name',
-				artistId: 'artist-1',
-				artistName: 'Artist',
+				artistId: 'artist-2',
+				artistName: 'Other artist',
 				audioFormat: 'FLAC',
 				duration: 180,
 				id: 'track-1',
@@ -1433,6 +1472,79 @@ describe('DownloadService', () => {
 				playlistItemId: 'playlist-item-1',
 				productionYear: 2020,
 				sortName: 'new name',
+			});
+		});
+
+		describe('when a track artist changes', () => {
+			const rewrittenTrack: Track = {
+				...makeTrack('track-1'),
+				artistId: 'artist-1',
+				artistName: 'Artist',
+			};
+
+			async function downloadedInPlaylistAndGenre(): Promise<ReturnType<typeof createService>> {
+				const created = createService();
+				created.service.downloadAlbum({
+					album: makeAlbum('album-1', {
+						genres: [
+							rock,
+						],
+					}),
+					artistLogoUrl: 'http://logo/artist-1',
+					tracks: [
+						{
+							streamUrl: 'http://s/track-1',
+							track: rewrittenTrack,
+						},
+					],
+				});
+				created.service.downloadPlaylist({
+					playlist: makePlaylist('playlist-1'),
+					tracks: [
+						{
+							artistLogoUrl: 'http://logo/artist-1',
+							streamUrl: 'http://s/track-1',
+							track: rewrittenTrack,
+						},
+					],
+				});
+				await flush();
+				return created;
+			}
+
+			it('takes the server artist and clears the logos the old artist left', async () => {
+				const { service } = await downloadedInPlaylistAndGenre();
+
+				await service.refreshTracks([
+					{
+						...rewrittenTrack,
+						artistId: 'covering-band',
+						artistName: 'Covering Band',
+					},
+				]);
+
+				expect(service.getTrack('track-1')?.track.artistId).toBe('covering-band');
+				expect(service.getTrack('track-1')?.track.artistName).toBe('Covering Band');
+				expect(service.getPlaylist('playlist-1')?.trackArtistLogoUrls['track-1']).toBeNull();
+				expect(service.getGenre(rock.id)?.trackArtistLogoUrls['track-1']).toBeNull();
+			});
+
+			it('leaves the logos alone when the artist did not change', async () => {
+				const { service } = await downloadedInPlaylistAndGenre();
+
+				await service.refreshTracks([
+					{
+						...rewrittenTrack,
+						name: 'New name',
+					},
+				]);
+
+				expect(service.getPlaylist('playlist-1')?.trackArtistLogoUrls['track-1']).toBe(
+					'http://logo/artist-1',
+				);
+				expect(service.getGenre(rock.id)?.trackArtistLogoUrls['track-1']).toBe(
+					'http://logo/artist-1',
+				);
 			});
 		});
 
@@ -1558,6 +1670,7 @@ describe('DownloadService', () => {
 			const { service } = await downloadedAlbumTracks([
 				{
 					...makeTrack('track-1'),
+					artistId: 'artist-1',
 					genres: [
 						rock,
 					],
@@ -1567,6 +1680,7 @@ describe('DownloadService', () => {
 			await service.refreshTracks([
 				{
 					...makeTrack('track-1'),
+					artistId: 'artist-1',
 					genres: [
 						rock,
 						jazz,
@@ -1645,72 +1759,60 @@ describe('DownloadService', () => {
 		});
 	});
 
-	describe('artist normalisation', () => {
-		it('normalises a track artistId to the album artistId when they differ', async () => {
+	describe('track artists', () => {
+		const coverTrack: Track = {
+			...makeTrack('track-1'),
+			artistId: 'covering-band',
+			artistName: 'Covering Band',
+		};
+
+		it('keeps each track own artist on an album download', async () => {
 			const { service } = createService();
-			const album = makeAlbum('album-1'); // artistId: 'artist-1'
-			const track = {
-				...makeTrack('track-1'),
-				artistId: 'artist-typo',
-				artistName: 'Artist (typo)',
-			};
 
 			service.downloadAlbum({
-				album,
+				album: makeAlbum('album-1'),
 				artistLogoUrl: null,
 				tracks: [
 					{
 						streamUrl: 'http://s/track-1',
-						track,
+						track: coverTrack,
 					},
 				],
 			});
-
 			await flush();
 
-			expect(service.getTrack('track-1')?.track.artistId).toBe('artist-1');
-			expect(service.getAllArtists()).toHaveLength(1);
-			expect(service.getAllArtists()[0].artist.id).toBe('artist-1');
+			expect(service.getTrack('track-1')?.track.artistId).toBe('covering-band');
+			expect(service.getTrack('track-1')?.track.artistName).toBe('Covering Band');
 		});
 
-		it('normalises a track artistId when the track was already stored from a playlist', async () => {
+		it('keeps the own artist of a track already stored from a playlist when its album downloads', async () => {
 			const { service } = createService();
-			const album = makeAlbum('album-1'); // artistId: 'artist-1'
-			const playlist = makePlaylist('playlist-1');
-			const track = {
-				...makeTrack('track-1'),
-				artistId: 'artist-typo',
-				artistName: 'Artist (typo)',
-			};
-
 			service.downloadPlaylist({
-				playlist,
+				playlist: makePlaylist('playlist-1'),
 				tracks: [
 					{
 						artistLogoUrl: null,
 						streamUrl: 'http://s/track-1',
-						track,
+						track: coverTrack,
 					},
 				],
 			});
 			await flush();
 
-			expect(service.getTrack('track-1')?.track.artistId).toBe('artist-typo');
-
 			service.downloadAlbum({
-				album,
+				album: makeAlbum('album-1'),
 				artistLogoUrl: null,
 				tracks: [
 					{
 						streamUrl: 'http://s/track-1',
-						track,
+						track: coverTrack,
 					},
 				],
 			});
 			await flush();
 
-			expect(service.getTrack('track-1')?.track.artistId).toBe('artist-1');
-			expect(service.getAllArtists().map((e) => e.artist.id)).toContain('artist-1');
+			expect(service.getTrack('track-1')?.track.artistId).toBe('covering-band');
+			expect(service.getTrack('track-1')?.track.artistName).toBe('Covering Band');
 		});
 	});
 
@@ -3565,6 +3667,102 @@ describe('DownloadService', () => {
 			expect(service.getPlaylist('playlist-1')?.trackArtistLogoUrls['split-1']).toBe(
 				firstBand.logoUrl,
 			);
+		});
+
+		describe('covers album genre logos', () => {
+			const originalBand: Artist = {
+				id: 'original',
+				logoUrl: 'http://logo/original',
+				name: 'Original Band',
+			};
+			const coveringBand: Artist = {
+				id: 'covering',
+				logoUrl: 'http://logo/covering',
+				name: 'Covering Band',
+			};
+			const punk = makeGenre('genre-punk');
+			const coversAlbum = makeAlbum('covers', {
+				artistId: originalBand.id,
+				artistIds: [
+					originalBand.id,
+				],
+				artistName: originalBand.name,
+				genres: [
+					punk,
+				],
+			});
+
+			function coverTrack(id: string, artist: Artist): Track {
+				return {
+					...makeTrack(id, 'covers'),
+					albumArtistIds: [
+						originalBand.id,
+					],
+					artistId: artist.id,
+					artistIds: [
+						artist.id,
+					],
+					artistName: artist.name,
+					artistNames: [
+						artist.name,
+					],
+				};
+			}
+
+			const coverTracks = [
+				{
+					streamUrl: 'http://s/cover-1',
+					track: coverTrack('cover-1', coveringBand),
+				},
+				{
+					streamUrl: 'http://s/cover-2',
+					track: coverTrack('cover-2', originalBand),
+				},
+			];
+
+			it('stores each track own artist logo in its genres on an album download', async () => {
+				const { service } = createService();
+
+				service.downloadAlbum({
+					album: coversAlbum,
+					artist: originalBand,
+					artistLogoUrl: originalBand.logoUrl ?? null,
+					creditedArtists: [
+						coveringBand,
+					],
+					tracks: coverTracks,
+				});
+				await flush();
+
+				expect(service.getGenre(punk.id)?.trackArtistLogoUrls).toEqual({
+					'cover-1': coveringBand.logoUrl ?? null,
+					'cover-2': originalBand.logoUrl ?? null,
+				});
+			});
+
+			it('stores each track own artist logo in its genres on an artist download', async () => {
+				const { service } = createService();
+
+				service.downloadArtistAlbums({
+					albumEntries: [
+						{
+							album: coversAlbum,
+							tracks: coverTracks,
+						},
+					],
+					artist: originalBand,
+					artistLogoUrl: originalBand.logoUrl ?? null,
+					creditedArtists: [
+						coveringBand,
+					],
+				});
+				await flush();
+
+				expect(service.getGenre(punk.id)?.trackArtistLogoUrls).toEqual({
+					'cover-1': coveringBand.logoUrl ?? null,
+					'cover-2': originalBand.logoUrl ?? null,
+				});
+			});
 		});
 	});
 });

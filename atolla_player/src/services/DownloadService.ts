@@ -505,13 +505,18 @@ export class DownloadService {
 			const enrichGenres = this.genreEnricher(resolvedGenres);
 			const albumGenres = enrichGenres(album.genres ?? []);
 			for (const { track, streamUrl } of tracks) {
-				const normalized = this.normalizeTrackArtist(track, album);
 				const trackGenres = [
 					...albumGenres,
 					...enrichGenres(track.genres ?? []),
 				];
-				this.addTrackRef(normalized, streamUrl, album.id, null, null, trackGenres, artistLogoUrl);
-				this.addTrackImageRequirements(normalized.id, [
+				const trackLogoUrl = this.creditedLogoUrl(
+					track.artistId,
+					album.artistId,
+					artistLogoUrl,
+					creditedArtistsById,
+				);
+				this.addTrackRef(track, streamUrl, album.id, null, null, trackGenres, trackLogoUrl);
+				this.addTrackImageRequirements(track.id, [
 					...this.albumArtReqs(track.albumId, track.albumImageUrl),
 					...this.albumArtReqs(album.id, album.imageUrl),
 					...this.artistReqs(album.artistId, artistImageUrl, artistLogoUrl),
@@ -712,10 +717,12 @@ export class DownloadService {
 				const albumArtistIds = album.artistIds ?? [
 					album.artistId,
 				];
-				const albumLogoUrl =
-					album.artistId === artist.id
-						? artistLogoUrl
-						: (creditedArtistsById.get(album.artistId)?.logoUrl ?? null);
+				const albumLogoUrl = this.creditedLogoUrl(
+					album.artistId,
+					artist.id,
+					artistLogoUrl,
+					creditedArtistsById,
+				);
 				this.upsertAlbumMetadata(album);
 				this.albums[album.id] = {
 					album,
@@ -727,9 +734,14 @@ export class DownloadService {
 					...resolvedGenres,
 				];
 				for (const { track, streamUrl } of tracks) {
-					const normalized = this.normalizeTrackArtist(track, album);
-					this.addTrackRef(normalized, streamUrl, album.id, null, null, albumGenres, albumLogoUrl);
-					this.addTrackImageRequirements(normalized.id, [
+					const trackLogoUrl = this.creditedLogoUrl(
+						track.artistId,
+						artist.id,
+						artistLogoUrl,
+						creditedArtistsById,
+					);
+					this.addTrackRef(track, streamUrl, album.id, null, null, albumGenres, trackLogoUrl);
+					this.addTrackImageRequirements(track.id, [
 						...this.albumArtReqs(track.albumId, track.albumImageUrl),
 						...this.albumArtReqs(album.id, album.imageUrl),
 						...this.artistReqs(artist.id, artist.imageUrl, artistLogoUrl),
@@ -867,13 +879,15 @@ export class DownloadService {
 					...fresh,
 					albumId: stored.albumId,
 					albumImageUrl: stored.albumImageUrl,
-					artistId: stored.artistId,
-					artistName: stored.artistName,
 					audioFormat: stored.audioFormat,
 					duration: stored.duration,
 					playlistItemId: stored.playlistItemId,
 				};
 				if (sameTrack(refreshed, stored)) continue;
+
+				if (refreshed.artistId !== stored.artistId) {
+					this.clearTrackArtistLogos(refreshed.id);
+				}
 
 				this.moveTrackBetweenGenres(entry, refreshed.genres ?? []);
 				entry.track = refreshed;
@@ -988,15 +1002,6 @@ export class DownloadService {
 		});
 	}
 
-	private normalizeTrackArtist(track: Track, album: Album): Track {
-		if (!album.artistId || track.artistId === album.artistId) return track;
-		return {
-			...track,
-			artistId: album.artistId,
-			artistName: album.artistName,
-		};
-	}
-
 	private addTrackRef(
 		track: Track,
 		streamUrl: string,
@@ -1032,17 +1037,6 @@ export class DownloadService {
 			existing.attempts = 0;
 			if (albumId && !existing.albumIds.includes(albumId)) {
 				existing.albumIds.push(albumId);
-				// propagate the normalized artistId to the stored track. the caller
-				// normalizes album tracks via normalizeTrackArtist, so if the stored
-				// entry was created earlier (e.g. from a playlist) with a mismatched
-				// track-level artistId, this brings it in line with the album's artist
-				if (track.artistId && existing.track.artistId !== track.artistId) {
-					existing.track = {
-						...existing.track,
-						artistId: track.artistId,
-						artistName: track.artistName,
-					};
-				}
 			}
 			for (const explicitGenreId of explicitGenreIds) {
 				if (!existing.genreIds.includes(explicitGenreId)) {
@@ -1293,6 +1287,17 @@ export class DownloadService {
 		];
 	}
 
+	private clearTrackArtistLogos(trackId: string): void {
+		for (const entry of [
+			...Object.values(this.playlists),
+			...Object.values(this.genres),
+		]) {
+			if (trackId in entry.trackArtistLogoUrls) {
+				entry.trackArtistLogoUrls[trackId] = null;
+			}
+		}
+	}
+
 	private creditedArtistReqs(
 		track: Track,
 		albumArtistIds: ReadonlyArray<string>,
@@ -1306,6 +1311,19 @@ export class DownloadService {
 			const credited = creditedArtistsById.get(artistId);
 			return credited ? this.artistReqs(credited.id, credited.imageUrl, credited.logoUrl) : [];
 		});
+	}
+
+	private creditedLogoUrl(
+		artistId: string | undefined,
+		knownArtistId: string,
+		knownLogoUrl: string | null,
+		creditedArtistsById: ReadonlyMap<string, Artist>,
+	): string | null {
+		if (artistId === knownArtistId) {
+			return knownLogoUrl;
+		}
+
+		return creditedArtistsById.get(artistId ?? '')?.logoUrl ?? null;
 	}
 
 	private playlistImageReqs(
@@ -1420,20 +1438,37 @@ export class DownloadService {
 	}
 
 	private buildTrackIdsByArtist(): Map<string, Array<string>> {
-		const byArtist = new Map<string, Array<string>>();
+		const byArtist = new Map<string, Set<string>>();
+		const addTrack = (artistId: string, trackId: string): void => {
+			const trackIds = byArtist.get(artistId) ?? new Set<string>();
+			trackIds.add(trackId);
+			byArtist.set(artistId, trackIds);
+		};
+
 		for (const entry of Object.values(this.tracks)) {
 			for (const artistId of trackAndAlbumArtistIds(entry.track)) {
-				const existing = byArtist.get(artistId);
-				if (existing) {
-					existing.push(entry.track.id);
-				} else {
-					byArtist.set(artistId, [
-						entry.track.id,
-					]);
+				addTrack(artistId, entry.track.id);
+			}
+		}
+		for (const albumEntry of Object.values(this.albums)) {
+			const albumArtistIds = albumEntry.album.artistIds ?? [
+				albumEntry.album.artistId,
+			];
+			for (const artistId of albumArtistIds) {
+				if (!artistId) continue;
+
+				for (const trackId of albumEntry.trackIds) {
+					addTrack(artistId, trackId);
 				}
 			}
 		}
-		return byArtist;
+
+		return new Map(
+			Array.from(byArtist, ([artistId, trackIds]) => [
+				artistId,
+				Array.from(trackIds),
+			]),
+		);
 	}
 
 	private buildAlbumsByArtist(): Map<string, Array<DownloadedAlbumEntry>> {

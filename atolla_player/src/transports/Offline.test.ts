@@ -80,8 +80,10 @@ function createDownloadsMock(params: {
 function downloadedTrack(
 	id: string,
 	options: {
+		albumArtistIds?: Array<string>;
 		albumId?: string;
 		artistId?: string;
+		artistIds?: Array<string>;
 		complete: boolean;
 		genreIds?: Array<string>;
 		genres?: Array<Genre>;
@@ -105,8 +107,10 @@ function downloadedTrack(
 		requiredImageKeys: [],
 		streamUrl: `file:///${id}.mp3`,
 		track: {
+			albumArtistIds: options.albumArtistIds,
 			albumId: options.albumId,
 			artistId: options.artistId,
+			artistIds: options.artistIds,
 			duration: 180,
 			genres: options.genres,
 			id,
@@ -315,6 +319,241 @@ describe('OfflineTransport', () => {
 			const transport = transportWithSecondBand();
 
 			expect(transport.peekArtistLogoUrl('band-2')).toBeNull();
+		});
+	});
+
+	describe('collaboration artist pages', () => {
+		function transportWith(params: Parameters<typeof createDownloadsMock>[0]): OfflineTransport {
+			return new OfflineTransport(
+				createDownloadsMock(params) as never,
+				playlistCreateService,
+				new PlaylistEditService(createNullStore()),
+			);
+		}
+
+		function albumIds(albums: Array<Album>): Array<string> {
+			return albums.map((album) => album.id);
+		}
+
+		function trackIds(
+			tracks: Array<{
+				id: string;
+			}>,
+		): Array<string> {
+			return tracks.map((track) => track.id);
+		}
+
+		it('lists a split album on every album artist page', async () => {
+			const transport = transportWith({
+				albums: [
+					{
+						album: {
+							artistId: 'band-1',
+							artistIds: [
+								'band-1',
+								'band-2',
+							],
+							artistName: 'First Band',
+							id: 'split',
+							name: 'Split',
+						},
+						artistLogoUrl: null,
+						trackIds: [],
+					},
+				],
+			});
+
+			expect(albumIds(await transport.getAlbumsByArtist('band-1'))).toEqual([
+				'split',
+			]);
+			expect(albumIds(await transport.getAlbumsByArtist('band-2'))).toEqual([
+				'split',
+			]);
+		});
+
+		it('lists a covers album only on its album artist page', async () => {
+			const transport = transportWith({
+				albums: [
+					{
+						album: {
+							artistId: 'original',
+							artistIds: [
+								'original',
+							],
+							artistName: 'Original Band',
+							id: 'covers',
+							name: 'Covers',
+						},
+						artistLogoUrl: null,
+						trackIds: [
+							'cover-1',
+						],
+					},
+				],
+				tracks: [
+					downloadedTrack('cover-1', {
+						albumArtistIds: [
+							'original',
+						],
+						albumId: 'covers',
+						artistId: 'original',
+						artistIds: [
+							'covering-1',
+						],
+						complete: true,
+					}),
+				],
+			});
+
+			expect(albumIds(await transport.getAlbumsByArtist('original'))).toEqual([
+				'covers',
+			]);
+			expect(await transport.getAlbumsByArtist('covering-1')).toEqual([]);
+		});
+
+		it('matches an album built from a track on the track album artists', async () => {
+			const transport = transportWith({
+				tracks: [
+					downloadedTrack('cover-1', {
+						albumArtistIds: [
+							'original',
+						],
+						albumId: 'covers',
+						artistId: 'covering-1',
+						artistIds: [
+							'covering-1',
+						],
+						complete: true,
+					}),
+				],
+			});
+
+			expect(albumIds(await transport.getAlbumsByArtist('original'))).toEqual([
+				'covers',
+			]);
+			expect(await transport.getAlbumsByArtist('covering-1')).toEqual([]);
+		});
+
+		it('matches an album with no artist list on its first artist', async () => {
+			const transport = transportWith({
+				albums: [
+					{
+						album: {
+							artistId: 'band-1',
+							artistName: 'First Band',
+							id: 'older-split',
+							name: 'Older Split',
+						},
+						artistLogoUrl: null,
+						trackIds: [],
+					},
+				],
+			});
+
+			expect(albumIds(await transport.getAlbumsByArtist('band-1'))).toEqual([
+				'older-split',
+			]);
+			expect(await transport.getAlbumsByArtist('band-2')).toEqual([]);
+		});
+
+		it('lists the split tracks in a collaborator tracks and top tracks', async () => {
+			const transport = transportWith({
+				tracks: [
+					downloadedTrack('split-1', {
+						albumArtistIds: [
+							'band-1',
+						],
+						albumId: 'split',
+						artistId: 'band-1',
+						artistIds: [
+							'band-1',
+							'band-2',
+						],
+						complete: true,
+					}),
+				],
+			});
+
+			expect(trackIds(await transport.getTracksByArtist('band-2'))).toEqual([
+				'split-1',
+			]);
+			expect(trackIds(await transport.getArtistTopTracks('band-2'))).toEqual([
+				'split-1',
+			]);
+		});
+
+		it('lists every covers track in the album artist tracks and top tracks', async () => {
+			const transport = transportWith({
+				tracks: [
+					downloadedTrack('cover-1', {
+						albumArtistIds: [
+							'original',
+						],
+						albumId: 'covers',
+						artistId: 'covering-1',
+						artistIds: [
+							'covering-1',
+						],
+						complete: true,
+					}),
+					downloadedTrack('cover-2', {
+						albumArtistIds: [
+							'original',
+						],
+						albumId: 'covers',
+						artistId: 'covering-2',
+						artistIds: [
+							'covering-2',
+						],
+						complete: true,
+					}),
+				],
+			});
+
+			expect(trackIds(await transport.getTracksByArtist('original'))).toEqual([
+				'cover-1',
+				'cover-2',
+			]);
+			expect(trackIds(await transport.getArtistTopTracks('original'))).toEqual([
+				'cover-1',
+				'cover-2',
+			]);
+		});
+
+		it('lists a covering band own covers track in their tracks and top tracks', async () => {
+			const transport = transportWith({
+				tracks: [
+					downloadedTrack('cover-1', {
+						albumArtistIds: [
+							'original',
+						],
+						albumId: 'covers',
+						artistId: 'original',
+						artistIds: [
+							'covering-1',
+						],
+						complete: true,
+					}),
+					downloadedTrack('cover-2', {
+						albumArtistIds: [
+							'original',
+						],
+						albumId: 'covers',
+						artistId: 'original',
+						artistIds: [
+							'covering-2',
+						],
+						complete: true,
+					}),
+				],
+			});
+
+			expect(trackIds(await transport.getTracksByArtist('covering-1'))).toEqual([
+				'cover-1',
+			]);
+			expect(trackIds(await transport.getArtistTopTracks('covering-1'))).toEqual([
+				'cover-1',
+			]);
 		});
 	});
 
