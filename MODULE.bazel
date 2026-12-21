@@ -143,7 +143,7 @@ single_version_override(
 # app icon support — the minimum version that adds `.icon` handling.
 single_version_override(
     module_name = "rules_apple",
-    version = "4.1.0",
+    version = "4.1.1",
 )
 
 # -- Direct deps for atolla's own native code --------------------------------
@@ -162,7 +162,7 @@ bazel_dep(name = "platforms", version = "1.1.0")
 # needs patching to get them.
 bazel_dep(name = "rules_kotlin", version = "2.3.10")
 bazel_dep(name = "rules_swift", version = "3.1.2", repo_name = "build_bazel_rules_swift")
-bazel_dep(name = "rules_apple", version = "4.1.0", repo_name = "build_bazel_rules_apple")
+bazel_dep(name = "rules_apple", version = "4.1.1", repo_name = "build_bazel_rules_apple")
 
 # Transitive via rules_apple; declared so //:zig_toolchain_ios_* can constrain on
 # //constraints:device vs :simulator.
