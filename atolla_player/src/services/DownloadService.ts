@@ -73,6 +73,11 @@ export interface ArtworkRefresh {
 	playlists?: ReadonlyArray<Playlist>;
 }
 
+export interface CreditedArtistBackfill {
+	albums: ReadonlyArray<Album>;
+	artists: ReadonlyArray<Artist>;
+}
+
 export interface CollectionTrackDownload {
 	artistLogoUrl: string | null;
 	streamUrl: string;
@@ -137,6 +142,13 @@ function sameTrack(a: Track, b: Track): boolean {
 	return [
 		...keys,
 	].every((key) => JSON.stringify(a[key]) === JSON.stringify(b[key]));
+}
+
+function sameAlbumArtists(a: Album, b: Album): boolean {
+	return (
+		JSON.stringify(a.artistIds) === JSON.stringify(b.artistIds) &&
+		JSON.stringify(a.artistNames) === JSON.stringify(b.artistNames)
+	);
 }
 
 const MAX_CONCURRENT_DOWNLOADS = 3;
@@ -426,6 +438,10 @@ export class DownloadService {
 
 	getAlbumMetadata(albumId: string): Album | undefined {
 		return this.albumMetadata[albumId];
+	}
+
+	getAllAlbumMetadata(): Array<Album> {
+		return Object.values(this.albumMetadata);
 	}
 
 	getPlaylist(playlistId: string): DownloadedPlaylistEntry | undefined {
@@ -831,6 +847,35 @@ export class DownloadService {
 		});
 	}
 
+	backfillCreditedArtists(backfill: CreditedArtistBackfill): void {
+		this.enqueueOperation(async () => {
+			await this.ensureLoaded();
+
+			let changed = false;
+			for (const album of backfill.albums) {
+				changed = this.backfillAlbumArtists(album) || changed;
+			}
+			for (const artist of backfill.artists) {
+				if (this.artists[artist.id]) continue;
+
+				this.upsertArtistEntry({
+					albumIds: [],
+					artist,
+				});
+				changed = true;
+			}
+			changed = this.listAlbumsOnAlbumArtists() || changed;
+			changed = this.addCreditedArtistReqsToTracks() || changed;
+			changed = this.pruneOrphanArtists() || changed;
+			if (!changed) {
+				return;
+			}
+
+			await this.persistAll();
+			this.notify();
+		});
+	}
+
 	// downloaded entries keep the artwork urls they were captured with, and offline reads those
 	// directly. left alone they go stale, and the stale tag makes the native cache drop bytes a
 	// later online browse had already refreshed. write the current url back so both agree
@@ -1002,6 +1047,35 @@ export class DownloadService {
 		});
 	}
 
+	private addCreditedArtistReqsToTracks(): boolean {
+		const recordedArtistsById = new Map(
+			Object.values(this.artists).map((artistEntry) => [
+				artistEntry.artist.id,
+				artistEntry.artist,
+			]),
+		);
+		let changed = false;
+		for (const trackEntry of Object.values(this.tracks)) {
+			const albumArtistIds = trackEntry.albumIds.flatMap((albumId) => {
+				const album = this.albums[albumId]?.album;
+				if (!album) return [];
+
+				return (
+					album.artistIds ?? [
+						album.artistId,
+					]
+				);
+			});
+			const requiredBefore = trackEntry.requiredImageKeys.length;
+			this.addTrackImageRequirements(
+				trackEntry.track.id,
+				this.creditedArtistReqs(trackEntry.track, albumArtistIds, recordedArtistsById),
+			);
+			changed = trackEntry.requiredImageKeys.length !== requiredBefore || changed;
+		}
+		return changed;
+	}
+
 	private addTrackRef(
 		track: Track,
 		streamUrl: string,
@@ -1071,6 +1145,30 @@ export class DownloadService {
 		for (const genre of normalizedGenres) {
 			this.upsertGenreTrackReference(genre, track.id, artistLogoUrl ?? null);
 		}
+	}
+
+	private backfillAlbumArtists(album: Album): boolean {
+		let changed = false;
+		const albumEntry = this.albums[album.id];
+		if (albumEntry && !sameAlbumArtists(albumEntry.album, album)) {
+			albumEntry.album = {
+				...albumEntry.album,
+				artistIds: album.artistIds,
+				artistNames: album.artistNames,
+			};
+			changed = true;
+		}
+
+		const metadata = this.albumMetadata[album.id];
+		if (metadata && !sameAlbumArtists(metadata, album)) {
+			this.albumMetadata[album.id] = {
+				...metadata,
+				artistIds: album.artistIds,
+				artistNames: album.artistNames,
+			};
+			changed = true;
+		}
+		return changed;
 	}
 
 	private async dereferenceTrack(
@@ -1675,6 +1773,39 @@ export class DownloadService {
 		}
 	}
 
+	private listAlbumsOnAlbumArtists(): boolean {
+		let changed = false;
+		for (const albumEntry of Object.values(this.albums)) {
+			const albumArtistIds = albumEntry.album.artistIds ?? [
+				albumEntry.album.artistId,
+			];
+			for (const artistId of albumArtistIds) {
+				const artistEntry = this.artists[artistId];
+				if (artistEntry && !artistEntry.albumIds.includes(albumEntry.album.id)) {
+					artistEntry.albumIds.push(albumEntry.album.id);
+					changed = true;
+				}
+			}
+		}
+
+		for (const artistEntry of Object.values(this.artists)) {
+			const albumIds = artistEntry.albumIds.filter((albumId) => {
+				const album = this.albums[albumId]?.album;
+				if (!album) return true;
+
+				const albumArtistIds = album.artistIds ?? [
+					album.artistId,
+				];
+				return albumArtistIds.includes(artistEntry.artist.id);
+			});
+			if (albumIds.length !== artistEntry.albumIds.length) {
+				artistEntry.albumIds = albumIds;
+				changed = true;
+			}
+		}
+		return changed;
+	}
+
 	private removeAlbumReferenceFromArtists(albumId: string): void {
 		for (const artistEntry of Object.values(this.artists)) {
 			artistEntry.albumIds = artistEntry.albumIds.filter((id) => id !== albumId);
@@ -1699,15 +1830,18 @@ export class DownloadService {
 		}
 	}
 
-	private pruneOrphanArtists(): void {
+	private pruneOrphanArtists(): boolean {
 		const trackArtistIds = new Set(
 			Object.values(this.tracks).flatMap((trackEntry) => trackAndAlbumArtistIds(trackEntry.track)),
 		);
+		let pruned = false;
 		for (const [artistId, artistEntry] of Object.entries(this.artists)) {
 			if (artistEntry.albumIds.length === 0 && !trackArtistIds.has(artistId)) {
 				delete this.artists[artistId];
+				pruned = true;
 			}
 		}
+		return pruned;
 	}
 
 	private enqueueImage(key: string): void {

@@ -3764,5 +3764,170 @@ describe('DownloadService', () => {
 				});
 			});
 		});
+
+		describe('backfillCreditedArtists', () => {
+			async function olderDownload(): Promise<ReturnType<typeof createService>> {
+				const created = createService();
+				downloadSplit(
+					created.service,
+					splitAlbum({
+						artistIds: undefined,
+						artistNames: undefined,
+					}),
+					[
+						splitTrack('split-1'),
+					],
+					[],
+				);
+				await flush();
+				return created;
+			}
+
+			it('writes the artist list onto an album entry and its metadata', async () => {
+				const { service } = await olderDownload();
+
+				service.backfillCreditedArtists({
+					albums: [
+						splitAlbum(),
+					],
+					artists: [],
+				});
+				await flush();
+
+				expect(service.getAlbum('split')?.album.artistIds).toEqual(splitAlbum().artistIds);
+				expect(service.getAlbum('split')?.album.artistNames).toEqual(splitAlbum().artistNames);
+				expect(service.getAlbumMetadata('split')?.artistIds).toEqual(splitAlbum().artistIds);
+				expect(service.getAlbumMetadata('split')?.artistNames).toEqual(splitAlbum().artistNames);
+			});
+
+			it('creates a record for a collaborator and lists the album on it', async () => {
+				const { service } = await olderDownload();
+
+				service.backfillCreditedArtists({
+					albums: [
+						splitAlbum(),
+					],
+					artists: [
+						secondBand,
+					],
+				});
+				await flush();
+
+				expect(service.getArtist(secondBand.id)?.albumIds).toEqual([
+					'split',
+				]);
+				expect(service.getArtist(secondBand.id)?.artist.logoUrl).toBe(secondBand.logoUrl);
+				expect(service.getArtistDownloadState(secondBand.id)).toBe('downloaded');
+			});
+
+			it('takes an album off a record whose artist is no longer an album artist', async () => {
+				const { service } = createService();
+				downloadSplit(service);
+				await flush();
+
+				service.backfillCreditedArtists({
+					albums: [
+						splitAlbum({
+							artistIds: [
+								firstBand.id,
+							],
+							artistNames: [
+								firstBand.name,
+							],
+						}),
+					],
+					artists: [],
+				});
+				await flush();
+
+				expect(service.getArtist(secondBand.id)?.albumIds).toEqual([]);
+				expect(service.getArtist(firstBand.id)?.albumIds).toEqual([
+					'split',
+				]);
+			});
+
+			it('queues the new collaborator logo for the tracks that credit them', async () => {
+				const { imageCalls, service } = await olderDownload();
+				imageCalls.length = 0;
+
+				service.backfillCreditedArtists({
+					albums: [
+						splitAlbum(),
+					],
+					artists: [
+						secondBand,
+					],
+				});
+				await flush();
+
+				expect(imageCalls).toContainEqual({
+					category: 'artist_logo',
+					url: secondBand.logoUrl ?? '',
+				});
+			});
+
+			it('removes a record nothing credits any more', async () => {
+				const { service } = createService();
+				downloadSplit(
+					service,
+					splitAlbum(),
+					[
+						splitTrack('split-1', {
+							artistIds: [
+								firstBand.id,
+								guest.id,
+							],
+							artistNames: [
+								firstBand.name,
+								guest.name,
+							],
+						}),
+					],
+					[
+						secondBand,
+						guest,
+					],
+				);
+				await flush();
+				await service.refreshTracks([
+					splitTrack('split-1'),
+				]);
+
+				service.backfillCreditedArtists({
+					albums: [
+						splitAlbum(),
+					],
+					artists: [],
+				});
+				await flush();
+
+				expect(service.getArtist(guest.id)).toBeUndefined();
+				expect(service.getArtist(secondBand.id)?.albumIds).toEqual([
+					'split',
+				]);
+			});
+
+			it('saves and notifies nothing when nothing changed', async () => {
+				const { service, store } = createService();
+				downloadSplit(service);
+				await settle();
+				const writesBefore = store.totalWrites;
+				let notifications = 0;
+				service.subscribe(() => {
+					notifications += 1;
+				});
+
+				service.backfillCreditedArtists({
+					albums: [
+						splitAlbum(),
+					],
+					artists: [],
+				});
+				await settle();
+
+				expect(store.totalWrites).toBe(writesBefore);
+				expect(notifications).toBe(0);
+			});
+		});
 	});
 });

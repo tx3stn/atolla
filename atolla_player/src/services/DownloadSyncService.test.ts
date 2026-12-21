@@ -2,7 +2,11 @@ import { describe, expect, it } from 'bun:test';
 import type { Album } from 'atolla_core/src/models/Album';
 import type { Playlist } from 'atolla_core/src/models/Playlist';
 import type { Track } from 'atolla_core/src/models/Track';
-import type { AddTracksToPlaylistParams, ArtworkRefresh } from './DownloadService';
+import type {
+	AddTracksToPlaylistParams,
+	ArtworkRefresh,
+	CreditedArtistBackfill,
+} from './DownloadService';
 import {
 	DownloadSyncService,
 	type DownloadSyncTarget,
@@ -45,6 +49,7 @@ function page(items: Array<Track>, hasMore = false) {
 
 function createTarget(config: {
 	albumIds?: Array<string>;
+	albumMetadata?: Array<Album>;
 	artistIds?: Array<string>;
 	downloadingCount?: number;
 	genreIds?: Array<string>;
@@ -56,18 +61,22 @@ function createTarget(config: {
 	tracks?: Array<Track>;
 }): {
 	addPlaylistCalls: Array<AddTracksToPlaylistParams>;
+	backfillCalls: Array<CreditedArtistBackfill>;
 	getAllPlaylistsCount: () => number;
 	refreshCalls: Array<ArtworkRefresh>;
 	refreshTrackCalls: Array<ReadonlyArray<Track>>;
 	target: DownloadSyncTarget;
 } {
 	const addPlaylistCalls: Array<AddTracksToPlaylistParams> = [];
+	const backfillCalls: Array<CreditedArtistBackfill> = [];
 	const refreshCalls: Array<ArtworkRefresh> = [];
 	const refreshTrackCalls: Array<ReadonlyArray<Track>> = [];
 	let getAllPlaylistsCalls = 0;
 
 	const target: DownloadSyncTarget = {
 		addTracksToPlaylist: (params) => addPlaylistCalls.push(params),
+		backfillCreditedArtists: (backfill) => backfillCalls.push(backfill),
+		getAllAlbumMetadata: () => config.albumMetadata ?? [],
 		getAllAlbums: () =>
 			(config.albumIds ?? []).map((id) => ({
 				album: {
@@ -109,6 +118,7 @@ function createTarget(config: {
 
 	return {
 		addPlaylistCalls,
+		backfillCalls,
 		getAllPlaylistsCount: () => getAllPlaylistsCalls,
 		refreshCalls,
 		refreshTrackCalls,
@@ -407,7 +417,7 @@ describe('DownloadSyncService', () => {
 			]);
 		});
 
-		it('runs after the playlist sync and before the artwork refresh', async () => {
+		it('runs after the playlist sync and before the backfill and artwork refresh', async () => {
 			const steps: Array<string> = [];
 			const { target } = createTarget({
 				albumIds: [
@@ -425,14 +435,17 @@ describe('DownloadSyncService', () => {
 					makeTrack('t1'),
 				],
 			});
+			target.backfillCreditedArtists = () => {
+				steps.push('backfill');
+			};
+			target.refreshArtwork = () => {
+				steps.push('artwork');
+			};
 			const service = new DownloadSyncService({
 				downloadService: target,
 			});
 			const transport = baseTransport({
-				getAlbumsByIds: () => {
-					steps.push('artwork');
-					return Promise.resolve([]);
-				},
+				getAlbumsByIds: (ids) => Promise.resolve(ids.map((id) => makeAlbum(id))),
 				getTracksByIds: () => {
 					steps.push('tracks');
 					return Promise.resolve([]);
@@ -448,6 +461,7 @@ describe('DownloadSyncService', () => {
 			expect(steps).toEqual([
 				'playlist',
 				'tracks',
+				'backfill',
 				'artwork',
 			]);
 		});
@@ -507,6 +521,220 @@ describe('DownloadSyncService', () => {
 			expect(refreshCalls[0].genres?.map((genre) => genre.id)).toEqual([
 				'genre-new',
 			]);
+		});
+	});
+
+	describe('credited artist backfill', () => {
+		const collaborationTrack: Track = {
+			...makeTrack('t1'),
+			albumArtistIds: [
+				'artist-1',
+			],
+			artistIds: [
+				'artist-1',
+				'guest',
+			],
+		};
+
+		function splitAlbum(id: string): Album {
+			return {
+				...makeAlbum(id),
+				artistIds: [
+					'artist-1',
+					'band-2',
+				],
+				artistNames: [
+					'Artist',
+					'Band Two',
+				],
+			};
+		}
+
+		it('fetches albums once a pass, adding only playlist albums with no artist list', async () => {
+			const { target } = createTarget({
+				albumIds: [
+					'album-1',
+				],
+				albumMetadata: [
+					makeAlbum('album-1'),
+					makeAlbum('album-2'),
+					splitAlbum('album-3'),
+				],
+			});
+			const service = new DownloadSyncService({
+				downloadService: target,
+			});
+			const batches: Array<Array<string>> = [];
+			const transport = baseTransport({
+				getAlbumsByIds: (ids) => {
+					batches.push(ids);
+					return Promise.resolve([]);
+				},
+			});
+
+			await service.syncAll(transport);
+
+			expect(batches).toEqual([
+				[
+					'album-1',
+					'album-2',
+				],
+			]);
+		});
+
+		it('hands the same albums to the backfill and the artwork refresh', async () => {
+			const { backfillCalls, refreshCalls, target } = createTarget({
+				albumIds: [
+					'album-1',
+				],
+			});
+			const service = new DownloadSyncService({
+				downloadService: target,
+			});
+			const transport = baseTransport({
+				getAlbumsByIds: (ids) => Promise.resolve(ids.map((id) => splitAlbum(id))),
+			});
+
+			await service.syncAll(transport);
+
+			expect(backfillCalls[0]?.albums).toEqual([
+				splitAlbum('album-1'),
+			]);
+			expect(refreshCalls[0]?.albums).toEqual([
+				splitAlbum('album-1'),
+			]);
+		});
+
+		it('asks only for credited artists without a record and hands them over with the albums', async () => {
+			const { backfillCalls, target } = createTarget({
+				albumMetadata: [
+					makeAlbum('split'),
+				],
+				artistIds: [
+					'artist-1',
+				],
+				tracks: [
+					collaborationTrack,
+				],
+			});
+			const service = new DownloadSyncService({
+				downloadService: target,
+			});
+			const batches: Array<Array<string>> = [];
+			const transport = baseTransport({
+				getAlbumsByIds: (ids) => Promise.resolve(ids.map((id) => splitAlbum(id))),
+				getArtistsByIds: (ids) => {
+					batches.push(ids);
+					return Promise.resolve(
+						ids.map((id) => ({
+							id,
+							name: id,
+						})),
+					);
+				},
+			});
+
+			await service.syncAll(transport);
+
+			expect(batches[0]).toEqual([
+				'guest',
+				'band-2',
+			]);
+			expect(backfillCalls).toEqual([
+				{
+					albums: [
+						splitAlbum('split'),
+					],
+					artists: [
+						{
+							id: 'guest',
+							name: 'guest',
+						},
+						{
+							id: 'band-2',
+							name: 'band-2',
+						},
+					],
+				},
+			]);
+		});
+
+		it('skips the artist call when every credited artist has a record', async () => {
+			const { backfillCalls, target } = createTarget({
+				artistIds: [
+					'artist-1',
+					'guest',
+				],
+				tracks: [
+					collaborationTrack,
+				],
+			});
+			const service = new DownloadSyncService({
+				downloadService: target,
+			});
+			const batches: Array<Array<string>> = [];
+			const transport = baseTransport({
+				getArtistsByIds: (ids) => {
+					batches.push(ids);
+					return Promise.resolve([]);
+				},
+			});
+
+			await service.syncAll(transport);
+
+			expect(backfillCalls).toEqual([
+				{
+					albums: [],
+					artists: [],
+				},
+			]);
+			expect(batches).toEqual([
+				[
+					'artist-1',
+					'guest',
+				],
+			]);
+		});
+
+		it('holds off while a download is still in flight', async () => {
+			const { backfillCalls, target } = createTarget({
+				albumIds: [
+					'album-1',
+				],
+				downloadingCount: 1,
+				tracks: [
+					collaborationTrack,
+				],
+			});
+			const service = new DownloadSyncService({
+				downloadService: target,
+			});
+
+			await service.syncAll(baseTransport());
+
+			expect(backfillCalls).toEqual([]);
+		});
+
+		it('still refreshes artwork when the backfill fails', async () => {
+			const { refreshCalls, target } = createTarget({
+				albumIds: [
+					'album-1',
+				],
+				tracks: [
+					collaborationTrack,
+				],
+			});
+			const service = new DownloadSyncService({
+				downloadService: target,
+			});
+			const transport = baseTransport({
+				getAlbumsByIds: (ids) => Promise.resolve(ids.map((id) => makeAlbum(id))),
+				getArtistsByIds: () => Promise.reject(new Error('boom')),
+			});
+
+			await service.syncAll(transport);
+
+			expect(refreshCalls).toHaveLength(1);
 		});
 	});
 

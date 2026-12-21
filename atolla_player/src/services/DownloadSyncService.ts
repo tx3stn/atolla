@@ -2,11 +2,15 @@ import type { Album } from 'atolla_core/src/models/Album';
 import type { Artist } from 'atolla_core/src/models/Artist';
 import type { Genre } from 'atolla_core/src/models/Genre';
 import type { Playlist } from 'atolla_core/src/models/Playlist';
-import type { Track } from 'atolla_core/src/models/Track';
+import { type Track, trackAndAlbumArtistIds } from 'atolla_core/src/models/Track';
 import { getLogger } from 'atolla_core/src/services/Logger';
 import type { Transport } from 'atolla_core/src/transports/Transport';
 import { TRACK_PAGE_SIZE } from 'atolla_core/src/utils/Pagination';
-import type { AddTracksToPlaylistParams, ArtworkRefresh } from './DownloadService';
+import type {
+	AddTracksToPlaylistParams,
+	ArtworkRefresh,
+	CreditedArtistBackfill,
+} from './DownloadService';
 import {
 	type DownloadTrackResolverTransport,
 	resolveDownloadTracks,
@@ -15,6 +19,8 @@ import { readAllPages } from './TrackSource';
 
 export interface DownloadSyncTarget {
 	addTracksToPlaylist(params: AddTracksToPlaylistParams): void;
+	backfillCreditedArtists(backfill: CreditedArtistBackfill): void;
+	getAllAlbumMetadata(): Array<Album>;
 	getAllAlbums(): Array<{
 		album: Album;
 	}>;
@@ -110,9 +116,34 @@ export class DownloadSyncService {
 			});
 		}
 
+		// artwork is background maintenance: it queues images onto the same queue an in-flight
+		// download is already saturating, so let the download finish and pick this up next pass
+		if (this.deps.downloadService.getDownloadingCount() > 0) {
+			return;
+		}
+
+		let albums: Array<Album>;
+		try {
+			albums = await this.fetchDownloadedAlbums(transport);
+		} catch (error) {
+			this.log.warn('album fetch failed', {
+				message: messageOf(error),
+			});
+			return;
+		}
+
+		try {
+			await this.backfillCreditedArtists(transport, albums);
+		} catch (error) {
+			this.log.warn('credited artist backfill failed', {
+				message: messageOf(error),
+			});
+		}
+
 		try {
 			await this.refreshArtwork(
 				transport,
+				albums,
 				playlists.map((entry) => entry.playlist.id),
 			);
 		} catch (error) {
@@ -122,31 +153,63 @@ export class DownloadSyncService {
 		}
 	}
 
+	private async backfillCreditedArtists(
+		transport: DownloadSyncTransport,
+		albums: ReadonlyArray<Album>,
+	): Promise<void> {
+		const downloads = this.deps.downloadService;
+		const recordedArtistIds = new Set(downloads.getAllArtists().map((entry) => entry.artist.id));
+		const missingArtistIds = Array.from(
+			new Set([
+				...downloads.getAllTracks().flatMap((entry) => trackAndAlbumArtistIds(entry.track)),
+				...albums.flatMap(
+					(album) =>
+						album.artistIds ?? [
+							album.artistId,
+						],
+				),
+			]),
+		).filter((artistId) => artistId !== '' && !recordedArtistIds.has(artistId));
+		const artists =
+			missingArtistIds.length > 0 ? await transport.getArtistsByIds(missingArtistIds) : [];
+
+		downloads.backfillCreditedArtists({
+			albums,
+			artists,
+		});
+	}
+
+	private async fetchDownloadedAlbums(transport: DownloadSyncTransport): Promise<Array<Album>> {
+		const downloads = this.deps.downloadService;
+		const albumIds = Array.from(
+			new Set([
+				...downloads.getAllAlbums().map((entry) => entry.album.id),
+				...downloads
+					.getAllAlbumMetadata()
+					.filter((album) => !album.artistIds)
+					.map((album) => album.id),
+			]),
+		);
+		return albumIds.length > 0 ? await transport.getAlbumsByIds(albumIds) : [];
+	}
+
 	// downloaded entries hold the artwork urls they were captured with, and offline reads them
 	// directly, so replaced art never reaches a download and its stale tag makes the native cache
 	// drop bytes a later online browse had refreshed. re-read the current urls and write them back
 	private async refreshArtwork(
 		transport: DownloadSyncTransport,
+		albums: ReadonlyArray<Album>,
 		playlistIds: ReadonlyArray<string>,
 	): Promise<void> {
 		const downloads = this.deps.downloadService;
-		// artwork is background maintenance: it queues images onto the same queue an in-flight
-		// download is already saturating, so let the download finish and pick this up next pass
-		if (downloads.getDownloadingCount() > 0) {
-			return;
-		}
-
-		const albumIds = downloads.getAllAlbums().map((entry) => entry.album.id);
+		const albumCount = downloads.getAllAlbums().length;
 		const artistIds = downloads.getAllArtists().map((entry) => entry.artist.id);
 		const genreIds = downloads.getAllGenres().map((entry) => entry.genre.id);
-		if (albumIds.length + artistIds.length + genreIds.length + playlistIds.length === 0) {
+		if (albumCount + artistIds.length + genreIds.length + playlistIds.length === 0) {
 			return;
 		}
 
-		const [albums, artists] = await Promise.all([
-			albumIds.length > 0 ? transport.getAlbumsByIds(albumIds) : Promise.resolve([]),
-			artistIds.length > 0 ? transport.getArtistsByIds(artistIds) : Promise.resolve([]),
-		]);
+		const artists = artistIds.length > 0 ? await transport.getArtistsByIds(artistIds) : [];
 
 		// no by-ids endpoint for these two, but a download library holds few of each
 		const genres = await this.resolveEach(genreIds, (id) => transport.getGenre(id), 'genre');
