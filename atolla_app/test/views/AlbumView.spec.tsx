@@ -1,17 +1,24 @@
 import 'jasmine/src/jasmine';
 import { type AppServicesBag, appServices } from 'atolla_app/src/services/AppServices';
 import { Preferences } from 'atolla_app/src/stores/Preferences';
+import { theme } from 'atolla_app/src/theme';
+import { DetailHeader } from 'atolla_app/src/ui/components/DetailHeader';
 import { AlbumView, type AlbumViewModel } from 'atolla_app/src/ui/views/AlbumView';
 import { ArtistView } from 'atolla_app/src/ui/views/ArtistView';
 import { setTestAppServices } from 'atolla_app/test/util/appServices';
 import { makeTestViewCache } from 'atolla_app/test/util/viewCache';
 import { componentGetElements } from 'foundation/test/util/componentGetElements';
+import { componentTypeFind } from 'foundation/test/util/componentTypeFind';
 import { elementTypeFind } from 'foundation/test/util/elementTypeFind';
 import { Component } from 'valdi_core/src/Component';
 import { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
 import { DetachedSlotRenderer } from 'valdi_core/src/slot/DetachedSlotRenderer';
 import { IRenderedElementViewClass } from 'valdi_test/test/IRenderedElementViewClass';
 import { valdiIt } from 'valdi_test/test/JSXTestUtils';
+import {
+	makeDeferredLogoColorCheckService,
+	makeTestLogoColorCheckService,
+} from '../util/logoColorCheck';
 import { touchEvent, touchEventWith } from '../util/testEvents';
 
 class AlbumViewWithSlot extends Component<AlbumViewModel> {
@@ -80,6 +87,8 @@ const paletteQueue = {
 	prioritize: () => {},
 };
 
+const logoColorCheckService = makeTestLogoColorCheckService();
+
 const preferences = new Preferences({
 	fetchString: async () => '',
 	storeString: async () => {},
@@ -92,6 +101,57 @@ async function flushAsyncWork() {
 }
 
 describe('AlbumView', () => {
+	valdiIt('tints a black artist logo white as soon as its color is checked', async (driver) => {
+		const album = {
+			artistId: 'artist-1',
+			artistName: 'Artist One',
+			id: 'album-1',
+			name: 'First Album',
+		};
+		const transport = {
+			getAlbumsByIds: async () => [],
+			getArtist: async () => ({
+				id: 'artist-1',
+				logoUrl: 'https://logo.png',
+				name: 'Artist One',
+			}),
+			getTracksByAlbum: async () => [],
+		};
+		const playbackStore = {
+			play: () => {},
+			setArtistLogoUrl: () => {},
+			subscribe: () => () => {},
+			track: null,
+		};
+		const logoColorCheck = makeDeferredLogoColorCheckService();
+		const component = driver.renderComponent(
+			AlbumView,
+			{
+				album,
+				downloadService,
+				logoColorCheckService: logoColorCheck.service,
+				networkStatus,
+				paletteQueue,
+				playbackStore,
+				preferences,
+				transport,
+				viewCache: makeTestViewCache(),
+			},
+			{
+				navigator: mockNavigator,
+			},
+		);
+		await flushAsyncWork();
+		expect(componentTypeFind(component, DetailHeader)[0].viewModel.logoTint).toBeUndefined();
+
+		logoColorCheck.resolveColor('black');
+		await flushAsyncWork();
+
+		expect(componentTypeFind(component, DetailHeader)[0].viewModel.logoTint).toBe(
+			theme.colors.pureWhite,
+		);
+	});
+
 	valdiIt(
 		'self-heals a missing header image when the album has genres but no imageUrl',
 		async (driver) => {
@@ -128,6 +188,7 @@ describe('AlbumView', () => {
 				{
 					album,
 					downloadService,
+					logoColorCheckService,
 					networkStatus,
 					paletteQueue,
 					playbackStore,
@@ -192,6 +253,7 @@ describe('AlbumView', () => {
 			{
 				album,
 				downloadService,
+				logoColorCheckService,
 				networkStatus,
 				paletteQueue,
 				playbackStore,
@@ -262,6 +324,7 @@ describe('AlbumView', () => {
 			{
 				album,
 				downloadService,
+				logoColorCheckService,
 				networkStatus,
 				paletteQueue,
 				playbackStore,
@@ -316,6 +379,7 @@ describe('AlbumView', () => {
 			{
 				album,
 				downloadService,
+				logoColorCheckService,
 				networkStatus,
 				paletteQueue,
 				playbackStore,
@@ -380,6 +444,7 @@ describe('AlbumView', () => {
 			{
 				album,
 				downloadService,
+				logoColorCheckService,
 				networkStatus,
 				paletteQueue,
 				playbackStore,
@@ -458,6 +523,7 @@ describe('AlbumView', () => {
 				{
 					album,
 					downloadService,
+					logoColorCheckService,
 					networkStatus,
 					paletteQueue,
 					playbackStore,
@@ -526,6 +592,7 @@ describe('AlbumView', () => {
 			{
 				album,
 				downloadService,
+				logoColorCheckService,
 				networkStatus,
 				paletteQueue,
 				playbackStore,
@@ -593,6 +660,7 @@ describe('AlbumView', () => {
 			{
 				album,
 				downloadService,
+				logoColorCheckService,
 				networkStatus,
 				paletteQueue,
 				playbackStore,
@@ -661,6 +729,7 @@ describe('AlbumView', () => {
 				{
 					album,
 					downloadService,
+					logoColorCheckService,
 					networkStatus,
 					paletteQueue,
 					playbackStore,
@@ -735,6 +804,7 @@ describe('AlbumView', () => {
 				{
 					album,
 					downloadService,
+					logoColorCheckService,
 					networkStatus,
 					paletteQueue,
 					playbackStore,
@@ -784,6 +854,7 @@ describe('AlbumView', () => {
 				{
 					album,
 					downloadService,
+					logoColorCheckService,
 					networkStatus,
 					paletteQueue,
 					playbackStore,
@@ -840,6 +911,7 @@ describe('AlbumView', () => {
 				{
 					album,
 					downloadService,
+					logoColorCheckService,
 					networkStatus,
 					paletteQueue,
 					playbackStore,
@@ -909,6 +981,7 @@ describe('AlbumView', () => {
 				{
 					album,
 					downloadService,
+					logoColorCheckService,
 					networkStatus,
 					paletteQueue,
 					playbackStore: makePlaybackStore(),
@@ -1039,6 +1112,7 @@ describe('AlbumView', () => {
 							downloads.push(payload);
 						},
 					},
+					logoColorCheckService,
 					networkStatus,
 					paletteQueue,
 					playbackStore: {
@@ -1139,6 +1213,7 @@ describe('AlbumView', () => {
 							downloads.push(payload);
 						},
 					},
+					logoColorCheckService,
 					networkStatus,
 					paletteQueue,
 					playbackStore: {

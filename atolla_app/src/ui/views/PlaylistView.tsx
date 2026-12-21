@@ -24,6 +24,7 @@ import type { Label, Layout, ScrollView, View } from 'valdi_tsx/src/NativeTempla
 import { HeaderTabs } from '../../models/App';
 import { appServices } from '../../services/AppServices';
 import { backNavRouter } from '../../services/BackNavRouter';
+import type { LogoColorCheckService } from '../../services/LogoColorCheckService';
 import type { LyricsService } from '../../services/LyricsService';
 import type { NetworkStatus } from '../../services/NetworkStatus';
 import type { PaletteGenerationQueue } from '../../services/PaletteGenerationQueue';
@@ -51,6 +52,7 @@ import { Modal } from '../modals/Modal';
 
 export interface PlaylistViewModel {
 	downloadService: DownloadService;
+	logoColorCheckService: LogoColorCheckService;
 	lyricsService: LyricsService;
 	modalSlot: DetachedSlot;
 	navigationController: NavigationController;
@@ -288,6 +290,7 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 	private detailDeps(): DetailPushDeps {
 		return {
 			downloadService: this.viewModel.downloadService,
+			logoColorCheckService: this.viewModel.logoColorCheckService,
 			lyricsService: this.viewModel.lyricsService,
 			modalSlot: this.viewModel.modalSlot,
 			networkStatus: this.viewModel.networkStatus,

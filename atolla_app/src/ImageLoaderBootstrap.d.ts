@@ -32,6 +32,9 @@ export function setAtollaImageLoaderDiskCacheMaxBytes(bytes: number): void;
 export function clearAtollaNativeCacheCategories(categories: Array<string>): void;
 
 // @ExportFunction
+export function extractAtollaLogoColorFromCache(identity: string): string;
+
+// @ExportFunction
 export function extractAtollaPaletteFromCache(identity: string, category: string): string;
 
 // file:// url for already-cached bytes at this address, or "" when nothing is cached. lets callers

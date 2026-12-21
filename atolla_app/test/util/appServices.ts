@@ -17,6 +17,7 @@ export function setTestAppServices(overrides: Partial<AppServicesBag> = {}): voi
 		featureFlags: {
 			multiRoom: false,
 		},
+		logoColorCheckService: stub as AppServicesBag['logoColorCheckService'],
 		lyricsService: stub as AppServicesBag['lyricsService'],
 		modalSlot: new DetachedSlot(),
 		networkStatus: stub as AppServicesBag['networkStatus'],

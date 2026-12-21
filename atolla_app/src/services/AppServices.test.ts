@@ -13,6 +13,7 @@ function makeBag(overrides: Partial<AppServicesBag> = {}): AppServicesBag {
 		featureFlags: {
 			multiRoom: false,
 		},
+		logoColorCheckService: stub as AppServicesBag['logoColorCheckService'],
 		lyricsService: stub as AppServicesBag['lyricsService'],
 		modalSlot: stub as AppServicesBag['modalSlot'],
 		networkStatus: stub as AppServicesBag['networkStatus'],

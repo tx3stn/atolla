@@ -13,6 +13,7 @@ pub const std_options: std.Options = .{ .http_disable_tls = true };
 comptime {
     _ = @import("controller_crypto");
     _ = @import("image_blur.zig");
+    _ = @import("logo_color.zig");
     _ = @import("media_uploader.zig");
     _ = @import("palette_extractor.zig");
     _ = @import("scrobble_tracker.zig");

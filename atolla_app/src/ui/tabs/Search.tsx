@@ -31,6 +31,7 @@ export class SearchTab extends Component<SearchTabViewModel> {
 						active={this.viewModel.active}
 						audioMuse={search.audioMuse}
 						downloadService={search.downloadService}
+						logoColorCheckService={search.logoColorCheckService}
 						lyricsService={search.lyricsService}
 						modalSlot={search.modalSlot}
 						navigationController={navigationController}
@@ -55,6 +56,7 @@ export class SearchTab extends Component<SearchTabViewModel> {
 		const search = this.viewModel.search;
 		return {
 			downloadService: search.downloadService,
+			logoColorCheckService: search.logoColorCheckService,
 			lyricsService: search.lyricsService,
 			modalSlot: search.modalSlot,
 			networkStatus: search.networkStatus,

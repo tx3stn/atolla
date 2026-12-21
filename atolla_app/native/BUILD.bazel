@@ -99,6 +99,18 @@ objc_library(
     ],
 )
 
+objc_library(
+    name = "logo_color_ios_bridge",
+    srcs = ["ios/logo_color_ios_bridge.m"],
+    hdrs = ["ios/logo_color_ios_bridge.h"],
+    copts = ["-I."],
+    sdk_frameworks = ["CoreGraphics"],
+    deps = [
+        ":atolla_bounded_image_decode_ios",
+        "//atolla_app/native/zig:logo_color_algorithm",
+    ],
+)
+
 swift_interop_hint(
     name = "blur_ios_bridge_swift_interop",
     module_map = "ios/blur_ios_bridge.modulemap",
@@ -247,6 +259,7 @@ objc_library(
         ":atolla_image_cache_access_ios",
         ":atolla_image_fallback_ios",
         ":blur_ios_bridge",
+        ":logo_color_ios_bridge",
         ":palette_ios_bridge",
         "//atolla_app:atolla_app_api_objc",
     ],

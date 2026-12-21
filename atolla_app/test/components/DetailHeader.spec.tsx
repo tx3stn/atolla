@@ -579,6 +579,24 @@ describe('DetailHeader', () => {
 			).toBe(true);
 		});
 	});
+
+	valdiIt('tints the artist logo with logoTint', async (driver) => {
+		const component = driver.renderComponent(
+			DetailHeader,
+			freshViewModel({
+				artistId: 'artist-1',
+				logoSource: 'https://example.com/artist-one.png',
+				logoTint: '#ffffff',
+			}),
+			undefined,
+		);
+
+		const logo = elementTypeFind(
+			componentGetElements(component),
+			IRenderedElementViewClass.Image,
+		).find((image) => String(image.getAttribute('src')).includes('c=artist_logo'));
+		expect(logo?.getAttribute('tint')).toBe('#ffffff');
+	});
 });
 
 type DetailHeaderProps = Omit<DetailHeaderViewModel, 'modalSlot'>;

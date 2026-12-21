@@ -1,13 +1,29 @@
 import type { IWorkerService } from 'worker/src/IWorkerService';
 import { WorkerServiceEntryPoint, workerService } from 'worker/src/WorkerServiceEntryPoint';
-import { extractAtollaPaletteFromCache } from '../ImageLoaderBootstrap';
-import type { Palette } from '../models/Color';
+import {
+	extractAtollaLogoColorFromCache,
+	extractAtollaPaletteFromCache,
+} from '../ImageLoaderBootstrap';
+import type { LogoColor, Palette } from '../models/Color';
 
 export interface IPaletteNativeWorker {
+	extractLogoColor(identity: string): Promise<LogoColor | null>;
 	extractPalette(id: string, category: string): Promise<Palette | null>;
 }
 
 class PaletteNativeWorkerImpl implements IPaletteNativeWorker {
+	extractLogoColor(identity: string): Promise<LogoColor | null> {
+		try {
+			const color = extractAtollaLogoColorFromCache(identity);
+			if (color === 'black' || color === 'white' || color === 'other') {
+				return Promise.resolve(color);
+			}
+			return Promise.resolve(null);
+		} catch {
+			return Promise.resolve(null);
+		}
+	}
+
 	extractPalette(id: string, category: string): Promise<Palette | null> {
 		try {
 			const raw = extractAtollaPaletteFromCache(id, category);

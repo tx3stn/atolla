@@ -98,7 +98,7 @@ fn srgbToLinear(c: u8) f64 {
     return if (cn <= 0.04045) cn / 12.92 else std.math.pow(f64, (cn + 0.055) / 1.055, 2.4);
 }
 
-fn rgbToOklch(r: u8, g: u8, b: u8) Oklch {
+pub fn rgbToOklch(r: u8, g: u8, b: u8) Oklch {
     // linear RGB → LMS: approximate the response of the eye's long/medium/short-wavelength cones.
     const lr = srgbToLinear(r);
     const lg = srgbToLinear(g);

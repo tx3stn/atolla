@@ -24,6 +24,7 @@ const colors = {
 	disabled: 'rgba(102,112,133,0.4)',
 	grey: '#98a2b3',
 	muted: '#667085',
+	pureWhite: '#ffffff',
 	separator: 'rgba(255,255,255,0.08)',
 	success: '#00BFA0',
 	transparent: 'rgba(0,0,0,0)',

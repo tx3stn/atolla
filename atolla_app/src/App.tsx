@@ -529,6 +529,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 			downloadingCount: this.state.downloadingCount,
 			downloadService: this.downloadService,
 			featureFlags: this.featureFlags,
+			logoColorCheckService: this.userScope.getLogoColorCheckService(),
 			lyricsService: this.userScope.getLyricsService(),
 			modalSlot: this.modalSlot,
 			networkStatus: this.networkStatus,
@@ -557,6 +558,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 				homeViewModel={this.buildHomeViewModel()}
 				libraryViewModel={this.buildLibraryViewModel()}
 				lidarr={this.integrations.lidarr}
+				logoColorCheckService={this.userScope.getLogoColorCheckService()}
 				lyricsService={this.userScope.getLyricsService()}
 				modalSlot={this.modalSlot}
 				paletteService={this.userScope.getPaletteService()}
@@ -611,6 +613,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 			connectionMode: this.state.connectionMode,
 			downloadService: this.downloadService,
 			lidarr: this.connectivity.getIntegrations().lidarr,
+			logoColorCheckService: this.userScope.getLogoColorCheckService(),
 			lyricsService: this.userScope.getLyricsService(),
 			modalSlot: this.modalSlot,
 			networkStatus: this.networkStatus,
@@ -634,6 +637,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 		return {
 			connectionMode: this.state.connectionMode,
 			downloadService: this.downloadService,
+			logoColorCheckService: this.userScope.getLogoColorCheckService(),
 			lyricsService: this.userScope.getLyricsService(),
 			modalSlot: this.modalSlot,
 			networkStatus: this.networkStatus,
@@ -653,6 +657,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 		return {
 			audioMuse: this.connectivity.getIntegrations().audioMuse,
 			downloadService: this.downloadService,
+			logoColorCheckService: this.userScope.getLogoColorCheckService(),
 			lyricsService: this.userScope.getLyricsService(),
 			modalSlot: this.modalSlot,
 			networkStatus: this.networkStatus,

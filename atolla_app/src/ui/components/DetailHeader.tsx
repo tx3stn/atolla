@@ -32,6 +32,7 @@ export interface DetailHeaderViewModel {
 	downloadState?: DownloadState;
 	fallbackText?: string | null;
 	logoSource?: string | null;
+	logoTint?: string;
 	modalSlot?: DetachedSlot;
 	onAddToQueue?: () => Promise<void>;
 	onArtistTap?: () => void;
@@ -327,6 +328,7 @@ export class DetailHeader extends StatefulComponent<DetailHeaderViewModel, Detai
 			downloadState,
 			fallbackText,
 			logoSource,
+			logoTint,
 			onArtistTap,
 			onArtworkLongPress,
 			onDownload,
@@ -392,6 +394,7 @@ export class DetailHeader extends StatefulComponent<DetailHeaderViewModel, Detai
 							fallbackTextContainerStyle={styles.artistFallbackContainer}
 							logoSource={logoSource}
 							logoStyle={styles.artistLogoImage}
+							logoTint={logoTint}
 							onTap={onArtistTap}
 						/>
 					</layout>

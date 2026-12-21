@@ -123,6 +123,22 @@ macos_unit_test(
 )
 
 objc_library(
+    name = "AtollaLogoColorReaderTestLib",
+    testonly = True,
+    srcs = ["AtollaLogoColorReaderTest.m"],
+    copts = ["-I."],
+    sdk_frameworks = ["ImageIO"],
+    deps = ["//atolla_app/native:logo_color_ios_bridge"],
+)
+
+macos_unit_test(
+    name = "AtollaLogoColorReaderTest",
+    size = "small",
+    minimum_os_version = "15.0",
+    deps = [":AtollaLogoColorReaderTestLib"],
+)
+
+objc_library(
     name = "AtollaMediaUploadWindowTestLib",
     testonly = True,
     srcs = ["AtollaMediaUploadWindowTest.m"],

@@ -11,6 +11,7 @@ import { PlaylistView } from 'atolla_app/src/ui/views/PlaylistView';
 import { makeTestViewCache } from 'atolla_app/test/util/viewCache';
 import { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import { InstrumentedComponentJSX, valdiIt } from 'valdi_test/test/JSXTestUtils';
+import { makeTestLogoColorCheckService } from '../util/logoColorCheck';
 import { attachRenderStats } from '../util/renderStats';
 
 const mockNavigator = {
@@ -46,6 +47,8 @@ const paletteQueue = {
 	enqueuePlaylistTracks: () => {},
 	prioritize: () => {},
 };
+
+const logoColorCheckService = makeTestLogoColorCheckService();
 
 const tracks = [
 	{
@@ -95,6 +98,7 @@ function makeLibraryViewModel(transport: Record<string, unknown>) {
 function makeDetailViewModel(transport: Record<string, unknown>) {
 	return {
 		downloadService,
+		logoColorCheckService,
 		networkStatus,
 		paletteQueue,
 		playbackStore,

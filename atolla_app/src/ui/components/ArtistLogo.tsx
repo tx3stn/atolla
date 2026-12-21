@@ -1,8 +1,22 @@
 import { Component } from 'valdi_core/src/Component';
 import { Style } from 'valdi_core/src/Style';
 import type { ImageView, Label, Layout, View } from 'valdi_tsx/src/NativeTemplateElements';
+import type { LogoColor } from '../../models/Color';
 import { theme } from '../../theme';
 import { CachedImage } from './CachedImage';
+
+export function readableLogoTint(
+	color: LogoColor | undefined,
+	backgroundIsLight: boolean,
+): string | undefined {
+	if (color === 'black' && !backgroundIsLight) {
+		return theme.colors.pureWhite;
+	}
+	if (color === 'white' && backgroundIsLight) {
+		return theme.colors.bg;
+	}
+	return undefined;
+}
 
 export interface ArtistLogoViewModel {
 	accessibilityId?: string;
@@ -14,6 +28,7 @@ export interface ArtistLogoViewModel {
 	logoPending?: boolean;
 	logoSource?: string | null;
 	logoStyle?: Style<ImageView>;
+	logoTint?: string;
 	numberOfLines?: number;
 	onTap?: () => void;
 }
@@ -30,6 +45,7 @@ export class ArtistLogo extends Component<ArtistLogoViewModel> {
 			logoPending,
 			logoSource,
 			logoStyle,
+			logoTint,
 			onTap,
 		} = this.viewModel;
 
@@ -48,6 +64,7 @@ export class ArtistLogo extends Component<ArtistLogoViewModel> {
 					id={artistId}
 					objectFit='contain'
 					style={logoStyle ?? styles.logoImage}
+					tint={logoTint}
 					url={logoSource}
 				/>
 			) : fallbackText && !logoPending ? (

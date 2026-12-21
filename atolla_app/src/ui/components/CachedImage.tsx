@@ -10,6 +10,7 @@ export interface CachedImageViewModel {
 	id?: string | null;
 	objectFit?: 'cover' | 'contain';
 	style?: Style<ImageView>;
+	tint?: string;
 	url?: string | null;
 }
 
@@ -21,7 +22,7 @@ export class CachedImage extends Component<CachedImageViewModel> {
 	private cachedSource = '';
 
 	onRender(): void {
-		const { category, cacheVersion, id, objectFit = 'cover', style, url } = this.viewModel;
+		const { category, cacheVersion, id, objectFit = 'cover', style, tint, url } = this.viewModel;
 		// a caller with neither an address nor a fetch source has nothing to render; a caller with
 		// only a url addresses by that url, which is how non-Jellyfin images stay expressible
 		const address = id || url;
@@ -47,7 +48,7 @@ export class CachedImage extends Component<CachedImageViewModel> {
 		}
 
 		const imageStyle = style ?? styles.defaultImage;
-		<image objectFit={objectFit} src={this.cachedSource} style={imageStyle} />;
+		<image objectFit={objectFit} src={this.cachedSource} style={imageStyle} tint={tint} />;
 	}
 }
 

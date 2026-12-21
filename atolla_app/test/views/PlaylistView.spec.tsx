@@ -12,6 +12,7 @@ import { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
 import { DetachedSlotRenderer } from 'valdi_core/src/slot/DetachedSlotRenderer';
 import { IRenderedElementViewClass } from 'valdi_test/test/IRenderedElementViewClass';
 import { valdiIt } from 'valdi_test/test/JSXTestUtils';
+import { makeTestLogoColorCheckService } from '../util/logoColorCheck';
 import { touchEvent, touchEventWith } from '../util/testEvents';
 
 class PlaylistViewWithSlot extends Component<PlaylistViewModel> {
@@ -82,6 +83,8 @@ const networkStatus = {
 const paletteQueue = {
 	enqueuePlaylistTracks: () => {},
 };
+
+const logoColorCheckService = makeTestLogoColorCheckService();
 
 const preferences = new Preferences({
 	fetchString: async () => '',
@@ -179,6 +182,7 @@ describe('PlaylistView', () => {
 			PlaylistView,
 			{
 				downloadService,
+				logoColorCheckService,
 				networkStatus,
 				paletteQueue,
 				playbackStore,
@@ -220,6 +224,7 @@ describe('PlaylistView', () => {
 			PlaylistView,
 			{
 				downloadService,
+				logoColorCheckService,
 				networkStatus,
 				paletteQueue,
 				playbackStore,
@@ -273,6 +278,7 @@ describe('PlaylistView', () => {
 			PlaylistView,
 			{
 				downloadService,
+				logoColorCheckService,
 				networkStatus,
 				paletteQueue,
 				playbackStore,
@@ -330,6 +336,7 @@ describe('PlaylistView', () => {
 			PlaylistView,
 			{
 				downloadService,
+				logoColorCheckService,
 				networkStatus,
 				paletteQueue,
 				playbackStore,
@@ -415,6 +422,7 @@ describe('PlaylistView', () => {
 						downloaded.push(payload);
 					},
 				},
+				logoColorCheckService,
 				networkStatus,
 				paletteQueue,
 				playbackStore,
@@ -485,6 +493,7 @@ describe('PlaylistView', () => {
 							id,
 						]),
 				},
+				logoColorCheckService,
 				networkStatus,
 				paletteQueue,
 				playbackStore,
@@ -540,6 +549,7 @@ describe('PlaylistView', () => {
 						...downloadService,
 						downloadPlaylist: ({ tracks }: { tracks: Array<unknown> }) => downloaded.push(tracks),
 					},
+					logoColorCheckService,
 					networkStatus,
 					paletteQueue,
 					playbackStore: {
@@ -608,6 +618,7 @@ describe('PlaylistView', () => {
 				PlaylistView,
 				{
 					downloadService,
+					logoColorCheckService,
 					networkStatus,
 					paletteQueue,
 					playbackStore,
@@ -714,6 +725,7 @@ describe('PlaylistView', () => {
 				PlaylistView,
 				{
 					downloadService,
+					logoColorCheckService,
 					networkStatus,
 					paletteQueue,
 					playbackStore,
@@ -762,6 +774,7 @@ describe('PlaylistView', () => {
 				PlaylistView,
 				{
 					downloadService,
+					logoColorCheckService,
 					networkStatus,
 					paletteQueue,
 					playbackStore,
@@ -818,6 +831,7 @@ describe('PlaylistView', () => {
 				PlaylistView,
 				{
 					downloadService,
+					logoColorCheckService,
 					networkStatus,
 					paletteQueue,
 					playbackStore,
@@ -871,6 +885,7 @@ describe('PlaylistView', () => {
 				PlaylistViewWithSlot,
 				{
 					downloadService,
+					logoColorCheckService,
 					networkStatus,
 					paletteQueue,
 					playbackStore: {
@@ -986,6 +1001,7 @@ describe('PlaylistView', () => {
 				PlaylistViewWithSlot,
 				{
 					downloadService,
+					logoColorCheckService,
 					networkStatus,
 					paletteQueue,
 					playbackStore,

@@ -24,6 +24,7 @@ import type { Label, Layout, ScrollView, View } from 'valdi_tsx/src/NativeTempla
 import { HeaderTabs } from '../../models/App';
 import { appServices } from '../../services/AppServices';
 import { backNavRouter } from '../../services/BackNavRouter';
+import type { LogoColorCheckService } from '../../services/LogoColorCheckService';
 import type { LyricsService } from '../../services/LyricsService';
 import type { NetworkStatus } from '../../services/NetworkStatus';
 import type { PaletteGenerationQueue } from '../../services/PaletteGenerationQueue';
@@ -34,6 +35,7 @@ import { type PinnedItemsStore, pinnedItemId } from '../../stores/PinnedItems';
 import type { Preferences } from '../../stores/Preferences';
 import { theme } from '../../theme';
 import { CancelableController } from '../../utils/CancelableController';
+import { readableLogoTint } from '../components/ArtistLogo';
 import { BioSection } from '../components/BioSection';
 import { type Card, CardGrid } from '../components/CardGrid';
 import { DetailHeader } from '../components/DetailHeader';
@@ -52,6 +54,7 @@ import { sortArtistAlbums } from './sort/Albums';
 export interface ArtistViewModel {
 	artist: Artist;
 	downloadService: DownloadService;
+	logoColorCheckService: LogoColorCheckService;
 	lyricsService: LyricsService;
 	modalSlot: DetachedSlot;
 	navigationController: NavigationController;
@@ -141,6 +144,7 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 		);
 		this.registerDisposable(this.viewModel.preferences.subscribe(this.bump));
 		this.registerDisposable(this.viewModel.networkStatus.subscribe(this.bump));
+		this.registerDisposable(this.viewModel.logoColorCheckService.subscribe(this.bump));
 		this.registerDisposable(appServices.subscribe(this.handleServicesChange));
 		this.registerDisposable(() => this.cancelInFlightReads());
 		this.registerDisposable(this.playlistFlow.cancel);
@@ -192,6 +196,10 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 							downloadState={downloadState}
 							fallbackText={artistName}
 							logoSource={artist.logoUrl || null}
+							logoTint={readableLogoTint(
+								this.viewModel.logoColorCheckService.getColor(artist.id),
+								false,
+							)}
 							modalSlot={modalSlot}
 							onAddToQueue={allTracks.length > 0 ? this.handleHeaderAddToQueueTap : undefined}
 							onArtworkLongPress={this.handleArtworkLongPress}
@@ -343,6 +351,7 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 	private detailDeps(): DetailPushDeps {
 		return {
 			downloadService: this.viewModel.downloadService,
+			logoColorCheckService: this.viewModel.logoColorCheckService,
 			lyricsService: this.viewModel.lyricsService,
 			modalSlot: this.viewModel.modalSlot,
 			networkStatus: this.viewModel.networkStatus,
@@ -607,8 +616,9 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 		this.loadGeneration = generation;
 		this.cancelInFlightReads();
 
-		const { artist } = this.viewModel;
+		const { artist, logoColorCheckService } = this.viewModel;
 		const transport = this.activeTransport;
+		void logoColorCheckService.check(artist.id);
 		// keep any seeded/previous content visible during a revalidate; only blank to the spinner cold
 		if (!this.state.albumsLoaded && !this.state.topTracksLoaded) {
 			this.setState({

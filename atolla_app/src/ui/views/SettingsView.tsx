@@ -28,6 +28,7 @@ import type { LidarrConnection } from '../../integrations/lidarr/Connection';
 import type { PlaybackReportingConnection } from '../../integrations/playback-reporting/Connection';
 import { type CardSize, CardSizes, type ConnectionMode } from '../../models/App';
 import type { ArtworkPaletteService } from '../../services/ArtworkPaletteService';
+import type { LogoColorCheckService } from '../../services/LogoColorCheckService';
 import type { LyricsService } from '../../services/LyricsService';
 import type { PlaybackOrchestrator } from '../../services/PlaybackOrchestrator';
 import type { SessionController } from '../../services/SessionController';
@@ -69,6 +70,7 @@ export interface SettingsViewModel {
 	devTools?: DevTools;
 	downloadService: DownloadService;
 	lidarr: LidarrConnection;
+	logoColorCheckService: LogoColorCheckService;
 	lyricsService: LyricsService;
 	modalSlot: DetachedSlot;
 	paletteService: ArtworkPaletteService;
@@ -445,6 +447,10 @@ export class SettingsView extends StatefulComponent<SettingsViewModel, SettingsV
 			} catch {
 				// native clear unavailable on non-Android targets
 			}
+		}
+
+		if (selection.artistLogo) {
+			void this.viewModel.logoColorCheckService.clearAll();
 		}
 
 		if (selection.waveformData) {

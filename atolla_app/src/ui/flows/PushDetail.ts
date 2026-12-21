@@ -8,6 +8,7 @@ import type { PlaylistEditService } from 'atolla_player/src/services/PlaylistEdi
 import type { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import type { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
 import type { NavigationController } from 'valdi_navigation/src/NavigationController';
+import type { LogoColorCheckService } from '../../services/LogoColorCheckService';
 import type { LyricsService } from '../../services/LyricsService';
 import type { NetworkStatus } from '../../services/NetworkStatus';
 import type { PaletteGenerationQueue } from '../../services/PaletteGenerationQueue';
@@ -25,6 +26,7 @@ import { PlaylistView } from '../views/PlaylistView';
 // callers assemble this from their own view model so the push blocks live once.
 export interface DetailPushDeps {
 	downloadService: DownloadService;
+	logoColorCheckService: LogoColorCheckService;
 	lyricsService: LyricsService;
 	modalSlot: DetachedSlot;
 	networkStatus: NetworkStatus;
@@ -49,6 +51,7 @@ export function pushAlbum(
 		{
 			album,
 			downloadService: deps.downloadService,
+			logoColorCheckService: deps.logoColorCheckService,
 			lyricsService: deps.lyricsService,
 			modalSlot: deps.modalSlot,
 			navigationController: controller,
@@ -81,6 +84,7 @@ export function pushArtist(
 		{
 			artist,
 			downloadService: deps.downloadService,
+			logoColorCheckService: deps.logoColorCheckService,
 			lyricsService: deps.lyricsService,
 			modalSlot: deps.modalSlot,
 			navigationController: controller,
@@ -112,6 +116,7 @@ export function pushPlaylist(
 		PlaylistView,
 		{
 			downloadService: deps.downloadService,
+			logoColorCheckService: deps.logoColorCheckService,
 			lyricsService: deps.lyricsService,
 			modalSlot: deps.modalSlot,
 			navigationController: controller,
@@ -145,6 +150,7 @@ export function pushGenre(
 		{
 			downloadService: deps.downloadService,
 			genre,
+			logoColorCheckService: deps.logoColorCheckService,
 			lyricsService: deps.lyricsService,
 			modalSlot: deps.modalSlot,
 			navigationController: controller,

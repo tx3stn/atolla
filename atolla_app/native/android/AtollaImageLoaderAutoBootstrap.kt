@@ -138,6 +138,16 @@ object AtollaImageLoaderAutoBootstrap {
 	}
 
 	@JvmStatic
+	fun extractLogoColorFromCache(identity: String): String? {
+		registerForAllRuntimes()
+		return synchronized(registeredLoaders) {
+			registeredLoaders.values.firstNotNullOfOrNull { loader ->
+				loader.extractLogoColor(identity)
+			}
+		}
+	}
+
+	@JvmStatic
 	fun extractPaletteFromCache(identity: String, category: String): String? {
 		registerForAllRuntimes()
 		return synchronized(registeredLoaders) {

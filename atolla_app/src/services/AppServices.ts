@@ -9,6 +9,7 @@ import type { BarColorStore } from '../stores/BarColor';
 import type { PinnedItemsStore } from '../stores/PinnedItems';
 import type { Preferences } from '../stores/Preferences';
 import type { ArtworkPaletteService } from './ArtworkPaletteService';
+import type { LogoColorCheckService } from './LogoColorCheckService';
 import type { LyricsService } from './LyricsService';
 import type { NetworkStatus } from './NetworkStatus';
 import type { PaletteGenerationQueue } from './PaletteGenerationQueue';
@@ -22,6 +23,7 @@ export interface AppServicesBag {
 	downloadingCount: number;
 	downloadService: DownloadService;
 	featureFlags: FeatureFlags;
+	logoColorCheckService: LogoColorCheckService;
 	lyricsService: LyricsService;
 	modalSlot: DetachedSlot;
 	networkStatus: NetworkStatus;

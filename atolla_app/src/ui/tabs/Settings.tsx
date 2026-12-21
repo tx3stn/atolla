@@ -12,6 +12,7 @@ export class SettingsTab extends Component<SettingsTabViewModel> {
 			devTools={this.viewModel.devTools}
 			downloadService={this.viewModel.downloadService}
 			lidarr={this.viewModel.lidarr}
+			logoColorCheckService={this.viewModel.logoColorCheckService}
 			lyricsService={this.viewModel.lyricsService}
 			modalSlot={this.viewModel.modalSlot}
 			paletteService={this.viewModel.paletteService}

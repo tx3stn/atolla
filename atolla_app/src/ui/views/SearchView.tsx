@@ -25,6 +25,7 @@ import type {
 	View,
 } from 'valdi_tsx/src/NativeTemplateElements';
 import type { AudioMuseTransport } from '../../integrations/audiomuse/Transport';
+import type { LogoColorCheckService } from '../../services/LogoColorCheckService';
 import type { LyricsService } from '../../services/LyricsService';
 import type { NetworkStatus } from '../../services/NetworkStatus';
 import type { PaletteGenerationQueue } from '../../services/PaletteGenerationQueue';
@@ -52,6 +53,7 @@ export interface SearchViewModel {
 	active: boolean;
 	audioMuse: AudioMuseTransport | null;
 	downloadService: DownloadService;
+	logoColorCheckService: LogoColorCheckService;
 	lyricsService: LyricsService;
 	modalSlot: DetachedSlot;
 	navigationController: NavigationController;
@@ -650,6 +652,7 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 	private detailDeps(): DetailPushDeps {
 		return {
 			downloadService: this.viewModel.downloadService,
+			logoColorCheckService: this.viewModel.logoColorCheckService,
 			lyricsService: this.viewModel.lyricsService,
 			modalSlot: this.viewModel.modalSlot,
 			networkStatus: this.viewModel.networkStatus,

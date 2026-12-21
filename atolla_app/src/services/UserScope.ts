@@ -10,9 +10,12 @@ import { ScrobbleService } from 'atolla_player/src/services/ScrobbleService';
 import type { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import { RecentlyPlayedStore } from 'atolla_player/src/stores/RecentlyPlayed';
 import { PersistentStore } from 'persistence/src/PersistentStore';
+import type { IWorkerServiceClient } from 'worker/src/IWorkerService';
+import { startWorkerService } from 'worker/src/WorkerService';
 import { setAtollaImageCachedObserver } from '../ImageLoaderBootstrap';
 import type { IntegrationTransports } from '../integrations/Integrations';
 import type { ConnectionMode } from '../models/App';
+import type { LogoColor } from '../models/Color';
 import { LyricsStore } from '../stores/LyricsStore';
 import { PaletteStore } from '../stores/PaletteStore';
 import { PinnedItemsStore } from '../stores/PinnedItems';
@@ -32,9 +35,11 @@ import {
 } from '../WaveformNative';
 import { ArtworkPaletteService } from './ArtworkPaletteService';
 import type { AssetCache } from './AssetCache';
+import { LogoColorCheckService } from './LogoColorCheckService';
 import { LyricsService } from './LyricsService';
 import { OnThisDayService } from './OnThisDayService';
 import { PaletteGenerationQueue } from './PaletteGenerationQueue';
+import { type IPaletteNativeWorker, PaletteNativeWorkerEntryPoint } from './PaletteNativeWorker';
 import type { PlaybackOrchestrator } from './PlaybackOrchestrator';
 import { RecentlyAddedService } from './RecentlyAddedService';
 import { ReconnectSyncCoordinator } from './ReconnectSyncCoordinator';
@@ -62,6 +67,8 @@ export interface UserScopeDeps {
 // coordinator. activate(userId) rebuilds them and wires them into the app-global playback services.
 export class UserScope {
 	private activeUserId: string | null = null;
+	private logoColorCheckService!: LogoColorCheckService;
+	private logoColorWorker?: IWorkerServiceClient<IPaletteNativeWorker>;
 	private lyricsService!: LyricsService;
 	private onThisDayService?: OnThisDayService;
 	private paletteQueue!: PaletteGenerationQueue;
@@ -162,6 +169,13 @@ export class UserScope {
 			),
 		);
 		this.paletteQueue = new PaletteGenerationQueue(this.paletteService);
+		this.logoColorCheckService = new LogoColorCheckService(
+			new PersistentStore(`atolla/user/${userId}/logo_colors`, {
+				deviceGlobal: true,
+			}),
+			(identity) => this.extractLogoColor(identity),
+		);
+		void this.logoColorCheckService.ensureLoaded();
 		this.lyricsService = new LyricsService({
 			getTransport: () => this.deps.getTransport(),
 			store: new LyricsStore(
@@ -217,6 +231,7 @@ export class UserScope {
 		try {
 			setAtollaImageCachedObserver((identity, category) => {
 				this.deps.assetCache.resolveCachedImageWaiters(identity, category as ImageCategory);
+				void this.logoColorCheckService.handleImageCached(identity, category);
 			});
 		} catch {
 			// observer bridge unavailable on non-Android targets
@@ -228,6 +243,11 @@ export class UserScope {
 
 	dispose(): void {
 		this.paletteQueue?.dispose();
+		this.logoColorWorker?.dispose();
+	}
+
+	getLogoColorCheckService(): LogoColorCheckService {
+		return this.logoColorCheckService;
 	}
 
 	getLyricsService(): LyricsService {
@@ -279,5 +299,12 @@ export class UserScope {
 					new Promise((resolve) => migrateAtollaWaveformsAsync(recordsJson, resolve)),
 			),
 		);
+	}
+
+	private extractLogoColor(identity: string): Promise<LogoColor | null> {
+		if (!this.logoColorWorker) {
+			this.logoColorWorker = startWorkerService(PaletteNativeWorkerEntryPoint, []);
+		}
+		return this.logoColorWorker.api.extractLogoColor(identity);
 	}
 }

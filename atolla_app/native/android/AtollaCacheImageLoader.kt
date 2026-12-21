@@ -246,6 +246,26 @@ class AtollaCacheImageLoader : ValdiImageLoader {
 		Log.d(tag, "clearCategories: removed ${memKeys.size} memory entries, deleted $deleted disk files for $expanded")
 	}
 
+	fun extractLogoColor(identity: String): String? {
+		val key = "artist_logo:$identity"
+		val bytes = memory.get(key) ?: readFromDisk(key) ?: return null
+		val bitmap = decodeSampledBitmap(bytes, PROCESSING_DECODE_MAX_DIMENSION) ?: run {
+			Log.e(tag, "Failed to decode image for logo color check: $key")
+			return null
+		}
+		val width = bitmap.width
+		val height = bitmap.height
+		val pixels = IntArray(width * height)
+		bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+		bitmap.recycle()
+		return try {
+			nativeLogoColorFromPixels(pixels, width, height)
+		} catch (error: Throwable) {
+			Log.e(tag, "Failed to check logo color for key=$key", error)
+			null
+		}
+	}
+
 	fun extractPalette(category: String, identity: String): String? {
 		// try the side-car key written at cache time, no decode needed
 		if (category == "album_art") {
@@ -318,6 +338,7 @@ class AtollaCacheImageLoader : ValdiImageLoader {
 	}
 
 	private external fun nativeExtractPaletteFromPixels(pixels: IntArray, width: Int, height: Int): String?
+	private external fun nativeLogoColorFromPixels(pixels: IntArray, width: Int, height: Int): String?
 	private external fun nativeBlurPixels(pixels: IntArray, width: Int, height: Int, outWidth: Int, outHeight: Int): IntArray?
 
 	fun resolveCachedFileUrl(category: String, identity: String): String? {

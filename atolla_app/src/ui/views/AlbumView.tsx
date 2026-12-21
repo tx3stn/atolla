@@ -24,6 +24,7 @@ import type { Label, Layout, ScrollView, View } from 'valdi_tsx/src/NativeTempla
 import { HeaderTabs } from '../../models/App';
 import { appServices } from '../../services/AppServices';
 import { backNavRouter } from '../../services/BackNavRouter';
+import type { LogoColorCheckService } from '../../services/LogoColorCheckService';
 import type { LyricsService } from '../../services/LyricsService';
 import type { NetworkStatus } from '../../services/NetworkStatus';
 import type { PaletteGenerationQueue } from '../../services/PaletteGenerationQueue';
@@ -37,6 +38,7 @@ import { CancelableController } from '../../utils/CancelableController';
 import { formatReleaseDate } from '../../utils/Date';
 import { formatDuration } from '../../utils/Time';
 import { groupTracksByDisc } from '../components/AlbumDiscGrouping';
+import { readableLogoTint } from '../components/ArtistLogo';
 import { BioSection } from '../components/BioSection';
 import { DetailHeader } from '../components/DetailHeader';
 import { ErrorBoundary } from '../components/ErrorBoundary';
@@ -52,6 +54,7 @@ import type { CardContextMenuCard } from '../modals/CardContextMenu';
 export interface AlbumViewModel {
 	album: Album;
 	downloadService: DownloadService;
+	logoColorCheckService: LogoColorCheckService;
 	lyricsService: LyricsService;
 	modalSlot: DetachedSlot;
 	navigationController: NavigationController;
@@ -152,6 +155,7 @@ export class AlbumView extends NavigationPageStatefulComponent<AlbumViewModel, A
 		);
 		this.registerDisposable(this.viewModel.preferences.subscribe(this.bump));
 		this.registerDisposable(this.viewModel.networkStatus.subscribe(this.bump));
+		this.registerDisposable(this.viewModel.logoColorCheckService.subscribe(this.bump));
 		this.registerDisposable(this.playlistFlow.cancel);
 		this.registerDisposable(appServices.subscribe(this.handleServicesChange));
 		this.registerDisposable(() => this.cancelInFlightReads());
@@ -195,6 +199,10 @@ export class AlbumView extends NavigationPageStatefulComponent<AlbumViewModel, A
 							downloadState={downloadState}
 							fallbackText={album.artistName}
 							logoSource={artistLogoUrl}
+							logoTint={readableLogoTint(
+								this.viewModel.logoColorCheckService.getColor(album.artistId),
+								false,
+							)}
 							modalSlot={modalSlot}
 							onAddToQueue={tracks.length > 0 ? this.handleHeaderAddToQueueTap : undefined}
 							onArtistTap={this.handleArtistLogoTap}
@@ -484,6 +492,7 @@ export class AlbumView extends NavigationPageStatefulComponent<AlbumViewModel, A
 	private detailDeps(): DetailPushDeps {
 		return {
 			downloadService: this.viewModel.downloadService,
+			logoColorCheckService: this.viewModel.logoColorCheckService,
 			lyricsService: this.viewModel.lyricsService,
 			modalSlot: this.viewModel.modalSlot,
 			networkStatus: this.viewModel.networkStatus,
@@ -542,9 +551,10 @@ export class AlbumView extends NavigationPageStatefulComponent<AlbumViewModel, A
 		this.loadGeneration = generation;
 		this.cancelInFlightReads();
 
-		const { album, paletteQueue } = this.viewModel;
+		const { album, logoColorCheckService, paletteQueue } = this.viewModel;
 		const transport = this.activeTransport;
 		paletteQueue.prioritize(album.id, album.imageUrl);
+		void logoColorCheckService.check(album.artistId);
 		// keep any seeded/previous content visible during a revalidate; only show the spinner cold
 		const hasContent = this.state.tracks.length > 0;
 		this.setState({

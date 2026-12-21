@@ -11,6 +11,7 @@ zig_static_library(
     name = "atolla_algorithms_zig",
     srcs = [
         "image_blur.zig",
+        "logo_color.zig",
         "media_uploader.zig",
         "palette_extractor.zig",
         "scrobble_tracker.zig",
@@ -49,6 +50,17 @@ cc_library(
 cc_library(
     name = "blur_algorithm",
     hdrs = ["image_blur.h"],
+    includes = ["."],
+    deps = select({
+        "@platforms//os:ios": [":atolla_algorithms_zig_apple"],
+        "@platforms//os:macos": [":atolla_algorithms_zig_apple"],
+        "//conditions:default": [":atolla_algorithms_zig"],
+    }),
+)
+
+cc_library(
+    name = "logo_color_algorithm",
+    hdrs = ["logo_color.h"],
     includes = ["."],
     deps = select({
         "@platforms//os:ios": [":atolla_algorithms_zig_apple"],
@@ -133,6 +145,16 @@ cc_library(
         "//conditions:default": [],
     }),
     deps = [":blur_algorithm"],
+    alwayslink = 1,
+)
+
+cc_library(
+    name = "logo_color_android_jni",
+    srcs = select({
+        "@platforms//os:android": ["logo_color_jni.cpp"],
+        "//conditions:default": [],
+    }),
+    deps = [":logo_color_algorithm"],
     alwayslink = 1,
 )
 

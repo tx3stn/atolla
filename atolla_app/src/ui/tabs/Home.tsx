@@ -17,6 +17,7 @@ import type { AudioMuseTransport } from '../../integrations/audiomuse/Transport'
 import type { LidarrTransport } from '../../integrations/lidarr/Transport';
 import type { UpcomingService } from '../../integrations/lidarr/UpcomingService';
 import type { ConnectionMode } from '../../models/App';
+import type { LogoColorCheckService } from '../../services/LogoColorCheckService';
 import type { LyricsService } from '../../services/LyricsService';
 import type { NetworkStatus } from '../../services/NetworkStatus';
 import type { OnThisDayService } from '../../services/OnThisDayService';
@@ -40,6 +41,7 @@ export interface HomeTabViewModel {
 	connectionMode: ConnectionMode;
 	downloadService: DownloadService;
 	lidarr: LidarrTransport | null;
+	logoColorCheckService: LogoColorCheckService;
 	lyricsService: LyricsService;
 	modalSlot: DetachedSlot;
 	networkStatus: NetworkStatus;
@@ -98,6 +100,7 @@ export class HomeTab extends Component<HomeTabViewModel> {
 	private detailDeps(): DetailPushDeps {
 		return {
 			downloadService: this.viewModel.downloadService,
+			logoColorCheckService: this.viewModel.logoColorCheckService,
 			lyricsService: this.viewModel.lyricsService,
 			modalSlot: this.viewModel.modalSlot,
 			networkStatus: this.viewModel.networkStatus,

@@ -44,6 +44,10 @@ class AtollaImageLoaderBootstrapModuleFactory : ImageLoaderBootstrapModuleFactor
 				AtollaImageLoaderAutoBootstrap.clearNativeCacheCategories(categories)
 			}
 
+			override fun extractAtollaLogoColorFromCache(identity: String): String {
+				return AtollaImageLoaderAutoBootstrap.extractLogoColorFromCache(identity) ?: ""
+			}
+
 			override fun extractAtollaPaletteFromCache(identity: String, category: String): String {
 				return AtollaImageLoaderAutoBootstrap.extractPaletteFromCache(identity, category) ?: ""
 			}

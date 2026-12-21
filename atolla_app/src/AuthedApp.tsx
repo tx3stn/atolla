@@ -17,6 +17,7 @@ import type { PlaybackReportingConnection } from './integrations/playback-report
 import { type ConnectionMode, type FooterTab, FooterTabs } from './models/App';
 import type { ArtworkPaletteService } from './services/ArtworkPaletteService';
 import { backNavRouter } from './services/BackNavRouter';
+import type { LogoColorCheckService } from './services/LogoColorCheckService';
 import type { LyricsService } from './services/LyricsService';
 import type { PlaybackOrchestrator } from './services/PlaybackOrchestrator';
 import type { SessionController } from './services/SessionController';
@@ -46,6 +47,7 @@ export interface AuthedAppViewModel {
 	homeViewModel: Omit<HomeTabViewModel, 'onNavigationControllerReady'>;
 	libraryViewModel: Omit<LibraryViewModel, 'active' | 'onNavigationControllerReady' | 'preload'>;
 	lidarr: LidarrConnection;
+	logoColorCheckService: LogoColorCheckService;
 	lyricsService: LyricsService;
 	modalSlot: DetachedSlot;
 	paletteService: ArtworkPaletteService;
@@ -128,6 +130,7 @@ export class AuthedApp extends StatefulComponent<AuthedAppViewModel, AuthedAppSt
 							connectionMode={home.connectionMode}
 							downloadService={home.downloadService}
 							lidarr={home.lidarr}
+							logoColorCheckService={home.logoColorCheckService}
 							lyricsService={home.lyricsService}
 							modalSlot={home.modalSlot}
 							networkStatus={home.networkStatus}
@@ -155,6 +158,7 @@ export class AuthedApp extends StatefulComponent<AuthedAppViewModel, AuthedAppSt
 							active={appShellStore.activeFooterTab === FooterTabs.library}
 							connectionMode={library.connectionMode}
 							downloadService={library.downloadService}
+							logoColorCheckService={library.logoColorCheckService}
 							lyricsService={library.lyricsService}
 							modalSlot={library.modalSlot}
 							networkStatus={library.networkStatus}
@@ -209,6 +213,7 @@ export class AuthedApp extends StatefulComponent<AuthedAppViewModel, AuthedAppSt
 							devTools={this.viewModel.devTools}
 							downloadService={this.viewModel.downloadService}
 							lidarr={this.viewModel.lidarr}
+							logoColorCheckService={this.viewModel.logoColorCheckService}
 							lyricsService={this.viewModel.lyricsService}
 							modalSlot={this.viewModel.modalSlot}
 							paletteService={this.viewModel.paletteService}

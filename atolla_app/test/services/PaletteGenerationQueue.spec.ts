@@ -11,6 +11,7 @@ type ExtractPalette = (id: string) => Promise<Palette | null>;
 
 type MockWorker = IWorkerServiceClient<IPaletteNativeWorker> & {
 	api: {
+		extractLogoColor: jasmine.Spy;
 		extractPalette: jasmine.Spy;
 	};
 	dispose: jasmine.Spy;
@@ -34,6 +35,7 @@ const MOCK_PALETTE: Palette = {
 function createMockWorker(extractPalette: ExtractPalette): MockWorker {
 	return {
 		api: {
+			extractLogoColor: jasmine.createSpy('extractLogoColor'),
 			extractPalette: jasmine.createSpy('extractPalette').and.callFake(extractPalette),
 		},
 		dispose: jasmine.createSpy('dispose'),

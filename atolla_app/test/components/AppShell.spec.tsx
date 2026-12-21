@@ -27,6 +27,7 @@ function setServices(overrides: Partial<AppServicesBag> = {}): void {
 		featureFlags: {
 			multiRoom: false,
 		},
+		logoColorCheckService: stub as AppServicesBag['logoColorCheckService'],
 		lyricsService: stub as AppServicesBag['lyricsService'],
 		modalSlot: stub as AppServicesBag['modalSlot'],
 		networkStatus: stub as AppServicesBag['networkStatus'],

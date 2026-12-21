@@ -9,6 +9,7 @@
 #import <UIKit/UIKit.h>
 #import "atolla_app/native/ios/palette_ios_bridge.h"
 #import "atolla_app/native/ios/blur_ios_bridge.h"
+#import "atolla_app/native/ios/logo_color_ios_bridge.h"
 #import "atolla_app/native/ios/AtollaImageFallback.h"
 #import "atolla_app/native/ios/AtollaDiskCacheStats.h"
 #import "atolla_app/native/ios/AtollaAuthRedirectGuard.h"
@@ -287,6 +288,7 @@ static NSInteger sImageDiskCacheMaxBytes = 200 * 1024 * 1024;
 // atomic for the cross-thread set (session change) vs read (background fetch)
 @property (atomic, strong, nullable) AtollaIOSImageAuth *auth;
 + (instancetype)sharedInstance;
+- (nullable NSString *)extractLogoColorForIdentity:(NSString *)identity;
 - (nullable NSString *)extractPaletteForCategory:(NSString *)category identity:(NSString *)identity;
 - (nullable NSString *)resolveCachedFileUrlForCategory:(NSString *)category identity:(NSString *)identity;
 - (void)preloadSource:(NSString *)source;
@@ -515,6 +517,13 @@ static NSInteger sImageDiskCacheMaxBytes = 200 * 1024 * 1024;
     return [_cache fileUrlForKey:key];
 }
 
+- (nullable NSString *)extractLogoColorForIdentity:(NSString *)identity {
+    NSString *key = [NSString stringWithFormat:@"artist_logo:%@", identity];
+    NSData *data = [_cache readForKey:key];
+    if (!data) return nil;
+    return [AtollaLogoColorReader colorFromData:data];
+}
+
 - (nullable NSString *)extractPaletteForCategory:(NSString *)category identity:(NSString *)identity {
     if ([category isEqualToString:@"album_art"]) {
         NSString *paletteKey = [NSString stringWithFormat:@"album_art_palette:%@", identity];
@@ -625,6 +634,10 @@ static NSInteger sImageDiskCacheMaxBytes = 200 * 1024 * 1024;
 
 - (void)clearAtollaNativeCacheCategoriesWithCategories:(NSArray<NSString *> *)categories {
     [AtollaIOSImageLoader.sharedInstance clearCategories:categories];
+}
+
+- (NSString *)extractAtollaLogoColorFromCacheWithIdentity:(NSString *)identity {
+    return [AtollaIOSImageLoader.sharedInstance extractLogoColorForIdentity:identity] ?: @"";
 }
 
 - (NSString *)extractAtollaPaletteFromCacheWithIdentity:(NSString *)identity category:(NSString *)category {

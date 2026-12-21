@@ -1,6 +1,7 @@
 import 'jasmine/src/jasmine';
 import { type AppServicesBag, appServices } from 'atolla_app/src/services/AppServices';
 import { Preferences } from 'atolla_app/src/stores/Preferences';
+import { theme } from 'atolla_app/src/theme';
 import { DetailHeader } from 'atolla_app/src/ui/components/DetailHeader';
 import { RefreshableScroll } from 'atolla_app/src/ui/components/RefreshableScroll';
 import { ArtistView, type ArtistViewModel } from 'atolla_app/src/ui/views/ArtistView';
@@ -14,6 +15,10 @@ import { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
 import { DetachedSlotRenderer } from 'valdi_core/src/slot/DetachedSlotRenderer';
 import { IRenderedElementViewClass } from 'valdi_test/test/IRenderedElementViewClass';
 import { valdiIt } from 'valdi_test/test/JSXTestUtils';
+import {
+	makeDeferredLogoColorCheckService,
+	makeTestLogoColorCheckService,
+} from '../util/logoColorCheck';
 import { touchEvent, touchEventWith } from '../util/testEvents';
 
 class ArtistViewWithSlot extends Component<ArtistViewModel> {
@@ -85,6 +90,8 @@ const paletteQueue = {
 	enqueueAlbums: () => {},
 };
 
+const logoColorCheckService = makeTestLogoColorCheckService();
+
 const preferences = new Preferences({
 	fetchString: async () => '',
 	storeString: async () => {},
@@ -130,6 +137,7 @@ describe('ArtistView', () => {
 			{
 				artist,
 				downloadService,
+				logoColorCheckService,
 				networkStatus,
 				paletteQueue,
 				playbackStore,
@@ -174,6 +182,7 @@ describe('ArtistView', () => {
 			{
 				artist,
 				downloadService,
+				logoColorCheckService,
 				networkStatus,
 				paletteQueue,
 				playbackStore,
@@ -193,6 +202,42 @@ describe('ArtistView', () => {
 
 		expect(componentTypeFind(component, DetailHeader)[0].viewModel.logoSource).toBe(
 			'https://l.png?tag=new',
+		);
+	});
+
+	valdiIt('tints a black artist logo white as soon as its color is checked', async (driver) => {
+		const artist = {
+			id: 'artist-1',
+			imageUrl: 'https://a.png',
+			logoUrl: 'https://l.png',
+			name: 'Artist One',
+		};
+		const logoColorCheck = makeDeferredLogoColorCheckService();
+		const component = driver.renderComponent(
+			ArtistView,
+			{
+				artist,
+				downloadService,
+				logoColorCheckService: logoColorCheck.service,
+				networkStatus,
+				paletteQueue,
+				playbackStore,
+				preferences,
+				transport: baseTransport(),
+				viewCache: makeTestViewCache(),
+			},
+			{
+				navigator: mockNavigator,
+			},
+		);
+		await flushAsyncWork();
+		expect(componentTypeFind(component, DetailHeader)[0].viewModel.logoTint).toBeUndefined();
+
+		logoColorCheck.resolveColor('black');
+		await flushAsyncWork();
+
+		expect(componentTypeFind(component, DetailHeader)[0].viewModel.logoTint).toBe(
+			theme.colors.pureWhite,
 		);
 	});
 
@@ -222,6 +267,7 @@ describe('ArtistView', () => {
 			{
 				artist,
 				downloadService,
+				logoColorCheckService,
 				networkStatus,
 				paletteQueue,
 				playbackStore,
@@ -265,6 +311,7 @@ describe('ArtistView', () => {
 				{
 					artist,
 					downloadService,
+					logoColorCheckService,
 					networkStatus,
 					paletteQueue,
 					playbackStore,
@@ -319,6 +366,7 @@ describe('ArtistView', () => {
 				{
 					artist,
 					downloadService,
+					logoColorCheckService,
 					networkStatus,
 					paletteQueue,
 					playbackStore,
@@ -370,6 +418,7 @@ describe('ArtistView', () => {
 				{
 					artist,
 					downloadService,
+					logoColorCheckService,
 					networkStatus,
 					paletteQueue,
 					playbackStore,
@@ -503,6 +552,7 @@ describe('ArtistView', () => {
 				{
 					artist,
 					downloadService,
+					logoColorCheckService,
 					networkStatus,
 					onNavigateToArtist: (artistId: string) => navigatedArtistIds.push(artistId),
 					paletteQueue,
@@ -592,6 +642,7 @@ describe('ArtistView', () => {
 							downloads.push(payload);
 						},
 					},
+					logoColorCheckService,
 					networkStatus,
 					paletteQueue,
 					playbackStore,

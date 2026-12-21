@@ -11,6 +11,7 @@ import { PlaybackReportingConnection } from 'atolla_app/src/integrations/playbac
 import { CardSizes, type ConnectionMode, ConnectionModes } from 'atolla_app/src/models/App';
 import Strings from 'atolla_app/src/Strings';
 import type { ArtworkPaletteService } from 'atolla_app/src/services/ArtworkPaletteService';
+import { LogoColorCheckService } from 'atolla_app/src/services/LogoColorCheckService';
 import type { LyricsService } from 'atolla_app/src/services/LyricsService';
 import type { PlaybackOrchestrator } from 'atolla_app/src/services/PlaybackOrchestrator';
 import { SessionController } from 'atolla_app/src/services/SessionController';
@@ -211,6 +212,9 @@ function makeViewModel(overrides?: Partial<SettingsViewModel>): SettingsViewMode
 		connectionMode: ConnectionModes.online,
 		downloadService: makeDownloadService(),
 		lidarr: makeLidarr(),
+		logoColorCheckService: new LogoColorCheckService(new InMemoryKeyValueStore(), () =>
+			Promise.resolve(null),
+		),
 		lyricsService: lyricsServiceStub,
 		modalSlot: new DetachedSlot(),
 		paletteService: paletteServiceStub,
@@ -731,6 +735,29 @@ describe('SettingsView', () => {
 		} as unknown as LyricsService;
 		const viewModel = makeViewModel({
 			lyricsService,
+		});
+		const component = driver.renderComponent(SettingsViewWithSlot, viewModel, undefined);
+
+		elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View)
+			.find((v) => v.getAttribute('accessibilityLabel') === 'settings-cache-clear-btn')
+			?.getAttribute('onTap')?.(touchEvent);
+		elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View)
+			.find((v) => v.getAttribute('accessibilityLabel') === 'cache-clear-confirm-btn')
+			?.getAttribute('onTap')?.(touchEvent);
+
+		expect(cleared).toBe(1);
+	});
+
+	valdiIt('cache clear confirm forgets the checked artist logo colors', async (driver) => {
+		let cleared = 0;
+		const logoColorCheckService = {
+			clearAll: () => {
+				cleared += 1;
+				return Promise.resolve();
+			},
+		} as unknown as LogoColorCheckService;
+		const viewModel = makeViewModel({
+			logoColorCheckService,
 		});
 		const component = driver.renderComponent(SettingsViewWithSlot, viewModel, undefined);
 

@@ -164,6 +164,7 @@ export class AppShellStore {
 		}
 		return {
 			downloadService: services.downloadService,
+			logoColorCheckService: services.logoColorCheckService,
 			lyricsService: services.lyricsService,
 			modalSlot: services.modalSlot,
 			networkStatus: services.networkStatus,

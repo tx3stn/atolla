@@ -6,6 +6,7 @@ import { GenreView } from 'atolla_app/src/ui/views/GenreView';
 import { PlaylistView } from 'atolla_app/src/ui/views/PlaylistView';
 import { makeTestViewCache } from 'atolla_app/test/util/viewCache';
 import { valdiIt } from 'valdi_test/test/JSXTestUtils';
+import { makeTestLogoColorCheckService } from '../util/logoColorCheck';
 import { attachRenderStats } from '../util/renderStats';
 
 const mockNavigator = {
@@ -41,6 +42,8 @@ const paletteQueue = {
 	enqueuePlaylistTracks: () => {},
 	prioritize: () => {},
 };
+
+const logoColorCheckService = makeTestLogoColorCheckService();
 
 const tracks = [
 	{
@@ -80,6 +83,7 @@ describe('detail view render identity', () => {
 			PlaylistView,
 			{
 				downloadService,
+				logoColorCheckService,
 				networkStatus,
 				paletteQueue,
 				playbackStore,
@@ -127,6 +131,7 @@ describe('detail view render identity', () => {
 					id: 'genre-1',
 					name: 'Hardcore',
 				},
+				logoColorCheckService,
 				networkStatus,
 				paletteQueue,
 				playbackStore,
@@ -173,6 +178,7 @@ describe('detail view render identity', () => {
 			{
 				album,
 				downloadService,
+				logoColorCheckService,
 				networkStatus,
 				paletteQueue,
 				playbackStore,
@@ -225,6 +231,7 @@ describe('detail view render identity', () => {
 			{
 				artist,
 				downloadService,
+				logoColorCheckService,
 				networkStatus,
 				paletteQueue,
 				playbackStore,

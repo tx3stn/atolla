@@ -84,6 +84,7 @@ function setServices(store: PlaybackStore): {
 		featureFlags: {
 			multiRoom: false,
 		},
+		logoColorCheckService: stub as AppServicesBag['logoColorCheckService'],
 		lyricsService: {
 			get: () => undefined,
 			load: () => Promise.resolve(null),
