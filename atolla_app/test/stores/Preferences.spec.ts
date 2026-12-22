@@ -411,6 +411,54 @@ describe('Preferences', () => {
 		});
 	});
 
+	describe('setReadableLogosEnabled()', () => {
+		it('defaults to on so flat logos stay readable', () => {
+			const preferences = new Preferences(new InMemoryKeyValueStore());
+
+			expect(preferences.readableLogosEnabled).toBe(true);
+		});
+
+		it('persists and exposes the value synchronously', async () => {
+			const store = new InMemoryKeyValueStore();
+			const preferences = new Preferences(store);
+
+			await preferences.setReadableLogosEnabled(false);
+
+			expect(preferences.readableLogosEnabled).toBe(false);
+			expect(await store.fetchString('readable_logos_enabled')).toBe('false');
+		});
+
+		it('notifies subscribers when the value changes', async () => {
+			const preferences = new Preferences(new InMemoryKeyValueStore());
+			let notified = 0;
+			preferences.subscribe(() => notified++);
+
+			await preferences.setReadableLogosEnabled(false);
+
+			expect(notified).toBe(1);
+		});
+
+		it('does not notify when the value is unchanged', async () => {
+			const preferences = new Preferences(new InMemoryKeyValueStore());
+			let notified = 0;
+			preferences.subscribe(() => notified++);
+
+			await preferences.setReadableLogosEnabled(true);
+
+			expect(notified).toBe(0);
+		});
+
+		it('hydrates from the store on load()', async () => {
+			const store = new InMemoryKeyValueStore();
+			await store.storeString('readable_logos_enabled', 'false');
+			const preferences = new Preferences(store);
+
+			await preferences.load();
+
+			expect(preferences.readableLogosEnabled).toBe(false);
+		});
+	});
+
 	describe('observable layer', () => {
 		it('exposes defaults synchronously before load', () => {
 			const preferences = new Preferences(new InMemoryKeyValueStore());

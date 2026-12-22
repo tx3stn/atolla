@@ -412,6 +412,20 @@ describe('SettingsView', () => {
 		expect(preferences.animationsEnabled).toBe(false);
 	});
 
+	valdiIt('toggling readable logos writes to preferences', async (driver) => {
+		const preferences = mockPreferences();
+		const viewModel = makeViewModel({
+			preferences,
+		});
+		const component = driver.renderComponent(SettingsView, viewModel, undefined);
+
+		elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View)
+			.find((v) => v.getAttribute('accessibilityLabel') === 'settings-readable-logos-toggle')
+			?.getAttribute('onTap')?.(touchEvent);
+
+		expect(preferences.readableLogosEnabled).toBe(false);
+	});
+
 	valdiIt('toggling download on wi-fi only writes to preferences', async (driver) => {
 		const preferences = mockPreferences();
 		const viewModel = makeViewModel({

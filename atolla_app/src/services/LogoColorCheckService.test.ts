@@ -158,4 +158,82 @@ describe('LogoColorCheckService', () => {
 		expect(service.getColor('artist-1')).toBeUndefined();
 		expect(nextSession.getColor('artist-1')).toBeUndefined();
 	});
+
+	describe('when readable logos is turned off', () => {
+		it('checks no logos', async () => {
+			const extractor = extractorReturning('black');
+			const service = new LogoColorCheckService(new InMemoryKeyValueStore(), extractor.extract);
+			await service.setEnabled(false);
+
+			await service.check('artist-1');
+
+			expect(extractor.calls).toEqual([]);
+		});
+
+		it('reports no color for a logo it already checked', async () => {
+			const service = new LogoColorCheckService(
+				new InMemoryKeyValueStore(),
+				extractorReturning('black').extract,
+			);
+			await service.check('artist-1');
+
+			await service.setEnabled(false);
+
+			expect(service.getColor('artist-1')).toBeUndefined();
+		});
+
+		it('notifies subscribers so logos lose their tint', async () => {
+			const service = new LogoColorCheckService(
+				new InMemoryKeyValueStore(),
+				extractorReturning('black').extract,
+			);
+			let notified = 0;
+			service.subscribe(() => {
+				notified += 1;
+			});
+
+			await service.setEnabled(false);
+
+			expect(notified).toBe(1);
+		});
+
+		it('does not notify when the setting is unchanged', async () => {
+			const service = new LogoColorCheckService(
+				new InMemoryKeyValueStore(),
+				extractorReturning('black').extract,
+			);
+			let notified = 0;
+			service.subscribe(() => {
+				notified += 1;
+			});
+
+			await service.setEnabled(true);
+
+			expect(notified).toBe(0);
+		});
+
+		it('reports checked colors again when turned back on', async () => {
+			const service = new LogoColorCheckService(
+				new InMemoryKeyValueStore(),
+				extractorReturning('black').extract,
+			);
+			await service.check('artist-1');
+			await service.setEnabled(false);
+
+			await service.setEnabled(true);
+
+			expect(service.getColor('artist-1')).toBe('black');
+		});
+
+		it('checks the logos asked for while off once turned back on', async () => {
+			const extractor = extractorReturning('black');
+			const service = new LogoColorCheckService(new InMemoryKeyValueStore(), extractor.extract);
+			await service.setEnabled(false);
+			await service.check('artist-1');
+
+			await service.setEnabled(true);
+
+			expect(service.getColor('artist-1')).toBe('black');
+		});
+	});
 });

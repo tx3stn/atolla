@@ -658,6 +658,9 @@
 	"settings_playback_reporting": {
 		"defaultMessage": "playback reporting"
 	},
+	"settings_readable_logos": {
+		"defaultMessage": "readable logos"
+	},
 	"settings_section_appearance": {
 		"defaultMessage": "APPEARANCE"
 	},

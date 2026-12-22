@@ -19,6 +19,7 @@ import type { LogoColor } from '../models/Color';
 import { LyricsStore } from '../stores/LyricsStore';
 import { PaletteStore } from '../stores/PaletteStore';
 import { PinnedItemsStore } from '../stores/PinnedItems';
+import type { Preferences } from '../stores/Preferences';
 import { SearchStore } from '../stores/Search';
 import {
 	ackAtollaScrobble,
@@ -59,6 +60,7 @@ export interface UserScopeDeps {
 	playbackStore: PlaybackStore;
 	playlistCreateService: PlaylistCreateService;
 	playlistEditService: PlaylistEditService;
+	preferences: Preferences;
 	requestRerender(): void;
 }
 
@@ -77,9 +79,14 @@ export class UserScope {
 	private reconnectSync?: ReconnectSyncCoordinator;
 	private recentlyAddedService?: RecentlyAddedService;
 	private searchStore!: SearchStore;
+	private readonly unsubscribePreferences: () => void;
 	private viewCache!: ViewCache;
 
-	constructor(private readonly deps: UserScopeDeps) {}
+	constructor(private readonly deps: UserScopeDeps) {
+		this.unsubscribePreferences = deps.preferences.subscribe(() => {
+			void this.logoColorCheckService?.setEnabled(deps.preferences.readableLogosEnabled);
+		});
+	}
 
 	activate(userId: string): void {
 		if (userId === this.activeUserId) {
@@ -175,6 +182,7 @@ export class UserScope {
 			}),
 			(identity) => this.extractLogoColor(identity),
 		);
+		void this.logoColorCheckService.setEnabled(this.deps.preferences.readableLogosEnabled);
 		void this.logoColorCheckService.ensureLoaded();
 		this.lyricsService = new LyricsService({
 			getTransport: () => this.deps.getTransport(),
@@ -244,6 +252,7 @@ export class UserScope {
 	dispose(): void {
 		this.paletteQueue?.dispose();
 		this.logoColorWorker?.dispose();
+		this.unsubscribePreferences();
 	}
 
 	getLogoColorCheckService(): LogoColorCheckService {

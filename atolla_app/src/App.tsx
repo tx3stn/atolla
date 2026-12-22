@@ -368,6 +368,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 		playbackStore: this.playbackStore,
 		playlistCreateService: this.playlistCreateService,
 		playlistEditService: this.playlistEditService,
+		preferences: this.preferences,
 		requestRerender: () => this.requestRerender(),
 	});
 

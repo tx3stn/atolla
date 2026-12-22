@@ -7,7 +7,9 @@ export class LogoColorCheckService {
 	private readonly awaitingImage = new Set<string>();
 	private readonly checking = new Set<string>();
 	private colors: Record<string, LogoColor> = {};
+	private enabled = true;
 	private loadPromise: Promise<void> | null = null;
+	private readonly requestedWhileDisabled = new Set<string>();
 	private readonly subscribers = new Set<() => void>();
 
 	constructor(
@@ -16,6 +18,11 @@ export class LogoColorCheckService {
 	) {}
 
 	async check(identity: string): Promise<void> {
+		if (!this.enabled) {
+			this.requestedWhileDisabled.add(identity);
+			return;
+		}
+
 		await this.ensureLoaded();
 		if (this.colors[identity] !== undefined || this.checking.has(identity)) {
 			return;
@@ -54,7 +61,7 @@ export class LogoColorCheckService {
 	}
 
 	getColor(identity: string): LogoColor | undefined {
-		return this.colors[identity];
+		return this.enabled ? this.colors[identity] : undefined;
 	}
 
 	handleImageCached(identity: string, category: string): Promise<void> {
@@ -63,6 +70,24 @@ export class LogoColorCheckService {
 		}
 
 		return this.check(identity);
+	}
+
+	async setEnabled(enabled: boolean): Promise<void> {
+		if (this.enabled === enabled) {
+			return;
+		}
+
+		this.enabled = enabled;
+		this.notify();
+		if (!enabled) {
+			return;
+		}
+
+		const requested = [
+			...this.requestedWhileDisabled,
+		];
+		this.requestedWhileDisabled.clear();
+		await Promise.all(requested.map((identity) => this.check(identity)));
 	}
 
 	subscribe(callback: () => void): () => void {

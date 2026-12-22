@@ -151,6 +151,14 @@ export class SettingsView extends StatefulComponent<SettingsViewModel, SettingsV
 								onToggle={this.handleAnimationsToggle}
 							/>
 						</view>
+						<view style={styles.settingRow}>
+							<label style={styles.settingLabel} value={Strings.settingsReadableLogos()} />
+							<Toggle
+								accessibilityId='settings-readable-logos-toggle'
+								enabled={this.viewModel.preferences.readableLogosEnabled}
+								onToggle={this.handleReadableLogosToggle}
+							/>
+						</view>
 						<SelectOption
 							accessibilityId='settings-card-size'
 							formatValue={formatCardSizeLabel}
@@ -605,6 +613,10 @@ export class SettingsView extends StatefulComponent<SettingsViewModel, SettingsV
 
 	private handleOnThisDayLookaheadSelect = (days: number): void => {
 		void this.viewModel.preferences.setOnThisDayLookaheadDays(days);
+	};
+
+	private handleReadableLogosToggle = (enabled: boolean): void => {
+		void this.viewModel.preferences.setReadableLogosEnabled(enabled);
 	};
 
 	private handleShareDebugLogPress = (): void => {

@@ -56,6 +56,7 @@ const PreferenceKeys = {
 	mode: 'mode',
 	navigationAnimationsEnabled: 'navigation_animations_enabled',
 	onThisDayLookaheadDays: 'on_this_day_lookahead_days',
+	readableLogosEnabled: 'readable_logos_enabled',
 	trackCacheMaxTracks: 'track_cache_max_tracks',
 	upcomingLimit: 'upcoming_limit',
 } as const;
@@ -102,6 +103,7 @@ export class Preferences {
 	private _language: LanguageCode = DEFAULT_LANGUAGE;
 	private _mode: ConnectionMode = ConnectionModes.offline;
 	private _onThisDayLookaheadDays = DEFAULT_ON_THIS_DAY_LOOKAHEAD_DAYS;
+	private _readableLogosEnabled = true;
 	private _trackCacheMaxTracks = DEFAULT_TRACK_CACHE_MAX_TRACKS;
 	private _upcomingLimit = DEFAULT_UPCOMING_LIMIT;
 
@@ -173,6 +175,10 @@ export class Preferences {
 
 	get onThisDayLookaheadDays(): number {
 		return this._onThisDayLookaheadDays;
+	}
+
+	get readableLogosEnabled(): boolean {
+		return this._readableLogosEnabled;
 	}
 
 	get trackCacheMaxTracks(): number {
@@ -316,6 +322,14 @@ export class Preferences {
 		}
 	}
 
+	async getReadableLogosEnabled(): Promise<boolean> {
+		try {
+			return (await this.store.fetchString(PreferenceKeys.readableLogosEnabled)) !== 'false';
+		} catch {
+			return true;
+		}
+	}
+
 	async getTrackCacheMaxTracks(): Promise<number> {
 		try {
 			const value = Number(await this.store.fetchString(PreferenceKeys.trackCacheMaxTracks));
@@ -362,6 +376,7 @@ export class Preferences {
 			language,
 			mode,
 			onThisDayLookaheadDays,
+			readableLogosEnabled,
 			trackCacheMaxTracks,
 			upcomingLimit,
 		] = await Promise.all([
@@ -377,6 +392,7 @@ export class Preferences {
 			this.getLanguage(),
 			this.getMode(),
 			this.getOnThisDayLookaheadDays(),
+			this.getReadableLogosEnabled(),
 			this.getTrackCacheMaxTracks(),
 			this.getUpcomingLimit(),
 		]);
@@ -392,6 +408,7 @@ export class Preferences {
 		this._language = language;
 		this._mode = mode;
 		this._onThisDayLookaheadDays = onThisDayLookaheadDays;
+		this._readableLogosEnabled = readableLogosEnabled;
 		this._trackCacheMaxTracks = trackCacheMaxTracks;
 		this._upcomingLimit = upcomingLimit;
 		this.notify();
@@ -491,6 +508,14 @@ export class Preferences {
 			this.notify();
 		}
 		return this.store.storeString(PreferenceKeys.onThisDayLookaheadDays, String(days));
+	}
+
+	setReadableLogosEnabled(enabled: boolean): Promise<void> {
+		if (this._readableLogosEnabled !== enabled) {
+			this._readableLogosEnabled = enabled;
+			this.notify();
+		}
+		return this.store.storeString(PreferenceKeys.readableLogosEnabled, String(enabled));
 	}
 
 	setTrackCacheMaxTracks(count: number): Promise<void> {
