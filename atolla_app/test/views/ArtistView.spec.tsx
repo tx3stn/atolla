@@ -516,6 +516,243 @@ describe('ArtistView', () => {
 		});
 	});
 
+	describe('header buttons', () => {
+		const artist = {
+			id: 'artist-1',
+			name: 'Artist One',
+		};
+		const artistTracks = [
+			{
+				duration: 180,
+				id: 'track-1',
+				name: 'Newest',
+			},
+			{
+				duration: 180,
+				id: 'track-2',
+				name: 'Middle',
+			},
+			{
+				duration: 180,
+				id: 'track-3',
+				name: 'Oldest',
+			},
+		];
+		const topTrack = {
+			duration: 180,
+			id: 'track-2',
+			name: 'Middle',
+		};
+		const album = {
+			artistId: 'artist-1',
+			artistName: 'Artist One',
+			id: 'album-1',
+			name: 'Album One',
+		};
+
+		function makeHeaderPlaybackStore() {
+			const store = {
+				addToQueue: (
+					tracks: Array<{
+						id: string;
+					}>,
+				) => {
+					store.queued.push(tracks.map((track) => track.id));
+				},
+				played: [] as Array<Array<string>>,
+				playTracks: (
+					tracks: Array<{
+						id: string;
+					}>,
+				) => {
+					store.played.push(tracks.map((track) => track.id));
+				},
+				queued: [] as Array<Array<string>>,
+				subscribe: () => () => {},
+				track: null,
+			};
+			return store;
+		}
+
+		function renderArtist(
+			driver: unknown,
+			transport: Record<string, unknown>,
+			headerPlaybackStore: unknown = playbackStore,
+		) {
+			return (
+				driver as {
+					renderComponent: (c: unknown, vm: unknown, ctx: unknown) => unknown;
+				}
+			).renderComponent(
+				ArtistView,
+				{
+					artist,
+					downloadService,
+					logoColorCheckService,
+					networkStatus,
+					paletteQueue,
+					playbackStore: headerPlaybackStore,
+					preferences,
+					toastService: {
+						show: () => {},
+					},
+					transport: {
+						...baseTransport(),
+						...transport,
+					},
+					viewCache: makeTestViewCache(),
+				},
+				{
+					navigator: mockNavigator,
+				},
+			);
+		}
+
+		function header(component: unknown) {
+			return componentTypeFind(component as never, DetailHeader)[0].viewModel;
+		}
+
+		valdiIt('does not load every track by the artist when the page opens', async (driver) => {
+			let getTracksByArtistCalls = 0;
+			renderArtist(driver, {
+				getArtistTopTracks: async () => [
+					topTrack,
+				],
+				getTracksByArtist: async () => {
+					getTracksByArtistCalls += 1;
+					return artistTracks;
+				},
+			});
+			await flushAsyncWork();
+
+			expect(getTracksByArtistCalls).toBe(0);
+		});
+
+		valdiIt(
+			'shows play, shuffle and add to queue when the artist has top tracks',
+			async (driver) => {
+				const component = renderArtist(driver, {
+					getArtistTopTracks: async () => [
+						topTrack,
+					],
+				});
+				await flushAsyncWork();
+
+				expect(header(component).onPlay).toBeDefined();
+				expect(header(component).onShuffle).toBeDefined();
+				expect(header(component).onAddToQueue).toBeDefined();
+			},
+		);
+
+		valdiIt('shows play, shuffle and add to queue when the artist has albums', async (driver) => {
+			const component = renderArtist(driver, {
+				getAlbumsByArtist: async () => [
+					album,
+				],
+			});
+			await flushAsyncWork();
+
+			expect(header(component).onPlay).toBeDefined();
+			expect(header(component).onShuffle).toBeDefined();
+			expect(header(component).onAddToQueue).toBeDefined();
+		});
+
+		valdiIt(
+			'hides play, shuffle and add to queue when the artist has no albums or top tracks',
+			async (driver) => {
+				const component = renderArtist(driver, {});
+				await flushAsyncWork();
+
+				expect(header(component).onPlay).toBeUndefined();
+				expect(header(component).onShuffle).toBeUndefined();
+				expect(header(component).onAddToQueue).toBeUndefined();
+			},
+		);
+
+		valdiIt('plays every track by the artist when play is tapped', async (driver) => {
+			const store = makeHeaderPlaybackStore();
+			const component = renderArtist(
+				driver,
+				{
+					getArtistTopTracks: async () => [
+						topTrack,
+					],
+					getTracksByArtist: async () => artistTracks,
+				},
+				store,
+			);
+			await flushAsyncWork();
+
+			header(component).onPlay?.();
+			await flushAsyncWork();
+
+			expect(store.played).toEqual([
+				[
+					'track-1',
+					'track-2',
+					'track-3',
+				],
+			]);
+		});
+
+		valdiIt('shuffles every track by the artist when shuffle is tapped', async (driver) => {
+			const store = makeHeaderPlaybackStore();
+			const component = renderArtist(
+				driver,
+				{
+					getArtistTopTracks: async () => [
+						topTrack,
+					],
+					getTracksByArtist: async () => artistTracks,
+				},
+				store,
+			);
+			await flushAsyncWork();
+
+			header(component).onShuffle?.();
+			await flushAsyncWork();
+
+			expect(store.played.length).toBe(1);
+			expect(
+				[
+					...store.played[0],
+				].sort(),
+			).toEqual([
+				'track-1',
+				'track-2',
+				'track-3',
+			]);
+		});
+
+		valdiIt(
+			'adds every track by the artist to the queue when add to queue is tapped',
+			async (driver) => {
+				const store = makeHeaderPlaybackStore();
+				const component = renderArtist(
+					driver,
+					{
+						getArtistTopTracks: async () => [
+							topTrack,
+						],
+						getTracksByArtist: async () => artistTracks,
+					},
+					store,
+				);
+				await flushAsyncWork();
+
+				await header(component).onAddToQueue?.();
+
+				expect(store.queued).toEqual([
+					[
+						'track-1',
+						'track-2',
+						'track-3',
+					],
+				]);
+			},
+		);
+	});
+
 	describe('top tracks', () => {
 		const artist = {
 			id: 'artist-1',

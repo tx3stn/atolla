@@ -77,7 +77,6 @@ export interface ArtistViewModel {
 interface ArtistState {
 	albums: Array<Album>;
 	albumsLoaded: boolean;
-	allTracks: Array<Track>;
 	contextMenuCard: CardContextMenuCard | null;
 	downloadState: DownloadState;
 	hydratedArtist: Artist | null;
@@ -89,7 +88,6 @@ interface ArtistState {
 
 interface ArtistCachePayload {
 	albums: Array<Album>;
-	allTracks: Array<Track>;
 	hydratedArtist: Artist | null;
 	topTracks: Array<Track>;
 }
@@ -117,7 +115,6 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 	state: ArtistState = {
 		albums: [],
 		albumsLoaded: false,
-		allTracks: [],
 		contextMenuCard: null,
 		downloadState: 'not_downloaded',
 		hydratedArtist: null,
@@ -164,16 +161,11 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 		const downloadEnabled = !(
 			downloadOnWifiOnly && this.viewModel.networkStatus.getTransport() === 'cellular'
 		);
-		const { albums, albumsLoaded, allTracks, downloadState, topTracks, topTracksLoaded } =
-			this.state;
+		const { albums, albumsLoaded, downloadState, topTracks, topTracksLoaded } = this.state;
 		// name is empty when we navigated best-effort with only an id and the server didn't resolve
 		// the artist; fall back to the name carried by the loaded albums/tracks
-		const artistName =
-			artist.name ||
-			albums[0]?.artistName ||
-			topTracks[0]?.artistName ||
-			allTracks[0]?.artistName ||
-			'';
+		const artistName = artist.name || albums[0]?.artistName || topTracks[0]?.artistName || '';
+		const hasMusic = albums.length > 0 || topTracks.length > 0;
 
 		const albumCards = this.getAlbumCards(albums);
 		const trackEntries = this.getTopTrackEntries(topTracks);
@@ -205,12 +197,12 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 								false,
 							)}
 							modalSlot={modalSlot}
-							onAddToQueue={allTracks.length > 0 ? this.handleHeaderAddToQueueTap : undefined}
+							onAddToQueue={hasMusic ? this.handleHeaderAddToQueueTap : undefined}
 							onArtworkLongPress={this.handleArtworkLongPress}
 							onDownload={this.handleDownloadTap}
-							onPlay={allTracks.length > 0 ? this.handleHeaderPlayTap : undefined}
+							onPlay={hasMusic ? this.handleHeaderPlayTap : undefined}
 							onRemoveDownload={this.handleRemoveDownloadTap}
-							onShuffle={allTracks.length > 0 ? this.handleHeaderShuffleTap : undefined}
+							onShuffle={hasMusic ? this.handleHeaderShuffleTap : undefined}
 							toastService={this.viewModel.toastService}
 						/>
 
@@ -552,19 +544,35 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 		void this.navigateToGenre(genre);
 	};
 
-	private handleHeaderAddToQueueTap = (): Promise<void> => {
-		this.viewModel.playbackStore.addToQueue(this.state.allTracks);
-		return Promise.resolve();
+	private handleHeaderAddToQueueTap = async (): Promise<void> => {
+		const tracks = await this.activeTransport.getTracksByArtist(this.viewModel.artist.id);
+		this.viewModel.playbackStore.addToQueue(tracks);
 	};
 
 	private handleHeaderPlayTap = (): void => {
-		this.viewModel.playbackStore.playTracks(this.state.allTracks);
-		this.applyArtistLogo();
+		this.activeTransport.getTracksByArtist(this.viewModel.artist.id).then(
+			(tracks) => {
+				if (tracks.length === 0) {
+					return;
+				}
+				this.viewModel.playbackStore.playTracks(tracks);
+				this.applyArtistLogo();
+			},
+			() => {},
+		);
 	};
 
 	private handleHeaderShuffleTap = (): void => {
-		this.viewModel.playbackStore.playTracks(shuffleArray(this.state.allTracks));
-		this.applyArtistLogo();
+		this.activeTransport.getTracksByArtist(this.viewModel.artist.id).then(
+			(tracks) => {
+				if (tracks.length === 0) {
+					return;
+				}
+				this.viewModel.playbackStore.playTracks(shuffleArray(tracks));
+				this.applyArtistLogo();
+			},
+			() => {},
+		);
 	};
 
 	private handleTrackLongPress = (track: Track): void => {
@@ -633,7 +641,6 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 			this.setState({
 				albums: [],
 				albumsLoaded: false,
-				allTracks: [],
 				hydratedArtist: null,
 				topTracks: [],
 				topTracksLoaded: false,
@@ -641,28 +648,16 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 		}
 
 		const albumsRead = transport.getAlbumsByArtist(artist.id);
-		const allTracksRead = transport.getTracksByArtist(artist.id);
 		const topTracksRead = transport.getArtistTopTracks(artist.id, TOP_TRACKS_SHOWN);
 		const artistRead = transport.getArtist(artist.id);
 		this.inFlightReads = [
 			albumsRead,
-			allTracksRead,
 			topTracksRead,
 			artistRead,
 		];
 
 		Promise.all([
 			albumsRead.then(
-				(v) => ({
-					status: 'fulfilled' as const,
-					value: v,
-				}),
-				(r) => ({
-					reason: r,
-					status: 'rejected' as const,
-				}),
-			),
-			allTracksRead.then(
 				(v) => ({
 					status: 'fulfilled' as const,
 					value: v,
@@ -692,7 +687,7 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 					status: 'rejected' as const,
 				}),
 			),
-		]).then(([albumsResult, allTracksResult, topTracksResult, artistResult]) => {
+		]).then(([albumsResult, topTracksResult, artistResult]) => {
 			if (this.isDestroyed() || generation !== this.loadGeneration) {
 				return;
 			}
@@ -700,17 +695,15 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 
 			const albums =
 				albumsResult.status === 'fulfilled' ? sortArtistAlbums(albumsResult.value) : [];
-			const allTracks = allTracksResult.status === 'fulfilled' ? allTracksResult.value : [];
 			const topTracks = topTracksResult.status === 'fulfilled' ? topTracksResult.value : [];
 			const hydratedArtist = artistResult.status === 'fulfilled' ? artistResult.value : null;
 
 			const payload: ArtistCachePayload = {
 				albums,
-				allTracks,
 				hydratedArtist,
 				topTracks,
 			};
-			if (albums.length > 0 || topTracks.length > 0 || allTracks.length > 0) {
+			if (albums.length > 0 || topTracks.length > 0) {
 				this.viewModel.viewCache.store(this.cacheKey(), payload);
 			}
 			this.setState({
