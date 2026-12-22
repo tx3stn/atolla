@@ -13,6 +13,7 @@ import { elementTypeFind } from 'foundation/test/util/elementTypeFind';
 import { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
 import { IRenderedElementViewClass } from 'valdi_test/test/IRenderedElementViewClass';
 import { InstrumentedComponentJSX, valdiIt } from 'valdi_test/test/JSXTestUtils';
+import { makeTestLogoColorCheckService } from '../util/logoColorCheck';
 
 const album = {
 	artistId: 'artist-1',
@@ -70,6 +71,7 @@ function nowPlayingViewModel(trackIndex: number) {
 		gridColumns: 3,
 		isPlaying: false,
 		language: 'en',
+		logoColorCheckService: makeTestLogoColorCheckService(),
 		loopMode: 'off',
 		lyricsService: {
 			get: () => undefined,

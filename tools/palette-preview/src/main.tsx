@@ -4,6 +4,7 @@
 // //tools/palette-preview:palette_preview_cli bazel binary with --manifest <path> (driven by ../run.ts).
 
 import type { Palette } from 'atolla_app/src/models/Color';
+import type { LogoColorCheckService } from 'atolla_app/src/services/LogoColorCheckService';
 import type { LyricsService } from 'atolla_app/src/services/LyricsService';
 import { ToastService } from 'atolla_app/src/services/ToastService';
 import { BarColorStore } from 'atolla_app/src/stores/BarColor';
@@ -71,6 +72,14 @@ function waitForIdle(): Promise<void> {
 	return new Promise((resolve) => {
 		onIdleInterruptible(resolve);
 	});
+}
+
+function mockLogoColorCheckService(): LogoColorCheckService {
+	return {
+		check: () => Promise.resolve(),
+		getColor: () => undefined,
+		subscribe: () => () => {},
+	} as unknown as LogoColorCheckService;
 }
 
 // get() returning null is the "resident, no lyrics" answer, so the surface never kicks off a
@@ -154,6 +163,7 @@ function buildViewModel(
 		collapseSignal: 0,
 		gridColumns: 2,
 		isPlaying: true,
+		logoColorCheckService: mockLogoColorCheckService(),
 		lyricsService: mockLyricsService(),
 		modalSlot: new DetachedSlot(),
 		palette,

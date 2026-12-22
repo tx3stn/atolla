@@ -16,7 +16,10 @@ import { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
 import { DetachedSlotRenderer } from 'valdi_core/src/slot/DetachedSlotRenderer';
 import { IRenderedElementViewClass } from 'valdi_test/test/IRenderedElementViewClass';
 import { InstrumentedComponentJSX, valdiIt } from 'valdi_test/test/JSXTestUtils';
-import { makeTestLogoColorCheckService } from '../util/logoColorCheck';
+import {
+	makeDeferredLogoColorCheckService,
+	makeTestLogoColorCheckService,
+} from '../util/logoColorCheck';
 import {
 	dragEvent,
 	editTextEvent,
@@ -1713,6 +1716,154 @@ describe('NowPlayingSurface', () => {
 			'now-playing-artist-logo-2',
 		]);
 		expect(tappedArtist).toEqual(secondArtist);
+	});
+
+	describe('artist logo tint', () => {
+		const darkPalette: Palette = {
+			accent: {
+				hex: '#c08040',
+			},
+			muted_on_surface: {
+				hex: '#b0b0b0',
+			},
+			on_surface: {
+				hex: '#e0e0e0',
+			},
+			surface: {
+				hex: '#202020',
+			},
+		};
+		const lightPalette: Palette = {
+			accent: {
+				hex: '#406080',
+			},
+			muted_on_surface: {
+				hex: '#505050',
+			},
+			on_surface: {
+				hex: '#202020',
+			},
+			surface: {
+				hex: '#e0e0e0',
+			},
+		};
+		const blackLogoArtist: Artist = {
+			id: 'artist-black',
+			logoUrl: 'https://example.com/black-logo.png',
+			name: 'Black Logo Artist',
+		};
+		const whiteLogoArtist: Artist = {
+			id: 'artist-white',
+			logoUrl: 'https://example.com/white-logo.png',
+			name: 'White Logo Artist',
+		};
+
+		function artistLogoTints(component: Parameters<typeof componentGetElements>[0]) {
+			return elementTypeFind(componentGetElements(component), IRenderedElementViewClass.Image)
+				.filter((image) => String(image.getAttribute('src')).includes('c=artist_logo'))
+				.map((image) => image.getAttribute('tint'));
+		}
+
+		async function flush(): Promise<void> {
+			for (let i = 0; i < 5; i++) {
+				await Promise.resolve();
+			}
+		}
+
+		async function checkedLogoColors() {
+			const service = makeTestLogoColorCheckService({
+				[blackLogoArtist.id]: 'black',
+				[whiteLogoArtist.id]: 'white',
+			});
+			await service.check(blackLogoArtist.id);
+			await service.check(whiteLogoArtist.id);
+			return service;
+		}
+
+		valdiIt('turns a black logo white when the background is dark', async () => {
+			const instrumented = createNowPlayingComponent({}, album, {
+				artists: [
+					blackLogoArtist,
+					whiteLogoArtist,
+				],
+				logoColorCheckService: await checkedLogoColors(),
+				palette: darkPalette,
+			});
+
+			expect(artistLogoTints(instrumented.getComponent())).toEqual([
+				theme.colors.pureWhite,
+				undefined,
+			]);
+		});
+
+		valdiIt('turns a white logo black when the background is light', async () => {
+			const instrumented = createNowPlayingComponent({}, album, {
+				artists: [
+					blackLogoArtist,
+					whiteLogoArtist,
+				],
+				logoColorCheckService: await checkedLogoColors(),
+				palette: lightPalette,
+			});
+
+			expect(artistLogoTints(instrumented.getComponent())).toEqual([
+				undefined,
+				theme.colors.bg,
+			]);
+		});
+
+		valdiIt('tints a logo as soon as its color is checked', async () => {
+			const logoColorCheck = makeDeferredLogoColorCheckService();
+			const instrumented = createNowPlayingComponent({}, album, {
+				artists: [
+					blackLogoArtist,
+				],
+				logoColorCheckService: logoColorCheck.service,
+			});
+			await flush();
+
+			logoColorCheck.resolveColor('black');
+			await flush();
+
+			expect(artistLogoTints(instrumented.getComponent())).toEqual([
+				theme.colors.pureWhite,
+			]);
+		});
+
+		valdiIt('checks the logo of each new track artist', async () => {
+			const logoColorCheckService = makeTestLogoColorCheckService({
+				[blackLogoArtist.id]: 'black',
+			});
+			const viewModel = {
+				album,
+				artists: [] as Array<Artist>,
+				barColors: new BarColorStore(),
+				collapseSignal: 0,
+				isPlaying: true,
+				logoColorCheckService,
+				loopMode: 'none',
+				palette: darkPalette,
+				playbackStore: mockPlaybackStore(),
+				track,
+				trackIndex: 0,
+				tracks: [
+					track,
+				],
+			};
+			const instrumented = mountNowPlaying(viewModel);
+
+			instrumented.setViewModel({
+				...viewModel,
+				artists: [
+					blackLogoArtist,
+				],
+			});
+			await flush();
+
+			expect(artistLogoTints(instrumented.getComponent())).toEqual([
+				theme.colors.pureWhite,
+			]);
+		});
 	});
 
 	valdiIt('renders injected artwork sources instead of the cache-scheme url', async () => {

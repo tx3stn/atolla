@@ -29,7 +29,7 @@ import type {
 	ScrollView,
 	View,
 } from 'valdi_tsx/src/NativeTemplateElements';
-import type { Palette } from '../../models/Color';
+import { isLightColor, type Palette } from '../../models/Color';
 import type { LogoColorCheckService } from '../../services/LogoColorCheckService';
 import type { LyricsService } from '../../services/LyricsService';
 import type { ToastService } from '../../services/ToastService';
@@ -43,6 +43,7 @@ import {
 	CreatePlaylistFromQueueModal,
 	type QueueTrackSelectionOptions,
 } from '../modals/CreatePlaylistFromQueueModal';
+import { readableLogoTint } from './ArtistLogo';
 import { ArtistLogoRow } from './ArtistLogoRow';
 import { FormatBadge } from './FormatBadge';
 import { LyricsPanel, type LyricsStatus, LyricsStatuses } from './LyricsPanel';
@@ -85,7 +86,6 @@ const LYRICS_PAGE_TOP_PADDING = theme.scalePlayer(20);
 const LYRICS_PAGE_BOTTOM_PADDING = theme.scalePlayer(24);
 
 const NO_PENDING_ARTIST_LOGOS: Array<string> = [];
-const NO_LOGO_TINTS: Record<string, string> = {};
 
 // transport controls are sized by the thumb rather than by the layout: what is comfortable to hit on
 // a phone is comfortable on a tablet, and growing them made the surface read as oversized
@@ -149,6 +149,7 @@ interface NowPlayingSurfaceState {
 	activeQueueTab: QueueTab;
 	artworkPage: ArtworkPage;
 	isExpanded: boolean;
+	logoColorRevision: number;
 	lyrics: Lyrics | null;
 	lyricsStatus: LyricsStatus;
 }
@@ -228,6 +229,7 @@ export class NowPlayingSurface extends StatefulComponent<
 		activeQueueTab: 'upNext',
 		artworkPage: 'artwork',
 		isExpanded: false,
+		logoColorRevision: 0,
 		lyrics: null,
 		lyricsStatus: LyricsStatuses.loading,
 	};
@@ -256,6 +258,28 @@ export class NowPlayingSurface extends StatefulComponent<
 		}
 		return this.lastPalette;
 	}
+
+	private getLogoTints(surfaceColor: string): Record<string, string> {
+		const backgroundIsLight = isLightColor(surfaceColor);
+		const tints: Record<string, string> = {};
+		for (const artist of this.viewModel.artists) {
+			const tint = readableLogoTint(
+				this.viewModel.logoColorCheckService.getColor(artist.id),
+				backgroundIsLight,
+			);
+			if (tint) {
+				tints[artist.id] = tint;
+			}
+		}
+
+		return tints;
+	}
+
+	private handleLogoColorsChanged = (): void => {
+		this.setState({
+			logoColorRevision: this.state.logoColorRevision + 1,
+		});
+	};
 
 	private expandedFooterColors(): FooterColors {
 		const palette = this.resolvePalette();
@@ -410,6 +434,12 @@ export class NowPlayingSurface extends StatefulComponent<
 			});
 	};
 
+	onCreate(): void {
+		this.registerDisposable(
+			this.viewModel.logoColorCheckService.subscribe(this.handleLogoColorsChanged),
+		);
+	}
+
 	onViewModelUpdate(prevViewModel: NowPlayingSurfaceViewModel): void {
 		this.recoverStaleTransition();
 
@@ -418,6 +448,12 @@ export class NowPlayingSurface extends StatefulComponent<
 			this.unsubscribeProgress = this.viewModel.playbackStore?.subscribe(() => {
 				this.updateProgressRefs();
 			});
+		}
+
+		if (!prevViewModel || this.viewModel.artists !== prevViewModel.artists) {
+			for (const artist of this.viewModel.artists) {
+				void this.viewModel.logoColorCheckService.check(artist.id);
+			}
 		}
 
 		if (!prevViewModel) {
@@ -1287,7 +1323,7 @@ export class NowPlayingSurface extends StatefulComponent<
 										fallbackTextStyle={paletteStyles.expandedArtistNameStyle}
 										logoPendingArtistIds={NO_PENDING_ARTIST_LOGOS}
 										logoStyle={styles.expandedArtistLogo}
-										logoTintByArtistId={NO_LOGO_TINTS}
+										logoTintByArtistId={this.getLogoTints(surfaceColor)}
 										numberOfLines={2}
 										onArtistTap={this.handleArtistLogoTap}
 										style={styles.expandedArtistLogoArea}

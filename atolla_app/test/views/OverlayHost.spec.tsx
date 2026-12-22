@@ -14,6 +14,7 @@ import { Device } from 'valdi_core/src/Device';
 import { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
 import { IRenderedElementViewClass } from 'valdi_test/test/IRenderedElementViewClass';
 import { InstrumentedComponentJSX } from 'valdi_test/test/JSXTestUtils';
+import { makeTestLogoColorCheckService } from '../util/logoColorCheck';
 
 const album = {
 	artistId: 'artist-1',
@@ -84,7 +85,7 @@ function setServices(store: PlaybackStore): {
 		featureFlags: {
 			multiRoom: false,
 		},
-		logoColorCheckService: stub as AppServicesBag['logoColorCheckService'],
+		logoColorCheckService: makeTestLogoColorCheckService(),
 		lyricsService: {
 			get: () => undefined,
 			load: () => Promise.resolve(null),

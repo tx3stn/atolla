@@ -4,6 +4,7 @@ import { NowPlayingSurface } from 'atolla_app/src/ui/components/NowPlayingSurfac
 import type { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
 import { InstrumentedComponentJSX, valdiIt } from 'valdi_test/test/JSXTestUtils';
+import { makeTestLogoColorCheckService } from '../util/logoColorCheck';
 import { attachRenderStats } from '../util/renderStats';
 
 const album = {
@@ -52,6 +53,7 @@ function makeViewModel(isPlaying: boolean) {
 		gridColumns: 3,
 		isPlaying,
 		language: 'en',
+		logoColorCheckService: makeTestLogoColorCheckService(),
 		loopMode: 'off',
 		lyricsService: {
 			get: () => undefined,
