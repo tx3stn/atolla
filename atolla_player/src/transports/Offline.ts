@@ -191,10 +191,12 @@ export class OfflineTransport implements Transport {
 	}
 
 	async getArtistTopTracks(artistId: string): Promise<Array<Track>> {
-		return this.downloads
-			.getAllTracks()
-			.filter((e) => e.complete && trackAndAlbumArtistIds(e.track).includes(artistId))
-			.map((e) => e.track);
+		return sortTracksByPlayCount(
+			this.downloads
+				.getAllTracks()
+				.filter((e) => e.complete && trackAndAlbumArtistIds(e.track).includes(artistId))
+				.map((e) => e.track),
+		);
 	}
 
 	async getGenre(genreId: string): Promise<Genre | null> {
@@ -733,19 +735,34 @@ function applyPendingOperation(trackIds: Array<string>, op: PlaylistOperation): 
 	}
 }
 
-// jellyfin's SortName for an audio item is disc/track-number prefixed, not the title, so
-// track ordering compares names directly rather than going through compareBySortKey
 function sortTracksByName(tracks: Array<Track>): Array<Track> {
 	return [
 		...tracks,
+	].sort(compareTracksByName);
+}
+
+function sortTracksByPlayCount(tracks: Array<Track>): Array<Track> {
+	return [
+		...tracks,
 	].sort((left, right) => {
-		const byName = compareTrackNames(left.name, right.name);
-		if (byName !== 0) {
-			return byName;
+		const byPlayCount = (right.playCount ?? 0) - (left.playCount ?? 0);
+		if (byPlayCount !== 0) {
+			return byPlayCount;
 		}
 
-		return left.id.localeCompare(right.id);
+		return compareTracksByName(left, right);
 	});
+}
+
+// jellyfin's SortName for an audio item is disc/track-number prefixed, not the title, so
+// track ordering compares names directly rather than going through compareBySortKey
+function compareTracksByName(left: Track, right: Track): number {
+	const byName = compareTrackNames(left.name, right.name);
+	if (byName !== 0) {
+		return byName;
+	}
+
+	return left.id.localeCompare(right.id);
 }
 
 function compareTrackNames(left: string, right: string): number {

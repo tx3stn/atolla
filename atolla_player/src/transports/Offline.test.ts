@@ -88,6 +88,7 @@ function downloadedTrack(
 		genreIds?: Array<string>;
 		genres?: Array<Genre>;
 		name?: string;
+		playCount?: number;
 		productionYear?: number;
 		releaseDate?: string;
 		sortName?: string;
@@ -115,6 +116,7 @@ function downloadedTrack(
 			genres: options.genres,
 			id,
 			name: options.name ?? id,
+			playCount: options.playCount,
 			productionYear: options.productionYear,
 			releaseDate: options.releaseDate,
 			sortName: options.sortName,
@@ -553,6 +555,101 @@ describe('OfflineTransport', () => {
 			]);
 			expect(trackIds(await transport.getArtistTopTracks('covering-1'))).toEqual([
 				'cover-1',
+			]);
+		});
+	});
+
+	describe('artist top tracks', () => {
+		async function topTrackIds(tracks: Array<DownloadedTrackEntry>): Promise<Array<string>> {
+			const transport = new OfflineTransport(
+				createDownloadsMock({
+					tracks,
+				}) as never,
+				playlistCreateService,
+				new PlaylistEditService(createNullStore()),
+			);
+			return (await transport.getArtistTopTracks('band-1')).map((track) => track.id);
+		}
+
+		it('orders tracks by play count, highest first', async () => {
+			const ids = await topTrackIds([
+				downloadedTrack('played-twice', {
+					artistId: 'band-1',
+					complete: true,
+					playCount: 2,
+				}),
+				downloadedTrack('played-ten-times', {
+					artistId: 'band-1',
+					complete: true,
+					playCount: 10,
+				}),
+				downloadedTrack('played-five-times', {
+					artistId: 'band-1',
+					complete: true,
+					playCount: 5,
+				}),
+			]);
+
+			expect(ids).toEqual([
+				'played-ten-times',
+				'played-five-times',
+				'played-twice',
+			]);
+		});
+
+		it('orders tracks with the same play count by name', async () => {
+			const ids = await topTrackIds([
+				downloadedTrack('track-b', {
+					artistId: 'band-1',
+					complete: true,
+					name: 'b side',
+					playCount: 3,
+				}),
+				downloadedTrack('track-a', {
+					artistId: 'band-1',
+					complete: true,
+					name: 'A Side',
+					playCount: 3,
+				}),
+				downloadedTrack('track-c', {
+					artistId: 'band-1',
+					complete: true,
+					name: 'c side',
+					playCount: 3,
+				}),
+			]);
+
+			expect(ids).toEqual([
+				'track-a',
+				'track-b',
+				'track-c',
+			]);
+		});
+
+		it('puts tracks that were never played after played tracks, ordered by name', async () => {
+			const ids = await topTrackIds([
+				downloadedTrack('never-played-b', {
+					artistId: 'band-1',
+					complete: true,
+					name: 'b side',
+				}),
+				downloadedTrack('played-once', {
+					artistId: 'band-1',
+					complete: true,
+					name: 'z side',
+					playCount: 1,
+				}),
+				downloadedTrack('never-played-a', {
+					artistId: 'band-1',
+					complete: true,
+					name: 'a side',
+				}),
+			]);
+
+			expect(ids).toEqual([
+				'played-once',
+				'never-played-a',
+				'never-played-b',
 			]);
 		});
 	});
