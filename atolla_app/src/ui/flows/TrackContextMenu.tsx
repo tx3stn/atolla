@@ -5,6 +5,7 @@ import type { Transport } from 'atolla_core/src/transports/Transport';
 import { pagedFromArray } from 'atolla_player/src/services/TrackSource';
 import type { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import type { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
+import type { LogoColorCheckService } from '../../services/LogoColorCheckService';
 import type { LyricsService } from '../../services/LyricsService';
 import type { ToastService } from '../../services/ToastService';
 import { CreatePlaylistModal } from '../modals/CreatePlaylistModal';
@@ -16,6 +17,7 @@ import { closeSlot, openSlot } from './ModalSlotFlow';
 export interface OpenTrackContextMenuOptions {
 	animationsEnabled: boolean;
 	gridColumns: number;
+	logoColorCheckService: LogoColorCheckService;
 	lyricsService: LyricsService;
 	onAlbumTap?: () => void;
 	onArtistTap?: (artist: Artist) => void;
@@ -81,6 +83,7 @@ export function openTrackContextMenu(
 	openSlot(modalSlot, () => {
 		<TrackContextMenu
 			animationsEnabled={options.animationsEnabled}
+			logoColorCheckService={options.logoColorCheckService}
 			onAddToPlaylist={onAddToPlaylist}
 			onAlbumTap={options.onAlbumTap}
 			onArtistTap={options.onArtistTap}

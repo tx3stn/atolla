@@ -397,6 +397,7 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 			},
 			gridColumns: this.viewModel.preferences.gridColumns,
 			isPinned: pinnedItemsStore?.isPinned('album', album.id) ?? false,
+			logoColorCheckService: this.viewModel.logoColorCheckService,
 			onDismiss: this.handleContextMenuDismiss,
 			onEntityTap: this.handleAlbumContextMenuEntityTap,
 			onPin: () => {
@@ -433,6 +434,7 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 			card,
 			gridColumns: this.viewModel.preferences.gridColumns,
 			isPinned: pinnedItemsStore?.isPinned(card.kind, id) ?? false,
+			logoColorCheckService: this.viewModel.logoColorCheckService,
 			onDismiss: () => {},
 			onPin: () => {
 				void pinnedItemsStore?.pin(card);
@@ -569,6 +571,7 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 		openTrackContextMenu(track, modalSlot, {
 			animationsEnabled,
 			gridColumns,
+			logoColorCheckService: this.viewModel.logoColorCheckService,
 			lyricsService: this.viewModel.lyricsService,
 			onAlbumTap: albumId
 				? () => {

@@ -12,6 +12,7 @@ export interface ArtistLogoRowViewModel {
 	fallbackTextStyle: Style<Label>;
 	logoPendingArtistIds: Array<string>;
 	logoStyle: Style<ImageView>;
+	logoTintByArtistId: Record<string, string>;
 	numberOfLines: number;
 	onArtistTap: (artist: Artist) => void;
 	style: Style<View>;
@@ -39,6 +40,7 @@ export class ArtistLogoRow extends Component<ArtistLogoRowViewModel> {
 						logoPending={this.viewModel.logoPendingArtistIds.includes(artist.id)}
 						logoSource={artist.logoUrl ?? null}
 						logoStyle={this.viewModel.logoStyle}
+						logoTint={this.viewModel.logoTintByArtistId[artist.id]}
 						numberOfLines={this.viewModel.numberOfLines}
 						onTap={this.getTapHandler(index)}
 					/>

@@ -144,6 +144,7 @@ export class PlaylistsView extends StatefulComponent<PlaylistsViewModel, Playlis
 			},
 			gridColumns: this.viewModel.preferences.gridColumns,
 			isPinned: this.viewModel.pinnedItemsStore?.isPinned('playlist', playlist.id) ?? false,
+			logoColorCheckService: this.viewModel.logoColorCheckService,
 			onDismiss: this.handleContextMenuDismiss,
 			onEntityTap: this.handleContextMenuEntityTap,
 			onPin: () => {

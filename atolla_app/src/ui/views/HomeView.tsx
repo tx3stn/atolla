@@ -25,6 +25,7 @@ import type { UpcomingService } from '../../integrations/lidarr/UpcomingService'
 import type { CardDetailItem } from '../../models/App';
 import { type ConnectionMode, ConnectionModes } from '../../models/App';
 import type { EntityRef } from '../../services/EntityTracks';
+import type { LogoColorCheckService } from '../../services/LogoColorCheckService';
 import type { LyricsService } from '../../services/LyricsService';
 import { createOnThisDayCardDetails, selectOnThisDayCandidates } from '../../services/OnThisDay';
 import { localDateKey, type OnThisDayService } from '../../services/OnThisDayService';
@@ -58,6 +59,7 @@ export interface HomeViewModel {
 	audioMuse: AudioMuseTransport | null;
 	connectionMode: ConnectionMode;
 	lidarr: LidarrTransport | null;
+	logoColorCheckService: LogoColorCheckService;
 	lyricsService: LyricsService;
 	modalSlot?: DetachedSlot;
 	onInitialLoadSettled: () => void;
@@ -684,6 +686,7 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 		openTrackContextMenu(track, this.viewModel.modalSlot, {
 			animationsEnabled: this.viewModel.preferences.animationsEnabled,
 			gridColumns: this.viewModel.preferences.gridColumns,
+			logoColorCheckService: this.viewModel.logoColorCheckService,
 			lyricsService: this.viewModel.lyricsService,
 			onAlbumTap: track.albumId
 				? () =>
@@ -774,6 +777,7 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 			},
 			gridColumns: this.viewModel.preferences.gridColumns,
 			isPinned: this.viewModel.pinnedItemsStore?.isPinned('album', album.id) ?? false,
+			logoColorCheckService: this.viewModel.logoColorCheckService,
 			onArtistTap: album.artistId ? this.handleAlbumContextMenuArtistTap : undefined,
 			onDismiss: this.handleContextMenuDismiss,
 			onEntityTap: this.handleAlbumContextMenuEntityTap,
@@ -905,6 +909,7 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 			card,
 			gridColumns: this.viewModel.preferences.gridColumns,
 			isPinned: true,
+			logoColorCheckService: this.viewModel.logoColorCheckService,
 			onArtistTap:
 				card.kind === 'album' || card.kind === 'artist'
 					? this.handlePinnedContextMenuArtistTap

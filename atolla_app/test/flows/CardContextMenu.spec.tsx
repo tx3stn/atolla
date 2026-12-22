@@ -13,6 +13,7 @@ import { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
 import { DetachedSlotRenderer } from 'valdi_core/src/slot/DetachedSlotRenderer';
 import { IRenderedElementViewClass } from 'valdi_test/test/IRenderedElementViewClass';
 import { type IComponentTestDriver, valdiIt } from 'valdi_test/test/JSXTestUtils';
+import { makeTestLogoColorCheckService } from '../util/logoColorCheck';
 import { touchEvent } from '../util/testEvents';
 
 interface SlotHostViewModel {
@@ -84,6 +85,7 @@ function openMenu(slot: DetachedSlot): void {
 		},
 		gridColumns: 2,
 		isPinned: false,
+		logoColorCheckService: makeTestLogoColorCheckService(),
 		onDismiss: () => {},
 		onPin: () => {},
 		onUnpin: () => {},

@@ -16,6 +16,7 @@ import { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
 import { DetachedSlotRenderer } from 'valdi_core/src/slot/DetachedSlotRenderer';
 import { IRenderedElementViewClass } from 'valdi_test/test/IRenderedElementViewClass';
 import { InstrumentedComponentJSX, valdiIt } from 'valdi_test/test/JSXTestUtils';
+import { makeTestLogoColorCheckService } from '../util/logoColorCheck';
 import {
 	dragEvent,
 	editTextEvent,
@@ -62,8 +63,9 @@ function stubLyricsService(overrides: Record<string, unknown> = {}) {
 
 // lyricsService is required in production, and setViewModel replaces the whole view model rather
 // than merging, so the default has to be reapplied on every update and not just at mount
-function withLyricsService(viewModel: object): object {
+function withRequiredServices(viewModel: object): object {
 	return {
+		logoColorCheckService: makeTestLogoColorCheckService(),
 		lyricsService: stubLyricsService(),
 		...viewModel,
 	};
@@ -93,13 +95,13 @@ function mockPlaybackStore(overrides: Record<string, unknown> = {}): PlaybackSto
 function mountNowPlaying(viewModel: object) {
 	const instrumented = InstrumentedComponentJSX.create(
 		NowPlayingSurface,
-		withLyricsService(viewModel),
+		withRequiredServices(viewModel),
 		undefined,
 	);
 	return {
 		destroy: (): void => instrumented.destroy(),
 		getComponent: () => instrumented.getComponent(),
-		setViewModel: (next: object): void => instrumented.setViewModel(withLyricsService(next)),
+		setViewModel: (next: object): void => instrumented.setViewModel(withRequiredServices(next)),
 	};
 }
 
@@ -129,7 +131,7 @@ function mountNowPlayingWithSlot(viewModel: object) {
 	surfaceUnderTest = undefined;
 	const created = InstrumentedComponentJSX.create(
 		NowPlayingSurfaceWithSlot,
-		withLyricsService(viewModel) as Omit<NowPlayingSurfaceViewModel, 'modalSlot'>,
+		withRequiredServices(viewModel) as Omit<NowPlayingSurfaceViewModel, 'modalSlot'>,
 		undefined,
 	);
 	const instrumented = {
@@ -137,7 +139,7 @@ function mountNowPlayingWithSlot(viewModel: object) {
 		getComponent: () => created.getComponent(),
 		setViewModel: (next: object): void =>
 			created.setViewModel(
-				withLyricsService(next) as Omit<NowPlayingSurfaceViewModel, 'modalSlot'>,
+				withRequiredServices(next) as Omit<NowPlayingSurfaceViewModel, 'modalSlot'>,
 			),
 	};
 	return {

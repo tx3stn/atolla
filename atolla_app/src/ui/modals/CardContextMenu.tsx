@@ -17,9 +17,10 @@ import {
 	type EntityTrackOptions,
 	entityTrackSource,
 } from '../../services/EntityTracks';
+import type { LogoColorCheckService } from '../../services/LogoColorCheckService';
 import { type ToastService, ToastTypes } from '../../services/ToastService';
 import { theme } from '../../theme';
-import { ArtistLogo } from '../components/ArtistLogo';
+import { ArtistLogo, readableLogoTint } from '../components/ArtistLogo';
 import { CachedImage } from '../components/CachedImage';
 import { ContextMenuActionRow } from './ContextMenuActionRow';
 import { ModalBase } from './ModalBase';
@@ -30,6 +31,7 @@ export interface CardContextMenuViewModel {
 	animationsEnabled: boolean;
 	card: CardContextMenuCard;
 	isPinned: boolean;
+	logoColorCheckService: LogoColorCheckService;
 	onAddToPlaylist?: (tracks: TrackSource) => void;
 	onArtistTap?: () => void;
 	onCreatePlaylist?: (tracks: TrackSource) => void;
@@ -45,6 +47,7 @@ export interface CardContextMenuViewModel {
 interface CardContextMenuState {
 	artistLogoUrl: string | null;
 	logoPending: boolean;
+	revision: number;
 }
 
 // large collections (genres, big playlists) stream their tracks into the queue a page at a time
@@ -59,16 +62,20 @@ export class CardContextMenu extends StatefulComponent<
 	state: CardContextMenuState = {
 		artistLogoUrl: null,
 		logoPending: false,
+		revision: 0,
 	};
 
 	onCreate(): void {
-		const { card } = this.viewModel;
 		const artistId = this.cardArtistId();
 		if (!artistId) {
 			return;
 		}
 
-		const known = card.kind === 'artist' ? (card.artist.logoUrl ?? null) : null;
+		this.registerDisposable(this.viewModel.logoColorCheckService.subscribe(this.bump));
+		void this.viewModel.logoColorCheckService.check(artistId);
+
+		const known =
+			this.viewModel.card.kind === 'artist' ? (this.viewModel.card.artist.logoUrl ?? null) : null;
 		const peeked = known ?? this.viewModel.transport.peekArtistLogoUrl(artistId);
 		if (peeked !== undefined) {
 			this.setState({
@@ -136,6 +143,12 @@ export class CardContextMenu extends StatefulComponent<
 			this.viewModel.playbackStore.setArtistLogoUrl(artistId, artistLogoUrl);
 		}
 	}
+
+	private bump = (): void => {
+		this.setState({
+			revision: this.state.revision + 1,
+		});
+	};
 
 	private cardArtistId(): string | null {
 		const { card } = this.viewModel;
@@ -303,7 +316,12 @@ export class CardContextMenu extends StatefulComponent<
 	};
 
 	onRender(): void {
-		const { animationsEnabled, card, isPinned, onCreatePlaylist } = this.viewModel;
+		const { animationsEnabled, card, isPinned, logoColorCheckService, onCreatePlaylist } =
+			this.viewModel;
+		const artistId = this.cardArtistId();
+		const logoTint = artistId
+			? readableLogoTint(logoColorCheckService.getColor(artistId), false)
+			: undefined;
 
 		<ModalBase
 			accessibilityId='card-context-menu'
@@ -320,6 +338,7 @@ export class CardContextMenu extends StatefulComponent<
 						logoPending={this.state.logoPending}
 						logoSource={this.state.artistLogoUrl}
 						logoStyle={styles.logoImage}
+						logoTint={logoTint}
 					/>
 				</view>
 			)}
@@ -348,6 +367,7 @@ export class CardContextMenu extends StatefulComponent<
 						logoPending={this.state.logoPending}
 						logoSource={this.state.artistLogoUrl}
 						logoStyle={styles.logoImage}
+						logoTint={logoTint}
 					/>
 				</view>
 			)}

@@ -75,6 +75,7 @@ export class HomeTab extends Component<HomeTabViewModel> {
 						audioMuse={this.viewModel.audioMuse}
 						connectionMode={this.viewModel.connectionMode}
 						lidarr={this.viewModel.lidarr}
+						logoColorCheckService={this.viewModel.logoColorCheckService}
 						lyricsService={this.viewModel.lyricsService}
 						modalSlot={this.viewModel.modalSlot}
 						onInitialLoadSettled={this.viewModel.onInitialLoadSettled}

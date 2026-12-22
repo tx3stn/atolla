@@ -170,6 +170,7 @@ export class AlbumsView extends StatefulComponent<AlbumsViewModel, AlbumsState> 
 			},
 			gridColumns: this.viewModel.preferences.gridColumns,
 			isPinned: this.viewModel.pinnedItemsStore?.isPinned('album', album.id) ?? false,
+			logoColorCheckService: this.viewModel.logoColorCheckService,
 			onArtistTap: album.artistId
 				? () => {
 						this.handleContextMenuDismiss();

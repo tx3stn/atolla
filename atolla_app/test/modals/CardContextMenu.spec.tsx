@@ -1,4 +1,5 @@
 import 'jasmine/src/jasmine';
+import { theme } from 'atolla_app/src/theme';
 import {
 	CardContextMenu,
 	type CardContextMenuCard,
@@ -12,6 +13,12 @@ import type { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import { elementTypeFind } from 'foundation/test/util/elementTypeFind';
 import { IRenderedElementViewClass } from 'valdi_test/test/IRenderedElementViewClass';
 import { valdiIt } from 'valdi_test/test/JSXTestUtils';
+import {
+	makeDeferredLogoColorCheckService,
+	makeTestLogoColorCheckService,
+} from '../util/logoColorCheck';
+
+const logoColorCheckService = makeTestLogoColorCheckService();
 
 function mockTrack(id = 'track-1'): Track {
 	return {
@@ -107,6 +114,7 @@ describe('CardContextMenu', () => {
 					album: mockAlbum(),
 					kind: 'album',
 				},
+				logoColorCheckService,
 				onDismiss,
 				playbackStore: {
 					play,
@@ -134,6 +142,7 @@ describe('CardContextMenu', () => {
 						album: mockAlbum(),
 						kind: 'album',
 					},
+					logoColorCheckService,
 					onDismiss: jasmine.createSpy('onDismiss'),
 					playbackStore: {
 						play: jasmine.createSpy('play'),
@@ -162,6 +171,7 @@ describe('CardContextMenu', () => {
 					album: mockAlbum(),
 					kind: 'album',
 				},
+				logoColorCheckService,
 				onDismiss,
 				playbackStore: {
 					play,
@@ -191,6 +201,7 @@ describe('CardContextMenu', () => {
 					album: mockAlbum(),
 					kind: 'album',
 				},
+				logoColorCheckService,
 				onDismiss: jasmine.createSpy('onDismiss'),
 				playbackStore: {
 					play,
@@ -229,6 +240,7 @@ describe('CardContextMenu', () => {
 						album,
 						kind: 'album',
 					},
+					logoColorCheckService,
 					onDismiss: jasmine.createSpy('onDismiss'),
 					playbackStore: {
 						play,
@@ -274,6 +286,7 @@ describe('CardContextMenu', () => {
 						},
 						kind: 'artist',
 					},
+					logoColorCheckService,
 					onDismiss: jasmine.createSpy('onDismiss'),
 					playbackStore: {
 						playTracks,
@@ -311,6 +324,7 @@ describe('CardContextMenu', () => {
 						},
 						kind: 'artist',
 					},
+					logoColorCheckService,
 					onDismiss: jasmine.createSpy('onDismiss'),
 					playbackStore: {
 						playTracks: jasmine.createSpy('playTracks'),
@@ -338,6 +352,7 @@ describe('CardContextMenu', () => {
 						album: mockAlbum(),
 						kind: 'album',
 					},
+					logoColorCheckService,
 					onDismiss,
 					playbackStore: {
 						play,
@@ -368,6 +383,7 @@ describe('CardContextMenu', () => {
 					album: mockAlbum(),
 					kind: 'album',
 				},
+				logoColorCheckService,
 				onDismiss,
 				playbackStore: {
 					addToQueue,
@@ -400,6 +416,7 @@ describe('CardContextMenu', () => {
 						album: mockAlbum(),
 						kind: 'album',
 					},
+					logoColorCheckService,
 					onDismiss: jasmine.createSpy('onDismiss'),
 					playbackStore: {
 						playNext: jasmine.createSpy('playNext'),
@@ -429,6 +446,7 @@ describe('CardContextMenu', () => {
 						album: mockAlbum(),
 						kind: 'album',
 					},
+					logoColorCheckService,
 					onDismiss: jasmine.createSpy('onDismiss'),
 					playbackStore: {
 						addToQueue: jasmine.createSpy('addToQueue'),
@@ -458,6 +476,7 @@ describe('CardContextMenu', () => {
 						album: mockAlbum(),
 						kind: 'album',
 					},
+					logoColorCheckService,
 					onDismiss: jasmine.createSpy('onDismiss'),
 					playbackStore: {
 						addToUpNext: jasmine.createSpy('addToUpNext'),
@@ -520,6 +539,7 @@ describe('CardContextMenu', () => {
 							genre: mockGenre(),
 							kind: 'genre',
 						},
+						logoColorCheckService,
 						onDismiss: jasmine.createSpy('onDismiss'),
 						playbackStore: store,
 						transport: mockTransport({
@@ -560,6 +580,7 @@ describe('CardContextMenu', () => {
 							kind: 'playlist',
 							playlist: mockPlaylist(),
 						},
+						logoColorCheckService,
 						onDismiss: jasmine.createSpy('onDismiss'),
 						playbackStore: store,
 						transport: mockTransport({
@@ -601,6 +622,7 @@ describe('CardContextMenu', () => {
 							kind: 'playlist',
 							playlist: mockPlaylist(),
 						},
+						logoColorCheckService,
 						onDismiss: jasmine.createSpy('onDismiss'),
 						playbackStore: store,
 						transport: mockTransport({
@@ -649,6 +671,7 @@ describe('CardContextMenu', () => {
 							genre: mockGenre(),
 							kind: 'genre',
 						},
+						logoColorCheckService,
 						onDismiss: jasmine.createSpy('onDismiss'),
 						playbackStore: store,
 						transport: mockTransport({
@@ -693,6 +716,7 @@ describe('CardContextMenu', () => {
 						kind: 'playlist',
 						playlist: mockPlaylist(),
 					},
+					logoColorCheckService,
 					onDismiss: jasmine.createSpy('onDismiss'),
 					playbackStore: store,
 					transport: mockTransport({
@@ -729,6 +753,7 @@ describe('CardContextMenu', () => {
 							genre: mockGenre(),
 							kind: 'genre',
 						},
+						logoColorCheckService,
 						onDismiss: jasmine.createSpy('onDismiss'),
 						playbackStore: store,
 						transport: mockTransport({
@@ -776,6 +801,7 @@ describe('CardContextMenu', () => {
 							genre: mockGenre(),
 							kind: 'genre',
 						},
+						logoColorCheckService,
 						onDismiss: jasmine.createSpy('onDismiss'),
 						playbackStore: store,
 						toastService: mockToastService(),
@@ -811,6 +837,7 @@ describe('CardContextMenu', () => {
 						kind: 'playlist',
 						playlist: mockPlaylist(),
 					},
+					logoColorCheckService,
 					onDismiss: jasmine.createSpy('onDismiss'),
 					playbackStore: store,
 					toastService: mockToastService(),
@@ -856,6 +883,7 @@ describe('CardContextMenu', () => {
 						kind: 'playlist',
 						playlist: mockPlaylist(),
 					},
+					logoColorCheckService,
 					onDismiss: jasmine.createSpy('onDismiss'),
 					playbackStore: store,
 					toastService: mockToastService(),
@@ -901,6 +929,7 @@ describe('CardContextMenu', () => {
 						kind: 'playlist',
 						playlist: mockPlaylist(),
 					},
+					logoColorCheckService,
 					onDismiss: jasmine.createSpy('onDismiss'),
 					playbackStore: store,
 					toastService: mockToastService(),
@@ -939,6 +968,7 @@ describe('CardContextMenu', () => {
 						genre: mockGenre(),
 						kind: 'genre',
 					},
+					logoColorCheckService,
 					onAddToPlaylist,
 					onDismiss: jasmine.createSpy('onDismiss'),
 					playbackStore: {} as unknown as PlaybackStore,
@@ -986,6 +1016,7 @@ describe('CardContextMenu', () => {
 				viewModel: {
 					animationsEnabled: false,
 					card,
+					logoColorCheckService,
 					onDismiss: jasmine.createSpy('onDismiss'),
 					playbackStore: {
 						playTracks,
@@ -1164,6 +1195,7 @@ describe('CardContextMenu', () => {
 					album: mockAlbum(),
 					kind: 'album',
 				},
+				logoColorCheckService,
 				onDismiss: jasmine.createSpy('onDismiss'),
 				playbackStore: {
 					setArtistLogoUrl: jasmine.createSpy('setArtistLogoUrl'),
@@ -1226,5 +1258,68 @@ describe('CardContextMenu', () => {
 
 			expect(labelValues(component)).toContain('Artist One');
 		});
+
+		valdiIt(
+			'tints a black album artist logo white as soon as its color is checked',
+			async (driver) => {
+				const logoColorCheck = makeDeferredLogoColorCheckService();
+				const component = driver.renderComponent(
+					CardContextMenu,
+					{
+						...logoViewModel(
+							mockTransport({
+								peekArtistLogoUrl: () => 'file:///cache/artist_logo_abc',
+							}),
+						),
+						logoColorCheckService: logoColorCheck.service,
+					},
+					undefined,
+				);
+				await flush();
+
+				logoColorCheck.resolveColor('black');
+				await flush();
+
+				expect(logoTint(component)).toBe(theme.colors.pureWhite);
+			},
+		);
+
+		valdiIt(
+			'tints a black artist card logo white as soon as its color is checked',
+			async (driver) => {
+				const logoColorCheck = makeDeferredLogoColorCheckService();
+				const component = driver.renderComponent(
+					CardContextMenu,
+					{
+						...logoViewModel(mockTransport()),
+						card: {
+							artist: {
+								id: 'artist-1',
+								logoUrl: 'https://example.com/artist-one.png',
+								name: 'Artist One',
+							},
+							kind: 'artist',
+						},
+						logoColorCheckService: logoColorCheck.service,
+					},
+					undefined,
+				);
+				await flush();
+
+				logoColorCheck.resolveColor('black');
+				await flush();
+
+				expect(logoTint(component)).toBe(theme.colors.pureWhite);
+			},
+		);
 	});
 });
+
+function logoTint(component: CardContextMenu): unknown {
+	return elementTypeFind(
+		component.renderer.getComponentRootElements(component, true),
+		IRenderedElementViewClass.Image,
+	)
+		.find((image) => String(image.getAttribute('src')).includes('c=artist_logo'))
+		?.getAttribute('tint');
+}

@@ -315,6 +315,7 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 		openTrackContextMenu(track, modalSlot, {
 			animationsEnabled,
 			gridColumns,
+			logoColorCheckService: this.viewModel.logoColorCheckService,
 			lyricsService: this.viewModel.lyricsService,
 			onAlbumTap: track.albumId
 				? () => {
@@ -499,6 +500,7 @@ export class PlaylistView extends NavigationPageStatefulComponent<
 			card,
 			gridColumns: this.viewModel.preferences.gridColumns,
 			isPinned: pinnedItemsStore?.isPinned(card.kind, id) ?? false,
+			logoColorCheckService: this.viewModel.logoColorCheckService,
 			onDismiss: () => {},
 			onPin: () => {
 				void pinnedItemsStore?.pin(card);

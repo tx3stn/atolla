@@ -333,6 +333,7 @@ export class AlbumView extends NavigationPageStatefulComponent<AlbumViewModel, A
 			card,
 			gridColumns: this.viewModel.preferences.gridColumns,
 			isPinned: pinnedItemsStore?.isPinned(card.kind, id) ?? false,
+			logoColorCheckService: this.viewModel.logoColorCheckService,
 			onArtistTap: this.handleArtistLogoTap,
 			onDismiss: () => {},
 			onPin: () => {
@@ -520,6 +521,7 @@ export class AlbumView extends NavigationPageStatefulComponent<AlbumViewModel, A
 		openTrackContextMenu(track, this.viewModel.modalSlot, {
 			animationsEnabled,
 			gridColumns,
+			logoColorCheckService: this.viewModel.logoColorCheckService,
 			lyricsService: this.viewModel.lyricsService,
 			// tracks belong to the album we're already viewing, so tapping the row preview just closes the menu rather than re-navigating
 			onAlbumTap: () => {},

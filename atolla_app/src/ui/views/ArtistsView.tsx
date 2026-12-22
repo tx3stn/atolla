@@ -178,6 +178,7 @@ export class ArtistsView extends StatefulComponent<ArtistsViewModel, ArtistsStat
 			},
 			gridColumns: this.viewModel.preferences.gridColumns,
 			isPinned: this.viewModel.pinnedItemsStore?.isPinned('artist', artist.id) ?? false,
+			logoColorCheckService: this.viewModel.logoColorCheckService,
 			onArtistTap: this.handleContextMenuArtistTap,
 			onDismiss: this.handleContextMenuDismiss,
 			onEntityTap: this.handleContextMenuEntityTap,

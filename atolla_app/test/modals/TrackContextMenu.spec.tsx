@@ -1,9 +1,14 @@
 import 'jasmine/src/jasmine';
+import { theme } from 'atolla_app/src/theme';
 import { TrackContextMenu } from 'atolla_app/src/ui/modals/TrackContextMenu';
 import type { Artist } from 'atolla_core/src/models/Artist';
 import { elementTypeFind } from 'foundation/test/util/elementTypeFind';
 import { IRenderedElementViewClass } from 'valdi_test/test/IRenderedElementViewClass';
 import { valdiIt } from 'valdi_test/test/JSXTestUtils';
+import {
+	makeDeferredLogoColorCheckService,
+	makeTestLogoColorCheckService,
+} from '../util/logoColorCheck';
 import { touchEvent } from '../util/testEvents';
 
 const track = {
@@ -57,6 +62,7 @@ function createViewModel(overrides = {}) {
 	const toasts: Array<string> = [];
 	const viewModel = {
 		animationsEnabled: false,
+		logoColorCheckService: makeTestLogoColorCheckService(),
 		onDismiss: () => {
 			callOrder.push('dismiss');
 		},
@@ -102,6 +108,15 @@ function tapAction(component: TrackContextMenu, accessibilityLabel: string): voi
 	views
 		.find((view) => view.getAttribute('accessibilityLabel') === accessibilityLabel)
 		?.getAttribute('onTap')?.(touchEvent);
+}
+
+function logoTints(component: TrackContextMenu): Array<unknown> {
+	return elementTypeFind(
+		component.renderer.getComponentRootElements(component, true),
+		IRenderedElementViewClass.Image,
+	)
+		.filter((image) => String(image.getAttribute('src')).includes('c=artist_logo'))
+		.map((image) => image.getAttribute('tint'));
 }
 
 // drains the microtask queue so the fire-and-forget mix fetch settles
@@ -581,6 +596,50 @@ describe('TrackContextMenu', () => {
 
 		expect(sources.some((src) => src.includes('c=artist_logo&id=artist-1'))).toBe(true);
 		expect(sources.some((src) => src.includes('c=artist_logo&id=artist-2'))).toBe(true);
+	});
+
+	valdiIt('tints a black artist logo white as soon as its color is checked', async (driver) => {
+		const logoColorCheck = makeDeferredLogoColorCheckService();
+		const { viewModel } = createViewModel({
+			logoColorCheckService: logoColorCheck.service,
+			transport: {
+				getArtistLogoUrl: () => Promise.resolve(null),
+				peekArtistLogoUrl: (artistId: string) => `file:///cache/artist_logo_${artistId}`,
+			},
+		});
+		const component = driver.renderComponent(TrackContextMenu, viewModel, undefined);
+		await flush();
+
+		logoColorCheck.resolveColor('black');
+		await flush();
+
+		expect(logoTints(component)).toEqual([
+			theme.colors.pureWhite,
+		]);
+	});
+
+	valdiIt('tints each artist of a collaboration by its own logo color', async (driver) => {
+		const logoColorCheckService = makeTestLogoColorCheckService({
+			'artist-1': 'black',
+			'artist-2': 'white',
+		});
+		await logoColorCheckService.check('artist-1');
+		await logoColorCheckService.check('artist-2');
+		const { viewModel } = createViewModel({
+			logoColorCheckService,
+			track: collaborationTrack,
+			transport: {
+				getArtistLogoUrl: () => Promise.resolve(null),
+				peekArtistLogoUrl: (artistId: string) => `file:///cache/artist_logo_${artistId}`,
+			},
+		});
+
+		const component = driver.renderComponent(TrackContextMenu, viewModel, undefined);
+
+		expect(logoTints(component)).toEqual([
+			theme.colors.pureWhite,
+			undefined,
+		]);
 	});
 
 	valdiIt('opens the tapped artist of a collaboration and dismisses', async (driver) => {

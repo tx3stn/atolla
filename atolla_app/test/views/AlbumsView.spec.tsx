@@ -13,6 +13,7 @@ import { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
 import { DetachedSlotRenderer } from 'valdi_core/src/slot/DetachedSlotRenderer';
 import { IRenderedElementViewClass } from 'valdi_test/test/IRenderedElementViewClass';
 import { InstrumentedComponentJSX, valdiIt } from 'valdi_test/test/JSXTestUtils';
+import { makeTestLogoColorCheckService } from '../util/logoColorCheck';
 import { touchEvent, touchEventWith } from '../util/testEvents';
 
 class AlbumsViewWithSlot extends Component<AlbumsViewModel> {
@@ -612,6 +613,7 @@ describe('AlbumsView', () => {
 		const preferences = makePreferences();
 		await preferences.setAnimationsEnabled(false);
 		const viewModel = {
+			logoColorCheckService: makeTestLogoColorCheckService(),
 			navigationController: makeNavigationController(),
 			playbackStore: new PlaybackStore(),
 			preferences,

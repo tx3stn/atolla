@@ -26,6 +26,7 @@ function renderRow(
 	artists: Array<Artist>,
 	onArtistTap: (artist: Artist) => void = () => {},
 	logoPendingArtistIds: Array<string> = [],
+	logoTintByArtistId: Record<string, string> = {},
 ) {
 	return driver.renderComponent(
 		ArtistLogoRow,
@@ -36,6 +37,7 @@ function renderRow(
 			fallbackTextStyle: new Style<Label>({}),
 			logoPendingArtistIds,
 			logoStyle: new Style<ImageView>({}),
+			logoTintByArtistId,
 			numberOfLines: 2,
 			onArtistTap,
 			style: new Style<View>({}),
@@ -114,6 +116,45 @@ describe('ArtistLogoRow', () => {
 			[
 				'row-logo-2-text',
 				'Artist Three',
+			],
+		]);
+	});
+
+	valdiIt('tints each artist logo with that artist tint', async (driver) => {
+		const thirdArtist: Artist = {
+			id: 'artist-3',
+			logoUrl: 'https://example.com/artist-three.png',
+			name: 'Artist Three',
+		};
+		const component = renderRow(
+			driver,
+			[
+				firstArtist,
+				thirdArtist,
+			],
+			() => {},
+			[],
+			{
+				'artist-1': '#ffffff',
+			},
+		);
+
+		const tints = elementTypeFind(
+			componentGetElements(component),
+			IRenderedElementViewClass.Image,
+		).map((image) => [
+			String(image.getAttribute('src')).includes('artist-one.png'),
+			image.getAttribute('tint'),
+		]);
+
+		expect(tints).toEqual([
+			[
+				true,
+				'#ffffff',
+			],
+			[
+				false,
+				undefined,
 			],
 		]);
 	});

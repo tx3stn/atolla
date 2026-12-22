@@ -194,6 +194,7 @@ export class GenresView extends StatefulComponent<GenresViewModel, GenresState> 
 			},
 			gridColumns: this.viewModel.preferences.gridColumns,
 			isPinned: this.viewModel.pinnedItemsStore?.isPinned('genre', genre.id) ?? false,
+			logoColorCheckService: this.viewModel.logoColorCheckService,
 			onDismiss: this.handleContextMenuDismiss,
 			onEntityTap: this.handleContextMenuEntityTap,
 			onPin: () => {

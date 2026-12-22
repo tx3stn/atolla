@@ -636,6 +636,7 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 		openTrackContextMenu(track, this.viewModel.modalSlot, {
 			animationsEnabled: this.viewModel.preferences.animationsEnabled,
 			gridColumns: this.viewModel.preferences.gridColumns,
+			logoColorCheckService: this.viewModel.logoColorCheckService,
 			lyricsService: this.viewModel.lyricsService,
 			onAlbumTap: undefined,
 			onArtistTap: (artist) => this.navigateToArtistId(artist.id),
@@ -692,6 +693,7 @@ export class SearchView extends StatefulComponent<SearchViewModel, SearchState> 
 			card,
 			gridColumns: this.viewModel.preferences.gridColumns,
 			isPinned: this.viewModel.pinnedItemsStore?.isPinned(card.kind, id) ?? false,
+			logoColorCheckService: this.viewModel.logoColorCheckService,
 			onArtistTap: onArtistTap,
 			onDismiss: this.handleContextMenuDismiss,
 			onEntityTap: this.handleCardContextMenuEntityTap,

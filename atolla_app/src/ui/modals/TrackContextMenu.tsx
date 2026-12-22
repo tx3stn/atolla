@@ -7,8 +7,10 @@ import type { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import { StatefulComponent } from 'valdi_core/src/Component';
 import { Style } from 'valdi_core/src/Style';
 import type { ImageView, Label, Layout, View } from 'valdi_tsx/src/NativeTemplateElements';
+import type { LogoColorCheckService } from '../../services/LogoColorCheckService';
 import { type ToastService, ToastTypes } from '../../services/ToastService';
 import { theme } from '../../theme';
+import { readableLogoTint } from '../components/ArtistLogo';
 import { ArtistLogoRow } from '../components/ArtistLogoRow';
 import { TrackList, type TrackListEntry } from '../components/TrackList';
 import { ContextMenuActionRow } from './ContextMenuActionRow';
@@ -16,6 +18,7 @@ import { ModalBase } from './ModalBase';
 
 export interface TrackContextMenuViewModel {
 	animationsEnabled: boolean;
+	logoColorCheckService: LogoColorCheckService;
 	onAddToPlaylist?: () => void;
 	onAlbumTap?: () => void;
 	onArtistTap?: (artist: Artist) => void;
@@ -32,6 +35,7 @@ export interface TrackContextMenuViewModel {
 interface TrackContextMenuState {
 	logoPendingArtistIds: Array<string>;
 	logoUrlByArtistId: Record<string, string | null>;
+	revision: number;
 }
 
 export class TrackContextMenu extends StatefulComponent<
@@ -41,18 +45,23 @@ export class TrackContextMenu extends StatefulComponent<
 	state: TrackContextMenuState = {
 		logoPendingArtistIds: [],
 		logoUrlByArtistId: {},
+		revision: 0,
 	};
 
 	private cachedPreviewEntry: Array<TrackListEntry> = [];
 	private cachedPreviewEntrySource: Track | null = null;
 
 	onCreate(): void {
-		const { track, transport } = this.viewModel;
+		const { logoColorCheckService, track, transport } = this.viewModel;
 		const artistIds = new Set(
 			trackCreditedArtists(track)
 				.map((artist) => artist.id)
 				.filter((artistId) => artistId !== ''),
 		);
+		this.registerDisposable(logoColorCheckService.subscribe(this.bump));
+		for (const artistId of artistIds) {
+			void logoColorCheckService.check(artistId);
+		}
 		const logoPendingArtistIds: Array<string> = [];
 		const logoUrlByArtistId: Record<string, string | null> = {};
 
@@ -78,6 +87,12 @@ export class TrackContextMenu extends StatefulComponent<
 		}
 	}
 
+	private bump = (): void => {
+		this.setState({
+			revision: this.state.revision + 1,
+		});
+	};
+
 	private getArtists(): Array<Artist> {
 		return trackCreditedArtists(this.viewModel.track).map((artist) => {
 			const logoUrl = this.state.logoUrlByArtistId[artist.id];
@@ -88,6 +103,21 @@ export class TrackContextMenu extends StatefulComponent<
 					}
 				: artist;
 		});
+	}
+
+	private getLogoTints(): Record<string, string> {
+		const tints: Record<string, string> = {};
+		for (const artist of trackCreditedArtists(this.viewModel.track)) {
+			const tint = readableLogoTint(
+				this.viewModel.logoColorCheckService.getColor(artist.id),
+				false,
+			);
+			if (tint) {
+				tints[artist.id] = tint;
+			}
+		}
+
+		return tints;
 	}
 
 	private getPreviewEntry(track: Track): Array<TrackListEntry> {
@@ -252,6 +282,7 @@ export class TrackContextMenu extends StatefulComponent<
 				fallbackTextStyle={styles.artistName}
 				logoPendingArtistIds={this.state.logoPendingArtistIds}
 				logoStyle={styles.logoImage}
+				logoTintByArtistId={this.getLogoTints()}
 				numberOfLines={2}
 				onArtistTap={this.handleArtistTap}
 				style={styles.logoContainer}

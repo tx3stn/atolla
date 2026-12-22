@@ -30,6 +30,7 @@ import type {
 	View,
 } from 'valdi_tsx/src/NativeTemplateElements';
 import type { Palette } from '../../models/Color';
+import type { LogoColorCheckService } from '../../services/LogoColorCheckService';
 import type { LyricsService } from '../../services/LyricsService';
 import type { ToastService } from '../../services/ToastService';
 import type { BarColorStore, FooterColors } from '../../stores/BarColor';
@@ -84,6 +85,7 @@ const LYRICS_PAGE_TOP_PADDING = theme.scalePlayer(20);
 const LYRICS_PAGE_BOTTOM_PADDING = theme.scalePlayer(24);
 
 const NO_PENDING_ARTIST_LOGOS: Array<string> = [];
+const NO_LOGO_TINTS: Record<string, string> = {};
 
 // transport controls are sized by the thumb rather than by the layout: what is comfortable to hit on
 // a phone is comfortable on a tablet, and growing them made the surface read as oversized
@@ -112,6 +114,7 @@ export interface NowPlayingSurfaceViewModel {
 	gridColumns: number;
 	isPlaying: boolean;
 	language?: string;
+	logoColorCheckService: LogoColorCheckService;
 	loopMode?: LoopMode;
 	lyricsService: LyricsService;
 	modalSlot: DetachedSlot;
@@ -931,6 +934,7 @@ export class NowPlayingSurface extends StatefulComponent<
 		openTrackContextMenu(track, this.viewModel.modalSlot, {
 			animationsEnabled: this.viewModel.animationsEnabled,
 			gridColumns: this.viewModel.gridColumns,
+			logoColorCheckService: this.viewModel.logoColorCheckService,
 			lyricsService: this.viewModel.lyricsService,
 			onAlbumTap:
 				track.albumId && onAlbumTap
@@ -1283,6 +1287,7 @@ export class NowPlayingSurface extends StatefulComponent<
 										fallbackTextStyle={paletteStyles.expandedArtistNameStyle}
 										logoPendingArtistIds={NO_PENDING_ARTIST_LOGOS}
 										logoStyle={styles.expandedArtistLogo}
+										logoTintByArtistId={NO_LOGO_TINTS}
 										numberOfLines={2}
 										onArtistTap={this.handleArtistLogoTap}
 										style={styles.expandedArtistLogoArea}

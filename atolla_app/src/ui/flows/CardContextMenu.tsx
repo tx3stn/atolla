@@ -3,6 +3,7 @@ import type { Transport } from 'atolla_core/src/transports/Transport';
 import type { TrackSource } from 'atolla_player/src/services/TrackSource';
 import type { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import type { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
+import type { LogoColorCheckService } from '../../services/LogoColorCheckService';
 import type { ToastService } from '../../services/ToastService';
 import type { CancelableController } from '../../utils/CancelableController';
 import { CardContextMenu, type CardContextMenuCard } from '../modals/CardContextMenu';
@@ -14,6 +15,7 @@ export interface OpenCardContextMenuOptions {
 	card: CardContextMenuCard;
 	gridColumns: number;
 	isPinned: boolean;
+	logoColorCheckService: LogoColorCheckService;
 	onArtistTap?: () => void;
 	onDismiss: () => void;
 	onEntityTap?: () => void;
@@ -60,6 +62,7 @@ export function openCardContextMenu(
 			animationsEnabled={options.animationsEnabled}
 			card={options.card}
 			isPinned={options.isPinned}
+			logoColorCheckService={options.logoColorCheckService}
 			onAddToPlaylist={onAddToPlaylist}
 			onArtistTap={options.onArtistTap}
 			onCreatePlaylist={onCreatePlaylist}

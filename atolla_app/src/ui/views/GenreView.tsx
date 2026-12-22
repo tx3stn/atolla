@@ -276,6 +276,7 @@ export class GenreView extends NavigationPageStatefulComponent<GenreViewModel, G
 			card,
 			gridColumns: this.viewModel.preferences.gridColumns,
 			isPinned: pinnedItemsStore?.isPinned(card.kind, id) ?? false,
+			logoColorCheckService: this.viewModel.logoColorCheckService,
 			onDismiss: () => {},
 			onPin: () => {
 				void pinnedItemsStore?.pin(card);
@@ -401,6 +402,7 @@ export class GenreView extends NavigationPageStatefulComponent<GenreViewModel, G
 		openTrackContextMenu(track, modalSlot, {
 			animationsEnabled,
 			gridColumns,
+			logoColorCheckService: this.viewModel.logoColorCheckService,
 			lyricsService: this.viewModel.lyricsService,
 			onAlbumTap: albumId
 				? () => {

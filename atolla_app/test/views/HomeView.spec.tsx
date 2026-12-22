@@ -29,6 +29,7 @@ import {
 	InstrumentedComponentJSX,
 	valdiIt,
 } from 'valdi_test/test/JSXTestUtils';
+import { makeTestLogoColorCheckService } from '../util/logoColorCheck';
 import { touchEvent, touchEventWith } from '../util/testEvents';
 
 // wrapper that renders the home view alongside a DetachedSlotRenderer so the slot-rendered context
@@ -130,6 +131,7 @@ function makeBaseDeps() {
 		audioMuse: null,
 		connectionMode: ConnectionModes.online,
 		lidarr: null as LidarrTransport | null,
+		logoColorCheckService: makeTestLogoColorCheckService(),
 		lyricsService: {} as LyricsService,
 		onInitialLoadSettled: () => {},
 		onOpenAlbum: () => {},

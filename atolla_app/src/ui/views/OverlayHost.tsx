@@ -156,6 +156,7 @@ export class OverlayHost extends StatefulComponent<Record<string, never>, Overla
 					gridColumns={services.preferences.gridColumns}
 					isPlaying={isPlaying}
 					language={services.preferences.language}
+					logoColorCheckService={services.logoColorCheckService}
 					loopMode={loopMode}
 					lyricsService={services.lyricsService}
 					modalSlot={services.modalSlot}
