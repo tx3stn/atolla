@@ -85,6 +85,6 @@ const styles = {
 	}),
 	slot: new Style<View>({
 		...slot,
-		marginLeft: theme.scalePlayer(12),
+		marginLeft: theme.scalePlayer(12) / 2,
 	}),
 };
