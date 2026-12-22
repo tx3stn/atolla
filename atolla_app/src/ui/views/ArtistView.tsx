@@ -12,6 +12,7 @@ import {
 } from 'atolla_core/src/utils/Genres';
 import type { DownloadService, DownloadState } from 'atolla_player/src/services/DownloadService';
 import { resolveDownloadArtists } from 'atolla_player/src/services/DownloadTrackResolver';
+import { startTopTracksPlayback } from 'atolla_player/src/services/PagedPlayback';
 import type { PlaylistEditService } from 'atolla_player/src/services/PlaylistEditService';
 import { type PlaybackStore, shuffleArray } from 'atolla_player/src/stores/Playback';
 import { Style } from 'valdi_core/src/Style';
@@ -50,6 +51,9 @@ import { type DetailPushDeps, pushAlbum, pushGenre, pushPlaylist } from '../flow
 import { openTrackContextMenu } from '../flows/TrackContextMenu';
 import type { CardContextMenuCard } from '../modals/CardContextMenu';
 import { sortArtistAlbums } from './sort/Albums';
+
+const TOP_TRACKS_SHOWN = 5;
+const TOP_TRACKS_QUEUED = 500;
 
 export interface ArtistViewModel {
 	artist: Artist;
@@ -335,7 +339,7 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 	private getTopTrackEntries(topTracks: Array<Track>): Array<TrackListEntry> {
 		if (topTracks !== this.cachedTopTrackEntriesSource) {
 			this.cachedTopTrackEntriesSource = topTracks;
-			this.cachedTopTrackEntries = topTracks.slice(0, 5).map((track) => ({
+			this.cachedTopTrackEntries = topTracks.map((track) => ({
 				artworkId: track.albumId ?? null,
 				artworkSource: track.albumImageUrl ?? null,
 				id: track.id,
@@ -610,7 +614,9 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 			return;
 		}
 
-		this.viewModel.playbackStore.playTracks(this.state.topTracks, trackIndex);
+		startTopTracksPlayback(this.viewModel.playbackStore, this.state.topTracks, trackIndex, () =>
+			this.activeTransport.getArtistTopTracks(this.viewModel.artist.id, TOP_TRACKS_QUEUED),
+		);
 		this.applyArtistLogo();
 	};
 
@@ -636,7 +642,7 @@ export class ArtistView extends NavigationPageStatefulComponent<ArtistViewModel,
 
 		const albumsRead = transport.getAlbumsByArtist(artist.id);
 		const allTracksRead = transport.getTracksByArtist(artist.id);
-		const topTracksRead = transport.getArtistTopTracks(artist.id);
+		const topTracksRead = transport.getArtistTopTracks(artist.id, TOP_TRACKS_SHOWN);
 		const artistRead = transport.getArtist(artist.id);
 		this.inFlightReads = [
 			albumsRead,

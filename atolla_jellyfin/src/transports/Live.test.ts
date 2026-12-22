@@ -1015,7 +1015,7 @@ describe('LiveTransport core collections', () => {
 		]);
 	});
 
-	it('fetches artist top tracks sorted by play count', async () => {
+	it('fetches as many artist top tracks as asked for, sorted by play count', async () => {
 		const firstTrack: JellyfinTrackItem = {
 			ArtistItems: [
 				{
@@ -1055,12 +1055,12 @@ describe('LiveTransport core collections', () => {
 		]);
 		const transport = new LiveTransport('https://demo.jellyfin.local', 'token-1', 'user-1', client);
 
-		const tracks = await transport.getArtistTopTracks('artist-1');
+		const tracks = await transport.getArtistTopTracks('artist-1', 500);
 
 		expect(calls).toHaveLength(1);
 		expect(queryParam(calls[0].pathOrUrl, 'artistIds')).toBe('artist-1');
 		expect(queryParam(calls[0].pathOrUrl, 'includeItemTypes')).toBe('Audio');
-		expect(queryParam(calls[0].pathOrUrl, 'limit')).toBe('5');
+		expect(queryParam(calls[0].pathOrUrl, 'limit')).toBe('500');
 		expect(queryParam(calls[0].pathOrUrl, 'sortBy')).toBe('PlayCount,SortName');
 		expect(queryParam(calls[0].pathOrUrl, 'sortOrder')).toBe('Descending,Ascending');
 		expect(tracks.map((track) => track.id)).toEqual([
@@ -1127,7 +1127,7 @@ describe('LiveTransport core collections', () => {
 	}> = [
 		{
 			name: 'getArtistTopTracks',
-			read: (transport) => transport.getArtistTopTracks('artist-1'),
+			read: (transport) => transport.getArtistTopTracks('artist-1', 5),
 		},
 		{
 			name: 'getShuffledLibraryTracks',

@@ -1,4 +1,5 @@
 import type { Track } from 'atolla_core/src/models/Track';
+import type { CancelablePromise } from 'valdi_core/src/CancelablePromise';
 import { ShuffleQueueLoader } from './ShuffleQueueLoader';
 import type { TrackSource } from './TrackSource';
 
@@ -42,5 +43,43 @@ export function startPagedPlayback(
 			}
 		},
 		() => {},
+	);
+}
+
+export function startTopTracksPlayback(
+	store: PagedPlaybackStore,
+	shownTracks: Array<Track>,
+	startIndex: number,
+	fetchAllTopTracks: () => CancelablePromise<Array<Track>>,
+): void {
+	store.playTracks(shownTracks, startIndex);
+
+	let disposed = false;
+	const request = fetchAllTopTracks();
+	store.setQueueFiller({
+		dispose: () => {
+			disposed = true;
+			request.cancel?.();
+		},
+	});
+
+	request.then(
+		(allTopTracks) => {
+			if (disposed) {
+				return;
+			}
+
+			const shownIds = new Set(shownTracks.map((track) => track.id));
+			const remainingTracks = allTopTracks.filter((track) => !shownIds.has(track.id));
+			if (remainingTracks.length > 0) {
+				store.addToQueue(remainingTracks);
+			}
+			store.setQueueFiller(null);
+		},
+		() => {
+			if (!disposed) {
+				store.setQueueFiller(null);
+			}
+		},
 	);
 }

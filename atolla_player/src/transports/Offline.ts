@@ -190,13 +190,13 @@ export class OfflineTransport implements Transport {
 		return this.collectAllArtists().filter((artist) => wanted.has(artist.id));
 	}
 
-	async getArtistTopTracks(artistId: string): Promise<Array<Track>> {
+	async getArtistTopTracks(artistId: string, limit: number): Promise<Array<Track>> {
 		return sortTracksByPlayCount(
 			this.downloads
 				.getAllTracks()
 				.filter((e) => e.complete && trackAndAlbumArtistIds(e.track).includes(artistId))
 				.map((e) => e.track),
-		);
+		).slice(0, limit);
 	}
 
 	async getGenre(genreId: string): Promise<Genre | null> {

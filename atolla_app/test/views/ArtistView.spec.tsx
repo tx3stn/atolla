@@ -516,6 +516,124 @@ describe('ArtistView', () => {
 		});
 	});
 
+	describe('top tracks', () => {
+		const artist = {
+			id: 'artist-1',
+			name: 'Artist One',
+		};
+		const shownTopTracks = [
+			{
+				duration: 180,
+				id: 'track-1',
+				name: 'Most Played',
+			},
+			{
+				duration: 180,
+				id: 'track-2',
+				name: 'Second Most Played',
+			},
+			{
+				duration: 180,
+				id: 'track-3',
+				name: 'Third Most Played',
+			},
+		];
+
+		function renderWithTopTracks(
+			driver: unknown,
+			requestedLimits: Array<number>,
+			topTracksPlaybackStore: unknown,
+		) {
+			return (
+				driver as {
+					renderComponent: (c: unknown, vm: unknown, ctx: unknown) => unknown;
+				}
+			).renderComponent(
+				ArtistView,
+				{
+					artist,
+					downloadService,
+					logoColorCheckService,
+					networkStatus,
+					paletteQueue,
+					playbackStore: topTracksPlaybackStore,
+					preferences,
+					transport: {
+						...baseTransport(),
+						getArtistTopTracks: async (_artistId: string, limit: number) => {
+							requestedLimits.push(limit);
+							return shownTopTracks;
+						},
+					},
+					viewCache: makeTestViewCache(),
+				},
+				{
+					navigator: mockNavigator,
+				},
+			);
+		}
+
+		valdiIt('asks for the five top tracks it shows', async (driver) => {
+			const requestedLimits: Array<number> = [];
+			renderWithTopTracks(driver, requestedLimits, playbackStore);
+			await flushAsyncWork();
+
+			expect(requestedLimits).toEqual([
+				5,
+			]);
+		});
+
+		valdiIt(
+			'plays the shown top tracks from the tapped one and asks for up to 500 more',
+			async (driver) => {
+				const requestedLimits: Array<number> = [];
+				const played: Array<{
+					startIndex: number;
+					trackIds: Array<string>;
+				}> = [];
+				const topTracksPlaybackStore = {
+					addToQueue: () => {},
+					playTracks: (
+						tracks: Array<{
+							id: string;
+						}>,
+						startIndex: number,
+					) => {
+						played.push({
+							startIndex,
+							trackIds: tracks.map((track) => track.id),
+						});
+					},
+					setQueueFiller: () => {},
+					subscribe: () => () => {},
+					track: null,
+					trackIndex: 0,
+					tracks: [],
+				};
+				const component = renderWithTopTracks(driver, requestedLimits, topTracksPlaybackStore);
+				const row = 'track-row-swipe-region-artist-top-track-track-2-1';
+				await waitForLabel(component, row);
+
+				findByLabel(component, row)?.getAttribute('onTap')?.(touchEvent);
+
+				expect(played).toEqual([
+					{
+						startIndex: 1,
+						trackIds: [
+							'track-1',
+							'track-2',
+							'track-3',
+						],
+					},
+				]);
+				expect(requestedLimits).toEqual([
+					5,
+					500,
+				]);
+			},
+		);
+	});
+
 	describe('top track menu', () => {
 		const artist = {
 			id: 'artist-1',

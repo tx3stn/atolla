@@ -479,7 +479,7 @@ describe('OfflineTransport', () => {
 			expect(trackIds(await transport.getTracksByArtist('band-2'))).toEqual([
 				'split-1',
 			]);
-			expect(trackIds(await transport.getArtistTopTracks('band-2'))).toEqual([
+			expect(trackIds(await transport.getArtistTopTracks('band-2', 5))).toEqual([
 				'split-1',
 			]);
 		});
@@ -516,7 +516,7 @@ describe('OfflineTransport', () => {
 				'cover-1',
 				'cover-2',
 			]);
-			expect(trackIds(await transport.getArtistTopTracks('original'))).toEqual([
+			expect(trackIds(await transport.getArtistTopTracks('original', 5))).toEqual([
 				'cover-1',
 				'cover-2',
 			]);
@@ -553,14 +553,17 @@ describe('OfflineTransport', () => {
 			expect(trackIds(await transport.getTracksByArtist('covering-1'))).toEqual([
 				'cover-1',
 			]);
-			expect(trackIds(await transport.getArtistTopTracks('covering-1'))).toEqual([
+			expect(trackIds(await transport.getArtistTopTracks('covering-1', 5))).toEqual([
 				'cover-1',
 			]);
 		});
 	});
 
 	describe('artist top tracks', () => {
-		async function topTrackIds(tracks: Array<DownloadedTrackEntry>): Promise<Array<string>> {
+		async function topTrackIds(
+			tracks: Array<DownloadedTrackEntry>,
+			limit: number,
+		): Promise<Array<string>> {
 			const transport = new OfflineTransport(
 				createDownloadsMock({
 					tracks,
@@ -568,27 +571,58 @@ describe('OfflineTransport', () => {
 				playlistCreateService,
 				new PlaylistEditService(createNullStore()),
 			);
-			return (await transport.getArtistTopTracks('band-1')).map((track) => track.id);
+			return (await transport.getArtistTopTracks('band-1', limit)).map((track) => track.id);
 		}
 
-		it('orders tracks by play count, highest first', async () => {
-			const ids = await topTrackIds([
-				downloadedTrack('played-twice', {
-					artistId: 'band-1',
-					complete: true,
-					playCount: 2,
-				}),
-				downloadedTrack('played-ten-times', {
-					artistId: 'band-1',
-					complete: true,
-					playCount: 10,
-				}),
-				downloadedTrack('played-five-times', {
-					artistId: 'band-1',
-					complete: true,
-					playCount: 5,
-				}),
+		it('returns only as many tracks as asked for', async () => {
+			const ids = await topTrackIds(
+				[
+					downloadedTrack('played-once', {
+						artistId: 'band-1',
+						complete: true,
+						playCount: 1,
+					}),
+					downloadedTrack('played-three-times', {
+						artistId: 'band-1',
+						complete: true,
+						playCount: 3,
+					}),
+					downloadedTrack('played-twice', {
+						artistId: 'band-1',
+						complete: true,
+						playCount: 2,
+					}),
+				],
+				2,
+			);
+
+			expect(ids).toEqual([
+				'played-three-times',
+				'played-twice',
 			]);
+		});
+
+		it('orders tracks by play count, highest first', async () => {
+			const ids = await topTrackIds(
+				[
+					downloadedTrack('played-twice', {
+						artistId: 'band-1',
+						complete: true,
+						playCount: 2,
+					}),
+					downloadedTrack('played-ten-times', {
+						artistId: 'band-1',
+						complete: true,
+						playCount: 10,
+					}),
+					downloadedTrack('played-five-times', {
+						artistId: 'band-1',
+						complete: true,
+						playCount: 5,
+					}),
+				],
+				5,
+			);
 
 			expect(ids).toEqual([
 				'played-ten-times',
@@ -598,26 +632,29 @@ describe('OfflineTransport', () => {
 		});
 
 		it('orders tracks with the same play count by name', async () => {
-			const ids = await topTrackIds([
-				downloadedTrack('track-b', {
-					artistId: 'band-1',
-					complete: true,
-					name: 'b side',
-					playCount: 3,
-				}),
-				downloadedTrack('track-a', {
-					artistId: 'band-1',
-					complete: true,
-					name: 'A Side',
-					playCount: 3,
-				}),
-				downloadedTrack('track-c', {
-					artistId: 'band-1',
-					complete: true,
-					name: 'c side',
-					playCount: 3,
-				}),
-			]);
+			const ids = await topTrackIds(
+				[
+					downloadedTrack('track-b', {
+						artistId: 'band-1',
+						complete: true,
+						name: 'b side',
+						playCount: 3,
+					}),
+					downloadedTrack('track-a', {
+						artistId: 'band-1',
+						complete: true,
+						name: 'A Side',
+						playCount: 3,
+					}),
+					downloadedTrack('track-c', {
+						artistId: 'band-1',
+						complete: true,
+						name: 'c side',
+						playCount: 3,
+					}),
+				],
+				5,
+			);
 
 			expect(ids).toEqual([
 				'track-a',
@@ -627,24 +664,27 @@ describe('OfflineTransport', () => {
 		});
 
 		it('puts tracks that were never played after played tracks, ordered by name', async () => {
-			const ids = await topTrackIds([
-				downloadedTrack('never-played-b', {
-					artistId: 'band-1',
-					complete: true,
-					name: 'b side',
-				}),
-				downloadedTrack('played-once', {
-					artistId: 'band-1',
-					complete: true,
-					name: 'z side',
-					playCount: 1,
-				}),
-				downloadedTrack('never-played-a', {
-					artistId: 'band-1',
-					complete: true,
-					name: 'a side',
-				}),
-			]);
+			const ids = await topTrackIds(
+				[
+					downloadedTrack('never-played-b', {
+						artistId: 'band-1',
+						complete: true,
+						name: 'b side',
+					}),
+					downloadedTrack('played-once', {
+						artistId: 'band-1',
+						complete: true,
+						name: 'z side',
+						playCount: 1,
+					}),
+					downloadedTrack('never-played-a', {
+						artistId: 'band-1',
+						complete: true,
+						name: 'a side',
+					}),
+				],
+				5,
+			);
 
 			expect(ids).toEqual([
 				'played-once',

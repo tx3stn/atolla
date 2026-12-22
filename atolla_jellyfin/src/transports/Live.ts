@@ -377,7 +377,7 @@ export class LiveTransport implements Transport {
 		});
 	}
 
-	getArtistTopTracks(artistId: string): CancelablePromise<Array<Track>> {
+	getArtistTopTracks(artistId: string, limit: number): CancelablePromise<Array<Track>> {
 		return cancelable(async (canceler) => {
 			const list = await tracked(
 				canceler,
@@ -385,7 +385,7 @@ export class LiveTransport implements Transport {
 					artistIds: artistId,
 					fields: trackFields,
 					includeItemTypes: JellyfinMusicItemTypes.Audio,
-					limit: 5,
+					limit,
 					recursive: true,
 					sortBy: 'PlayCount,SortName',
 					sortOrder: 'Descending,Ascending',

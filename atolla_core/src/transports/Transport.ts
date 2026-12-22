@@ -74,7 +74,7 @@ export interface Transport {
 		items: Array<Artist>;
 	}>;
 	getArtistsByIds(ids: Array<string>): CancelablePromise<Array<Artist>>;
-	getArtistTopTracks(artistId: string): CancelablePromise<Array<Track>>;
+	getArtistTopTracks(artistId: string, limit: number): CancelablePromise<Array<Track>>;
 	getGenre(genreId: string): CancelablePromise<Genre | null>;
 	getGenres(
 		page: number,
