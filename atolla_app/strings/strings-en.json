@@ -106,6 +106,12 @@
 	"dev_tools_animations_button": {
 		"defaultMessage": "animation gallery"
 	},
+	"dev_tools_date": {
+		"defaultMessage": "date"
+	},
+	"dev_tools_date_reset_button": {
+		"defaultMessage": "reset to today"
+	},
 	"dev_tools_expire_session_button": {
 		"defaultMessage": "expire session"
 	},

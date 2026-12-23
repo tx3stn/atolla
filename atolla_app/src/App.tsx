@@ -85,6 +85,7 @@ import { TrackSourceNativeAdapter } from './services/TrackSourceNativeAdapter';
 import { UserScope } from './services/UserScope';
 import { appShellStore } from './stores/AppShell';
 import { BarColorStore } from './stores/BarColor';
+import { Clock } from './stores/Clock';
 import { PlayersStore } from './stores/Players';
 import { Preferences } from './stores/Preferences';
 import {
@@ -147,6 +148,7 @@ export interface AppViewModel {
 }
 
 export class App extends StatefulComponent<AppViewModel, AppState> {
+	private readonly clock = new Clock();
 	private readonly createdAt = Date.now();
 	private readonly deviceUserScopeKey = this.resolveDeviceUserScopeKey();
 	private readonly featureFlags: FeatureFlags = this.viewModel.featureFlags ?? {
@@ -552,6 +554,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 			<AuthedApp
 				atollaStats={this.integrations.atollaStats}
 				audioMuse={this.integrations.audioMuse}
+				clock={this.clock}
 				connectionMode={this.state.connectionMode}
 				devTools={this.viewModel.devTools}
 				downloadService={this.downloadService}
@@ -611,6 +614,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 	private buildHomeViewModel() {
 		return {
 			audioMuse: this.connectivity.getIntegrations().audioMuse,
+			clock: this.clock,
 			connectionMode: this.state.connectionMode,
 			downloadService: this.downloadService,
 			lidarr: this.connectivity.getIntegrations().lidarr,

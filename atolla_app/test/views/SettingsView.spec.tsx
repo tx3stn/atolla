@@ -16,6 +16,7 @@ import type { LyricsService } from 'atolla_app/src/services/LyricsService';
 import type { PlaybackOrchestrator } from 'atolla_app/src/services/PlaybackOrchestrator';
 import { SessionController } from 'atolla_app/src/services/SessionController';
 import { ToastService } from 'atolla_app/src/services/ToastService';
+import { Clock } from 'atolla_app/src/stores/Clock';
 import { Preferences } from 'atolla_app/src/stores/Preferences';
 import { SettingsView, type SettingsViewModel } from 'atolla_app/src/ui/views/SettingsView';
 import { Logger } from 'atolla_core/src/services/Logger';
@@ -209,6 +210,7 @@ function makeViewModel(overrides?: Partial<SettingsViewModel>): SettingsViewMode
 	return {
 		atollaStats: makeAtollaStats(),
 		audioMuse: makeAudioMuse(),
+		clock: new Clock(),
 		connectionMode: ConnectionModes.online,
 		downloadService: makeDownloadService(),
 		lidarr: makeLidarr(),
@@ -849,6 +851,29 @@ describe('SettingsView', () => {
 			?.getAttribute('onTap')?.(touchEvent);
 
 		expect(shareCount).toBe(1);
+	});
+
+	valdiIt('shows the clock date in the dev date field as it changes', async (driver) => {
+		const clock = new Clock(() => new Date(2026, 11, 23));
+		const viewModel = makeViewModel({
+			clock,
+			devTools: {
+				animationGalleryRenderer: () => () => {},
+				toastGalleryRenderer: () => () => {},
+			},
+		});
+		const component = driver.renderComponent(SettingsView, viewModel, undefined);
+		const devDateValue = () =>
+			elementTypeFind(componentGetElements(component), IRenderedElementViewClass.TextField)
+				.find((field) => field.getAttribute('accessibilityLabel') === 'settings-dev-date-input')
+				?.getAttribute('value');
+
+		expect(devDateValue()).toBe('2026-12-23');
+
+		clock.setDate(new Date(2026, 11, 25));
+		await untilRenderComplete(component);
+
+		expect(devDateValue()).toBe('2026-12-25');
 	});
 });
 

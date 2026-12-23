@@ -6,6 +6,7 @@ import {
 	OnThisDayService,
 	type OnThisDayStore,
 	type OnThisDayTransport,
+	parseLocalDateKey,
 } from './OnThisDayService';
 
 const NOW = new Date(2024, 5, 15); // 15 June 2024, local
@@ -105,6 +106,24 @@ describe('localDateKey', () => {
 	it('formats a local YYYY-MM-DD key', () => {
 		expect(localDateKey(NOW)).toBe(TODAY_KEY);
 		expect(localDateKey(new Date(2024, 0, 5))).toBe('2024-01-05');
+	});
+});
+
+describe('parseLocalDateKey', () => {
+	it('reads a YYYY-MM-DD key as that local date', () => {
+		expect(parseLocalDateKey('2026-12-24')).toEqual(new Date(2026, 11, 24));
+	});
+
+	it('reads back every key localDateKey writes', () => {
+		expect(parseLocalDateKey(localDateKey(NOW))).toEqual(NOW);
+	});
+
+	it('rejects text that is not a real YYYY-MM-DD date', () => {
+		expect(parseLocalDateKey('')).toBeNull();
+		expect(parseLocalDateKey('24/12/2026')).toBeNull();
+		expect(parseLocalDateKey('2026-12-24 ')).toBeNull();
+		expect(parseLocalDateKey('2026-13-01')).toBeNull();
+		expect(parseLocalDateKey('2026-02-30')).toBeNull();
 	});
 });
 

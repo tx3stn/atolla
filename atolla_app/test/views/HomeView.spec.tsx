@@ -10,6 +10,7 @@ import type { LyricsService } from 'atolla_app/src/services/LyricsService';
 import { localDateKey, type OnThisDayService } from 'atolla_app/src/services/OnThisDayService';
 import type { RecentlyAddedService } from 'atolla_app/src/services/RecentlyAddedService';
 import type { ToastService } from 'atolla_app/src/services/ToastService';
+import { Clock } from 'atolla_app/src/stores/Clock';
 import { Preferences } from 'atolla_app/src/stores/Preferences';
 import { HomeView, type HomeViewModel } from 'atolla_app/src/ui/views/HomeView';
 import type { Album } from 'atolla_core/src/models/Album';
@@ -57,6 +58,7 @@ function makeOnThisDayService() {
 		getAlbumsForDate: 0,
 		lookaheadDays: [] as Array<number>,
 		refresh: 0,
+		refreshDates: [] as Array<string>,
 	};
 	const albums: Array<Album> = [
 		{
@@ -77,7 +79,7 @@ function makeOnThisDayService() {
 		getCachedAlbums: () => albums,
 		refresh: async (
 			_transport: unknown,
-			_now: Date,
+			now: Date,
 			options: {
 				force?: boolean;
 				lookaheadDays: number;
@@ -85,6 +87,7 @@ function makeOnThisDayService() {
 		) => {
 			calls.refresh += 1;
 			calls.lookaheadDays.push(options.lookaheadDays);
+			calls.refreshDates.push(localDateKey(now));
 			return {
 				error: undefined,
 			};
@@ -129,6 +132,7 @@ function makeBaseDeps() {
 	const { upcoming } = unconnectedLidarr([]);
 	return {
 		audioMuse: null,
+		clock: new Clock(),
 		connectionMode: ConnectionModes.online,
 		lidarr: null as LidarrTransport | null,
 		logoColorCheckService: makeTestLogoColorCheckService(),
@@ -260,6 +264,30 @@ describe('HomeView', () => {
 		expect(onThisDay.calls.lookaheadDays).toEqual([
 			7,
 			14,
+		]);
+	});
+
+	it('refreshes on-this-day for the clock date, and again when the date changes', async () => {
+		const base = makeBaseDeps();
+		const onThisDay = makeOnThisDayService();
+		base.clock.setDate(new Date(2026, 11, 24));
+		InstrumentedComponentJSX.create(
+			HomeView,
+			buildViewModel(base, onThisDay.service, undefined),
+			undefined,
+		);
+		await flushAsyncWork();
+
+		expect(onThisDay.calls.refreshDates).toEqual([
+			'2026-12-24',
+		]);
+
+		base.clock.setDate(new Date(2026, 11, 25));
+		await flushAsyncWork();
+
+		expect(onThisDay.calls.refreshDates).toEqual([
+			'2026-12-24',
+			'2026-12-25',
 		]);
 	});
 
@@ -707,6 +735,49 @@ describe('HomeView upcoming', () => {
 			'card-detail-lidarr-1',
 		]);
 		expect(labelValues(component)).toContain(Strings.dateDayMonth('15th', Strings.monthJanuary()));
+	});
+
+	valdiIt('shows albums still upcoming on the clock date as the date changes', async (driver) => {
+		const base = makeBaseDeps();
+		base.clock.setDate(new Date(2099, 0, 1));
+		const { lidarr, upcoming } = await connectedLidarr([
+			lidarrAlbum({
+				id: 1,
+				releaseDate: '2099-03-01T00:00:00Z',
+				title: 'Jane Doe',
+			}),
+			lidarrAlbum({
+				id: 2,
+				releaseDate: '2099-01-15T00:00:00Z',
+				title: 'Axe to Fall',
+			}),
+		]);
+		const component = driver.renderComponent(
+			HomeView,
+			buildViewModel(
+				{
+					...base,
+					lidarr,
+					upcoming,
+				},
+				undefined,
+				undefined,
+			),
+			undefined,
+		);
+		await flushAsyncWork();
+
+		expect(upcomingCardIds(component)).toEqual([
+			'card-detail-lidarr-2',
+			'card-detail-lidarr-1',
+		]);
+
+		base.clock.setDate(new Date(2099, 1, 1));
+		await flushAsyncWork();
+
+		expect(upcomingCardIds(component)).toEqual([
+			'card-detail-lidarr-1',
+		]);
 	});
 
 	valdiIt('writes the release day in the chosen language', async (driver) => {

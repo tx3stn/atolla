@@ -30,9 +30,11 @@ import { type CardSize, CardSizes, type ConnectionMode } from '../../models/App'
 import type { ArtworkPaletteService } from '../../services/ArtworkPaletteService';
 import type { LogoColorCheckService } from '../../services/LogoColorCheckService';
 import type { LyricsService } from '../../services/LyricsService';
+import { localDateKey } from '../../services/OnThisDayService';
 import type { PlaybackOrchestrator } from '../../services/PlaybackOrchestrator';
 import type { SessionController } from '../../services/SessionController';
 import { type ToastService, ToastTypes } from '../../services/ToastService';
+import type { Clock } from '../../stores/Clock';
 import {
 	CARD_SIZE_OPTIONS,
 	DEFAULT_CARD_SIZE,
@@ -66,6 +68,7 @@ const NATIVE_CACHE_STATS_INTERVAL_MS = 1000;
 export interface SettingsViewModel {
 	atollaStats: AtollaStatsConnection;
 	audioMuse: AudioMuseConnection;
+	clock: Clock;
 	connectionMode: ConnectionMode;
 	devTools?: DevTools;
 	downloadService: DownloadService;
@@ -107,6 +110,7 @@ export class SettingsView extends StatefulComponent<SettingsViewModel, SettingsV
 
 	onCreate(): void {
 		this.registerDisposable(this.viewModel.preferences.subscribe(this.bump));
+		this.registerDisposable(this.viewModel.clock.subscribe(this.bump));
 		this.registerDisposable(this.viewModel.downloadService.subscribe(this.bump));
 		this.registerDisposable(this.viewModel.lidarr.subscribe(this.bump));
 		if (this.viewModel.visible) {
@@ -373,6 +377,8 @@ export class SettingsView extends StatefulComponent<SettingsViewModel, SettingsV
 					</view>
 
 					<DevToolsSection
+						clock={this.viewModel.clock}
+						date={localDateKey(this.viewModel.clock.today())}
 						devTools={this.viewModel.devTools}
 						language={selectedLanguage}
 						modalSlot={this.viewModel.modalSlot}

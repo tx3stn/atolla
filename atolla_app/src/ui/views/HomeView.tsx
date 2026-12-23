@@ -31,6 +31,7 @@ import { createOnThisDayCardDetails, selectOnThisDayCandidates } from '../../ser
 import { localDateKey, type OnThisDayService } from '../../services/OnThisDayService';
 import type { RecentlyAddedService } from '../../services/RecentlyAddedService';
 import type { ToastService } from '../../services/ToastService';
+import type { Clock } from '../../stores/Clock';
 import {
 	type PinnedItemEntry,
 	type PinnedItemsStore,
@@ -57,6 +58,7 @@ const log = getLogger('home');
 
 export interface HomeViewModel {
 	audioMuse: AudioMuseTransport | null;
+	clock: Clock;
 	connectionMode: ConnectionMode;
 	lidarr: LidarrTransport | null;
 	logoColorCheckService: LogoColorCheckService;
@@ -125,6 +127,7 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 		this.lastKnownGridColumns = this.viewModel.preferences.gridColumns;
 		this.lastKnownOnThisDayLookahead = this.viewModel.preferences.onThisDayLookaheadDays;
 		this.registerDisposable(this.viewModel.preferences.subscribe(this.handlePreferencesChange));
+		this.registerDisposable(this.viewModel.clock.subscribe(this.handleClockChange));
 		this.registerDisposable(this.playlistFlow.cancel);
 		void this.loadAlbums().then(() => this.viewModel.onInitialLoadSettled());
 		this.subscribeToPinnedItemsStore();
@@ -283,6 +286,11 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 		}
 	}
 
+	private handleClockChange = (): void => {
+		void this.loadOnThisDay(this.loadGeneration);
+		void this.loadUpcoming(this.loadGeneration);
+	};
+
 	private handlePreferencesChange = (): void => {
 		const gridColumns = this.viewModel.preferences.gridColumns;
 		const onThisDayLookahead = this.viewModel.preferences.onThisDayLookaheadDays;
@@ -360,7 +368,7 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 				if (this.isDestroyed() || generation !== this.loadGeneration) {
 					return;
 				}
-				const cached = service.getAlbumsForDate(new Date());
+				const cached = service.getAlbumsForDate(this.viewModel.clock.today());
 				log.debug('on-this-day from cache', {
 					count: cached.length,
 				});
@@ -374,7 +382,7 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 				}
 
 				return service
-					.refresh(this.viewModel.transport, new Date(), {
+					.refresh(this.viewModel.transport, this.viewModel.clock.today(), {
 						force,
 						lookaheadDays: this.viewModel.preferences.onThisDayLookaheadDays,
 					})
@@ -384,7 +392,7 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 						}
 						log.debug('on-this-day refreshed', summary);
 						this.setState({
-							onThisDayAlbums: service.getAlbumsForDate(new Date()),
+							onThisDayAlbums: service.getAlbumsForDate(this.viewModel.clock.today()),
 						});
 						// only when the window changed: warms artwork for days not rendered yet, so
 						// the section still shows covers once the device is away from the server
@@ -459,7 +467,7 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 
 	private createUpcomingCards(): Array<CardDetailItem> {
 		const { language, upcomingLimit } = this.viewModel.preferences;
-		const now = new Date();
+		const now = this.viewModel.clock.today();
 		const today = localDateKey(now);
 		if (
 			this.state.upcomingAlbums === this.cachedUpcomingAlbumsRef &&
@@ -498,11 +506,11 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 				return;
 			}
 			this.setState({
-				upcomingAlbums: upcoming.albums(new Date()),
+				upcomingAlbums: upcoming.albums(this.viewModel.clock.today()),
 			});
 
 			return upcoming
-				.refresh(lidarr, new Date())
+				.refresh(lidarr, this.viewModel.clock.today())
 				.catch((error: unknown) => {
 					log.warn('could not refresh upcoming albums', {
 						error,
@@ -512,7 +520,7 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 					if (this.isDestroyed() || generation !== this.loadGeneration) {
 						return;
 					}
-					const albums = upcoming.albums(new Date());
+					const albums = upcoming.albums(this.viewModel.clock.today());
 					this.setState({
 						upcomingAlbums: albums,
 					});
@@ -524,7 +532,11 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 	private preloadUpcomingArtwork(albums: Array<UpcomingAlbum>): void {
 		try {
 			preloadAtollaImages(
-				createUpcomingCardDetails(albums, this.viewModel.preferences.language, new Date())
+				createUpcomingCardDetails(
+					albums,
+					this.viewModel.preferences.language,
+					this.viewModel.clock.today(),
+				)
 					.filter((card) => card.artworkKey !== '')
 					.map((card) =>
 						buildImageSource({
@@ -542,7 +554,7 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 	// the cards depend on today's date, so the day is part of the cache key: an app left open
 	// across midnight must re-derive rather than keep yesterday's anniversaries
 	private createOnThisDayCards(): Array<CardDetailItem> {
-		const now = new Date();
+		const now = this.viewModel.clock.today();
 		const dayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
 
 		if (
@@ -817,10 +829,12 @@ export class HomeView extends StatefulComponent<HomeViewModel, HomeState> {
 
 	private handleOnThisDaySectionLongPress = (): void => {
 		this.openSectionContextMenu(
-			selectOnThisDayCandidates(this.state.onThisDayAlbums, new Date()).map(({ album }) => ({
-				album,
-				kind: 'album' as const,
-			})),
+			selectOnThisDayCandidates(this.state.onThisDayAlbums, this.viewModel.clock.today()).map(
+				({ album }) => ({
+					album,
+					kind: 'album' as const,
+				}),
+			),
 			Strings.homeSectionOnThisDay(),
 		);
 	};

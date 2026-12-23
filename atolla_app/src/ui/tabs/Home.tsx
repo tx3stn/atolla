@@ -25,6 +25,7 @@ import type { PaletteGenerationQueue } from '../../services/PaletteGenerationQue
 import type { RecentlyAddedService } from '../../services/RecentlyAddedService';
 import type { ToastService } from '../../services/ToastService';
 import type { ViewCache } from '../../services/ViewCache';
+import type { Clock } from '../../stores/Clock';
 import type { PinnedItemsStore } from '../../stores/PinnedItems';
 import type { Preferences } from '../../stores/Preferences';
 import {
@@ -38,6 +39,7 @@ import { HomeView } from '../views/HomeView';
 
 export interface HomeTabViewModel {
 	audioMuse: AudioMuseTransport | null;
+	clock: Clock;
 	connectionMode: ConnectionMode;
 	downloadService: DownloadService;
 	lidarr: LidarrTransport | null;
@@ -73,6 +75,7 @@ export class HomeTab extends Component<HomeTabViewModel> {
 
 					<HomeView
 						audioMuse={this.viewModel.audioMuse}
+						clock={this.viewModel.clock}
 						connectionMode={this.viewModel.connectionMode}
 						lidarr={this.viewModel.lidarr}
 						logoColorCheckService={this.viewModel.logoColorCheckService}

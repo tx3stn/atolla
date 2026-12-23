@@ -23,6 +23,7 @@ import type { PlaybackOrchestrator } from './services/PlaybackOrchestrator';
 import type { SessionController } from './services/SessionController';
 import type { ToastService } from './services/ToastService';
 import { appShellStore } from './stores/AppShell';
+import type { Clock } from './stores/Clock';
 import { headerStore } from './stores/Header';
 import type { PlayersStore } from './stores/Players';
 import type { Preferences } from './stores/Preferences';
@@ -40,6 +41,7 @@ import type { SearchViewModel } from './ui/views/SearchView';
 export interface AuthedAppViewModel {
 	atollaStats: AtollaStatsConnection;
 	audioMuse: AudioMuseConnection;
+	clock: Clock;
 	connectionMode: ConnectionMode;
 	devTools?: DevTools;
 	downloadService: DownloadService;
@@ -127,6 +129,7 @@ export class AuthedApp extends StatefulComponent<AuthedAppViewModel, AuthedAppSt
 					<ErrorBoundary resetKey='home'>
 						<HomeTab
 							audioMuse={home.audioMuse}
+							clock={home.clock}
 							connectionMode={home.connectionMode}
 							downloadService={home.downloadService}
 							lidarr={home.lidarr}
@@ -209,6 +212,7 @@ export class AuthedApp extends StatefulComponent<AuthedAppViewModel, AuthedAppSt
 						<SettingsTab
 							atollaStats={this.viewModel.atollaStats}
 							audioMuse={this.viewModel.audioMuse}
+							clock={this.viewModel.clock}
 							connectionMode={this.viewModel.connectionMode}
 							devTools={this.viewModel.devTools}
 							downloadService={this.viewModel.downloadService}
