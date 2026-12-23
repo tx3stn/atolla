@@ -49,6 +49,7 @@ const mockJellyfinTracks = rawTracks.map(withSortName);
 // the userId every /Users/... path and userId= param resolves to, because we control
 // the auth response that hands it out
 const USER_ID = 'atolla-user';
+const MUSIC_LIBRARY_ID = 'library-music';
 
 const OUT = join(import.meta.dir, 'generated');
 const DEFINITIONS_DIR = join(OUT, 'mock-definitions');
@@ -451,7 +452,25 @@ function generate(): void {
 		}),
 		envelope(bySortName(mockJellyfinPlaylists)),
 	);
-	fixture('genres-list', get('/MusicGenres'), envelope(bySortName(mockJellyfinGenres)));
+	fixture(
+		'libraries-list',
+		get('/UserViews'),
+		envelope([
+			{
+				CollectionType: 'music',
+				Id: MUSIC_LIBRARY_ID,
+				Name: 'Music',
+				Type: 'CollectionFolder',
+			},
+		]),
+	);
+	fixture(
+		'genres-list',
+		get('/Genres', {
+			parentId: MUSIC_LIBRARY_ID,
+		}),
+		envelope(bySortName(mockJellyfinGenres)),
+	);
 
 	// ---- albums by artist ----
 	for (const artist of mockJellyfinArtists) {

@@ -7,6 +7,7 @@ import type {
 	JellyfinAlbumItem,
 	JellyfinArtistItem,
 	JellyfinGenreItem,
+	JellyfinLibraryItem,
 	JellyfinListEnvelope,
 	JellyfinPlaylistItem,
 	JellyfinTrackItem,
@@ -815,48 +816,264 @@ describe('LiveTransport core collections', () => {
 		expect(page.items[0].id).toBe('playlist-1');
 	});
 
-	it('fetches genres page using /MusicGenres query paging', async () => {
-		const genre: JellyfinGenreItem = {
-			Id: 'genre-1',
-			ImageTags: {
-				Primary: 'genre-tag-1',
-			},
-			Name: 'Noise Rock',
-			RecursiveItemCount: 42,
-			Type: 'MusicGenre',
-		};
-		const { calls, client } = createHTTPClient([
-			jsonResponse(
-				200,
-				listResponse(
-					[
-						genre,
-					],
-					3,
-					2,
+	describe('genres', () => {
+		function library(id: string, collectionType: string): JellyfinLibraryItem {
+			return {
+				CollectionType: collectionType,
+				Id: id,
+				Name: id,
+			};
+		}
+
+		function genre(id: string, name: string): JellyfinGenreItem {
+			return {
+				Id: id,
+				Name: name,
+				SortName: name.toLowerCase(),
+				Type: 'MusicGenre',
+			};
+		}
+
+		function genreNames(page: {
+			items: Array<{
+				name: string;
+			}>;
+		}): Array<string> {
+			return page.items.map((item) => item.name);
+		}
+
+		it('asks each music library for its genres and skips other libraries', async () => {
+			const { calls, client } = createHTTPClient([
+				jsonResponse(
+					200,
+					listResponse([
+						library('music-1', 'music'),
+						library('books-1', 'books'),
+						library('music-2', 'music'),
+					]),
 				),
-			),
-		]);
-		const transport = new LiveTransport('https://demo.jellyfin.local', 'token-1', 'user-1', client);
+				jsonResponse(
+					200,
+					listResponse([
+						genre('genre-1', 'Noise Rock'),
+					]),
+				),
+				jsonResponse(
+					200,
+					listResponse([
+						genre('genre-2', 'Shoegaze'),
+					]),
+				),
+			]);
+			const transport = new LiveTransport(
+				'https://demo.jellyfin.local',
+				'token-1',
+				'user-1',
+				client,
+			);
 
-		const page = await transport.getGenres(2, 2);
+			const page = await transport.getGenres(1, 50);
 
-		expect(calls).toHaveLength(1);
-		expect(calls[0].pathOrUrl.startsWith('/MusicGenres?')).toBe(true);
-		expect(queryParam(calls[0].pathOrUrl, 'startIndex')).toBe('2');
-		expect(queryParam(calls[0].pathOrUrl, 'limit')).toBe('2');
-		expect(queryParam(calls[0].pathOrUrl, 'sortBy')).toBe('SortName');
-		expect(queryParam(calls[0].pathOrUrl, 'sortOrder')).toBe('Ascending');
-		expect(page.hasMore).toBe(false);
-		expect(page.items).toHaveLength(1);
-		expect(page.items[0]).toEqual(
-			expect.objectContaining({
-				id: 'genre-1',
-				name: 'Noise Rock',
-				trackCount: 42,
-			}),
-		);
-		expect(page.items[0].imageUrl).toContain('/Items/genre-1/Images/Primary');
+			expect(calls).toHaveLength(3);
+			expect(calls[0].pathOrUrl.startsWith('/UserViews?')).toBe(true);
+			expect(queryParam(calls[0].pathOrUrl, 'userId')).toBe('user-1');
+			expect(calls[1].pathOrUrl.startsWith('/Genres?')).toBe(true);
+			expect(queryParam(calls[1].pathOrUrl, 'parentId')).toBe('music-1');
+			expect(queryParam(calls[1].pathOrUrl, 'userId')).toBe('user-1');
+			expect(calls[2].pathOrUrl.startsWith('/Genres?')).toBe(true);
+			expect(queryParam(calls[2].pathOrUrl, 'parentId')).toBe('music-2');
+			expect(genreNames(page)).toEqual([
+				'Noise Rock',
+				'Shoegaze',
+			]);
+		});
+
+		it('maps a genre with its image and track count', async () => {
+			const { client } = createHTTPClient([
+				jsonResponse(
+					200,
+					listResponse([
+						library('music-1', 'music'),
+					]),
+				),
+				jsonResponse(
+					200,
+					listResponse([
+						{
+							...genre('genre-1', 'Noise Rock'),
+							ImageTags: {
+								Primary: 'genre-tag-1',
+							},
+							RecursiveItemCount: 42,
+						},
+					]),
+				),
+			]);
+			const transport = new LiveTransport(
+				'https://demo.jellyfin.local',
+				'token-1',
+				'user-1',
+				client,
+			);
+
+			const page = await transport.getGenres(1, 50);
+
+			expect(page.items[0]).toEqual(
+				expect.objectContaining({
+					id: 'genre-1',
+					name: 'Noise Rock',
+					trackCount: 42,
+				}),
+			);
+			expect(page.items[0].imageUrl).toContain('/Items/genre-1/Images/Primary');
+		});
+
+		it('lists a genre found in two music libraries once', async () => {
+			const { client } = createHTTPClient([
+				jsonResponse(
+					200,
+					listResponse([
+						library('music-1', 'music'),
+						library('music-2', 'music'),
+					]),
+				),
+				jsonResponse(
+					200,
+					listResponse([
+						genre('genre-1', 'Noise Rock'),
+					]),
+				),
+				jsonResponse(
+					200,
+					listResponse([
+						genre('genre-1', 'Noise Rock'),
+					]),
+				),
+			]);
+			const transport = new LiveTransport(
+				'https://demo.jellyfin.local',
+				'token-1',
+				'user-1',
+				client,
+			);
+
+			const page = await transport.getGenres(1, 50);
+
+			expect(genreNames(page)).toEqual([
+				'Noise Rock',
+			]);
+		});
+
+		it('sorts the genres from every music library by sort name', async () => {
+			const { client } = createHTTPClient([
+				jsonResponse(
+					200,
+					listResponse([
+						library('music-1', 'music'),
+						library('music-2', 'music'),
+					]),
+				),
+				jsonResponse(
+					200,
+					listResponse([
+						genre('genre-1', 'Ambient'),
+						genre('genre-3', 'Rock'),
+					]),
+				),
+				jsonResponse(
+					200,
+					listResponse([
+						genre('genre-2', 'Jazz'),
+					]),
+				),
+			]);
+			const transport = new LiveTransport(
+				'https://demo.jellyfin.local',
+				'token-1',
+				'user-1',
+				client,
+			);
+
+			const page = await transport.getGenres(1, 50);
+
+			expect(genreNames(page)).toEqual([
+				'Ambient',
+				'Jazz',
+				'Rock',
+			]);
+		});
+
+		it('returns every genre on the first page', async () => {
+			const { client } = createHTTPClient([
+				jsonResponse(
+					200,
+					listResponse([
+						library('music-1', 'music'),
+					]),
+				),
+				jsonResponse(
+					200,
+					listResponse([
+						genre('genre-1', 'Ambient'),
+						genre('genre-2', 'Jazz'),
+						genre('genre-3', 'Rock'),
+					]),
+				),
+			]);
+			const transport = new LiveTransport(
+				'https://demo.jellyfin.local',
+				'token-1',
+				'user-1',
+				client,
+			);
+
+			const page = await transport.getGenres(1, 2);
+
+			expect(page.hasMore).toBe(false);
+			expect(genreNames(page)).toEqual([
+				'Ambient',
+				'Jazz',
+				'Rock',
+			]);
+		});
+
+		it('returns nothing after the first page without asking the server', async () => {
+			const { calls, client } = createHTTPClient([]);
+			const transport = new LiveTransport(
+				'https://demo.jellyfin.local',
+				'token-1',
+				'user-1',
+				client,
+			);
+
+			const page = await transport.getGenres(2, 50);
+
+			expect(calls).toHaveLength(0);
+			expect(page.hasMore).toBe(false);
+			expect(page.items).toEqual([]);
+		});
+
+		it('returns no genres when there is no music library', async () => {
+			const { calls, client } = createHTTPClient([
+				jsonResponse(
+					200,
+					listResponse([
+						library('books-1', 'books'),
+					]),
+				),
+			]);
+			const transport = new LiveTransport(
+				'https://demo.jellyfin.local',
+				'token-1',
+				'user-1',
+				client,
+			);
+
+			const page = await transport.getGenres(1, 50);
+
+			expect(calls).toHaveLength(1);
+			expect(page.items).toEqual([]);
+		});
 	});
 
 	it('fetches genre tracks page with genreIds and paging query', async () => {

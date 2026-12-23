@@ -16,6 +16,7 @@ import type {
 	TrackPageSort,
 	Transport,
 } from 'atolla_core/src/transports/Transport';
+import { compareBySortKey } from 'atolla_core/src/utils/SortKey';
 import { defaultTimer, type TimerFn } from 'atolla_core/src/utils/Timer';
 import type { CancelablePromise } from 'valdi_core/src/CancelablePromise';
 import type { HTTPResponse } from 'valdi_http/src/HTTPTypes';
@@ -25,6 +26,7 @@ import type {
 	JellyfinAlbumItem,
 	JellyfinArtistItem,
 	JellyfinGenreItem,
+	JellyfinLibraryItem,
 	JellyfinListEnvelope,
 	JellyfinLyricDto,
 	JellyfinPlaylistItem,
@@ -410,30 +412,53 @@ export class LiveTransport implements Transport {
 
 	getGenres(
 		page: number,
-		pageSize: number,
+		_pageSize: number,
 	): CancelablePromise<{
 		hasMore: boolean;
 		items: Array<Genre>;
 	}> {
 		return cancelable(async (canceler) => {
-			const startIndex = Math.max(0, page - 1) * pageSize;
-			const list = await tracked(
+			if (page > 1) {
+				return {
+					hasMore: false,
+					items: [],
+				};
+			}
+
+			const libraries = await tracked(
 				canceler,
-				this.requestJson<JellyfinListEnvelope<JellyfinGenreItem>>('GET', '/MusicGenres', {
+				this.requestJson<JellyfinListEnvelope<JellyfinLibraryItem>>('GET', '/UserViews', {
 					query: {
-						fields: 'Overview,SortName',
-						limit: Math.max(1, pageSize),
-						sortBy: 'SortName',
-						sortOrder: 'Ascending',
-						startIndex,
 						userId: this.userId,
 					},
 				}),
 			);
+			const musicLibraries = libraries.Items.filter(
+				(library) => library.CollectionType === 'music',
+			);
+
+			const genresById = new Map<string, Genre>();
+			for (const library of musicLibraries) {
+				const list = await tracked(
+					canceler,
+					this.requestJson<JellyfinListEnvelope<JellyfinGenreItem>>('GET', '/Genres', {
+						query: {
+							fields: 'Overview,SortName',
+							parentId: library.Id,
+							userId: this.userId,
+						},
+					}),
+				);
+				for (const item of list.Items) {
+					genresById.set(item.Id, mapJellyfinGenreToGenre(item, this.imageResolvers));
+				}
+			}
 
 			return {
-				hasMore: startIndex + list.Items.length < list.TotalRecordCount,
-				items: list.Items.map((item) => mapJellyfinGenreToGenre(item, this.imageResolvers)),
+				hasMore: false,
+				items: [
+					...genresById.values(),
+				].sort(compareBySortKey),
 			};
 		});
 	}

@@ -113,6 +113,12 @@ export interface JellyfinYearItem {
 	ProductionYear?: number;
 }
 
+export interface JellyfinLibraryItem {
+	CollectionType?: string;
+	Id: string;
+	Name: string;
+}
+
 export interface JellyfinUserDto {
 	Id: string;
 	Name: string;
