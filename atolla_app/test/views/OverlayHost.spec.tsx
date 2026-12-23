@@ -3,11 +3,14 @@ import { type AppServicesBag, appServices } from 'atolla_app/src/services/AppSer
 import type { PaletteListener } from 'atolla_app/src/services/ArtworkPaletteService';
 import { appShellStore } from 'atolla_app/src/stores/AppShell';
 import { BarColorStore } from 'atolla_app/src/stores/BarColor';
+import { Clock } from 'atolla_app/src/stores/Clock';
+import { NowPlayingSurface } from 'atolla_app/src/ui/components/NowPlayingSurface';
 import { OverlayHost } from 'atolla_app/src/ui/views/OverlayHost';
 import { attachRenderStats } from 'atolla_app/test/util/renderStats';
 import { makeTestViewCache } from 'atolla_app/test/util/viewCache';
 import type { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import { componentGetElements } from 'foundation/test/util/componentGetElements';
+import { componentTypeFind } from 'foundation/test/util/componentTypeFind';
 import { elementTypeFind } from 'foundation/test/util/elementTypeFind';
 import { Component } from 'valdi_core/src/Component';
 import { Device } from 'valdi_core/src/Device';
@@ -72,13 +75,23 @@ function subscribablePlaybackStore(overrides: Record<string, unknown> = {}): {
 	};
 }
 
-function setServices(store: PlaybackStore): {
+interface SnowSettings {
+	animationsEnabled: boolean;
+	clock: Clock;
+	seasonalEasterEggsEnabled: boolean;
+}
+
+function setServices(
+	store: PlaybackStore,
+	snowSettings: Partial<SnowSettings> = {},
+): {
 	notifyPalette: PaletteListener;
 } {
 	const stub = {} as unknown;
 	let paletteListener: PaletteListener = () => {};
 	appServices.set({
 		barColors: new BarColorStore(),
+		clock: snowSettings.clock ?? new Clock(),
 		connectionMode: 'online',
 		downloadingCount: 0,
 		downloadService: stub as AppServicesBag['downloadService'],
@@ -108,9 +121,10 @@ function setServices(store: PlaybackStore): {
 		playbackStore: store,
 		playlistEditService: stub as AppServicesBag['playlistEditService'],
 		preferences: {
-			animationsEnabled: false,
+			animationsEnabled: snowSettings.animationsEnabled ?? false,
 			gridColumns: 3,
 			language: 'en',
+			seasonalEasterEggsEnabled: snowSettings.seasonalEasterEggsEnabled ?? true,
 			subscribe: () => () => {},
 		} as unknown as AppServicesBag['preferences'],
 		sessionModalSlot: new DetachedSlot(),
@@ -313,6 +327,85 @@ describe('OverlayHost', () => {
 			services.notifyPalette(undefined);
 
 			expect(stats.visits('AppHeader')).toBeGreaterThan(0);
+		});
+	});
+
+	describe('snow', () => {
+		const christmasEve = new Date(2026, 11, 24);
+		const dayBefore = new Date(2026, 11, 23);
+
+		function playingStore(): PlaybackStore {
+			return playbackStore({
+				album,
+				track,
+				trackIndex: 0,
+				tracks: [
+					track,
+				],
+			});
+		}
+
+		function mount(snowSettings: SnowSettings): void {
+			setServices(playingStore(), snowSettings);
+			instrumented = InstrumentedComponentJSX.create(OverlayHostHarness, {}, undefined);
+		}
+
+		function playerShowsSnow(): boolean | undefined {
+			return componentTypeFind(instrumented?.getComponent() ?? [], NowPlayingSurface)[0]?.viewModel
+				.showSnow;
+		}
+
+		it('snows on a snow day with seasonal easter eggs and animations on', () => {
+			mount({
+				animationsEnabled: true,
+				clock: new Clock(() => christmasEve),
+				seasonalEasterEggsEnabled: true,
+			});
+
+			expect(playerShowsSnow()).toBe(true);
+		});
+
+		it('does not snow when animations are off', () => {
+			mount({
+				animationsEnabled: false,
+				clock: new Clock(() => christmasEve),
+				seasonalEasterEggsEnabled: true,
+			});
+
+			expect(playerShowsSnow()).toBe(false);
+		});
+
+		it('does not snow when seasonal easter eggs are off', () => {
+			mount({
+				animationsEnabled: true,
+				clock: new Clock(() => christmasEve),
+				seasonalEasterEggsEnabled: false,
+			});
+
+			expect(playerShowsSnow()).toBe(false);
+		});
+
+		it('does not snow outside the snow days', () => {
+			mount({
+				animationsEnabled: true,
+				clock: new Clock(() => dayBefore),
+				seasonalEasterEggsEnabled: true,
+			});
+
+			expect(playerShowsSnow()).toBe(false);
+		});
+
+		it('starts snowing when the clock is set to a snow day', () => {
+			const clock = new Clock(() => dayBefore);
+			mount({
+				animationsEnabled: true,
+				clock,
+				seasonalEasterEggsEnabled: true,
+			});
+
+			clock.setDate(christmasEve);
+
+			expect(playerShowsSnow()).toBe(true);
 		});
 	});
 });

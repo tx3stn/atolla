@@ -57,6 +57,7 @@ const PreferenceKeys = {
 	navigationAnimationsEnabled: 'navigation_animations_enabled',
 	onThisDayLookaheadDays: 'on_this_day_lookahead_days',
 	readableLogosEnabled: 'readable_logos_enabled',
+	seasonalEasterEggsEnabled: 'seasonal_easter_eggs_enabled',
 	trackCacheMaxTracks: 'track_cache_max_tracks',
 	upcomingLimit: 'upcoming_limit',
 } as const;
@@ -104,6 +105,7 @@ export class Preferences {
 	private _mode: ConnectionMode = ConnectionModes.offline;
 	private _onThisDayLookaheadDays = DEFAULT_ON_THIS_DAY_LOOKAHEAD_DAYS;
 	private _readableLogosEnabled = true;
+	private _seasonalEasterEggsEnabled = true;
 	private _trackCacheMaxTracks = DEFAULT_TRACK_CACHE_MAX_TRACKS;
 	private _upcomingLimit = DEFAULT_UPCOMING_LIMIT;
 
@@ -179,6 +181,10 @@ export class Preferences {
 
 	get readableLogosEnabled(): boolean {
 		return this._readableLogosEnabled;
+	}
+
+	get seasonalEasterEggsEnabled(): boolean {
+		return this._seasonalEasterEggsEnabled;
 	}
 
 	get trackCacheMaxTracks(): number {
@@ -330,6 +336,14 @@ export class Preferences {
 		}
 	}
 
+	async getSeasonalEasterEggsEnabled(): Promise<boolean> {
+		try {
+			return (await this.store.fetchString(PreferenceKeys.seasonalEasterEggsEnabled)) !== 'false';
+		} catch {
+			return true;
+		}
+	}
+
 	async getTrackCacheMaxTracks(): Promise<number> {
 		try {
 			const value = Number(await this.store.fetchString(PreferenceKeys.trackCacheMaxTracks));
@@ -377,6 +391,7 @@ export class Preferences {
 			mode,
 			onThisDayLookaheadDays,
 			readableLogosEnabled,
+			seasonalEasterEggsEnabled,
 			trackCacheMaxTracks,
 			upcomingLimit,
 		] = await Promise.all([
@@ -393,6 +408,7 @@ export class Preferences {
 			this.getMode(),
 			this.getOnThisDayLookaheadDays(),
 			this.getReadableLogosEnabled(),
+			this.getSeasonalEasterEggsEnabled(),
 			this.getTrackCacheMaxTracks(),
 			this.getUpcomingLimit(),
 		]);
@@ -409,6 +425,7 @@ export class Preferences {
 		this._mode = mode;
 		this._onThisDayLookaheadDays = onThisDayLookaheadDays;
 		this._readableLogosEnabled = readableLogosEnabled;
+		this._seasonalEasterEggsEnabled = seasonalEasterEggsEnabled;
 		this._trackCacheMaxTracks = trackCacheMaxTracks;
 		this._upcomingLimit = upcomingLimit;
 		this.notify();
@@ -516,6 +533,14 @@ export class Preferences {
 			this.notify();
 		}
 		return this.store.storeString(PreferenceKeys.readableLogosEnabled, String(enabled));
+	}
+
+	setSeasonalEasterEggsEnabled(enabled: boolean): Promise<void> {
+		if (this._seasonalEasterEggsEnabled !== enabled) {
+			this._seasonalEasterEggsEnabled = enabled;
+			this.notify();
+		}
+		return this.store.storeString(PreferenceKeys.seasonalEasterEggsEnabled, String(enabled));
 	}
 
 	setTrackCacheMaxTracks(count: number): Promise<void> {

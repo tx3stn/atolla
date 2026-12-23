@@ -528,6 +528,7 @@ export class App extends StatefulComponent<AppViewModel, AppState> {
 
 		appServices.set({
 			barColors: this.barColors,
+			clock: this.clock,
 			connectionMode: this.state.connectionMode,
 			downloadingCount: this.state.downloadingCount,
 			downloadService: this.downloadService,

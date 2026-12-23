@@ -36,6 +36,7 @@ import type { ToastService } from '../../services/ToastService';
 import type { BarColorStore, FooterColors } from '../../stores/BarColor';
 import { paletteDefaults, theme, withAlpha } from '../../theme';
 import { CancelableController } from '../../utils/CancelableController';
+import { Snowfall } from '../animations/Snowfall';
 import { createPlaylistAndAddTracks, selectQueueTracksForPlaylist } from '../flows/CreatePlaylist';
 import { closeSlot, openSlot } from '../flows/ModalSlotFlow';
 import { openTrackContextMenu } from '../flows/TrackContextMenu';
@@ -123,6 +124,7 @@ export interface NowPlayingSurfaceViewModel {
 	onOpenPlaylist?: (playlist: Playlist) => void;
 	palette?: Palette;
 	playbackStore?: PlaybackStore;
+	showSnow: boolean;
 	toastService: ToastService;
 	track: Track;
 	trackIndex: number;
@@ -1528,6 +1530,7 @@ export class NowPlayingSurface extends StatefulComponent<
 							</layout>
 						</scroll>
 					</view>
+					{isExpanded && this.viewModel.showSnow && <Snowfall />}
 				</view>
 			</view>
 		</view>;

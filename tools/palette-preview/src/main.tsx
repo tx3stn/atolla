@@ -168,6 +168,7 @@ function buildViewModel(
 		modalSlot: new DetachedSlot(),
 		palette,
 		playbackStore: mockPlaybackStore(entry.track.duration),
+		showSnow: false,
 		toastService: new ToastService(),
 		track,
 		trackIndex: 0,

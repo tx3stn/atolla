@@ -667,6 +667,9 @@
 	"settings_readable_logos": {
 		"defaultMessage": "logos lisibles"
 	},
+	"settings_seasonal_easter_eggs": {
+		"defaultMessage": "surprises de saison"
+	},
 	"settings_section_appearance": {
 		"defaultMessage": "APPARENCE"
 	},

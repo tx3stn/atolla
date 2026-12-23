@@ -2,6 +2,7 @@ import { StatefulComponent } from 'valdi_core/src/Component';
 import { DetachedSlotRenderer } from 'valdi_core/src/slot/DetachedSlotRenderer';
 import type { AppServicesBag } from '../../services/AppServices';
 import { appServices } from '../../services/AppServices';
+import { isSnowDay } from '../../services/Seasonal';
 import { appShellStore } from '../../stores/AppShell';
 import { AppHeader } from '../components/AppHeader';
 import { ErrorBoundary } from '../components/ErrorBoundary';
@@ -18,6 +19,7 @@ export class OverlayHost extends StatefulComponent<Record<string, never>, Overla
 		revision: 0,
 	};
 
+	private clockSubscribed = false;
 	private playbackSubscribed = false;
 	private preferencesSubscribed = false;
 	private overlayContentSubscribed = false;
@@ -28,6 +30,7 @@ export class OverlayHost extends StatefulComponent<Record<string, never>, Overla
 		this.registerDisposable(appShellStore.subscribe(this.handleChange));
 		this.ensurePlaybackSubscription();
 		this.ensurePreferencesSubscription();
+		this.ensureClockSubscription();
 		this.ensureOverlayContentSubscription();
 	}
 
@@ -68,6 +71,18 @@ export class OverlayHost extends StatefulComponent<Record<string, never>, Overla
 		this.registerDisposable(services.preferences.subscribe(this.handleChange));
 	}
 
+	private ensureClockSubscription(): void {
+		if (this.clockSubscribed) {
+			return;
+		}
+		const services = appServices.get();
+		if (!services) {
+			return;
+		}
+		this.clockSubscribed = true;
+		this.registerDisposable(services.clock.subscribe(this.handleChange));
+	}
+
 	// palette (bar colours) and waveform masks resolve asynchronously; subscribe so the overlay picks
 	// them up when they land rather than only on the next playback-state change (e.g. skipping tracks)
 	private ensureOverlayContentSubscription(): void {
@@ -88,6 +103,7 @@ export class OverlayHost extends StatefulComponent<Record<string, never>, Overla
 	private handleChange = (): void => {
 		this.ensurePlaybackSubscription();
 		this.ensurePreferencesSubscription();
+		this.ensureClockSubscription();
 		this.ensureOverlayContentSubscription();
 		this.setState({
 			revision: this.state.revision + 1,
@@ -165,6 +181,11 @@ export class OverlayHost extends StatefulComponent<Record<string, never>, Overla
 					onOpenPlaylist={appShellStore.handleNowPlayingOpenPlaylist}
 					palette={palette}
 					playbackStore={services.playbackStore}
+					showSnow={
+						services.preferences.animationsEnabled &&
+						services.preferences.seasonalEasterEggsEnabled &&
+						isSnowDay(services.clock.today())
+					}
 					toastService={services.toastService}
 					track={track}
 					trackIndex={trackIndex}

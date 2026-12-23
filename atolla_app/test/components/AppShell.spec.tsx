@@ -3,6 +3,7 @@ import { FooterTabs, HeaderTabs } from 'atolla_app/src/models/App';
 import { type AppServicesBag, appServices } from 'atolla_app/src/services/AppServices';
 import { backNavRouter } from 'atolla_app/src/services/BackNavRouter';
 import { AppShellStore } from 'atolla_app/src/stores/AppShell';
+import { Clock } from 'atolla_app/src/stores/Clock';
 import { headerStore } from 'atolla_app/src/stores/Header';
 import { makeTestViewCache } from 'atolla_app/test/util/viewCache';
 import type { Album } from 'atolla_core/src/models/Album';
@@ -21,6 +22,7 @@ function setServices(overrides: Partial<AppServicesBag> = {}): void {
 	const stub = {} as unknown;
 	appServices.set({
 		barColors: stub as AppServicesBag['barColors'],
+		clock: new Clock(),
 		connectionMode: 'online',
 		downloadingCount: 0,
 		downloadService: stub as AppServicesBag['downloadService'],

@@ -1,6 +1,7 @@
 import { ConnectionModes } from 'atolla_app/src/models/App';
 import { type AppServicesBag, appServices } from 'atolla_app/src/services/AppServices';
 import { BarColorStore } from 'atolla_app/src/stores/BarColor';
+import { Clock } from 'atolla_app/src/stores/Clock';
 import { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
 import { makeTestViewCache } from './viewCache';
 
@@ -11,6 +12,7 @@ export function setTestAppServices(overrides: Partial<AppServicesBag> = {}): voi
 	const stub = {} as unknown;
 	appServices.set({
 		barColors: new BarColorStore(),
+		clock: new Clock(),
 		connectionMode: ConnectionModes.online,
 		downloadingCount: 0,
 		downloadService: stub as AppServicesBag['downloadService'],

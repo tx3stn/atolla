@@ -667,6 +667,9 @@
 	"settings_readable_logos": {
 		"defaultMessage": "readable logos"
 	},
+	"settings_seasonal_easter_eggs": {
+		"defaultMessage": "seasonal easter eggs"
+	},
 	"settings_section_appearance": {
 		"defaultMessage": "APPEARANCE"
 	},

@@ -6,6 +6,7 @@ import type { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
 import type { FeatureFlags } from '../FeatureFlags';
 import type { ConnectionMode } from '../models/App';
 import type { BarColorStore } from '../stores/BarColor';
+import type { Clock } from '../stores/Clock';
 import type { PinnedItemsStore } from '../stores/PinnedItems';
 import type { Preferences } from '../stores/Preferences';
 import type { ArtworkPaletteService } from './ArtworkPaletteService';
@@ -19,6 +20,7 @@ import type { ViewCache } from './ViewCache';
 
 export interface AppServicesBag {
 	barColors: BarColorStore;
+	clock: Clock;
 	connectionMode: ConnectionMode;
 	downloadingCount: number;
 	downloadService: DownloadService;

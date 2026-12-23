@@ -163,6 +163,14 @@ export class SettingsView extends StatefulComponent<SettingsViewModel, SettingsV
 								onToggle={this.handleReadableLogosToggle}
 							/>
 						</view>
+						<view style={styles.settingRow}>
+							<label style={styles.settingLabel} value={Strings.settingsSeasonalEasterEggs()} />
+							<Toggle
+								accessibilityId='settings-seasonal-easter-eggs-toggle'
+								enabled={this.viewModel.preferences.seasonalEasterEggsEnabled}
+								onToggle={this.handleSeasonalEasterEggsToggle}
+							/>
+						</view>
 						<SelectOption
 							accessibilityId='settings-card-size'
 							formatValue={formatCardSizeLabel}
@@ -623,6 +631,10 @@ export class SettingsView extends StatefulComponent<SettingsViewModel, SettingsV
 
 	private handleReadableLogosToggle = (enabled: boolean): void => {
 		void this.viewModel.preferences.setReadableLogosEnabled(enabled);
+	};
+
+	private handleSeasonalEasterEggsToggle = (enabled: boolean): void => {
+		void this.viewModel.preferences.setSeasonalEasterEggsEnabled(enabled);
 	};
 
 	private handleShareDebugLogPress = (): void => {

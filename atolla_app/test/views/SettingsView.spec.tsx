@@ -428,6 +428,20 @@ describe('SettingsView', () => {
 		expect(preferences.readableLogosEnabled).toBe(false);
 	});
 
+	valdiIt('toggling seasonal easter eggs writes to preferences', async (driver) => {
+		const preferences = mockPreferences();
+		const viewModel = makeViewModel({
+			preferences,
+		});
+		const component = driver.renderComponent(SettingsView, viewModel, undefined);
+
+		elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View)
+			.find((v) => v.getAttribute('accessibilityLabel') === 'settings-seasonal-easter-eggs-toggle')
+			?.getAttribute('onTap')?.(touchEvent);
+
+		expect(preferences.seasonalEasterEggsEnabled).toBe(false);
+	});
+
 	valdiIt('toggling download on wi-fi only writes to preferences', async (driver) => {
 		const preferences = mockPreferences();
 		const viewModel = makeViewModel({

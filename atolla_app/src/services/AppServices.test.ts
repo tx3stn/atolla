@@ -7,6 +7,7 @@ const stub = {} as unknown;
 function makeBag(overrides: Partial<AppServicesBag> = {}): AppServicesBag {
 	return {
 		barColors: stub as AppServicesBag['barColors'],
+		clock: stub as AppServicesBag['clock'],
 		connectionMode: ConnectionModes.online,
 		downloadingCount: 0,
 		downloadService: stub as AppServicesBag['downloadService'],

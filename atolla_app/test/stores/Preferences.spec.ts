@@ -649,4 +649,24 @@ describe('Preferences', () => {
 			expect(await store.fetchString('card_size')).toBe(DEFAULT_CARD_SIZE);
 		});
 	});
+
+	describe('seasonalEasterEggsEnabled', () => {
+		it('is on when nothing was ever stored', async () => {
+			const preferences = new Preferences(new InMemoryKeyValueStore());
+
+			await preferences.load();
+
+			expect(preferences.seasonalEasterEggsEnabled).toBe(true);
+		});
+
+		it('stays off after a reload once turned off', async () => {
+			const store = new InMemoryKeyValueStore();
+			await new Preferences(store).setSeasonalEasterEggsEnabled(false);
+			const reloaded = new Preferences(store);
+
+			await reloaded.load();
+
+			expect(reloaded.seasonalEasterEggsEnabled).toBe(false);
+		});
+	});
 });

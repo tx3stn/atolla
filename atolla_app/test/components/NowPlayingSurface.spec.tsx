@@ -3,6 +3,7 @@ import type { Palette } from 'atolla_app/src/models/Color';
 import { ToastService } from 'atolla_app/src/services/ToastService';
 import { BarColorStore, defaultFooterColors } from 'atolla_app/src/stores/BarColor';
 import { paletteDefaults, theme, withAlpha } from 'atolla_app/src/theme';
+import { Snowfall } from 'atolla_app/src/ui/animations/Snowfall';
 import {
 	NowPlayingSurface,
 	type NowPlayingSurfaceViewModel,
@@ -10,6 +11,7 @@ import {
 import type { Artist } from 'atolla_core/src/models/Artist';
 import type { PlaybackStore } from 'atolla_player/src/stores/Playback';
 import { componentGetElements } from 'foundation/test/util/componentGetElements';
+import { componentTypeFind } from 'foundation/test/util/componentTypeFind';
 import { elementTypeFind } from 'foundation/test/util/elementTypeFind';
 import { Component } from 'valdi_core/src/Component';
 import { DetachedSlot } from 'valdi_core/src/slot/DetachedSlot';
@@ -363,6 +365,46 @@ describe('NowPlayingSurface', () => {
 		expect(overlay?.getAttribute('top')).not.toBe(0);
 		compactBar?.getAttribute('onTap')?.(touchEvent);
 		expect(overlay?.getAttribute('top')).toBe(0);
+	});
+
+	describe('snow', () => {
+		function isSnowing(component: Parameters<typeof componentTypeFind>[0]): boolean {
+			return componentTypeFind(component, Snowfall).length > 0;
+		}
+
+		function expand(component: Parameters<typeof componentGetElements>[0]): void {
+			elementTypeFind(componentGetElements(component), IRenderedElementViewClass.View)
+				.find((view) => view.getAttribute('id') === 'now-playing-surface-bar')
+				?.getAttribute('onTap')?.(touchEvent);
+		}
+
+		valdiIt('falls over the expanded player when asked to', async () => {
+			const component = createNowPlayingComponent({}, album, {
+				showSnow: true,
+			}).getComponent();
+
+			expand(component);
+
+			expect(isSnowing(component)).toBe(true);
+		});
+
+		valdiIt('stays off the collapsed player', async () => {
+			const component = createNowPlayingComponent({}, album, {
+				showSnow: true,
+			}).getComponent();
+
+			expect(isSnowing(component)).toBe(false);
+		});
+
+		valdiIt('stays off the expanded player when not asked to', async () => {
+			const component = createNowPlayingComponent({}, album, {
+				showSnow: false,
+			}).getComponent();
+
+			expand(component);
+
+			expect(isSnowing(component)).toBe(false);
+		});
 	});
 
 	valdiIt(
