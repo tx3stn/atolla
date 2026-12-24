@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: tx3stn/vrsn@c80ea4526474a567592cb83a1d49c5e3e8c525c8 # 2.2.0
+      - uses: tx3stn/vrsn@a3275d1c0cdb6a2ab8bda12d682a59a6d8cf7cc7 # 2.2.1
         with:
           command: set
           args: ${{ github.ref_name }}
@@ -25,7 +25,7 @@ jobs:
             BUILD.bazel
             atolla_app/native/android/AndroidManifest.prod.xml
           if-no-files-found: error
-      - uses: tx3stn/vrsn@c80ea4526474a567592cb83a1d49c5e3e8c525c8 # 2.2.0
+      - uses: tx3stn/vrsn@a3275d1c0cdb6a2ab8bda12d682a59a6d8cf7cc7 # 2.2.1
         with:
           command: get
           args: --git-tag=false
